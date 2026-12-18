@@ -13,7 +13,7 @@ object ScreenRegistry {
     fun Screen(tab: Tab, focus: String?) {
         when (tab) {
             Tab.HOME -> NotPortedYet("Home")
-            Tab.CALENDAR -> NotPortedYet("Calendar")
+            Tab.CALENDAR -> com.lifora.app.ui.calendar.CalendarScreen(focus)
             Tab.TASKS -> NotPortedYet("Tasks")
             Tab.MONEY -> NotPortedYet("Money")
             Tab.TRACK -> NotPortedYet("Track")
