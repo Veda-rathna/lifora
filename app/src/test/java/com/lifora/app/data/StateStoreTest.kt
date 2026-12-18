@@ -114,4 +114,18 @@ class StateStoreTest {
         assertEquals(1, puts.size)
         assertEquals(6, rev)
     }
+
+    @Test fun `data this version cannot read is never overwritten by an edit`() = runTest(StandardTestDispatcher()) {
+        // JSON.stringify(NaN) is null: a number the app needs is missing
+        doc = doc.replace("\"assets\":[]", "\"assets\":[],\"netWorthSnaps\":[{\"id\":\"n1\",\"date\":\"2026-01-01\",\"total\":null,\"assets\":1,\"liabilities\":0}]")
+        val before = doc
+        val s = store(this)
+        s.load()
+        assertEquals(SyncStatus.ERROR, s.status.value)
+        s.update { it.copy(settings = it.settings.copy(timezone = "Asia/Kolkata")) } // what the app does by itself at start
+        s.flush()
+        advanceUntilIdle()
+        assertEquals(0, puts.size)
+        assertEquals(before, doc)
+    }
 }

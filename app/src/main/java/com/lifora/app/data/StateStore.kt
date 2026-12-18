@@ -69,6 +69,12 @@ class StateStore(
     private val mutex = Mutex()
     /** the wait before saving; null once the save itself has started (an edit then must not cancel it) */
     private var saveJob: Job? = null
+    /**
+     * True while the data could not be read by this version of the app (a value it does not expect, e.g. a null the web
+     * wrote for NaN). The screen then shows empty data; an edit, even an automatic one, would be laid over the real data
+     * and save that emptiness to the account, so edits are refused until a readable copy arrives.
+     */
+    private var unreadable = false
 
     init {
         readCache()?.let { c ->
@@ -82,6 +88,7 @@ class StateStore(
 
     /** Changes the data. [fn] gets the current State and returns the new one. */
     fun update(fn: (State) -> State) {
+        if (unreadable) return
         val next = fn(_state.value)
         if (next == _state.value) return
         _state.value = next
@@ -93,7 +100,7 @@ class StateStore(
     }
 
     /** Replaces everything (restore from backup, sample data). */
-    fun replace(next: State) = update { next }
+    fun replace(next: State) { unreadable = false; update { next } }
 
     /** Loads the latest copy from the server (start, pull to refresh, coming back to the app). */
     fun refresh() = scope.launch { load() }
@@ -129,7 +136,7 @@ class StateStore(
             _pending.value = 0
         }
         synced()
-        _status.value = if (dirty) SyncStatus.SAVING else SyncStatus.SAVED
+        _status.value = if (unreadable) SyncStatus.ERROR else if (dirty) SyncStatus.SAVING else SyncStatus.SAVED
         _ready.value = true
         writeCache()
     }
@@ -188,7 +195,12 @@ class StateStore(
 
     private fun synced() { _lastSynced.value = Instant.now().toString() }
 
-    private fun decode(o: JsonObject): State = normalize(runCatching { o.toState() }.getOrElse { State() })
+
+    private fun decode(o: JsonObject): State {
+        val s = runCatching { o.toState() }.getOrNull()
+        unreadable = s == null
+        return normalize(s ?: State())
+    }
 
     private fun readCache(): Cache? = runCatching {
         if (!cacheFile.exists()) null else LiforaJson.decodeFromString(Cache.serializer(), cacheFile.readText())
