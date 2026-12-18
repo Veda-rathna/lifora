@@ -33,7 +33,7 @@ private val VIEWS = listOf("habits" to "Habits", "goals" to "Goals", "focus" to 
  * [focus] as the web: "insights", "timer", "review", "goals", a goal id (opens Goals on that goal) or a habit id (Habits, heatmap on it).
  */
 @Composable
-fun TrackScreen(focus: String?) {
+fun TrackScreen(focus: String?, initialView: String? = null) {
     val app = LocalApp.current
     val state = appState()
     fun viewFor(f: String?): String = when {
@@ -43,7 +43,7 @@ fun TrackScreen(focus: String?) {
         f == "goals" || (f != null && state.goals.any { it.id == f }) -> "goals"
         else -> "habits"
     }
-    var view by rememberSaveable { mutableStateOf(viewFor(focus)) }
+    var view by rememberSaveable { mutableStateOf(initialView ?: viewFor(focus)) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var pick by rememberSaveable { mutableStateOf<String?>(focus?.takeIf { f -> f !in setOf("timer", "review", "goals") && state.habits.any { it.id == f } }) }
     var showDone by rememberSaveable { mutableStateOf(state.goals.find { it.id == focus }?.done == true) }
