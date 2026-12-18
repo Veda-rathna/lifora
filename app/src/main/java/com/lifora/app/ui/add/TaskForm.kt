@@ -150,7 +150,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             {
                 val len = t.durationMin ?: s.defaultDurationMin ?: 60
                 DurationField(
-                    t.durationMin, { t = t.copy(durationMin = it) }, label = "Length", start = t.dueTime?.takeIf { it.isNotEmpty() },
+                    t.durationMin, { t = t.copy(durationMin = it) }, label = "Length",
                     hint = if (!t.dueTime.isNullOrEmpty()) "Ends ${InputsParse.formatTime(InputsParse.minToHm(InputsParse.hmToMin(t.dueTime!!) + len))}, used to warn you about clashes" else "Add a time to check clashes",
                 )
             },
