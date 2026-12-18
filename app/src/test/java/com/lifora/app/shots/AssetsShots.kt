@@ -51,7 +51,7 @@ class AssetsShots {
     @After fun unpin() { Dates.clock = { LocalDate.now() } }
 
     private val empty get() = StateRules.emptyState()
-    private val sample: State get() {
+    private val sample: State by lazy {
         val s = Sample.sampleState()
         val t = Dates.today()
         val bike = s.assets.first { it.name == "Splendor bike" }.id
@@ -60,10 +60,10 @@ class AssetsShots {
             Renewal(id = "r-soon", title = "Splendor extended warranty", kind = "warranty", assetId = bike, expires = Dates.addDays(t, 12), reminders = listOf(30, 7, 1), createdAt = t),
             Renewal(id = "r-today", title = "Trade licence renewal for the shop on Cross Cut Road", kind = "document", provider = "City corporation office", expires = Dates.addDays(t, 40), cost = 3500.0, reminders = listOf(30, 7, 1), createdAt = t),
         )
-        return s.copy(renewals = extra + s.renewals)
+        s.copy(renewals = extra + s.renewals)
     }
-    private val bikeId get() = sample.assets.first { it.name == "Splendor bike" }.id
-    private val roId get() = sample.assets.first { it.name == "Kitchen RO purifier" }.id
+    private val bikeId by lazy { sample.assets.first { it.name == "Splendor bike" }.id }
+    private val roId by lazy { sample.assets.first { it.name == "Kitchen RO purifier" }.id }
 
     private fun shoot(name: String, state: State, content: @Composable () -> Unit) { for (d in DEVICES) Harness.shoot(d, name) { Host(state, content) } }
 
