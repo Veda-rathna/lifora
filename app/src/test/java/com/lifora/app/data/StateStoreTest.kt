@@ -4,6 +4,9 @@ import com.lifora.app.model.Task
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.CookieJar
 import okhttp3.mockwebserver.Dispatcher
@@ -25,12 +28,19 @@ class StateStoreTest {
     private var rev = 5
     private val puts = mutableListOf<String>()
 
+    /** a Wi-Fi sign-in page answers every request with 200 and HTML */
+    @Volatile private var portal = false
+    /** when set, the first PUT waits here (a slow network) after counting down [putArrived] */
+    @Volatile private var holdPut: java.util.concurrent.CountDownLatch? = null
+    private val putArrived = java.util.concurrent.CountDownLatch(1)
+
     @Before fun start() {
         server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse = when (request.method + " " + request.path) {
+            override fun dispatch(request: RecordedRequest): MockResponse = if (portal) MockResponse().setBody("<html><body>Sign in to the Wi-Fi</body></html>") else when (request.method + " " + request.path) {
                 "GET /api/state" -> MockResponse().setBody("""{"data":$doc,"rev":$rev}""")
                 "PUT /api/state" -> {
                     val body = request.body.readUtf8(); puts += body
+                    holdPut?.let { holdPut = null; putArrived.countDown(); it.await(10, java.util.concurrent.TimeUnit.SECONDS) }
                     val base = Regex("\"baseRev\":(\\d+)").find(body)!!.groupValues[1].toInt()
                     if (base != rev) MockResponse().setResponseCode(409).setBody("""{"error":"Changed on another device","data":$doc,"rev":$rev}""")
                     else { rev += 1; doc = Regex("\"data\":(\\{.*\\}),\"baseRev\"").find(body)!!.groupValues[1]; MockResponse().setBody("""{"rev":$rev}""") }
@@ -42,7 +52,8 @@ class StateStoreTest {
     }
     @After fun stop() = server.shutdown()
 
-    private fun store(scope: TestScope) = StateStore(Api(server.url("/").toString(), CookieJar.NO_COOKIES), File.createTempFile("cache", ".json").apply { delete() }, scope, saveDelayMs = 10)
+    private fun store(scope: TestScope, cache: File = File.createTempFile("cache", ".json").apply { delete() }) =
+        StateStore(Api(server.url("/").toString(), CookieJar.NO_COOKIES), cache, scope, saveDelayMs = 10)
 
     @Test fun `loads, saves edits, and keeps web-only fields`() = runTest(StandardTestDispatcher()) {
         val s = store(this)
@@ -66,5 +77,41 @@ class StateStoreTest {
         val titles = s.state.value.tasks.map { it.title }.toSet()
         assertEquals(setOf("Added on web", "From web", "From phone"), titles)
         assertEquals(10, rev)
+    }
+
+    @Test fun `an edit while a save is on its way does not cancel it, so a quick delete is not undone`() = runTest(StandardTestDispatcher()) {
+        val s = store(this)
+        s.load()
+        val release = java.util.concurrent.CountDownLatch(1)
+        holdPut = release
+        s.update { it.copy(tasks = it.tasks + Task(id = "b", title = "From phone")) }
+        advanceTimeBy(50); runCurrent() // the save of the new task starts and waits for the server
+        assertTrue(putArrived.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        s.update { st -> st.copy(tasks = st.tasks.filter { it.id != "b" }) } // deleted again right away
+        release.countDown()
+        s.flush()
+        advanceUntilIdle()
+        assertEquals(SyncStatus.SAVED, s.status.value)
+        assertTrue(doc, !doc.contains("From phone"))
+        assertEquals(listOf("a"), s.state.value.tasks.map { it.id })
+        assertTrue("no clash with itself", puts.size == 2)
+    }
+
+    @Test fun `a Wi-Fi sign-in page is not taken for a new, empty account`() = runTest(StandardTestDispatcher()) {
+        val cache = File.createTempFile("cache", ".json").apply { delete() }
+        val s = store(this, cache)
+        s.load()
+        portal = true
+        s.load()
+        advanceUntilIdle()
+        assertEquals(SyncStatus.OFFLINE, s.status.value)
+        assertEquals(0, puts.size)
+        assertEquals(0, s.pending.value)
+        // the copy on the phone still knows the server's revision
+        portal = false
+        s.update { it.copy(tasks = it.tasks + Task(id = "b", title = "From phone")) }
+        s.flush()
+        assertEquals(1, puts.size)
+        assertEquals(6, rev)
     }
 }

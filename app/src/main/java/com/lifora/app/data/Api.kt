@@ -12,7 +12,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -52,13 +51,17 @@ class Api(private val base: String, cookieJar: CookieJar, client: OkHttpClient? 
         val res = try { http.newCall(req).execute() } catch (e: IOException) { throw ApiError(0, "No internet connection.") }
         res.use {
             val text = it.body?.string().orEmpty()
-            val data = runCatching { LiforaJson.parseToJsonElement(text).jsonObject }.getOrDefault(JsonObject(emptyMap()))
+            val parsed = runCatching { LiforaJson.parseToJsonElement(text).jsonObject }.getOrNull()
+            val data = parsed ?: JsonObject(emptyMap())
             if (!it.isSuccessful) throw ApiError(it.code, (data["error"] as? JsonPrimitive)?.contentOrNull ?: "Error ${it.code}", data)
+            // every answer of the server is a JSON object: anything else (a Wi-Fi sign-in page, a proxy) is not the server
+            if (parsed == null) throw ApiError(0, "No internet connection.")
             data
         }
     }
 
-    private fun user(o: JsonObject): User = LiforaJson.decodeFromJsonElement(o.getValue("user"))
+    private fun user(o: JsonObject): User =
+        o["user"]?.let { u -> runCatching { LiforaJson.decodeFromJsonElement<User>(u) }.getOrNull() } ?: throw ApiError(0, "No internet connection.")
 
     suspend fun me(): User = user(call("GET", "/api/me"))
     suspend fun login(email: String, password: String): User = user(call("POST", "/api/auth/login", buildJsonObject { put("email", email); put("password", password) }))
@@ -69,12 +72,15 @@ class Api(private val base: String, cookieJar: CookieJar, client: OkHttpClient? 
     /** The account's whole data document and its revision (data is null for a brand-new account). */
     suspend fun getState(): Pair<JsonObject?, Int> {
         val o = call("GET", "/api/state")
+        // a brand-new account answers data: null; an answer without it must not be taken for one
+        if (!o.containsKey("data")) throw ApiError(0, "No internet connection.")
         return (o["data"].takeIf { it != null && it != JsonNull } as? JsonObject) to (o["rev"]?.jsonPrimitive?.intOrNull ?: 0)
     }
 
     /** Saves the document if the server still has [baseRev]; otherwise throws ApiError(409) whose body has the newer data and rev. */
     suspend fun putState(data: JsonObject, baseRev: Int): Int =
-        call("PUT", "/api/state", buildJsonObject { put("data", data); put("baseRev", baseRev) })["rev"]!!.jsonPrimitive.int
+        call("PUT", "/api/state", buildJsonObject { put("data", data); put("baseRev", baseRev) })["rev"]?.jsonPrimitive?.intOrNull
+            ?: throw ApiError(0, "No internet connection.")
 
     // Google Calendar (the server does the syncing; the app asks and shows the result)
     suspend fun googleStatus() = call("GET", "/api/google/status")

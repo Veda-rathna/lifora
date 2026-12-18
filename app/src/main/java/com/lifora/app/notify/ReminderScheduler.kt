@@ -12,8 +12,9 @@ class ReminderScheduler(context: Context, private val now: () -> Long = System::
     private val log = ReminderLog(ctx)
 
     /** Sets the alarms for [st]. Without data (signed out), or with alerts off or not allowed, every alarm is removed. */
-    @Synchronized
-    fun reschedule(st: State?): List<Reminders.Reminder> {
+    fun reschedule(st: State?): List<Reminders.Reminder> = synchronized(LOCK) { doReschedule(st) }
+
+    private fun doReschedule(st: State?): List<Reminders.Reminder> {
         val am = Alarms.manager(ctx)
         val wanted = if (st == null || !log.enabled || !Notifier.allowed(ctx)) emptyList()
         else Reminders.compute(st, now(), log.firedKeys(now())).take(MAX_ALARMS)
@@ -36,6 +37,9 @@ class ReminderScheduler(context: Context, private val now: () -> Long = System::
     }
 
     companion object {
+        /** One lock for every scheduler (the data watcher, the refresh job, Settings): each reads and rewrites the list of set alarms. */
+        private val LOCK = Any()
+
         /** Android allows 500 alarms per app; reminders for the next two days are far fewer. */
         const val MAX_ALARMS = 60
     }

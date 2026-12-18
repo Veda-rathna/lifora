@@ -33,6 +33,7 @@ import com.lifora.app.ui.theme.LiforaColors
 import com.lifora.app.ui.theme.LiforaLogo
 import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.ui.theme.Lc
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Root(session: Session) {
     val auth by session.auth.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // the browser brought back a Google sign-in (docs/GOOGLE_SIGNIN.md)
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val inbox = remember { ctx.launchInbox }
@@ -70,7 +72,7 @@ fun Root(session: Session) {
             is Session.Auth.SignedIn -> {
                 val ready by a.store.ready.collectAsState()
                 val err by a.store.loadError.collectAsState()
-                if (ready) AppShell(session, a.user, a.store) else Splash(err, onRetry = { a.store.refresh() }, onSignOut = { session.check() })
+                if (ready) AppShell(session, a.user, a.store) else Splash(err, onRetry = { a.store.refresh() }, onSignOut = { scope.launch { session.signOut() } })
             }
             Session.Auth.SignedOut -> LoginScreen(session)
             Session.Auth.Checking -> Splash(null)

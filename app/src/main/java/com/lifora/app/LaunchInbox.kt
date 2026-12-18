@@ -14,6 +14,9 @@ const val EXTRA_OPEN = "lifora.open"
 
 /** What the main intent asks for: a link (ACTION_VIEW), a launcher shortcut (same links) or the [EXTRA_OPEN] extra. Null when it asks for nothing. */
 fun Intent.toLaunchRequest(webHost: String? = webHostOf(BuildConfig.API_BASE)): LaunchRequest? {
+    // reopened from the recent-apps list: Android hands back the intent that first started the task (a notification,
+    // a shortcut, a link) and it was already opened then
+    if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     val fromExtra = Launch.fromOpenExtra(getStringExtra(EXTRA_OPEN))
     val d = data
     val fromLink = if (action == Intent.ACTION_VIEW && d != null) Launch.fromUri(d.scheme, d.host, d.encodedQuery, webHost) else null

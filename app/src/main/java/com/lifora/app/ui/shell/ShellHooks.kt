@@ -106,7 +106,7 @@ fun ShellHooks() {
     // links, shortcuts and notifications ("lifora.open") that asked for something
     if (inbox != null) {
         val pending by inbox.pending.collectAsState()
-        LaunchedEffect(pending) { pending?.let { app.handleLaunch(it); inbox.clearPending() } }
+        LaunchedEffect(pending) { pending?.let { app.awaitScreens(); app.handleLaunch(it); inbox.clearPending() } }
     }
 
     // files attached while offline: at start and whenever the connection returns
@@ -122,13 +122,31 @@ fun ShellHooks() {
     // like the web store: back online or back in the app, save what is waiting or load what changed
     LaunchedEffect(app) { app.net.backOnline.collect { syncData(app) } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { syncData(app) }
+    // web store.ts: every 60 s while on screen, and 20 s after a save or load failed (offline, server trouble), so
+    // waiting edits do not sit unsaved when the connection itself never dropped
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(app) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var since = 0L
+            while (true) {
+                delay(RETRY_MS); since += RETRY_MS
+                val failing = app.store.status.value.let { it == SyncStatus.OFFLINE || it == SyncStatus.ERROR }
+                if (failing || since >= PULL_MS) { since = 0; syncNow(app) }
+            }
+        }
+    }
 
     GoogleAutoSync(app)
 }
 
+private const val RETRY_MS = 20_000L
+private const val PULL_MS = 60_000L
+
 private fun syncData(app: AppController) {
-    app.scope.launch { if (app.store.pending.value > 0) app.store.flush() else app.store.load() }
+    app.scope.launch { syncNow(app) }
 }
+
+private suspend fun syncNow(app: AppController) { if (app.store.pending.value > 0) app.store.flush() else app.store.load() }
 
 /** Google auto-sync (App.tsx): status at start, then a sync when started, every 5 minutes while the app is on screen, when back online, and 6 seconds after tasks change once saved. */
 @Composable

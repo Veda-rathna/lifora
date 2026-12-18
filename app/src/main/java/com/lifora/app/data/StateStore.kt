@@ -8,6 +8,8 @@ import com.lifora.app.core.toState
 import com.lifora.app.model.State
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +67,7 @@ class StateStore(
     private var rev = -1
     private var dirty = false
     private val mutex = Mutex()
+    /** the wait before saving; null once the save itself has started (an edit then must not cancel it) */
     private var saveJob: Job? = null
 
     init {
@@ -133,7 +136,13 @@ class StateStore(
 
     private fun scheduleSave() {
         saveJob?.cancel()
-        saveJob = scope.launch { delay(saveDelayMs); save() }
+        saveJob = scope.launch {
+            delay(saveDelayMs)
+            // from here on the save runs to the end: cancelling a PUT the server already took would leave a stale rev,
+            // and the 409 merge that follows can bring back what was deleted meanwhile
+            saveJob = null
+            save()
+        }
     }
 
     private suspend fun save() {
@@ -143,7 +152,8 @@ class StateStore(
                 _status.value = SyncStatus.SAVING
                 val sending = local
                 try {
-                    val newRev = api.putState(sending, rev)
+                    // the answer is always applied, even if the caller was cancelled meanwhile (see scheduleSave)
+                    val newRev = withContext(NonCancellable) { api.putState(sending, rev) }
                     rev = newRev; base = sending
                     if (local == sending) { dirty = false; _pending.value = 0 }
                     synced()
@@ -172,7 +182,8 @@ class StateStore(
             0 -> _status.value = SyncStatus.OFFLINE
             else -> _status.value = SyncStatus.ERROR
         }
-        if (loading && !_ready.value) _loadError.value = e.message
+        // web store.ts pull(): the first load on a new device needs the internet
+        if (loading && !_ready.value) _loadError.value = if (e.status == 0) "No internet connection. Your data needs the internet the first time on a new device." else e.message
     }
 
     private fun synced() { _lastSynced.value = Instant.now().toString() }

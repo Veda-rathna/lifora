@@ -19,6 +19,7 @@ import com.lifora.app.model.State
 import com.lifora.app.model.User
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The main places. Phones show Home, Calendar, Tasks, Money in the bottom bar and the rest under More. */
@@ -118,6 +119,12 @@ class AppController(
     }
 
     fun back() { nav.popBackStack() }
+
+    /**
+     * Waits until the screens exist. The NavHost is drawn inside the Scaffold, after the shell's own effects have started,
+     * so a link handled at start (app opened from a notification or shortcut) must wait for it before [go].
+     */
+    suspend fun awaitScreens() { nav.currentBackStackEntryFlow.first() }
 
     /** A short message at the bottom; with [undo] it offers an Undo button for 6 seconds. */
     fun toast(msg: String, undo: (() -> Unit)? = null) {

@@ -53,6 +53,12 @@ class LaunchIntentTest {
         assertNull(Intent().putExtra(EXTRA_OPEN, "garbage").toLaunchRequest(host))
     }
 
+    @Test fun `reopening from recent apps does not open the old link again`() {
+        val old = Intent(Intent.ACTION_MAIN).putExtra(EXTRA_OPEN, "/?view=today").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        assertNull(old.toLaunchRequest(host))
+        assertNull(view("lifora://open?action=expense").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).toLaunchRequest(host))
+    }
+
     @Test fun `google returns`() {
         assertEquals(LaunchRequest(tab = "settings", google = "cancelled"), view("lifora://google?result=cancelled").toLaunchRequest(host))
         assertEquals("c1", view("lifora://auth?code=c1").toLaunchRequest(host)!!.signInCode)

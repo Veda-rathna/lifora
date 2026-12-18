@@ -11,6 +11,8 @@ import androidx.work.workDataOf
 import com.lifora.app.data.Session
 import com.lifora.app.session
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -24,7 +26,9 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val scheduler = ReminderScheduler(applicationContext)
         when (auth) {
             is Session.Auth.SignedIn -> {
-                if (inputData.getBoolean(KEY_SERVER, true)) runCatching { auth.store.load() }
+                // StateStore is used from the main thread only (like every edit on screen): running it here on the
+                // worker's thread would race the person's edits and could drop one
+                if (inputData.getBoolean(KEY_SERVER, true)) runCatching { withContext(Dispatchers.Main) { auth.store.load() } }
                 scheduler.reschedule(auth.store.state.value)
             }
             Session.Auth.SignedOut -> scheduler.cancelAll()
