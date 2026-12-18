@@ -37,11 +37,11 @@ import kotlinx.coroutines.launch
 /** Settings > Templates (Templates.tsx TemplateSettings): rename and delete. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TemplateSettings() {
+fun TemplateSettings(initialEditing: String? = null) {
     val app = LocalApp.current
     val state = appState()
-    var editing by remember { mutableStateOf<String?>(null) }
-    var name by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(initialEditing) }
+    var name by remember { mutableStateOf(initialEditing?.let { id -> Templates.allTemplates(state).find { it.id == id }?.name } ?: "") }
     val list = Templates.allTemplates(state)
 
     fun rename(tpl: TaskTemplate) {

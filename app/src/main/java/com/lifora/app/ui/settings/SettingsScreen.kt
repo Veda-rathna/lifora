@@ -82,6 +82,8 @@ fun SettingsScreen(focus: String?, initialScroll: Int = 0) {
     val lastSynced by app.store.lastSynced.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
+    val scroll = rememberScrollState()
+    LaunchedEffect(Unit) { if (initialScroll > 0) scroll.scrollTo(initialScroll) }
     var syncing by remember { mutableStateOf(false) }
     var exp by remember { mutableStateOf<String?>(null) }
     fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
@@ -89,7 +91,7 @@ fun SettingsScreen(focus: String?, initialScroll: Int = 0) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         PageHeader("Settings")
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.pageX, end = Space.pageX, bottom = 32.dp)) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(scroll).padding(start = Space.pageX, end = Space.pageX, top = Space.sm, bottom = 32.dp)) {
                 // ---- 8.1 Account
                 SCard {
                     SBlock {
@@ -246,7 +248,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val big = LocalDensity.current.fontScale > 1.15f
-                val cols = if (maxWidth < 340.dp || big) 1 else if (maxWidth >= 640.dp) 4 else 2
+                val cols = if (maxWidth < 280.dp || big) 1 else if (maxWidth >= 640.dp) 4 else 2
                 val items: List<@Composable (Modifier) -> Unit> = listOf(
                     { m -> WrapBtn("Download backup", { pendingJson = BackupFile.write(app.state); create.launch(BackupFile.name(Dates.today())) }, m, primary = true) },
                     { m -> WrapBtn("Download Excel", { onExport("excel") }, m) },
