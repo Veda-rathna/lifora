@@ -41,6 +41,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.lifora.app.notify.OpenLinks
+import com.lifora.app.ui.voice.MicButton
+import com.lifora.app.ui.voice.MicStatus
+import com.lifora.app.ui.voice.rememberMic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,6 +109,14 @@ fun AddMenu(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () ->
 internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit) {
     var text by remember { mutableStateOf("") }
     fun submit() { val v = text.trim(); if (v.isNotEmpty()) onQuick(v) }
+    // ?action=quick&voice=1 starts the mic by itself, once
+    val shell = com.lifora.app.ui.shell.LocalApp.current
+    val autoVoice = remember {
+        val fromLink = shell.quickStart?.voice == true
+        shell.quickStart = null
+        (OpenLinks.voiceStart || fromLink).also { OpenLinks.voiceStart = false }
+    }
+    val mic = rememberMic(onText = { text = it }, autoStart = autoVoice)
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Add new", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = Space.sm).semantics { heading() })
@@ -117,8 +129,10 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
                     text, { text = it }, Modifier.weight(1f), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it",
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
+                MicButton(mic)
                 PrimaryButton("Add", { submit() }, enabled = text.isNotBlank())
             }
+            MicStatus(mic, Modifier.padding(horizontal = Space.lg))
             for (it in ITEMS) Row(
                 Modifier.fillMaxWidth().heightIn(min = Space.row).clickable(role = Role.Button) { onPick(it.kind) }.padding(horizontal = Space.lg, vertical = Space.sm),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),

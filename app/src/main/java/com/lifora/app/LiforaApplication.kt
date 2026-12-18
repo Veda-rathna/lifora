@@ -20,6 +20,8 @@ class LiforaApplication : Application() {
         val jar = PrefsCookieJar(this)
         session = Session(this, Api(BuildConfig.API_BASE, jar), jar)
         inbox = LaunchInbox(this)
+        // reminder alarms follow the data, also when the process was started by the phone (boot, alarm)
+        com.lifora.app.notify.NotifyRuntime.start(this, session)
     }
 }
 

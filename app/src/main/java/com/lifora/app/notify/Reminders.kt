@@ -1,0 +1,174 @@
+package com.lifora.app.notify
+
+import com.lifora.app.domain.Brief
+import com.lifora.app.domain.CalendarRules
+import com.lifora.app.domain.Engine
+import com.lifora.app.domain.Insights
+import com.lifora.app.domain.ScheduleRules
+import com.lifora.app.model.State
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+/**
+ * Which reminders are due, and when, worked out on the phone. The rules are the ones the web server uses to send
+ * web push (api/_lib/notify.ts `duePushes`), turned from "what is due right now" into "when will each one fire":
+ *
+ *  1. timed tasks and habits: from `leadMin` before the start until 10 minutes after it;
+ *  2. the morning brief: from the brief time for 4 hours;
+ *  3. day reminders (`Engine.generateNotifications`: due, overdue, bills, renewals, service, budgets, backup): from the
+ *     brief time (not before 7:00, 8:00 without a brief) until 10 PM, at most 3 shown (2 and "N more reminders" when there are more);
+ *  4. the evening nudge: from its time for 3 hours, only when something is left;
+ *  5. the month review on the 1st: from the brief time (9:00 without one) for 4 hours.
+ *
+ * Every reminder has the same `key` the server records in push_log. A key that has already fired is not scheduled again
+ * ([ReminderLog] keeps them on the device). Pure Kotlin: no Android classes, so the rules are unit-tested.
+ */
+object Reminders {
+    enum class Kind { START, BRIEF, DAY, MORE, EVENING, MONTH }
+
+    /**
+     * One notification to show at [atMs]. [url] is the web app's link (`/?tab=tasks&focus=ID`) the tap opens.
+     * [alsoMark] are keys that count as shown when this one fires (day reminders the brief already covers).
+     */
+    data class Reminder(
+        val key: String,
+        val kind: Kind,
+        val atMs: Long,
+        val title: String,
+        val body: String,
+        val url: String,
+        val tag: String,
+        val alsoMark: List<String> = emptyList(),
+    )
+
+    /** How soon a reminder whose time has already come (inside its window) is shown. */
+    const val SOON_MS = 5_000L
+
+    private const val DAY_END_MIN = 22 * 60
+
+    /** The month review goes out on the 1st from the brief time (09:00 without one) for 4 hours (server `monthReportDue`). */
+    fun monthReportDue(monthReport: Boolean?, briefMorning: String?, localDate: String, localMin: Int, alreadySent: Boolean): Boolean {
+        if (monthReport == false || alreadySent || localDate.substring(8, 10) != "01") return false
+        val at = if (!briefMorning.isNullOrEmpty()) ScheduleRules.toMin(briefMorning) else 9 * 60
+        return localMin >= at && localMin < at + 240
+    }
+
+    /** Where the notification for a stored item opens, as the server builds it (`tab` in duePushes). */
+    fun tabFor(kind: String): String = when (kind) {
+        "task" -> "tasks"
+        "backup" -> "settings"
+        "maintenance", "warranty", "renewal" -> "assets"
+        else -> "money"
+    }
+
+    fun zoneOf(st: State): ZoneId = try {
+        st.settings.timezone?.takeIf { it.isNotBlank() }?.let { ZoneId.of(it) } ?: ZoneId.systemDefault()
+    } catch (_: Exception) { ZoneId.systemDefault() }
+
+    /**
+     * Reminders that have not fired yet, soonest first, for today and the next [days] - 1 days in the person's time zone.
+     * A reminder whose time has passed but whose window is still open is due [SOON_MS] after [nowMs].
+     */
+    fun compute(st: State, nowMs: Long, fired: Set<String>, zone: ZoneId = zoneOf(st), days: Int = 2): List<Reminder> {
+        val s = st.settings
+        val out = ArrayList<Reminder>()
+        val today = LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), zone).toLocalDate()
+        val nowIso = Instant.ofEpochMilli(nowMs).toString()
+        val lead = s.leadMin ?: 15
+        val morning = s.briefMorning ?: "07:30"
+        val evening = s.briefEvening ?: ""
+
+        fun at(d: LocalDate, min: Int): Long =
+            LocalDateTime.of(d, LocalTime.MIDNIGHT).plusMinutes(min.toLong()).atZone(zone).toInstant().toEpochMilli()
+        fun minuteOf(ms: Long): Int = LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), zone).let { it.hour * 60 + it.minute }
+        /** When something whose window is [from, to) minutes of day d goes off; null when the window is over. */
+        fun fireAt(d: LocalDate, from: Int, to: Int): Long? {
+            if (nowMs >= at(d, to)) return null
+            return maxOf(at(d, from), nowMs + SOON_MS)
+        }
+
+        for (i in 0 until days) {
+            val d = today.plusDays(i.toLong())
+            val ref = d.toString()
+
+            // 1. timed tasks and habits, shortly before they start
+            for (e in CalendarRules.buildEvents(st, ref, ref, ref)) {
+                val start = e.start ?: continue
+                if ((e.kind != "task" && e.kind != "habit") || e.done) continue
+                val key = "start:${e.refId}:$ref:$start"
+                if (key in fired) continue
+                val from = maxOf(0, start - lead)
+                val t = fireAt(d, from, start + 10) ?: continue
+                val clock = ScheduleRules.niceTime(ScheduleRules.fromMin(start))
+                out += Reminder(
+                    key, Kind.START, t, e.title,
+                    "${if (e.kind == "habit") "Habit \u00B7 " else ""}${if (t < at(d, start)) "Starts" else "Started"} at $clock",
+                    if (e.kind == "habit") "/?tab=track&focus=${e.refId}" else "/?tab=calendar", "start:${e.refId}",
+                )
+            }
+
+            // 2. morning brief
+            var brief: Reminder? = null
+            if (morning.isNotEmpty() && "brief:$ref" !in fired) {
+                val m = ScheduleRules.toMin(morning)
+                fireAt(d, m, m + 240)?.let { t ->
+                    val txt = Brief.briefText(Brief.dailyBrief(st, ref), "morning", minuteOf(t), s.currency, s.briefMoney != false)
+                    if (txt != null) brief = Reminder("brief:$ref", Kind.BRIEF, t, txt.title, txt.body, "/?view=today", "brief")
+                }
+            }
+
+            // 3. day reminders, from the brief time until 10 PM
+            val dayStart = maxOf(7 * 60, if (morning.isNotEmpty()) ScheduleRules.toMin(morning) else 8 * 60)
+            val dayAt = if (dayStart < DAY_END_MIN) fireAt(d, dayStart, DAY_END_MIN) else null
+            val dayReminders = ArrayList<Reminder>()
+            if (dayAt != null) {
+                val fresh = Engine.generateNotifications(st.copy(notifications = emptyList()), ref, nowIso).filter { "n:${it.key}" !in fired }
+                val b = brief
+                val briefCovers = b != null && b.atMs >= dayAt
+                val show = if (briefCovers) emptyList() else fresh.take(if (fresh.size > 3) 2 else 3)
+                for (n in show) dayReminders += Reminder("n:${n.key}", Kind.DAY, dayAt, n.title, n.body, "/?tab=${tabFor(n.ref.kind)}&focus=${n.ref.id}", n.key)
+                val rest = fresh.drop(show.size)
+                if (briefCovers && b != null) brief = b.copy(alsoMark = rest.map { "n:${it.key}" })
+                else if (rest.isNotEmpty() && !briefCovers) {
+                    dayReminders += Reminder(
+                        "more:$ref:$dayStart", Kind.MORE, dayAt, "${rest.size} more reminder${if (rest.size > 1) "s" else ""}",
+                        rest.take(3).joinToString(", ") { it.title }, "/?tab=notifications", "more", alsoMark = rest.map { "n:${it.key}" },
+                    )
+                }
+            }
+            brief?.let { out += it }
+            out += dayReminders
+
+            // 4. evening nudge
+            if (evening.isNotEmpty() && "eve:$ref" !in fired) {
+                val m = ScheduleRules.toMin(evening)
+                fireAt(d, m, m + 180)?.let { t ->
+                    Brief.briefText(Brief.dailyBrief(st, ref), "evening", minuteOf(t), s.currency)?.let {
+                        out += Reminder("eve:$ref", Kind.EVENING, t, it.title, it.body, "/?tab=home", "evening")
+                    }
+                }
+            }
+
+            // 5. month review on the 1st
+            if (ref.substring(8, 10) == "01") {
+                val prev = Insights.periodRange("month", ref, -1)
+                val key = "month-report-${prev.from.take(7)}"
+                if (s.monthReport != false && key !in fired) {
+                    val m = if (morning.isNotEmpty()) ScheduleRules.toMin(morning) else 9 * 60
+                    fireAt(d, m, m + 240)?.let { t ->
+                        val r = Insights.insights(st, prev.from, prev.to, ref)
+                        val h = Math.round(r.focusMin / 6.0) / 10.0
+                        val parts = mutableListOf("${r.tasks.done} task${if (r.tasks.done == 1) "" else "s"} done")
+                        if (r.tasks.done > 0) parts += "${Math.round(r.tasks.onTime.toDouble() / r.tasks.done * 100)}% on time"
+                        if (r.focusMin > 0) parts += "${if (h == Math.floor(h)) h.toLong().toString() else h.toString()} h focus"
+                        out += Reminder(key, Kind.MONTH, t, "Your ${prev.label.substringBefore(' ')} in review is ready", "${parts.joinToString(", ")}. Tap to see more.", "/?tab=track&focus=insights", "month-report")
+                    }
+                }
+            }
+        }
+        return out.sortedBy { it.atMs }
+    }
+}

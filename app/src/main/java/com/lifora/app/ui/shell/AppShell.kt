@@ -157,6 +157,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
         ScreenRegistry.GlobalSheets()
         ShellHooks()
+        com.lifora.app.notify.NotifyHooks(app)
 
         app.asking?.let { q ->
             AlertDialog(

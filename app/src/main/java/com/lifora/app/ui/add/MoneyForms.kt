@@ -2,6 +2,16 @@ package com.lifora.app.ui.add
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import com.lifora.app.domain.Parsed
+import com.lifora.app.domain.Quick
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.voice.MicButton
+import com.lifora.app.ui.voice.MicStatus
+import com.lifora.app.ui.voice.rememberMic
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +71,18 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
         onDelete = { app.update { st -> st.copy(manualExpenses = st.manualExpenses.filter { it.id != e.id }) }; app.toast("Expense deleted"); onClose() },
     ) {
         AmountField(if (e.amount == 0.0) null else e.amount, { e = e.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur)
-        // TODO(voice): the "Say it, e.g. Petrol 500" microphone button comes with the voice work (inventory 13.3).
+        if (expense == null) {
+            // "Say it, e.g. Petrol 500": the words are read like Quick add; an expense fills amount, date, category and note
+            val mic = rememberMic(onText = { t ->
+                val r = Quick.parseEntry(t, today(), state)
+                if (r is Parsed.Expense) e = e.copy(amount = r.amount, date = r.date, categoryId = r.categoryId ?: e.categoryId, note = r.note.ifEmpty { null })
+            })
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                MicButton(mic, label = "Say it, e.g. Petrol 500")
+                Text("Or say it, e.g. \"Petrol 500\"", style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.weight(1f))
+            }
+            MicStatus(mic)
+        }
         // the 5 most used categories as chips, the rest behind "More..."
         val top = run {
             val n = HashMap<String, Int>()

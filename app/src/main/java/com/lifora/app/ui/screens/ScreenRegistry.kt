@@ -18,8 +18,8 @@ object ScreenRegistry {
             Tab.MONEY -> com.lifora.app.ui.money.MoneyScreen(focus)
             Tab.TRACK -> com.lifora.app.ui.track.TrackScreen(focus)
             Tab.ASSETS -> com.lifora.app.ui.assets.AssetsScreen(focus)
-            Tab.SETTINGS -> NotPortedYet("Settings")
-            Tab.NOTIFICATIONS -> NotPortedYet("Notifications")
+            Tab.SETTINGS -> com.lifora.app.ui.settings.SettingsScreen(focus)
+            Tab.NOTIFICATIONS -> com.lifora.app.ui.notifications.NotificationsScreen(focus)
         }
     }
 
@@ -28,5 +28,6 @@ object ScreenRegistry {
     fun GlobalSheets() {
         com.lifora.app.ui.add.AddHost()
         com.lifora.app.ui.sheets.ModalHost()
+        com.lifora.app.ui.guide.GuideHost()
     }
 }
