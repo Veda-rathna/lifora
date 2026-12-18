@@ -176,9 +176,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                     )
                 },
             )
-            Field("Priority") {
-                ChoiceChips(listOf(Priority.LOW to "Low", Priority.MEDIUM to "Medium", Priority.HIGH to "High", Priority.URGENT to "Urgent"), t.priority, { t = t.copy(priority = it) })
-            }
+            SelectField(listOf(Priority.LOW to "Low", Priority.MEDIUM to "Medium", Priority.HIGH to "High", Priority.URGENT to "Urgent"), t.priority, { t = t.copy(priority = it) }, label = "Priority")
             // Waiting on someone (TaskWaiting)
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 val w = t.waiting
@@ -213,7 +211,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                     CheckRow("Autopay (bank or card pays it; marked paid on the due date)", t.autopay == true, { t = t.copy(autopay = if (it) true else null) }, enabled = (t.amount ?: 0.0) != 0.0)
                 },
             )
-            // TODO(attachments): "Attachments" (picker + upload queue, inventory 13.5) is ported with the files work.
+            AttachmentsField(t.attachments.orEmpty(), { t = t.copy(attachments = it) })
             val spent = state.focusSessions.filter { it.taskId == t.id }.sumOf { it.minutes }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (spent > 0) "Time spent focusing: ${fmtMinutes(spent)}." else "No focus time logged yet.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.faint)

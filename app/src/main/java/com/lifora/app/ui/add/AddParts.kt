@@ -74,8 +74,13 @@ internal fun AddSheet(
 
 /** Two fields side by side from 600dp, stacked below it (the web's .grid2). */
 @Composable
-internal fun Grid2(a: @Composable () -> Unit, b: (@Composable () -> Unit)? = null, c: (@Composable () -> Unit)? = null, d: (@Composable () -> Unit)? = null) {
-    val items = listOfNotNull(a, b, c, d)
+internal fun Grid2(a: (@Composable () -> Unit)?, b: (@Composable () -> Unit)? = null, c: (@Composable () -> Unit)? = null, d: (@Composable () -> Unit)? = null) {
+    Grid2List(listOfNotNull(a, b, c, d))
+}
+
+/** [Grid2] for any number of fields. */
+@Composable
+internal fun Grid2List(items: List<@Composable () -> Unit>) {
     if (LocalConfiguration.current.screenWidthDp >= WIDE_DP) {
         for (pair in items.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             for (it in pair) Column(Modifier.weight(1f)) { it() }

@@ -229,23 +229,29 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
         },
     ) {
         LTextField(s.name, { s = s.copy(name = it) }, label = "Name", placeholder = "e.g. Netflix, gym, broadband")
-        AmountField(if (s.amount == 0.0) null else s.amount, { s = s.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur)
-        Field("Status") {
-            ChoiceChips(
-                listOf(SubStatus.TRIAL to "Free trial", SubStatus.ACTIVE to "Active", SubStatus.PAUSED to "Paused", SubStatus.CANCELLED to "Cancelled"), s.status,
-                { v -> s = s.copy(status = v, cancelledAt = if (v == SubStatus.CANCELLED) today() else null) },
-            )
-        }
+        Grid2(
+            { AmountField(if (s.amount == 0.0) null else s.amount, { s = s.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur) },
+            {
+                SelectField(
+                    listOf(SubStatus.TRIAL to "Free trial", SubStatus.ACTIVE to "Active", SubStatus.PAUSED to "Paused", SubStatus.CANCELLED to "Cancelled"), s.status,
+                    { v -> s = s.copy(status = v, cancelledAt = if (v == SubStatus.CANCELLED) today() else null) }, label = "Status",
+                )
+            },
+        )
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             NumberField(s.cycleEvery, { s = s.copy(cycleEvery = it ?: 1) }, label = "Billed every", min = 1, max = 99, hint = "(3 months = quarterly)")
             SelectField(listOf(TimeUnit.DAY to "days", TimeUnit.WEEK to "weeks", TimeUnit.MONTH to "months", TimeUnit.YEAR to "years"), s.cycleUnit, { s = s.copy(cycleUnit = it) }, sheetTitle = "Billing unit")
         }
-        DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v) }, label = "Next renewal date")
-        if (s.status == SubStatus.TRIAL) DateField(s.trialEnds, { v -> s = s.copy(trialEnds = v, nextRenewal = v?.ifEmpty { null } ?: s.nextRenewal) }, label = "Trial ends", optional = true)
-        CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) })
-        LTextField(
-            s.paymentLabel ?: "", { v -> s = s.copy(paymentLabel = v.replace(Regex("\\d{9,}"), "").ifEmpty { null }) },
-            label = "Paid with", hint = "A label only, never a full card number", placeholder = "e.g. HDFC card, UPI",
+        Grid2(
+            { DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v) }, label = "Next renewal date") },
+            if (s.status == SubStatus.TRIAL) ({ DateField(s.trialEnds, { v -> s = s.copy(trialEnds = v, nextRenewal = v?.ifEmpty { null } ?: s.nextRenewal) }, label = "Trial ends", optional = true) }) else null,
+            { CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) }) },
+            {
+                LTextField(
+                    s.paymentLabel ?: "", { v -> s = s.copy(paymentLabel = v.replace(Regex("\\d{9,}"), "").ifEmpty { null }) },
+                    label = "Paid with", hint = "A label only, never a full card number", placeholder = "e.g. HDFC card, UPI",
+                )
+            },
         )
         CheckRow("Autopay: paid automatically by bank or card (recorded as paid on the renewal date)", s.autopay == true, { s = s.copy(autopay = it) })
         OffsetsField(s.reminders, { s = s.copy(reminders = it) }, "Remind me (days before)")

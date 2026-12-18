@@ -111,27 +111,23 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
             { CategoryField(state, a.categoryId, { a = a.copy(categoryId = it) }) },
         )
         MoreDetails(more, { more = it }) {
-            Grid2(
+            Grid2List(listOfNotNull(
                 { SelectField(METERS, a.meterUnit ?: "", { a = a.copy(meterUnit = it.ifEmpty { null }) }, label = "Meter (for usage-based service)", placeholder = "No meter") },
-                {
-                    if (asset == null && !a.meterUnit.isNullOrEmpty()) {
+                if (asset == null && !a.meterUnit.isNullOrEmpty()) ({
+                    run {
                         var txt by remember(a.meterUnit) { mutableStateOf(start?.let { v -> JsCompat.num(v) } ?: "") }
                         LTextField(txt, { v -> txt = v; start = v.trim().toDoubleOrNull() }, label = "Current reading", suffix = a.meterUnit, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     }
-                },
-                { if (asset == null && tpl.isNotEmpty()) DateField(lastService, { v -> if (v != null) lastService = v }, label = "Last serviced on", hint = "Schedules count from this date", max = today()) },
+                }) else null,
+                if (asset == null && tpl.isNotEmpty()) ({ DateField(lastService, { v -> if (v != null) lastService = v }, label = "Last serviced on", hint = "Schedules count from this date", max = today()) }) else null,
                 { LTextField(a.make ?: "", { a = a.copy(make = it.ifEmpty { null }) }, label = "Make") },
-            )
-            Grid2(
                 { LTextField(a.model ?: "", { a = a.copy(model = it.ifEmpty { null }) }, label = "Model") },
                 { LTextField(a.identifier ?: "", { a = a.copy(identifier = it.ifEmpty { null }) }, label = "Registration / serial no.") },
                 { DateField(a.purchaseDate, { a = a.copy(purchaseDate = it) }, label = "Purchase date", optional = true) },
                 { AmountField(a.purchasePrice, { a = a.copy(purchasePrice = it) }, label = "Purchase price", currency = cur) },
-            )
-            Grid2(
                 { AmountField(a.currentValue, { v -> a = a.copy(currentValue = v, valueAsOf = if (v == null) null else today()) }, label = "Current value", hint = "Leave empty to estimate from the price you paid", currency = cur) },
                 { DateField(a.warrantyUntil, { a = a.copy(warrantyUntil = it) }, label = "Warranty ends", optional = true) },
-            )
+            ))
             CheckRow("Don't reduce value over time", a.noDepreciation == true, { a = a.copy(noDepreciation = if (it) true else null) })
             LTextField(a.notes ?: "", { a = a.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 2)
         }
