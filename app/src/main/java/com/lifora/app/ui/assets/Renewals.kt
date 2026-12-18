@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Ids
@@ -216,7 +217,7 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
         Text(
             androidx.compose.ui.text.buildAnnotatedString {
                 append(r.title)
-                if ((r.cost ?: 0.0) != 0.0) androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Lc.muted)) { append(" ${fmtMoney(r.cost, cur)}") }
+                if ((r.cost ?: 0.0) != 0.0) withStyle(androidx.compose.ui.text.SpanStyle(color = Lc.muted)) { append(" ${fmtMoney(r.cost, cur)}") }
             },
             style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
         )

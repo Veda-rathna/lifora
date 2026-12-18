@@ -32,6 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,7 +121,7 @@ internal fun snoozeItem(app: AppController, item: Item, until: String) {
 }
 
 /** The main action of an item: finish a task, record a service, renew a subscription, receive income... */
-internal fun doneItem(app: AppController, item: Item) {
+internal fun doneItem(app: AppController, item: Item, onRecord: (String) -> Unit = { app.go(Tab.ASSETS, app.state.schedules.find { s -> s.id == it }?.assetId) }) {
     val ref = Dates.today()
     val st = app.state
     if (item.key.startsWith("waiting:")) {
@@ -136,8 +138,7 @@ internal fun doneItem(app: AppController, item: Item) {
             app.toast(if (t.recurrence != null) "Done. Next occurrence scheduled." else "Marked done", undo)
             Blocking.notifyDone(st.tasks, item.id, { m, u -> app.toast(m, u) }, undo)
         }
-        // TODO(assets): open RecordServiceModal (inventory 7.6) once the Assets tab is ported; until then open the asset
-        "maintenance" -> app.go(Tab.ASSETS, st.schedules.find { it.id == item.id }?.assetId)
+        "maintenance" -> onRecord(item.id)
         "subscription" -> {
             app.update { s ->
                 s.copy(subscriptions = s.subscriptions.map {
@@ -188,6 +189,7 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier) {
         if (pushed >= 2) append(" · Pushed $pushed times")
     }
     val overdue = item.status == "overdue"
+    var recordId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Space.xs, end = 0.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
@@ -211,8 +213,9 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier) {
                 MoreItem("Snooze 3 days", Icons.Outlined.Schedule, { snoozeItem(app, item, Dates.addDays(ref, 3)) }, hidden = noSnooze),
                 MoreItem("Snooze 1 week", Icons.Outlined.Schedule, { snoozeItem(app, item, Dates.addDays(ref, 7)) }, hidden = noSnooze),
                 MoreItem("Edit", Icons.Outlined.Edit, { openItem(app, item) }),
-                MoreItem(label, when (item.kind) { "maintenance" -> Icons.Outlined.Build; "budget" -> Icons.Outlined.ChevronRight; else -> Icons.Outlined.CheckCircle }, { doneItem(app, item) }),
+                MoreItem(label, when (item.kind) { "maintenance" -> Icons.Outlined.Build; "budget" -> Icons.Outlined.ChevronRight; else -> Icons.Outlined.CheckCircle }, { doneItem(app, item, onRecord = { recordId = it }) }),
             ),
         )
     }
+    recordId?.let { com.lifora.app.ui.assets.RecordServiceModal(it) { recordId = null } }
 }
