@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -104,6 +105,7 @@ internal fun TaskRow(
 ) {
     val app = LocalApp.current
     val st = Engine.taskStatus(t, ref)
+    val bad = Lc.bad
     val blockers = TaskFlow.openBlockers(t, state.tasks)
     val prog = Steps.stepProgress(t)
     val wide = LocalConfiguration.current.screenWidthDp >= 900
@@ -113,9 +115,10 @@ internal fun TaskRow(
     Column(
         Modifier.fillMaxWidth().alpha(if (blockers.isNotEmpty()) 0.6f else 1f).clip(RoundedCornerShape(14.dp)).background(Lc.panel),
     ) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            Box(Modifier.width(3.dp).fillMaxHeight().padding(vertical = 10.dp).clip(CircleShape).background(if (st == "overdue") Lc.bad else androidx.compose.ui.graphics.Color.Transparent))
-            Row(Modifier.weight(1f).padding(start = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().drawBehind {
+            if (st == "overdue") drawRoundRect(bad, androidx.compose.ui.geometry.Offset(0f, 10.dp.toPx()), androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height - 20.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(1.5.dp.toPx()))
+        }) {
+            Row(Modifier.weight(1f).padding(start = Space.xs + 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (t.status == TaskStatus.ACTIVE && tab != Inbox.TAB_INBOX) {
                     Box(Modifier.size(Space.tap).clickable(role = Role.Button, onClickLabel = null) { onDone() }.semantics { contentDescription = "Mark ${t.title} done" }, contentAlignment = Alignment.Center) {
                         Box(Modifier.size(28.dp).border(1.5.dp, Lc.line2, CircleShape))
@@ -147,15 +150,22 @@ internal fun TaskRow(
                             due = if (bad) "Overdue \u00b7 ${Dates.relative(t.dueDate, ref)}"
                             else "${Dates.nice(t.dueDate)}${if (!t.dueTime.isNullOrEmpty()) " " + ScheduleRules.niceTime(t.dueTime) else ""}${if (st == "due") " \u00b7 today" else ""}"
                         } else due = "No date"
-                        Text(due, style = MaterialTheme.typography.bodySmall, color = if (bad) Lc.bad else Lc.muted)
-                        if (areaLabel.isNotEmpty()) Text(" \u00b7 $areaLabel", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                        Text(
+                            buildAnnotatedString {
+                                withStyle(SpanStyle(color = if (bad) Lc.bad else Lc.muted)) { append(due) }
+                                if (areaLabel.isNotEmpty()) append(" \u00b7 $areaLabel")
+                            },
+                            style = MaterialTheme.typography.bodySmall, color = Lc.muted,
+                        )
                         if (prog.total > 0) {
-                            Text(" \u00b7 ", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                            Text(
-                                "${prog.done}/${prog.total} steps", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable(role = Role.Button) { onToggleSteps() }
-                                    .semantics { contentDescription = "${prog.done} of ${prog.total} steps, show or hide"; stateDescription = if (stepsOpen) "Open" else "Closed" },
-                            )
+                            Row {
+                                Text(" \u00b7 ", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                                Text(
+                                    "${prog.done}/${prog.total} steps", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textDecoration = TextDecoration.Underline,
+                                    modifier = Modifier.clickable(role = Role.Button) { onToggleSteps() }
+                                        .semantics { contentDescription = "${prog.done} of ${prog.total} steps, show or hide"; stateDescription = if (stepsOpen) "Open" else "Closed" },
+                                )
+                            }
                         }
                     }
                     if (blockers.isNotEmpty()) Text(Blocking.blockerLine(t, state.tasks), style = MaterialTheme.typography.bodySmall, color = Lc.muted)

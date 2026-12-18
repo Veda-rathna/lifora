@@ -202,8 +202,8 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
             }
             if (err.isNotEmpty()) Text(err, style = MaterialTheme.typography.bodyMedium, color = Lc.bad)
             Grid2List(listOf(
-                { SecondaryButton("Copy prompt for ChatGPT / Claude", { clipboard.setText(AnnotatedString(PlanImport.AI_PROMPT)); app.toast("Prompt copied. Paste it into ChatGPT or Claude.") }, Modifier.fillMaxWidth(), icon = Icons.Outlined.ContentCopy) },
-                { SecondaryButton("Download template CSV", { saveCsv("lifora-plan-template.csv", PlanImport.TEMPLATE_CSV.toByteArray()) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Download) },
+                { WrapButton("Copy prompt for ChatGPT / Claude", { clipboard.setText(AnnotatedString(PlanImport.AI_PROMPT)); app.toast("Prompt copied. Paste it into ChatGPT or Claude.") }, Icons.Outlined.ContentCopy, Modifier.fillMaxWidth()) },
+                { WrapButton("Download template CSV", { saveCsv("lifora-plan-template.csv", PlanImport.TEMPLATE_CSV.toByteArray()) }, Icons.Outlined.Download, Modifier.fillMaxWidth()) },
             ))
             MoreDetails(promptOpen, { promptOpen = it }, label = "See the prompt") {
                 Text(PlanImport.AI_PROMPT, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Lc.panel2).padding(Space.md), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)

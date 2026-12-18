@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -167,4 +168,18 @@ internal fun tipIcon(name: String): ImageVector = when (name) {
 internal fun TipEmpty(key: String, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val tip = Tips.TIPS.getValue(key)
     EmptyState(tip.title, tip.text, tip.example, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
+}
+
+/** An outlined pill button whose label may wrap onto two lines (long labels on 320dp phones). */
+@Composable
+internal fun WrapButton(text: String, onClick: () -> Unit, icon: ImageVector, modifier: Modifier = Modifier) {
+    androidx.compose.material3.OutlinedButton(
+        onClick, modifier.heightIn(min = Space.tap), shape = CircleShape,
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = Lc.ink),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Lc.line2),
+    ) {
+        Icon(icon, null, Modifier.size(18.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+        Text(text, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
 }
