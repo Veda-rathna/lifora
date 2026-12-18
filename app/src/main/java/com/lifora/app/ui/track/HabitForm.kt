@@ -1,0 +1,141 @@
+package com.lifora.app.ui.track
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Ids
+import com.lifora.app.domain.ScheduleRules
+import com.lifora.app.model.Habit
+import com.lifora.app.ui.add.Grid2
+import com.lifora.app.ui.components.DurationField
+import com.lifora.app.ui.components.Field
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.NumberField
+import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.TimeField
+import com.lifora.app.ui.components.WeekdaysField
+import com.lifora.app.ui.components.parseHexColor
+import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.tasks.TSheet
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.Space
+import kotlinx.coroutines.launch
+
+/**
+ * "New habit" / "Edit habit" (Track.tsx HabitForm). [habit] is the habit to edit (null = new).
+ * [prefill] is a ready draft for a new habit (Quick add "Open full form"); a blank id or colour is filled in.
+ */
+@Composable
+fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
+    val app = LocalApp.current
+    val state = appState()
+    var h by remember {
+        val base = Habit(id = Ids.uid(), name = "", color = TRACK_COLORS[state.habits.size % TRACK_COLORS.size], target = 1, log = emptyMap(), createdAt = Dates.today())
+        mutableStateOf(
+            habit ?: prefill?.let { p -> p.copy(id = p.id.ifBlank { base.id }, color = p.color.ifBlank { base.color }, createdAt = p.createdAt.ifBlank { base.createdAt }) } ?: base,
+        )
+    }
+    val days = if (h.days.isNullOrEmpty()) listOf(0, 1, 2, 3, 4, 5, 6) else h.days!!
+
+    fun save() {
+        if (h.name.trim().isEmpty()) return
+        val out = h.copy(
+            name = h.name.trim(), days = if (days.size == 7) null else days,
+            time = h.time?.takeIf { it.isNotEmpty() }, durationMin = if (!h.time.isNullOrEmpty()) h.durationMin else null,
+        )
+        app.update { st ->
+            val i = st.habits.indexOfFirst { it.id == out.id }
+            st.copy(habits = if (i >= 0) st.habits.toMutableList().also { it[i] = out } else st.habits + out)
+        }
+        app.toast("${if (habit != null) "Habit saved" else "Habit added"}${if (out.time != null) ", shown on the calendar" else ""}")
+        onClose()
+    }
+
+    TSheet(if (habit != null) "Edit habit" else "New habit", onClose, footer = {
+        if (habit != null) GhostButton("Delete", {
+            app.scope.launch {
+                if (app.ask("Delete this habit?", "Its check-ins and streaks are deleted too.", ok = "Delete", danger = true)) {
+                    app.update { st -> st.copy(habits = st.habits.filter { it.id != h.id }) }
+                    onClose()
+                }
+            }
+        }, danger = true)
+        if (habit != null) GhostButton(if (habit.archived == true) "Restore" else "Archive", {
+            app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(archived = !(it.archived == true)) else it }) }
+            onClose()
+        })
+        Spacer(Modifier.weight(1f))
+        GhostButton("Cancel", onClose)
+        PrimaryButton("Save", { save() }, enabled = h.name.trim().isNotEmpty())
+    }) {
+        LTextField(h.name, { h = h.copy(name = it) }, label = "Habit", placeholder = "e.g. Gym, Reading 20 pages, Water")
+        WeekdaysField(days, { n -> if (n.isNotEmpty()) h = h.copy(days = n) }, label = "Which days")
+        Grid2(
+            { TimeField(h.time, { h = h.copy(time = it) }, label = "Time (optional)", hint = "Shows it on the calendar", optional = true) },
+            {
+                val on = !h.time.isNullOrEmpty()
+                Box {
+                    DurationField(h.durationMin, { h = h.copy(durationMin = it) }, Modifier.alpha(if (on) 1f else .4f), label = "Length",
+                        hint = if (on) "How long it blocks on the calendar" else "Add a time first", start = h.time, max = 720)
+                    // disabled until there is a time: swallow touches
+                    if (!on) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+                }
+            },
+        )
+        val goals = state.goals.filter { it.done != true || it.id == h.goalId }
+        if (goals.isNotEmpty()) SelectField(listOf("" to "None") + goals.map { it.id to it.name }, h.goalId ?: "", { h = h.copy(goalId = it.ifEmpty { null }) }, label = "Goal", placeholder = "None")
+        Grid2(
+            { AreaSelectField(state, h.areaId, { h = h.copy(areaId = it) }) },
+            { NumberField(h.target, { h = h.copy(target = it ?: 1) }, label = "Times per day", hint = "e.g. 8 for glasses of water", min = 1, max = 50) },
+        )
+        Field("Colour") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                for (hex in TRACK_COLORS) {
+                    val on = hex.equals(h.color, ignoreCase = true)
+                    val c = parseHexColor(hex)
+                    Box(
+                        Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.RadioButton) { h = h.copy(color = hex) }
+                            .semantics { selected = on; contentDescription = "Colour $hex" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(34.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
+                            if (on) Icon(Icons.Outlined.Check, null, tint = Color(0xFF111113), modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
