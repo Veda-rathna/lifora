@@ -11,11 +11,18 @@ class LiforaApplication : Application() {
     lateinit var session: Session
         private set
 
+    /** Links and shortcuts waiting to be opened (see [LaunchInbox]). */
+    lateinit var inbox: LaunchInbox
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val jar = PrefsCookieJar(this)
         session = Session(this, Api(BuildConfig.API_BASE, jar), jar)
+        inbox = LaunchInbox(this)
     }
 }
 
 val Context.session: Session get() = (applicationContext as LiforaApplication).session
+
+val Context.launchInbox: LaunchInbox? get() = (applicationContext as? LiforaApplication)?.inbox

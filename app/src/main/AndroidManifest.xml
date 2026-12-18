@@ -25,6 +25,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- launcher shortcuts (res/xml/shortcuts.xml): the same actions as the web manifest shortcuts -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- lifora://open?action=expense, lifora://google?result=connected (Google Calendar return), lifora://auth?code=... (Google sign-in return) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lifora" android:host="open" />
+                <data android:scheme="lifora" android:host="google" />
+                <data android:scheme="lifora" android:host="auth" />
+            </intent-filter>
+            <!-- the website's own links (?tab=, ?action=, ?view=): verified App Links need /.well-known/assetlinks.json on the site -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="remember-life-app.vercel.app" android:path="/" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

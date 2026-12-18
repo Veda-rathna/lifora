@@ -48,7 +48,8 @@ private fun fmtSize(n: Long) = if (n < 1024) "$n B" else if (n < 1048576) "${Mat
 
 /**
  * "Attachments" (TaskExtras.tsx Attachments): files kept on the server. Up to 5 per pick, 3 MB each.
- * TODO(outbox): files picked while offline are not queued yet (the web queues them in IndexedDB); a toast says the upload failed.
+ * Offline (or a lost connection while uploading): the file is copied into the app's outbox and shows "Waiting to upload";
+ * it uploads when the connection returns (data/Outbox.kt, drained from ShellHooks).
  */
 @Composable
 internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachment>?) -> Unit) {
@@ -79,8 +80,12 @@ internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachmen
                     val bytes = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } ?: ByteArray(0) }
                     if (bytes.size > 3 * 1024 * 1024) { app.toast("$name is over 3 MB"); continue }
                     val type = ctx.contentResolver.getType(u) ?: "application/octet-stream"
-                    val res = app.api.uploadFile(name, type, Base64.encodeToString(bytes, Base64.NO_WRAP))
-                    added += LiforaJson.decodeFromJsonElement(Attachment.serializer(), res)
+                    val queue = { added += app.outbox.queue(app.user.id, name, type, bytes) }
+                    if (!app.net.online.value) queue()
+                    else try {
+                        val res = app.api.uploadFile(name, type, Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        added += LiforaJson.decodeFromJsonElement(Attachment.serializer(), res)
+                    } catch (e: ApiError) { if (e.status == 0) queue() else throw e }
                 } catch (e: ApiError) {
                     app.toast(if (e.status == 0) "Could not upload $name" else e.message ?: "Could not upload $name")
                 } catch (e: Exception) {
@@ -98,7 +103,8 @@ internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachmen
                 ok = "Remove", danger = true,
             )
             if (!ok) return@launch
-            if (a.pending != true) try { app.api.deleteFile(a.id) } catch (_: Exception) {}
+            if (a.pending == true) app.outbox.remove(a.id).also { app.outbox.refreshCount(app.user.id) }
+            else try { app.api.deleteFile(a.id) } catch (_: Exception) {}
             onChange(latest.filter { it.id != a.id }.ifEmpty { null })
         }
     }

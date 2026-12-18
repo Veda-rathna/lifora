@@ -131,12 +131,14 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                     }
                 }
                 Box(Modifier.weight(1f)) {
+                  WithOfflineBar(app) {
                     NavHost(nav, startDestination = "$startRoute?focus={focus}") {
                         for (t in Tab.entries) composable(
                             route = "${t.route}?focus={focus}",
                             arguments = listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }),
                         ) { e -> ScreenRegistry.Screen(t, e.arguments?.getString("focus")) }
                     }
+                  }
                 }
             }
         }
@@ -154,6 +156,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
         }
 
         ScreenRegistry.GlobalSheets()
+        ShellHooks()
 
         app.asking?.let { q ->
             AlertDialog(

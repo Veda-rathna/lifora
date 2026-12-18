@@ -53,7 +53,9 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
     Row(Modifier.fillMaxWidth().padding(start = Space.pageX, end = Space.sm, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         val chip = when (status) { SyncStatus.LOADING -> "Loading"; SyncStatus.SAVING -> "Saving"; SyncStatus.OFFLINE -> "Offline"; SyncStatus.ERROR -> "Not saved"; SyncStatus.SAVED -> null }
-        if (chip != null) Pill(chip, color = if (status == SyncStatus.OFFLINE || status == SyncStatus.ERROR) Lc.warn else Lc.muted)
+        // like the web: the chip is hidden while the offline bar under the header shows
+        val offline = com.lifora.app.ui.shell.isOffline(app)
+        if (chip != null && !offline) Pill(chip, color = if (status == SyncStatus.OFFLINE || status == SyncStatus.ERROR) Lc.warn else Lc.muted)
         IconButton(onClick = { app.modal = ShellModal.Search }) { Icon(Icons.Outlined.Search, contentDescription = "Search everything") }
         if (showBell) IconButton(onClick = { app.go(Tab.NOTIFICATIONS) }) {
             BadgedBox(badge = { if (unread > 0) Badge(containerColor = Lc.ink, contentColor = Lc.onAccent) { Text(if (unread > 99) "99+" else "$unread") } }) {

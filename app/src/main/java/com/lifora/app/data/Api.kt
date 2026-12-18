@@ -86,6 +86,15 @@ class Api(private val base: String, cookieJar: CookieJar, client: OkHttpClient? 
     suspend fun googleRemove(tasks: Boolean) = call("POST", "/api/google/remove", buildJsonObject { put("tasks", tasks) })
     suspend fun googleDisconnect() = call("POST", "/api/google/disconnect", JsonObject(emptyMap()))
 
+    // Browser hand-off (docs/GOOGLE_SIGNIN.md; these two need the server change described there)
+    /** A short-lived ticket that lets the system browser start connecting Google Calendar for the signed-in person. */
+    suspend fun googleConnectTicket(): String = call("POST", "/api/google/connect-link", JsonObject(emptyMap()))["ticket"]!!.jsonPrimitive.content
+    /** Trades the one-time code the browser brought back for a session (the cookie is stored like after a password sign-in). */
+    suspend fun googleSignInExchange(code: String, verifier: String): User =
+        user(call("POST", "/api/auth/google/exchange", buildJsonObject { put("code", code); put("verifier", verifier) }))
+    /** Where the system browser is sent (absolute URLs on the server). */
+    fun url(path: String) = base.trimEnd('/') + path
+
     // Attachments (files kept on the server; base64 body as on the web)
     suspend fun uploadFile(name: String, type: String, base64: String) =
         call("POST", "/api/attachments", buildJsonObject { put("name", name); put("type", type); put("data", base64) })

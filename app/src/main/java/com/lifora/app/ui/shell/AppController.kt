@@ -74,6 +74,34 @@ class AppController(
     /** Call right after a push, snooze or move was saved, with the task as saved (PushOffer.tsx offerAfterPush). */
     fun offerAfterPush(task: com.lifora.app.model.Task) { if (com.lifora.app.domain.Pushes.shouldOffer(task)) pushOffer = task }
 
+    /** Connection state (the browser's online / offline events). */
+    val net = com.lifora.app.data.NetWatch(context)
+
+    /** Files picked while offline, waiting to upload (src/lib/outbox.ts). */
+    val outbox = com.lifora.app.data.Outbox(java.io.File(context?.filesDir ?: java.io.File(System.getProperty("java.io.tmpdir") ?: "."), "outbox"), session.api)
+
+    /** Google Calendar status and automatic sync (App.tsx). */
+    val google = com.lifora.app.data.GoogleController(session.api, scope, isOnline = { net.online.value }, refreshData = { store.refresh() })
+
+    /** The Add menu was opened by ?action=quick: focus its box, and start the mic when [voice]. The menu reads and clears it. */
+    var quickStart by mutableStateOf<QuickStart?>(null)
+    data class QuickStart(val voice: Boolean)
+
+    /** Opens what a link, shortcut or notification asked for (App.tsx takeUrl). */
+    fun handleLaunch(r: com.lifora.app.domain.LaunchRequest) {
+        if (r.google != null) { toast(com.lifora.app.domain.Launch.googleMessage(r.google)); google.reloadLater() }
+        r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
+        when (r.action) {
+            "quick" -> { quickStart = QuickStart(r.voice); add = AddKind.MENU }
+            "task" -> add = AddKind.TASK
+            "expense" -> add = AddKind.EXPENSE
+            "income" -> add = AddKind.INCOME
+            "asset" -> add = AddKind.ASSET
+            "sub" -> add = AddKind.SUB
+        }
+        if (r.view == "today") modal = ShellModal.Today
+    }
+
     val api: Api get() = session.api
     val state: State get() = store.state.value
 

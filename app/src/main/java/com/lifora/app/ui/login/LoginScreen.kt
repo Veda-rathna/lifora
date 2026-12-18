@@ -30,6 +30,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.lifora.app.data.ApiError
+import com.lifora.app.data.GoogleAuth
+import com.lifora.app.ui.components.SecondaryButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
 import com.lifora.app.data.Session
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
@@ -41,7 +45,7 @@ import kotlinx.coroutines.launch
 
 /** Sign in or create an account (src/pages/Login.tsx). The same account works on the web. */
 @Composable
-fun LoginScreen(session: Session) {
+fun LoginScreen(session: Session, showGoogle: Boolean = GoogleAuth.SIGN_IN_ENABLED) {
     var signup by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
@@ -49,7 +53,12 @@ fun LoginScreen(session: Session) {
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    // a Google sign-in that came back without working
+    val googleMessage by session.googleMessage.collectAsState()
+    val shownError = error ?: googleMessage
     val submit = {
+        session.clearGoogleMessage()
         error = when {
             signup && name.isBlank() -> "Enter your name."
             !email.contains('@') -> "Enter your email address."
@@ -80,8 +89,15 @@ fun LoginScreen(session: Session) {
                 OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done))
-                error?.let { Text(it, color = Lc.bad, style = MaterialTheme.typography.bodyMedium) }
+                shownError?.let { Text(it, color = Lc.bad, style = MaterialTheme.typography.bodyMedium) }
                 PrimaryButton(if (busy) "Please wait" else if (signup) "Create account" else "Sign in", submit, Modifier.fillMaxWidth(), enabled = !busy)
+                if (showGoogle) {
+                    Text("or", color = Lc.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    SecondaryButton("Continue with Google", {
+                        session.clearGoogleMessage()
+                        error = if (GoogleAuth(ctx, session.api).startSignIn()) null else "Could not open the browser."
+                    }, Modifier.fillMaxWidth(), enabled = !busy)
+                }
                 GhostButton(if (signup) "I already have an account" else "Create a new account", { signup = !signup; error = null }, Modifier.fillMaxWidth())
             }
         }

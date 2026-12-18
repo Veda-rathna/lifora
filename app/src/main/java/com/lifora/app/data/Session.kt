@@ -49,6 +49,21 @@ class Session(private val context: Context, val api: Api, private val cookies: P
     suspend fun login(email: String, password: String) { val u = api.login(email.trim(), password); saveUser(u); signedIn(u) }
     suspend fun signup(email: String, password: String, name: String) { val u = api.signup(email.trim(), password, name.trim()); saveUser(u); signedIn(u) }
 
+    /** Message for the sign-in screen after a Google sign-in that did not work (or null). */
+    private val _googleMessage = MutableStateFlow<String?>(null)
+    val googleMessage: StateFlow<String?> = _googleMessage.asStateFlow()
+    fun clearGoogleMessage() { _googleMessage.value = null }
+
+    /** Finishes "Continue with Google": the browser brought back a one-time [code] (or an [error]). [verifier] is the secret kept when it started. */
+    suspend fun googleSignedIn(code: String?, error: String?, verifier: String?) {
+        if (code == null || verifier == null) {
+            _googleMessage.value = when (error) { "cancelled" -> "Google sign-in was cancelled."; else -> "Could not sign in with Google. Please try again." }
+            return
+        }
+        try { val u = api.googleSignInExchange(code, verifier); saveUser(u); signedIn(u) }
+        catch (e: ApiError) { _googleMessage.value = if (e.status == 0) "No internet connection. Connect and try again." else "Could not sign in with Google. Please try again." }
+    }
+
     /** Saves what is left, then signs out. Returns false (and stays signed in) when unsaved edits would be lost and [force] is false. */
     suspend fun signOut(force: Boolean = false): Boolean {
         val s = _auth.value as? Auth.SignedIn
@@ -67,6 +82,7 @@ class Session(private val context: Context, val api: Api, private val cookies: P
     }
 
     private fun signedOutLocally() {
+        (_auth.value as? Auth.SignedIn)?.user?.id?.let { Outbox(File(context.filesDir, "outbox"), api).clear(it) } // files waiting to upload are forgotten (Root.tsx clearQueued)
         prefs.edit().remove("user").apply()
         cookies.clear()
         _auth.value = Auth.SignedOut
