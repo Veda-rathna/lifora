@@ -104,7 +104,6 @@ fun AddMenu(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () ->
 @Composable
 internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit) {
     var text by remember { mutableStateOf("") }
-    // TODO(quick): parse the text and show the preview card (Quick add, inventory 1.6). For now it opens the task form with the text as title.
     fun submit() { val v = text.trim(); if (v.isNotEmpty()) onQuick(v) }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {

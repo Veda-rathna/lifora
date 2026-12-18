@@ -60,7 +60,20 @@ class AppController(
     private val nav: NavHostController,
     val snackbar: SnackbarHostState,
     val scope: CoroutineScope,
+    context: android.content.Context? = null,
 ) {
+    /** On-device UI preferences (what the web keeps in localStorage). */
+    val prefs = UiPrefs(context)
+
+    /** The global focus timer; survives tab switches. */
+    val focus = FocusController(this, prefs)
+
+    /** The task the "This keeps slipping" sheet is about, or null. */
+    var pushOffer by mutableStateOf<com.lifora.app.model.Task?>(null)
+
+    /** Call right after a push, snooze or move was saved, with the task as saved (PushOffer.tsx offerAfterPush). */
+    fun offerAfterPush(task: com.lifora.app.model.Task) { if (com.lifora.app.domain.Pushes.shouldOffer(task)) pushOffer = task }
+
     val api: Api get() = session.api
     val state: State get() = store.state.value
 
@@ -95,6 +108,9 @@ class AppController(
     suspend fun ask(title: String, body: String? = null, ok: String = "OK", cancel: String = "Cancel", danger: Boolean = false) = ask(Ask(title, body, ok, cancel, danger))
 
     var add by mutableStateOf<AddKind?>(null)
+
+    /** A ready draft for the form [add] opens (a Task, ManualExpense, IncomeSource or ReceivedMoney); AddHost uses and clears it. */
+    var addPrefill by mutableStateOf<Any?>(null)
     var modal by mutableStateOf<ShellModal?>(null)
 
     fun signOut() = scope.launch {
