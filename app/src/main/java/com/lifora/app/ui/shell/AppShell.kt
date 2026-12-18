@@ -104,13 +104,13 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
             bottomBar = {
                 if (!wide) NavigationBar(containerColor = Lc.panel, tonalElevation = 0.dp) {
                     for (t in Tab.PHONE_MAIN) NavigationBarItem(
-                        selected = tab == t, onClick = { app.go(t) }, icon = { Icon(t.icon, null) }, label = { Text(t.label, maxLines = 1) },
+                        selected = tab == t, onClick = { app.go(t) }, icon = { Icon(t.icon, null) }, label = { NavLabel(t.label) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = Lc.panel3, selectedIconColor = Lc.ink, unselectedIconColor = Lc.muted, selectedTextColor = Lc.ink, unselectedTextColor = Lc.muted),
                     )
                     val inMore = tab in Tab.MORE
                     NavigationBarItem(
                         selected = inMore, onClick = { moreOpen = true },
-                        icon = { Icon(if (inMore) tab.icon else Icons.Outlined.Menu, null) }, label = { Text(if (inMore) tab.label else "More", maxLines = 1) },
+                        icon = { Icon(if (inMore) tab.icon else Icons.Outlined.Menu, null) }, label = { NavLabel(if (inMore) tab.label else "More") },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = Lc.panel3, selectedIconColor = Lc.ink, unselectedIconColor = Lc.muted, selectedTextColor = Lc.ink, unselectedTextColor = Lc.muted),
                     )
                 }
@@ -173,3 +173,11 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 }
 
 private val MORE_HINT = mapOf(Tab.TRACK to "Habits, goals, focus timer and week review", Tab.ASSETS to "Bike, car, appliances and renewals", Tab.SETTINGS to "Account, alerts, categories and backups")
+
+/** Tab bar label: follows the phone's text size up to 1.15x, so "Calendar" still fits under its icon with large text. */
+@Composable
+private fun NavLabel(text: String) {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val size = 12f * minOf(scale, 1.15f) / scale
+    Text(text, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp))
+}
