@@ -45,5 +45,5 @@ class EstimatesTest {
         assertEquals("You take about 2x your estimate, from 5 tasks", Estimates.ratioLine(st(task { it.copy(history = (1..5).map { comp(10, 20) }) })))
         assertEquals("You take about 1.5x your estimate, from 5 tasks", Estimates.ratioLine(st(task { it.copy(history = (1..5).map { comp(10, 15) }) })))
     }
-    // The fourth web test (auto-plan stretches durations) belongs to autoschedule.ts and is ported with it.
+    // The fourth web test (auto-plan stretches durations) is in AutoScheduleTest.
 }

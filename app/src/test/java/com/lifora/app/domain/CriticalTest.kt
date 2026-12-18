@@ -71,5 +71,12 @@ class CriticalTest {
         assertEquals(listOf("d", "a", "e"), Critical.criticalTasks(st, REF).map { it.task.id })
         assertEquals(listOf("d", "a", "e", "b"), Critical.criticalTasks(st, REF, 10).map { it.task.id })
     }
-    // "auto-plan order" test belongs to autoschedule.ts and is ported with it.
+    @Test fun autoPlanOrderUsesTheScoreBeforePriority() {
+        val st = empty().copy(tasks = listOf(
+            task { it.copy(id = "hi", title = "A", priority = "high") },
+            task { it.copy(id = "ov", title = "B", priority = "medium", deadline = "2026-12-10", pushes = push(3)) },
+        ))
+        val r = AutoSchedule.autoSchedule(st, AutoSchedule.AutoOptions(from = REF, days = 1, workStart = "09:00", workEnd = "12:00", gapMin = 0, nowMin = 0))
+        assertEquals(listOf("ov", "hi"), r.placed.map { it.taskId })
+    }
 }

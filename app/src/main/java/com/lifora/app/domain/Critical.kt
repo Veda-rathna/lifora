@@ -12,18 +12,6 @@ object Critical {
     private val PRIO = mapOf("urgent" to 40, "high" to 25, "medium" to 10, "low" to 0)
     const val CRITICAL_MIN = 30
 
-    // TODO(merge): use TaskFlow
-    private fun pushCount(t: Task): Int = t.pushes?.size ?: 0
-    // TODO(merge): use TaskFlow
-    private fun openBlockers(t: Task, all: List<Task>): List<Task> {
-        val ids = t.blockedBy
-        if (ids.isNullOrEmpty()) return emptyList()
-        val byId = LinkedHashMap<String, Task>().also { m -> all.forEach { m[it.id] = it } }
-        return ids.mapNotNull { byId[it] }.filter { it.status == TaskStatus.ACTIVE && it.recurrence == null }
-    }
-    // TODO(merge): use TaskFlow
-    private fun isParked(t: Task, all: List<Task>): Boolean = t.inbox == true || t.someday == true || t.waiting != null || openBlockers(t, all).isNotEmpty()
-
     private fun plural(n: Int, w: String) = "$n $w${if (n == 1) "" else "s"}"
 
     private class Band(val pts: Int, val why: String)
@@ -43,13 +31,13 @@ object Critical {
     }
 
     fun scoreTask(t: Task, st: State, ref: String): Scored {
-        if (t.status != TaskStatus.ACTIVE || isParked(t, st.tasks)) return Scored(0, emptyList())
+        if (t.status != TaskStatus.ACTIVE || TaskFlow.isParked(t, st.tasks)) return Scored(0, emptyList())
         val parts = ArrayList<Band>()
         val prio = PRIO[t.priority] ?: 0
         if (prio > 0) parts.add(Band(prio, t.priority.replaceFirstChar { it.uppercase() }))
         dateBand(t.deadline, ref, "Deadline", 1.0)?.let { parts.add(it) }
         dateBand(t.dueDate, ref, "Due", 0.7)?.let { parts.add(it) }
-        val pushes = pushCount(t)
+        val pushes = TaskFlow.pushCount(t)
         if (pushes > 0) parts.add(Band(minOf(24, pushes * 6), "Pushed ${plural(pushes, "time")}"))
         val waiting = st.tasks.count { it.status == TaskStatus.ACTIVE && it.id != t.id && it.blockedBy?.contains(t.id) == true }
         if (waiting > 0) parts.add(Band(minOf(30, waiting * 10), "${plural(waiting, "task")} wait${if (waiting == 1) "s" else ""} on this"))

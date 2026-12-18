@@ -9,9 +9,6 @@ object Stuck {
     /** why: 'pushed' | 'overdue' | 'untouched' */
     data class StuckItem(val task: Task, val why: String, val label: String)
 
-    // TODO(merge): use TaskFlow
-    private fun pushCount(t: Task): Int = t.pushes?.size ?: 0
-
     private fun plural(n: Int, w: String) = "$n $w${if (n == 1) "" else "s"}"
 
     private class Ranked(val item: StuckItem, val rank: Int)
@@ -29,7 +26,7 @@ object Stuck {
                 if (!f.isNullOrEmpty() && late > 14) out.add(Ranked(StuckItem(t, "overdue", "Waiting ${plural(Math.floorDiv(late, 7), "week")}"), 5000 + late))
                 continue
             }
-            val pc = pushCount(t)
+            val pc = TaskFlow.pushCount(t)
             val late = if (!t.dueDate.isNullOrEmpty()) Dates.diffDays(t.dueDate, ref) else 0
             if (pc >= 3) out.add(Ranked(StuckItem(t, "pushed", "Pushed $pc times"), 10000 + pc))
             else if (late > 14) out.add(Ranked(StuckItem(t, "overdue", "Overdue $late days"), 5000 + late))

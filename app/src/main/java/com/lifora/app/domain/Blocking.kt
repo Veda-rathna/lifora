@@ -5,14 +5,6 @@ import com.lifora.app.model.TaskStatus
 
 /** Task dependencies ("Starts after"), ported from src/lib/blocking.ts. */
 object Blocking {
-    // TODO(merge): use TaskFlow
-    private fun openBlockers(t: Task, all: List<Task>): List<Task> {
-        val ids = t.blockedBy
-        if (ids.isNullOrEmpty()) return emptyList()
-        val byId = LinkedHashMap<String, Task>().also { m -> all.forEach { m[it.id] = it } }
-        return ids.mapNotNull { byId[it] }.filter { it.status == TaskStatus.ACTIVE && it.recurrence == null }
-    }
-
     /** True when making `blockerId` a blocker of `taskId` would create a loop (including self). */
     fun wouldCycle(tasks: List<Task>, taskId: String, blockerId: String): Boolean {
         if (taskId == blockerId) return true
@@ -41,8 +33,8 @@ object Blocking {
 
     /** Tasks that had open blockers before and have none after. */
     fun unlockedBy(before: List<Task>, after: List<Task>): List<Task> {
-        val was = before.filter { it.status == TaskStatus.ACTIVE && openBlockers(it, before).isNotEmpty() }.map { it.id }.toSet()
-        return after.filter { it.id in was && it.status == TaskStatus.ACTIVE && openBlockers(it, after).isEmpty() }
+        val was = before.filter { it.status == TaskStatus.ACTIVE && TaskFlow.openBlockers(it, before).isNotEmpty() }.map { it.id }.toSet()
+        return after.filter { it.id in was && it.status == TaskStatus.ACTIVE && TaskFlow.openBlockers(it, after).isEmpty() }
     }
 
     /** Tasks that wait on `id`. */
@@ -72,7 +64,7 @@ object Blocking {
 
     /** "Starts after: A (+2 more)" or '' when nothing is open. */
     fun blockerLine(t: Task, all: List<Task>): String {
-        val open = openBlockers(t, all)
+        val open = TaskFlow.openBlockers(t, all)
         return if (open.isNotEmpty()) "Starts after: ${open[0].title}${if (open.size > 1) " (+${open.size - 1} more)" else ""}" else ""
     }
 }
