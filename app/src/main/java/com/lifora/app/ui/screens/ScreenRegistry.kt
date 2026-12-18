@@ -26,5 +26,6 @@ object ScreenRegistry {
     /** Add menu and forms (LocalApp.add), search / today / quick / auto-plan (LocalApp.modal). */
     @Composable
     fun GlobalSheets() {
+        com.lifora.app.ui.add.AddHost()
     }
 }
