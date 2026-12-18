@@ -1,0 +1,55 @@
+# Lifora for Android: architecture and rules
+
+A fully native app (Kotlin, Jetpack Compose, Material 3). No WebView, no web code. It uses the same
+Lifora account and server as the web app (https://remember-life-app.vercel.app), so a person sees
+the same data on the phone and on the web.
+
+## Layers
+
+| Package | What lives there |
+| --- | --- |
+| `model/` | `State` and every data class, field-for-field with the web app's `src/lib/types.ts`. |
+| `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-device merge, same as the web). |
+| `data/` | `Api` (server calls, cookie sign-in), `StateStore` (data + offline copy + saving + merge), `Session` (who is signed in). |
+| `domain/` | The app's rules, ported one-to-one from `src/lib/*.ts` (dates, engine, bills, finance, calendar, quick add...). Pure Kotlin, no Android imports, fully unit-tested. |
+| `ui/theme`, `ui/components` | Colours (Charcoal), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
+| `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
+| `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
+| `notify/` | Reminders as Android notifications (WorkManager + alarms), computed on the device. |
+
+## How data flows
+
+- A screen reads `appState()` and changes data with `LocalApp.current.update { state -> state.copy(...) }`.
+  Never keep a second copy of the data. Never call the server for data; `StateStore` does that.
+- `update` is immediate on screen; saving happens a moment later. Offline edits are kept and sent later.
+- All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`, as in the web data. Use `domain/Dates`.
+- New ids: `Ids.uid()` (domain), same format as the web `uid()`.
+
+## Porting rules (for everyone working on this)
+
+1. **The web app is the spec.** Port behaviour, wording and numbers exactly from `src/` of
+   `Veda-rathna/remember-app` (checked out at `/home/user/remember-app`). `docs/inventory.md` lists every screen,
+   button, label and rule; tick off what you port. Same user-facing text, same defaults, same order of tabs.
+2. **Domain functions keep the web names** (`taskStatus`, `completeTask`, `nextDue`...) in an `object` named after the
+   file (`engine.ts` -> `object Engine`). Pure functions taking and returning `State`/model values (immutable `copy`).
+3. **Port the tests too.** Every `src/lib/*.test.ts` case becomes a JUnit test in `app/src/test/.../domain/`.
+   Pin today with `Dates.clock = { LocalDate.of(...) }` and reset it in `@After`.
+4. **No emojis** anywhere in the UI. Use Material outlined icons (`Icons.Outlined.*`).
+5. **No browser-style pop-ups.** Questions use `app.ask(...)`; pickers are Compose dialogs/sheets.
+6. **Phone first.** Minimum touch target 48dp. Text never cut off; long labels wrap. Every screen must work from
+   320dp wide to tablets, sideways phones (height under 500dp), and font scale 1.3.
+7. **Back button**: navigation uses the real back stack. Sheets and dialogs close on back (Compose does this). A
+   section tab (`SubNav`) returns to the section the page opened on before leaving the page.
+8. **Keep files you own.** Each helper owns the packages it was given. Shared files (`ui/components`, `ui/shell`,
+   `ScreenRegistry`, `model`, `core`, `data`) change only when the coordinator says so; ask for what you need.
+9. **Screenshots**: add a test in `app/src/test/.../shots/` for each screen and state you build
+   (`Harness.shootApp(device, name, state, route)` on every `Device`). Run `./gradlew recordRoborazziDebug --tests '*YourShots*'`.
+10. Build and test before you hand back: `./gradlew testDebugUnitTest assembleDebug`.
+
+## Not the same as the web (on purpose)
+
+- Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
+  rules (`engine.generateNotifications`, brief times, lead minutes).
+- Google Calendar: syncing runs on the server; the app shows status and starts/pauses/undoes it. Connecting the
+  Google account opens the browser.
+- Install banners, service worker and keyboard shortcuts do not apply.

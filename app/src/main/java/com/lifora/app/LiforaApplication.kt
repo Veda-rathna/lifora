@@ -1,0 +1,21 @@
+package com.lifora.app
+
+import android.app.Application
+import android.content.Context
+import com.lifora.app.data.Api
+import com.lifora.app.data.PrefsCookieJar
+import com.lifora.app.data.Session
+
+/** Holds the app-wide pieces (server client, sign-in) for the life of the process. */
+class LiforaApplication : Application() {
+    lateinit var session: Session
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        val jar = PrefsCookieJar(this)
+        session = Session(this, Api(BuildConfig.API_BASE, jar), jar)
+    }
+}
+
+val Context.session: Session get() = (applicationContext as LiforaApplication).session

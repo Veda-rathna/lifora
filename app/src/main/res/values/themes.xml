@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Lifora" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lifora_charcoal</item>
+        <item name="android:statusBarColor">@color/lifora_charcoal</item>
+        <item name="android:navigationBarColor">@color/lifora_charcoal</item>
+    </style>
+</resources>

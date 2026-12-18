@@ -1,0 +1,95 @@
+package com.lifora.app.core
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+
+/**
+ * Three-way merge of two devices' edits, ported from mergeStates in the web app (src/lib/sync.ts) so
+ * both apps resolve a clash the same way. `base` is the last copy both sides agreed on, `local` has
+ * this device's edits, `server` the other device's. Lists of items with ids merge item by item;
+ * number maps (Habit.log) key by key; other values take this device's value only if it changed it.
+ */
+object StateMerge {
+    fun merge(base: JsonObject, local: JsonObject, server: JsonObject): JsonObject {
+        val out = LinkedHashMap<String, JsonElement>(server)
+        for (key in (local.keys + server.keys)) {
+            val bv = base[key]; val lv = local[key]; val sv = server[key]
+            if (same(lv, bv)) continue // this device didn't touch it
+            when {
+                isIdList(lv) && isIdList(sv) -> out[key] = mergeList(if (isIdList(bv)) bv as JsonArray else JsonArray(emptyList()), lv as JsonArray, sv as JsonArray)
+                key == "settings" && lv is JsonObject && sv is JsonObject -> {
+                    val bs = bv as? JsonObject ?: JsonObject(emptyMap())
+                    val merged = LinkedHashMap<String, JsonElement>(sv)
+                    for ((k, v) in lv) if (!same(v, bs[k])) merged[k] = v
+                    out[key] = JsonObject(merged)
+                }
+                lv != null -> out[key] = lv
+                else -> out.remove(key)
+            }
+        }
+        return JsonObject(out)
+    }
+
+    private fun same(a: JsonElement?, b: JsonElement?): Boolean = a == b
+    private fun isIdList(v: JsonElement?): Boolean = v is JsonArray && v.all { JsonOverlay.idOf(it) != null }
+    private fun id(e: JsonElement) = JsonOverlay.idOf(e)!!
+
+    private fun mergeItem(base: JsonObject, local: JsonObject, server: JsonObject): JsonObject {
+        val out = LinkedHashMap<String, JsonElement>()
+        for (k in (server.keys + local.keys)) {
+            val bv = base[k]; val lv = local[k]; val sv = server[k]
+            val v: JsonElement? = when {
+                same(lv, sv) -> lv
+                lv is JsonArray && sv is JsonArray && lv.size + sv.size > 0 && isIdList(lv) && isIdList(sv) ->
+                    mergeList(if (isIdList(bv)) bv as JsonArray else JsonArray(emptyList()), lv, sv)
+                lv is JsonObject && sv is JsonObject && (lv.values + sv.values).all { it is JsonPrimitive && !it.isString && it.doubleOrNull != null } -> {
+                    val bm = bv as? JsonObject ?: JsonObject(emptyMap())
+                    val m = LinkedHashMap<String, JsonElement>()
+                    for (key in (lv.keys + sv.keys)) {
+                        val lc = !same(lv[key], bm[key]); val sc = !same(sv[key], bm[key])
+                        val value = when {
+                            lc && sc -> {
+                                val a = (lv[key] as? JsonPrimitive)?.doubleOrNull ?: 0.0
+                                val b = (sv[key] as? JsonPrimitive)?.doubleOrNull ?: 0.0
+                                if (a >= b) lv[key] ?: JsonPrimitive(0) else sv[key] ?: JsonPrimitive(0)
+                            }
+                            lc -> lv[key]
+                            sc -> sv[key]
+                            else -> bm[key]
+                        }
+                        if (value != null) m[key] = value
+                    }
+                    JsonObject(m)
+                }
+                else -> if (!same(lv, bv)) lv else sv
+            }
+            if (v != null) out[k] = v
+        }
+        return JsonObject(out)
+    }
+
+    private fun mergeList(base: JsonArray, local: JsonArray, server: JsonArray): JsonArray {
+        val b = base.associateBy(::id)
+        val l = local.associateBy(::id)
+        val out = server.filter { x ->
+            // drop items this device deleted (unless the other device changed them meanwhile)
+            if (b.containsKey(id(x)) && !l.containsKey(id(x))) !same(b[id(x)], x) else true
+        }.map { x ->
+            val mine = l[id(x)]
+            val was = b[id(x)]
+            when {
+                mine == null || same(mine, was) -> x
+                // both devices changed it: combine field by field instead of losing one side
+                was != null && !same(was, x) && was is JsonObject && mine is JsonObject && x is JsonObject -> mergeItem(was, mine, x)
+                else -> mine
+            }
+        }.toMutableList()
+        val have = out.map(::id).toMutableSet()
+        // add items created on this device; keep this device's order for them
+        for (x in local) if (!b.containsKey(id(x)) && have.add(id(x))) out.add(x)
+        return JsonArray(out)
+    }
+}

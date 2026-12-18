@@ -1,0 +1,116 @@
+package com.lifora.app.ui.shell
+
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import com.lifora.app.data.Api
+import com.lifora.app.data.Session
+import com.lifora.app.data.StateStore
+import com.lifora.app.model.State
+import com.lifora.app.model.User
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** The main places. Phones show Home, Calendar, Tasks, Money in the bottom bar and the rest under More. */
+enum class Tab(val route: String, val label: String) {
+    HOME("home", "Home"), CALENDAR("calendar", "Calendar"), TASKS("tasks", "Tasks"), MONEY("money", "Money"),
+    TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
+
+    companion object {
+        val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)
+        val MORE = listOf(TRACK, ASSETS, SETTINGS)
+        val NAV = listOf(HOME, CALENDAR, TASKS, MONEY, TRACK, ASSETS, SETTINGS)
+        fun of(route: String?): Tab? = entries.firstOrNull { route?.substringBefore('?') == it.route }
+    }
+}
+
+/** What the Add menu and page add buttons can open (App.tsx AddKind). */
+enum class AddKind { MENU, TASK, ASSET, SUB, EXPENSE, INCOME, RECEIVED, IMPORT, TEMPLATE }
+
+/** A question in the app's own dialog (ask() in the web app's ui.tsx). */
+data class Ask(val title: String, val body: String? = null, val ok: String = "OK", val cancel: String? = "Cancel", val danger: Boolean = false, val answer: CompletableDeferred<Boolean> = CompletableDeferred())
+
+/** Global modal sheets opened from anywhere (search, today summary, auto-plan...). Screens add their own. */
+sealed interface ShellModal {
+    data object Search : ShellModal
+    data object Today : ShellModal
+    data class Quick(val text: String) : ShellModal
+    data class AutoPlan(val taskIds: List<String>? = null, val days: Int? = null) : ShellModal
+}
+
+/**
+ * Everything a screen needs from the app, given through [LocalApp]:
+ * the data ([state], [update]), navigation ([go]), messages ([toast], [ask]) and the shared sheets.
+ */
+@Stable
+class AppController(
+    val session: Session,
+    val user: User,
+    val store: StateStore,
+    private val nav: NavHostController,
+    val snackbar: SnackbarHostState,
+    val scope: CoroutineScope,
+) {
+    val api: Api get() = session.api
+    val state: State get() = store.state.value
+
+    /** Changes the data; saved to the server shortly after. */
+    fun update(fn: (State) -> State) = store.update(fn)
+
+    /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. */
+    fun go(tab: Tab, focus: String? = null) {
+        val route = if (focus != null) "${tab.route}?focus=${android.net.Uri.encode(focus)}" else tab.route
+        nav.navigate(route) {
+            launchSingleTop = true
+            if (tab == Tab.HOME) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
+        }
+    }
+
+    fun back() { nav.popBackStack() }
+
+    /** A short message at the bottom; with [undo] it offers an Undo button for 6 seconds. */
+    fun toast(msg: String, undo: (() -> Unit)? = null) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar(msg, actionLabel = if (undo != null) "Undo" else null, duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
+
+    var asking by mutableStateOf<Ask?>(null)
+        private set
+
+    /** Asks in the app's own dialog; true when the person picks [Ask.ok]. */
+    suspend fun ask(q: Ask): Boolean { asking = q; return try { q.answer.await() } finally { if (asking === q) asking = null } }
+    suspend fun ask(title: String, body: String? = null, ok: String = "OK", cancel: String = "Cancel", danger: Boolean = false) = ask(Ask(title, body, ok, cancel, danger))
+
+    var add by mutableStateOf<AddKind?>(null)
+    var modal by mutableStateOf<ShellModal?>(null)
+
+    fun signOut() = scope.launch {
+        if (!session.signOut()) {
+            val ok = ask("Sign out and lose unsaved changes?", "Some changes are not saved to your account yet.", ok = "Sign out anyway", cancel = "Stay signed in", danger = true)
+            if (ok) session.signOut(force = true)
+        }
+    }
+}
+
+val LocalApp = staticCompositionLocalOf<AppController> { error("No AppController") }
+
+/** The current data, refreshed on every change. */
+@Composable
+fun appState(): State {
+    val app = LocalApp.current
+    val s by app.store.state.collectAsState()
+    return s
+}

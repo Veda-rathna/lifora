@@ -1,0 +1,450 @@
+// The Lifora data model. One State document per user lives on the server (GET/PUT /api/state) and is
+// shared with the web app, so every class here mirrors src/lib/types.ts of the web app field by field.
+//
+// Rules (see docs/ARCHITECTURE.md):
+//  - Field names must match the JSON exactly. Optional fields are nullable with a null default.
+//  - Union types ('low' | 'medium' ...) are plain Strings with constants below, so a value added by a
+//    newer web version never breaks the app.
+//  - Dates are 'YYYY-MM-DD' strings, times 'HH:mm', instants ISO strings, as on the web.
+//  - Fields the web app adds later survive a save: StateStore overlays our edits onto the original JSON
+//    (core/JsonOverlay.kt), so unknown keys are never dropped.
+@file:Suppress("PropertyName")
+
+package com.lifora.app.model
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlin.math.roundToInt
+
+/** Whole numbers from the web app can arrive as 30.5 or "30"; read them as the nearest Int instead of failing. */
+object LenientIntSerializer : KSerializer<Int> {
+    override val descriptor = PrimitiveSerialDescriptor("LenientInt", PrimitiveKind.INT)
+    override fun serialize(encoder: Encoder, value: Int) = encoder.encodeInt(value)
+    override fun deserialize(decoder: Decoder): Int {
+        if (decoder is JsonDecoder) {
+            val e = decoder.decodeJsonElement()
+            val p = e as? JsonPrimitive ?: return 0
+            return p.doubleOrNull?.takeIf { it.isFinite() }?.roundToInt() ?: p.content.trim().toDoubleOrNull()?.roundToInt() ?: 0
+        }
+        return decoder.decodeInt()
+    }
+}
+typealias JInt = @Serializable(with = LenientIntSerializer::class) Int
+
+object Priority { const val LOW = "low"; const val MEDIUM = "medium"; const val HIGH = "high"; const val URGENT = "urgent"; val ALL = listOf(LOW, MEDIUM, HIGH, URGENT) }
+object TimeUnit { const val DAY = "day"; const val WEEK = "week"; const val MONTH = "month"; const val YEAR = "year"; val ALL = listOf(DAY, WEEK, MONTH, YEAR) }
+object TaskStatus { const val ACTIVE = "active"; const val DONE = "done"; const val ARCHIVED = "archived" }
+object Anchor { const val SCHEDULE = "schedule"; const val COMPLETION = "completion" }
+object RepeatKind { const val NONE = "none"; const val DAILY = "daily"; const val WEEKLY = "weekly"; const val WEEKDAYS = "weekdays"; const val WEEKENDS = "weekends" }
+object MeterUnit { val ALL = listOf("km", "mi", "hours", "litres", "cycles") }
+object AssetType { val ALL = listOf("vehicle", "appliance", "electronics", "property", "machine", "other") }
+object SubStatus { const val TRIAL = "trial"; const val ACTIVE = "active"; const val PAUSED = "paused"; const val CANCELLED = "cancelled" }
+object IncomeType { val ALL = listOf("salary", "business", "freelance", "rent", "interest", "other") }
+object ReceivedKind { val ALL = listOf("onetime", "gift", "refund", "cashback", "reimbursed") }
+object BudgetPeriod { val ALL = listOf("week", "month", "quarter", "year", "custom") }
+object ItemKind { val ALL = listOf("task", "maintenance", "subscription", "warranty", "income", "budget", "renewal", "goal", "account", "backup") }
+object PersonEntryKind { const val LENT = "lent"; const val REPAID = "repaid"; const val BORROWED = "borrowed"; const val PAID = "paid" }
+object TradeMarket { val ALL = listOf("stocks", "fno", "crypto", "forex", "commodity", "mf", "other") }
+object RenewalKind { val ALL = listOf("insurance", "health", "warranty", "licence", "rc", "puc", "passport", "amc", "fastag", "rental", "document", "other") }
+object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan", "card", "other") }
+
+@Serializable data class Category(val id: String, val name: String, val color: String)
+
+@Serializable data class Recurrence(
+    val every: JInt = 1,
+    val unit: String = TimeUnit.DAY,
+    /** 'schedule': next = previous due + interval. 'completion': next = done date + interval. */
+    val anchor: String = Anchor.SCHEDULE,
+    val anchorDay: JInt? = null,
+    /** only on these weekdays (0 = Sunday … 6 = Saturday); used with every=1, unit='day' */
+    val weekdays: List<JInt>? = null,
+)
+
+@Serializable data class Completion(
+    val id: String,
+    val dueDate: String,
+    val doneDate: String,
+    val cost: Double? = null,
+    val notes: String? = null,
+    val skipped: Boolean? = null,
+    val missed: JInt? = null,
+    val actualMin: JInt? = null,
+    val estimateMin: JInt? = null,
+)
+
+@Serializable data class TaskStep(val id: String, val title: String, val done: Boolean = false)
+@Serializable data class Waiting(val who: String, val since: String, val followUp: String? = null)
+/** how: 'snooze' | 'edit' | 'drag' | 'tomorrow' | 'review' */
+@Serializable data class Push(val from: String? = null, val to: String, val at: String, val how: String? = null)
+
+@Serializable data class LifeArea(val id: String, val name: String, val color: String, val hidden: Boolean? = null, val createdAt: String? = null)
+
+@Serializable data class TaskTemplate(
+    val id: String,
+    val name: String,
+    val title: String,
+    val steps: List<String> = emptyList(),
+    val notes: String? = null,
+    val areaId: String? = null,
+    val categoryId: String? = null,
+    val tags: List<String>? = null,
+    val durationMin: JInt? = null,
+    val priority: String = Priority.MEDIUM,
+    val createdAt: String = "",
+    val starter: Boolean? = null,
+)
+
+@Serializable data class Task(
+    val id: String,
+    val title: String,
+    val notes: String? = null,
+    val categoryId: String? = null,
+    val priority: String = Priority.MEDIUM,
+    val status: String = TaskStatus.ACTIVE,
+    val dueDate: String? = null,
+    val dueTime: String? = null,
+    val recurrence: Recurrence? = null,
+    val assetId: String? = null,
+    /** days before the due date; 0 = on the day */
+    val reminders: List<JInt> = emptyList(),
+    val snoozedUntil: String? = null,
+    val history: List<Completion> = emptyList(),
+    val createdAt: String = "",
+    val durationMin: JInt? = null,
+    /** 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:mm' */
+    val deadline: String? = null,
+    val planId: String? = null,
+    val planRepeat: String? = null,
+    val planOrder: JInt? = null,
+    val tags: List<String>? = null,
+    val goalId: String? = null,
+    val attachments: List<Attachment>? = null,
+    val amount: Double? = null,
+    val autopay: Boolean? = null,
+    /** 'google' when it came from Google Calendar */
+    val source: String? = null,
+    val sample: Boolean? = null,
+    val steps: List<TaskStep>? = null,
+    val doneWithSteps: Boolean? = null,
+    val inbox: Boolean? = null,
+    val waiting: Waiting? = null,
+    val pushes: List<Push>? = null,
+    val blockedBy: List<String>? = null,
+    val areaId: String? = null,
+    val someday: Boolean? = null,
+    val stuckOkUntil: String? = null,
+)
+
+@Serializable data class Attachment(val id: String, val name: String, val type: String, val size: Long, val addedAt: String, val pending: Boolean? = null)
+
+@Serializable data class Plan(
+    val id: String,
+    val name: String,
+    val startDate: String,
+    val loop: Boolean = false,
+    val cycleDays: JInt = 1,
+    val repeatsOn: Boolean = true,
+    val paused: Boolean = false,
+    val createdAt: String = "",
+    val areaId: String? = null,
+)
+
+@Serializable data class Reading(val id: String, val date: String, val value: Double, val reset: Boolean? = null)
+
+@Serializable data class Asset(
+    val id: String,
+    val name: String,
+    val type: String = "other",
+    val categoryId: String? = null,
+    val make: String? = null,
+    val model: String? = null,
+    val identifier: String? = null,
+    val purchaseDate: String? = null,
+    val purchasePrice: Double? = null,
+    val currentValue: Double? = null,
+    val valueAsOf: String? = null,
+    val noDepreciation: Boolean? = null,
+    val warrantyUntil: String? = null,
+    val meterUnit: String? = null,
+    val readings: List<Reading> = emptyList(),
+    val notes: String? = null,
+    val createdAt: String = "",
+)
+
+@Serializable data class ServiceRecord(val id: String, val date: String, val reading: Double? = null, val cost: Double? = null, val provider: String? = null, val notes: String? = null)
+
+@Serializable data class Schedule(
+    val id: String,
+    val assetId: String,
+    val title: String,
+    val timeEvery: JInt? = null,
+    val timeUnit: String? = null,
+    val meterEvery: Double? = null,
+    val baselineDate: String,
+    val baselineReading: Double? = null,
+    val reminderDays: JInt = 7,
+    val reminderUnits: Double? = null,
+    val snoozedUntil: String? = null,
+    val records: List<ServiceRecord> = emptyList(),
+)
+
+@Serializable data class Payment(val id: String, val date: String, val amount: Double)
+
+@Serializable data class Subscription(
+    val id: String,
+    val name: String,
+    val amount: Double,
+    val cycleEvery: JInt = 1,
+    val cycleUnit: String = TimeUnit.MONTH,
+    val nextRenewal: String,
+    val anchorDay: JInt? = null,
+    val trialEnds: String? = null,
+    val status: String = SubStatus.ACTIVE,
+    val categoryId: String? = null,
+    val paymentLabel: String? = null,
+    val notes: String? = null,
+    val reminders: List<JInt> = emptyList(),
+    val snoozedUntil: String? = null,
+    val cancelledAt: String? = null,
+    val autopay: Boolean? = null,
+    val payments: List<Payment> = emptyList(),
+    val createdAt: String = "",
+)
+
+@Serializable data class IncomeSource(
+    val id: String,
+    val name: String,
+    val type: String = "salary",
+    val amount: Double,
+    val every: JInt? = null,
+    val unit: String? = null,
+    val nextDate: String? = null,
+    val anchorDay: JInt? = null,
+    val active: Boolean = true,
+    val receipts: List<Payment> = emptyList(),
+    val notes: String? = null,
+    val snoozedUntil: String? = null,
+    val createdAt: String = "",
+)
+
+@Serializable data class ReceivedMoney(
+    val id: String,
+    val date: String,
+    val amount: Double,
+    val kind: String = "onetime",
+    val from: String? = null,
+    val note: String? = null,
+    val createdAt: String = "",
+)
+
+@Serializable data class ManualExpense(val id: String, val date: String, val amount: Double, val categoryId: String? = null, val note: String? = null)
+
+@Serializable data class Budget(
+    val id: String,
+    val name: String,
+    val categoryId: String? = null,
+    val amount: Double,
+    val period: String = "month",
+    val start: String? = null,
+    val end: String? = null,
+    val warnAt: Double? = null,
+    val rollover: Boolean? = null,
+    val createdAt: String = "",
+)
+
+@Serializable data class ItemRef(val kind: String, val id: String)
+
+@Serializable data class AppNotification(
+    val id: String,
+    val key: String,
+    val ref: ItemRef,
+    val title: String,
+    val body: String,
+    val createdAt: String,
+    val read: Boolean = false,
+    val snoozedUntil: String? = null,
+)
+
+@Serializable data class Settings(
+    val currency: String = "INR",
+    val taskReminders: List<JInt> = listOf(0),
+    val subReminders: List<JInt> = listOf(7, 1),
+    val dismissedWarranty: List<String> = emptyList(),
+    val onboarded: Boolean = false,
+    val lastBackup: String? = null,
+    val defaultDurationMin: JInt? = null,
+    val timezone: String? = null,
+    val briefMorning: String? = null,
+    val briefEvening: String? = null,
+    val leadMin: JInt? = null,
+    val workStart: String? = null,
+    val workEnd: String? = null,
+    val workDays: List<JInt>? = null,
+    val gapMin: JInt? = null,
+    val focusMin: JInt? = null,
+    val shortBreakMin: JInt? = null,
+    val longBreakMin: JInt? = null,
+    val guideDone: Boolean? = null,
+    val guideStep: JInt? = null,
+    val areas: List<String>? = null,
+    val voiceLang: String? = null,
+    val briefMoney: Boolean? = null,
+    val lastExport: String? = null,
+    val backupEvery: JInt? = null,
+    val netWorthDepreciation: Boolean? = null,
+    val bufferDays: JInt? = null,
+    val estimatePad: Boolean? = null,
+    val areaNudge: Boolean? = null,
+    val monthReport: Boolean? = null,
+    val areasMapped: Boolean? = null,
+    val hiddenStarters: List<String>? = null,
+)
+
+@Serializable data class Habit(
+    val id: String,
+    val name: String,
+    val color: String,
+    /** weekdays it is planned on (0 = Sunday); empty or missing = every day */
+    val days: List<JInt>? = null,
+    val target: JInt = 1,
+    val time: String? = null,
+    val durationMin: JInt? = null,
+    /** date -> count done that day */
+    val log: Map<String, JInt> = emptyMap(),
+    val goalId: String? = null,
+    val areaId: String? = null,
+    val archived: Boolean? = null,
+    val createdAt: String = "",
+)
+
+@Serializable data class FocusSession(
+    val id: String,
+    val taskId: String? = null,
+    val title: String,
+    val categoryId: String? = null,
+    val start: String,
+    val minutes: JInt,
+    val completed: Boolean = true,
+    val areaId: String? = null,
+)
+
+@Serializable data class SavingsGoal(
+    val id: String,
+    val name: String,
+    val target: Double,
+    val targetDate: String? = null,
+    val color: String,
+    val deposits: List<Payment> = emptyList(),
+    val accountId: String? = null,
+    val createdAt: String = "",
+)
+
+@Serializable data class MoneyPerson(val id: String, val name: String, val dueDate: String? = null, val note: String? = null, val entries: List<PersonEntry> = emptyList(), val createdAt: String = "")
+@Serializable data class PersonEntry(val id: String, val date: String, val kind: String, val amount: Double, val note: String? = null, val groupId: String? = null)
+
+@Serializable data class ExpenseGroup(
+    val id: String,
+    val name: String,
+    val members: List<GroupMember> = emptyList(),
+    val expenses: List<GroupExpense> = emptyList(),
+    val countMyShare: Boolean = true,
+    val categoryId: String? = null,
+    val archived: Boolean? = null,
+    val createdAt: String = "",
+)
+@Serializable data class GroupMember(val id: String, val name: String)
+@Serializable data class GroupExpense(
+    val id: String,
+    val date: String,
+    val title: String,
+    val amount: Double,
+    val paidBy: String,
+    /** 'expense' | 'settle' */
+    val kind: String = "expense",
+    val among: List<String>? = null,
+    val shares: Map<String, Double>? = null,
+    val to: String? = null,
+)
+
+@Serializable data class Trade(
+    val id: String,
+    val symbol: String,
+    val market: String = "stocks",
+    /** 'long' | 'short' */
+    val side: String = "long",
+    val qty: Double,
+    val entryPrice: Double,
+    val entryDate: String,
+    val exitPrice: Double? = null,
+    val exitDate: String? = null,
+    val fees: Double? = null,
+    val lastPrice: Double? = null,
+    val strategy: String? = null,
+    val notes: String? = null,
+    val createdAt: String = "",
+)
+
+@Serializable data class WeekReview(val id: String, val notes: String = "")
+
+@Serializable data class RenewalRecord(val id: String, val date: String, val expires: String, val cost: Double? = null)
+@Serializable data class Renewal(
+    val id: String,
+    val title: String,
+    val kind: String = "other",
+    val assetId: String? = null,
+    val provider: String? = null,
+    val number: String? = null,
+    val expires: String,
+    val cost: Double? = null,
+    val reminders: List<JInt> = emptyList(),
+    val every: JInt? = null,
+    val unit: String? = null,
+    val history: List<RenewalRecord> = emptyList(),
+    val attachments: List<Attachment>? = null,
+    val notes: String? = null,
+    val snoozedUntil: String? = null,
+    val notRenewing: Boolean? = null,
+    val createdAt: String = "",
+)
+@Serializable data class Account(val id: String, val name: String, val kind: String = "bank", val balance: Double, val asOf: String, val liability: Boolean = false, val archived: Boolean? = null, val createdAt: String = "")
+@Serializable data class NetWorthSnap(val id: String, val date: String, val total: Double, val assets: Double, val liabilities: Double, val parts: Map<String, Double> = emptyMap(), val manual: Boolean? = null)
+@Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "")
+
+@Serializable data class State(
+    val version: JInt = 1,
+    val categories: List<Category> = emptyList(),
+    val tasks: List<Task> = emptyList(),
+    val assets: List<Asset> = emptyList(),
+    val schedules: List<Schedule> = emptyList(),
+    val subscriptions: List<Subscription> = emptyList(),
+    val incomes: List<IncomeSource> = emptyList(),
+    val manualExpenses: List<ManualExpense> = emptyList(),
+    val received: List<ReceivedMoney> = emptyList(),
+    val budgets: List<Budget> = emptyList(),
+    val plans: List<Plan> = emptyList(),
+    val habits: List<Habit> = emptyList(),
+    val focusSessions: List<FocusSession> = emptyList(),
+    val savingsGoals: List<SavingsGoal> = emptyList(),
+    val people: List<MoneyPerson> = emptyList(),
+    val groups: List<ExpenseGroup> = emptyList(),
+    val trades: List<Trade> = emptyList(),
+    val reviews: List<WeekReview> = emptyList(),
+    val notifications: List<AppNotification> = emptyList(),
+    val renewals: List<Renewal> = emptyList(),
+    val accounts: List<Account> = emptyList(),
+    val netWorthSnaps: List<NetWorthSnap> = emptyList(),
+    val goals: List<Goal> = emptyList(),
+    val lifeAreas: List<LifeArea> = emptyList(),
+    val templates: List<TaskTemplate> = emptyList(),
+    val settings: Settings = Settings(),
+)
+
+/** The User from /api/me and the sign-in routes. */
+@Serializable data class User(val id: String, val email: String, val name: String = "")
