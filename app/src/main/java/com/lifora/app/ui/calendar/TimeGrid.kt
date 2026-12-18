@@ -79,8 +79,8 @@ internal fun TimeGrid(
 
         Column(Modifier.fillMaxSize()) {
             // day headers
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
-                Box(Modifier.width(gut).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
+                Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier.heightIn(min = 36.dp).widthIn(min = 36.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Lc.line2, RoundedCornerShape(8.dp))
                             .clickable(role = Role.Button, onClickLabel = if (full) "Fit the day to the screen" else "Show all 24 hours") { onFull(!full) }.padding(horizontal = 4.dp),
@@ -90,8 +90,8 @@ internal fun TimeGrid(
                 for (d in days) DayHeader(d, d == refDate, single, narrow, onPickDay, Modifier.weight(1f))
             }
             // all-day row
-            if (maxAD > 0) Row(Modifier.fillMaxWidth().drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
-                Box(Modifier.width(gut).heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
+            if (maxAD > 0) Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
+                Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
                     Text("All day", style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp), color = Lc.muted, textAlign = TextAlign.Center)
                 }
                 for (d in days) {
@@ -170,7 +170,7 @@ internal fun TimeGrid(
 private fun DayHeader(d: String, today: Boolean, single: Boolean, narrow: Boolean, onPick: (String) -> Unit, modifier: Modifier) {
     val wk = CalLayout.isWeekend(d)
     Column(
-        modifier.fillMaxHeight().then(if (wk) Modifier.background(Color(0x04FFFFFF)) else Modifier)
+        modifier.fillMaxHeight().heightIn(min = 48.dp).then(if (wk) Modifier.background(Color(0x04FFFFFF)) else Modifier)
             .drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, 0f), Offset(0f, size.height)) }
             .clickable(role = Role.Button, onClickLabel = "Open day") { onPick(d) }
             .semantics { contentDescription = "Open ${CalLayout.wdName(d)} ${Dates.nice(d)}" }
@@ -228,7 +228,7 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
     val timeText = if (bt.rangeTime) "${CalendarRules.labelTime(ev.start!!)} – ${CalendarRules.labelTime(ev.end!!)}" else CalendarRules.labelTime(ev.start!!)
     val label = "${ev.title}, ${CalendarRules.labelTime(ev.start!!)}${if (extra > 0) ", and $extra more at this time" else ""}"
     Box(
-        Modifier.fillMaxSize().clip(shape).background(Lc.panel2).alpha(if (ev.done) .5f else 1f)
+        Modifier.fillMaxSize().clip(shape).background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)).alpha(if (ev.done) .5f else 1f)
             .clickable(role = Role.Button, onClickLabel = "Open") { onClick() }.semantics { contentDescription = label },
     ) {
         Box(Modifier.width(2.dp).fillMaxHeight().background(c))

@@ -60,7 +60,7 @@ internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolea
     val small = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
     Row(
         modifier.clip(RoundedCornerShape(8.dp))
-            .then(if (compact) Modifier else Modifier.background(Lc.panel2))
+            .then(if (compact) Modifier else Modifier.background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)))
             .clickable(role = Role.Button, onClickLabel = "Open ${ev.title}") { onOpen(ev) }
             .heightIn(min = if (compact) 22.dp else 24.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 4.dp),

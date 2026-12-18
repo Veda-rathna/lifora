@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -84,6 +85,9 @@ private val VIEW_TABS = listOf(
     CalendarRules.CalView.MONTH to "Month", CalendarRules.CalView.YEAR to "Year", CalendarRules.CalView.AGENDA to "List",
 )
 
+/** Tests pin the "now" line here (minutes from midnight); null = the real clock. */
+internal var nowMinOverride: Int? = null
+
 /** What the task form is open for: an existing task, or a new one with these fields filled in. */
 private data class FormTarget(val task: Task? = null, val prefill: Task? = null)
 
@@ -93,7 +97,7 @@ private data class FormTarget(val task: Task? = null, val prefill: Task? = null)
  * are remembered under the web app's keys (remember.cal.view, .full, .hidden, .done).
  */
 @Composable
-fun CalendarScreen(focus: String?, nowMin: Int? = null) {
+fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     val app = LocalApp.current
     val state = appState()
     val ctx = LocalContext.current
@@ -183,10 +187,10 @@ fun CalendarScreen(focus: String?, nowMin: Int? = null) {
                         IconTap(Icons.Outlined.ChevronLeft, "Previous", { step(-1) }, width = if (phone) 40.dp else 48.dp)
                         if (!phone) GhostButton("Today", ::goToday)
                         IconTap(Icons.Outlined.ChevronRight, "Next", { step(1) }, width = if (phone) 40.dp else 48.dp)
-                        Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 titleText, style = TextStyle(fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                modifier = (if (phone) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapCenter() else Modifier.weight(1f, fill = false)),
+                                modifier = (if (phone) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier.weight(1f, fill = false)),
                             )
                             if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(range.from)}", style = TextStyle(fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
                         }

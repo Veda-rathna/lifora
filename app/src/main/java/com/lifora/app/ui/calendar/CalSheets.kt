@@ -398,7 +398,6 @@ internal fun EventDetail(ev: CalEvent, refDate: String, onClose: () -> Unit, onE
                     if (ev.done) com.lifora.app.ui.components.Pill("Done", color = Lc.ok, background = Lc.okBg) else StatusPill(ev.status)
                     if (t != null && !canDone && !ev.done && !t.dueDate.isNullOrEmpty() && t.dueDate < ev.date) Text("Finish the ${Dates.nice(t.dueDate)} one first.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 }
-                if (ev.kind == "task" && !ev.done) Text("Tip: drag a block to move it, or drag its bottom edge to change the length.${if (ev.recurring) " Moving a repeating task moves the whole series." else ""}", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
                 if (ev.date < refDate && ev.kind == "task" && !ev.done) Text("This is in the past and still open.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
             }
         }
@@ -431,7 +430,6 @@ private fun HabitDetail(ev: CalEvent, hb: com.lifora.app.model.Habit, refDate: S
                 DetailLine(Icons.Outlined.Repeat, col, "Habit · $days")
                 if (target > 1) DetailLine(Icons.Outlined.FiberManualRecord, col, "$c of $target${if (ev.date == refDate) " today" else ""}")
                 if (done) com.lifora.app.ui.components.Pill("Done", color = Lc.ok, background = Lc.okBg) else StatusPill(ev.status)
-                if (!done) Text("Tip: drag the block to change its time, or its bottom edge to change the length. It changes every day the habit is planned.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
                 if (future) Text("You can check this in on the day.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
             }
         }
