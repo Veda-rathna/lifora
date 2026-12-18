@@ -71,16 +71,21 @@ internal fun TaskListPdfDialog(onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
     var busy by remember { mutableStateOf(false) }
-    val save = rememberFileSaver("application/pdf")
+    // the dialog stays open until the file is written: closing it first would drop the save picker's answer
+    val save = com.lifora.app.ui.money.rememberExportSaver("application/pdf")
     TSheet("Download PDF report", onClose, footer = {
         GhostButton("Cancel", onClose)
         PrimaryButton("Download", {
             busy = true
             try {
-                save("lifora-task-list-${Dates.today()}.pdf", buildTaskListPdf(state))
-                app.update { it.copy(settings = it.settings.copy(lastExport = Dates.today())) }
-                app.toast("PDF made")
-                onClose()
+                save("lifora-tasks-${Dates.today()}.pdf", buildTaskListPdf(state)) { ok ->
+                    busy = false
+                    if (ok) {
+                        app.update { it.copy(settings = it.settings.copy(lastExport = Dates.today())) }
+                        app.toast("PDF made")
+                        onClose()
+                    }
+                }
             } catch (e: Exception) { app.toast("Could not make the PDF"); busy = false }
         }, enabled = !busy)
     }) {

@@ -105,6 +105,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     var editing by remember { mutableStateOf<Editing?>(null) }
     var addingGoal by rememberSaveable { mutableStateOf(false) }
     var goalId by rememberSaveable { mutableStateOf<String?>(null) }
+    var groupId by rememberSaveable { mutableStateOf<String?>(null) }
+    var personId by rememberSaveable { mutableStateOf<String?>(null) }
     val range = Range(from, to)
 
     LaunchedEffect(focus) {
@@ -118,8 +120,10 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             rc != null -> { view = "received"; editing = Editing.Received(rc) }
             st.budgets.any { it.id == f } -> view = "budgets"
             st.savingsGoals.any { it.id == f } -> { view = "goals"; goalId = f }
-            st.people.any { it.id == f } -> view = "owed"
-            st.groups.any { it.id == f || it.expenses.any { x -> x.id == f } } -> view = "groups"
+            st.people.any { it.id == f } -> { view = "owed"; personId = f }
+            st.groups.any { it.id == f || it.expenses.any { x -> x.id == f } } -> {
+                view = "groups"; groupId = st.groups.first { it.id == f || it.expenses.any { x -> x.id == f } }.id
+            }
             st.trades.any { it.id == f } -> view = "trading"
             st.accounts.any { it.id == f } -> view = "networth"
             f in FOCUS_TABS -> view = f
@@ -127,9 +131,10 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     }
 
     // the header add button follows the open view
-    val addLabel = when (view) {
+    val addLabel: String? = when (view) {
         "goals" -> "New savings goal"; "budgets" -> "New budget"; "income" -> "Add income"; "received" -> "Add received money"
-        "subs" -> "New subscription"; "bills" -> "New bill"; "owed" -> "Add money owed"; "groups" -> "New group"
+        "subs" -> "New subscription"; "bills" -> "New bill"; "owed" -> "Add money owed"
+        "groups" -> if (groupId != null && state.groups.any { it.id == groupId }) null else "New group"
         "trading" -> "New trade"; "networth" -> "New account"
         else -> "Add expense"
     }
@@ -157,7 +162,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {
-            item("nav") { MoneySubNav(MONEY_VIEWS, view) { view = it } }
+            item("nav") { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; view = it }) }
             val setPeriod = { p: String ->
                 period = p
                 val r = if (p == "custom") Range(Dates.addDays(ref, -29), ref) else Finance.periodRange(p, ref)
@@ -167,7 +172,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             val picker: LazyListScope.() -> Unit = { item("period") { PeriodPicker(period, setPeriod, range, setRange) } }
             when (view) {
                 "overview" -> { picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }) }
-                "expenses" -> { picker(); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { view = "groups" }) }
+                "expenses" -> { picker(); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }) }
                 "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, { editing = Editing.Budget(null) }, budCols)
                 "bills" -> billsItems(state, ref, { id -> state.subscriptions.find { it.id == id }?.let { editing = Editing.Sub(it) } }, { app.add = AddKind.SUB })
                 "subs" -> subsItems(state, ref, { editing = Editing.Sub(it) }, { app.add = AddKind.SUB })
@@ -175,8 +180,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 "received" -> { picker(); receivedItems(state, range, { editing = Editing.Received(it) }, { app.add = AddKind.RECEIVED }) }
                 "goals" -> goalsItems(state, goalId, { goalId = it }, addingGoal, { addingGoal = it })
                 "report" -> reportItems(state)
-                "owed" -> item("owed") { OwedView() }
-                "groups" -> item("groups") { GroupsView() }
+                "owed" -> item("owed") { OwedView(personId, { personId = it }) }
+                "groups" -> item("groups") { GroupsView(groupId, { groupId = it }) }
                 "trading" -> item("trading") { TradingView() }
                 "networth" -> item("networth") { NetWorthView() }
             }
@@ -195,14 +200,14 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
 
 /**
  * Section tabs (SubNav with `show`): as many tabs as fit on one line (at most 5 from 600dp, 7 from 1200dp), the rest behind a final
- * "More" tab. The open section always has a visible tab. Back returns to the section the page opened on.
+ * "More" tab. The open section always has a visible tab. Track uses it too (show: tablet 6, wide 6). Back returns to the section the page opened on.
  */
 @Composable
-internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit) {
+internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7) {
     val start = rememberSaveable { mutableListOf<Any?>(value) }
     BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) { onChange(start[0] as String) }
     val w = screenWidthDp()
-    val cap = if (w >= 1200) 7 else if (w >= 600) 5 else items.size
+    val cap = if (w >= 1200) wideCap else if (w >= 600) tabletCap else items.size
     var more by remember { mutableStateOf(false) }
     SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)

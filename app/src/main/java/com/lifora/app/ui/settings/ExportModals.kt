@@ -17,7 +17,7 @@ import com.lifora.app.ui.shell.Ask
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.buildTaskListPdf
-import com.lifora.app.ui.tasks.rememberFileSaver
+import com.lifora.app.ui.money.rememberExportSaver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,7 +43,7 @@ fun PdfModal(onClose: () -> Unit, initial: String = "month") {
     var year by remember { mutableStateOf(thisYear) }
     var mon by remember { mutableStateOf(now.substring(5, 7).toInt()) }
     var busy by remember { mutableStateOf(false) }
-    val save = rememberFileSaver("application/pdf")
+    val save = rememberExportSaver("application/pdf")
     val month = "$year-${mon.toString().padStart(2, '0')}"
     AddSheet(
         title = "Download PDF report", onClose = onClose, saveLabel = if (busy) "Making the file\u2026" else "Download", saveEnabled = !busy,
@@ -59,10 +59,14 @@ fun PdfModal(onClose: () -> Unit, initial: String = "month") {
                             else -> "lifora-month-$month.pdf" to buildMonthReportPdf(state, month, ref)
                         }
                     }
-                    save(file, bytes)
-                    app.update { it.copy(settings = it.settings.copy(lastExport = Dates.today())) }
-                    app.toast("PDF made")
-                    onClose()
+                    // close only once the file is written: closing now would drop the picker's answer
+                    save(file, bytes) { ok ->
+                        if (ok) {
+                            app.update { it.copy(settings = it.settings.copy(lastExport = Dates.today())) }
+                            app.toast("PDF made")
+                            onClose()
+                        } else busy = false
+                    }
                 } catch (e: Exception) {
                     busy = false
                     app.ask(Ask("Could not make the PDF", e.message?.ifEmpty { null } ?: "Please try again.", ok = "OK", cancel = null))

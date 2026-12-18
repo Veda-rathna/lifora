@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.ui.components.PageHeader
-import com.lifora.app.ui.components.SubNav
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Space
@@ -78,7 +77,8 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
             contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            item("tabs") { SubNav(VIEWS, view, { view = it }) }
+            // like the web's SubNav `show`: what does not fit goes behind "More" (a sideways-scrolling row cut "Balance" in half)
+            item("tabs") { com.lifora.app.ui.money.MoneySubNav(VIEWS, view, { view = it }, tabletCap = 6, wideCap = 6) }
             when (view) {
                 "habits" -> habitsItems(state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
                 "goals" -> goalsItems(state, focus, showDone, { showDone = it }, { editGoal = it })

@@ -68,11 +68,10 @@ private fun today() = Dates.today()
 /** The Owed sub-tab: who owes you and who you owe (inventory 5.13). Draws only the content, no page header. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OwedView() {
+fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
     val state = appState()
     val cur = state.settings.currency
     val people = state.people
-    var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettled by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     OnAddRequest(MoneyMoreAdd.owedTick) { adding = true }
@@ -102,7 +101,7 @@ fun OwedView() {
                         last != null -> " \u00B7 last ${Dates.nice(last)}"
                         else -> ""
                     }
-                    ListRow(p.name, meta = meta, metaColor = if (late) Lc.bad else Lc.muted, onClick = { openId = p.id }, leading = { Avatar(p.name) },
+                    ListRow(p.name, meta = meta, metaColor = if (late) Lc.bad else Lc.muted, onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) },
                         accent = if (late) Lc.bad else if (b > 0) Lc.ok else Lc.warn,
                         trailing = { Text(fmtMoney(Math.abs(b), cur), style = MaterialTheme.typography.titleSmall, color = if (b > 0) Lc.ok else Lc.bad) })
                 }
@@ -110,13 +109,13 @@ fun OwedView() {
             if (active.isEmpty()) Text("Everyone is settled up.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             if (settled.isNotEmpty()) LinkText("${if (showSettled) "Hide" else "Show"} settled (${settled.size})", { showSettled = !showSettled })
             if (showSettled) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                for ((p, _, last) in settled) ListRow(p.name, meta = "Settled" + (if (last != null) " \u00B7 last ${Dates.nice(last)}" else ""), onClick = { openId = p.id }, leading = { Avatar(p.name) })
+                for ((p, _, last) in settled) ListRow(p.name, meta = "Settled" + (if (last != null) " \u00B7 last ${Dates.nice(last)}" else ""), onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
             }
         }
     }
     if (adding) PersonForm(onClose = { adding = false })
     val open = people.firstOrNull { it.id == openId }
-    if (open != null) PersonDetail(open.id, onClose = { openId = null })
+    if (open != null) PersonDetail(open.id, onClose = { setOpenId(null) })
 }
 
 /** Add money to a person: a new person, or a new entry for someone already in the list. */

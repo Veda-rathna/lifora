@@ -128,4 +128,18 @@ class StateStoreTest {
         assertEquals(0, puts.size)
         assertEquals(before, doc)
     }
+
+    @Test fun `restoring a backup keeps the file's unknown fields and drops the old ones`() = runTest(StandardTestDispatcher()) {
+        val s = store(this)
+        s.load()
+        val file = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"version":1,"tasks":[{"id":"a","title":"From file","priority":"low","status":"active","reminders":[],"history":[],"createdAt":"x","fileOnly":1}],"assets":[],"subscriptions":[],"newTopLevel":[1]}""",
+        ) as kotlinx.serialization.json.JsonObject
+        s.replaceRaw(file)
+        s.flush()
+        assertEquals("From file", s.state.value.tasks[0].title)
+        assertTrue(doc.contains("\"fileOnly\":1"))
+        assertTrue(doc.contains("\"newTopLevel\":[1]"))
+        assertTrue(!doc.contains("webOnly"))
+    }
 }
