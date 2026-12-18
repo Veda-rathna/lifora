@@ -384,9 +384,9 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
             if (rows.isEmpty()) Text("No rows. Use + Row to add one.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         }
     }
-    if (askClash) {
+    if (askClash && clashes.values.any { it.isNotEmpty() }) {
         val n = good.count { it.id in clashes }
-        MultiClashDialog(n, ScheduleRules.describeClash(clashes.values.first().first()),
+        MultiClashDialog(n, ScheduleRules.describeClash(clashes.values.first { it.isNotEmpty() }.first()),
             onKeep = { askClash = false; doImport(false) }, onMove = { askClash = false; doImport(true) }, onCancel = { askClash = false })
     }
 }

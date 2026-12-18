@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
-private val DEVICES = listOf(Device.GALAXY_360, Device.SMALL_320, Device.FONT_LARGE_360, Device.TABLET_800, Device.LAND_851)
+private val DEVICES = Device.entries.toList()
 
 private val CATS = listOf(
     Category("food", "Food and groceries", "#4caf50"), Category("fuel", "Fuel", "#ff9800"), Category("rent", "Rent", "#2196f3"), Category("bills", "Bills", "#9c27b0"),

@@ -30,6 +30,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -135,15 +137,31 @@ fun <T> SubNav(items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, mo
     androidx.activity.compose.BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) {
         @Suppress("UNCHECKED_CAST") onChange(start[0] as T)
     }
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+    val scroll = rememberScrollState()
+    // where each tab sits in the row (left, width), so the chosen one can be scrolled into view (e.g. opened on "Plans")
+    val spots = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<Any?, Pair<Int, Int>>() }
+    val spot = spots[value]
+    androidx.compose.runtime.LaunchedEffect(value, spot, scroll.viewportSize) {
+        val p = spot ?: return@LaunchedEffect
+        val vp = scroll.viewportSize
+        if (vp <= 0) return@LaunchedEffect
+        val target = when {
+            p.first < scroll.value -> p.first
+            p.first + p.second > scroll.value + vp -> p.first + p.second - vp
+            else -> return@LaunchedEffect
+        }
+        scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
+    }
+    Row(modifier.fillMaxWidth().horizontalScroll(scroll).padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
         for ((v, label) in items) {
             val on = v == value
             Row(
-                Modifier.clip(CircleShape)
+                Modifier.onPlaced { spots[v] = it.positionInParent().x.toInt() to it.size.width }
+                    .clip(CircleShape)
                     .background(if (on) Lc.panel3 else Color.Transparent)
                     .clickable { onChange(v) }
                     .semantics { role = Role.Tab; selected = on }
-                    .heightIn(min = 40.dp).padding(horizontal = 14.dp),
+                    .heightIn(min = Space.tap).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.muted, maxLines = 1)

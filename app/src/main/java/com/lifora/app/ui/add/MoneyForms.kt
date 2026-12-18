@@ -120,11 +120,18 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
     val state = appState()
     val cur = state.settings.currency
     var i by remember {
+        val base = IncomeSource(
+            id = Ids.uid(), name = "Salary", type = "salary", amount = 0.0, every = 1, unit = TimeUnit.MONTH,
+            nextDate = Dates.addMonths(today().take(8) + "01", 1), active = true, receipts = emptyList(), createdAt = today(),
+        )
+        // as the web { ...defaults, ...initial }: the draft's fields over the defaults (repeat, next date, createdAt stay filled in)
         mutableStateOf(
-            income ?: initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: IncomeSource(
-                id = Ids.uid(), name = "Salary", type = "salary", amount = 0.0, every = 1, unit = TimeUnit.MONTH,
-                nextDate = Dates.addMonths(today().take(8) + "01", 1), active = true, receipts = emptyList(), createdAt = today(),
-            ),
+            income ?: initial?.let { p ->
+                p.copy(
+                    id = p.id.ifBlank { base.id }, every = p.every ?: base.every, unit = p.unit ?: base.unit,
+                    nextDate = p.nextDate ?: base.nextDate, createdAt = p.createdAt.ifBlank { base.createdAt },
+                )
+            } ?: base,
         )
     }
     var repeat by remember { mutableStateOf(if (income != null) (income.every ?: 0) != 0 else initial == null) }

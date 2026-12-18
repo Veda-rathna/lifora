@@ -112,7 +112,7 @@ internal fun StepsField(steps: List<TaskStep>?, doneWithSteps: Boolean?, onSteps
     fun move(i: Int, dir: Int) { val j = i + dir; if (i in list.indices && j in list.indices) put(list.toMutableList().also { val x = it[i]; it[i] = it[j]; it[j] = x }) }
     Field("Steps") {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            list.forEachIndexed { i, s ->
+            list.forEachIndexed { i, s -> androidx.compose.runtime.key(s.id) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(s.done, { put(list.map { x -> if (x.id == s.id) x.copy(done = !x.done) else x }) }, modifier = Modifier.semantics { contentDescription = "Done: ${s.title}" },
                         colors = CheckboxDefaults.colors(checkedColor = Lc.accent, checkmarkColor = Lc.onAccent, uncheckedColor = Lc.muted))
@@ -123,7 +123,7 @@ internal fun StepsField(steps: List<TaskStep>?, doneWithSteps: Boolean?, onSteps
                         MoreItem("Delete step", null, { put(list.filter { x -> x.id != s.id }) }, danger = true),
                     ))
                 }
-            }
+            } }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LTextField(text, { text = it }, Modifier.weight(1f), placeholder = "Add a step", description = "New step",
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))

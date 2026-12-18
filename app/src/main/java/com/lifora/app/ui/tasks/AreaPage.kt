@@ -68,7 +68,7 @@ fun AreaPage(areaId: String, onBack: () -> Unit) {
         item { Text("This month: ${s.doneLast30} done, $hoursText h focus", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
         item { Text("Tasks", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Space.md).semantics { heading() }) }
         if (s.openTasks.isEmpty()) item { Text("No open tasks.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
-        else for (t in s.openTasks.take(8)) item(t.id) {
+        else for (t in s.openTasks.take(8)) item("t:${t.id}") {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button) { editId = t.id }.padding(vertical = 6.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -80,14 +80,14 @@ fun AreaPage(areaId: String, onBack: () -> Unit) {
         if (s.openTasks.size > 8) item { Text("and ${s.openTasks.size - 8} more", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
         item { Text("Habits", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Space.md).semantics { heading() }) }
         if (s.habits.isEmpty()) item { Text("No habits.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
-        else for (h in s.habits) item(h.id) {
+        else for (h in s.habits) item("h:${h.id}") {
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Dot(parseHexColor(h.color)); Text(h.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             }
         }
         item { Text("Goals", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Space.md).semantics { heading() }) }
         if (s.goals.isEmpty()) item { Text("No goals.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
-        else for (g in s.goals) item(g.id) {
+        else for (g in s.goals) item("g:${g.id}") {
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Dot(parseHexColor(g.color)); Text(g.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 if (!g.targetDate.isNullOrEmpty()) Text(Dates.nice(g.targetDate), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
