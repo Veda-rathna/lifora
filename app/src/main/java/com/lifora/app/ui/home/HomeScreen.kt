@@ -41,6 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -372,6 +375,7 @@ private inline fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleWar
 @Composable
 private fun StatStrip(phone: Boolean, inc: Double, out: Double, renewals: Double, monthly: Double, cur: String, ring: Triple<Double, String, String>?) {
     val app = LocalApp.current
+    val Lc0 = Lc.line2
     val cells = buildList<Pair<String, String>> {
         add("Income this month" to fmtMoney(inc, cur))
         add("Spent this month" to fmtMoney(out, cur))
@@ -393,7 +397,7 @@ private fun StatStrip(phone: Boolean, inc: Double, out: Double, renewals: Double
     Column(Modifier.fillMaxWidth().padding(top = Space.md).semantics { heading() }) {
         Text("This month at a glance", style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.padding(bottom = Space.xs))
         if (phone) {
-            Column(Modifier.fillMaxWidth().border(width = 1.dp, color = Lc.line, shape = RoundedCornerShape(0.dp)).padding(vertical = 14.dp)) {
+            Column(Modifier.fillMaxWidth().drawBehind { drawRect(Lc0, Offset.Zero, Size(size.width, 1.dp.toPx())); drawRect(Lc0, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }.padding(vertical = 14.dp)) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                     for ((l, v) in cells) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(l, style = MaterialTheme.typography.labelSmall, color = Lc.muted, maxLines = 1, softWrap = false)

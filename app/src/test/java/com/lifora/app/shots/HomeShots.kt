@@ -64,8 +64,8 @@ class HomeShots {
     @Test fun today() = sheet("sheet_today", modal = ShellModal.Today)
     @Test fun todayEmpty() = sheet("sheet_today_empty", state = State(), modal = ShellModal.Today)
     @Test fun autoPlan() = sheet("sheet_autoplan", modal = ShellModal.AutoPlan())
-    @Test fun pushOffer() = sheet("sheet_push_offer", modal = null) { app ->
+    @Test fun pushOffer() = sheet("sheet_push_offer", modal = null, setup = { app ->
         val t = Task(id = "p1", title = "Renew home insurance", dueDate = "2026-12-20", pushes = listOf(Push("2026-12-15", "2026-12-16", "2026-12-15T09:00:00Z", "snooze"), Push("2026-12-16", "2026-12-17", "2026-12-16T09:00:00Z", "snooze"), Push("2026-12-17", "2026-12-18", "2026-12-18T09:00:00Z", "tomorrow")))
         app.pushOffer = t
-    }
+    })
 }

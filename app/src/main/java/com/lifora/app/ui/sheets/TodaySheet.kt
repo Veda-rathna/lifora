@@ -90,7 +90,7 @@ fun TodaySheet(onClose: () -> Unit) {
     val showMoney = state.settings.briefMoney != false && (m.hasIncome || m.spent > 0 || m.billsLeft > 0)
     val nothing = timed.isEmpty() && due.isEmpty() && b.overdue.isEmpty() && bills.isEmpty() && habits.isEmpty() && !showMoney && b.budgets.isEmpty() && b.renewals.isEmpty() && b.goal == null
     val go2 = { tab: Tab, focus: String? -> onClose(); app.go(tab, focus) }
-    val narrow = LocalConfiguration.current.screenWidthDp < 400 || LocalDensity.current.fontScale > 1.15f
+    val narrow = LocalConfiguration.current.screenWidthDp < 340 || LocalDensity.current.fontScale > 1.15f
 
     @Composable
     fun row(id: String, title: String, sub: String, move: Boolean) {
