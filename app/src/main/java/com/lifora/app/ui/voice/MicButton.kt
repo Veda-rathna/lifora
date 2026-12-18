@@ -134,9 +134,13 @@ class MicState internal constructor(
     internal fun dispose() { session?.stop(); session = null }
 }
 
+/** Tests and screenshots set this to skip the real network check. */
+internal var onlineOverride: Boolean? = null
+
 /** True while the phone is online (the web hides the mic offline: speech needs the network). Assumed online when unknown. */
 @Composable
 fun rememberOnline(): Boolean {
+    onlineOverride?.let { return it }
     val ctx = LocalContext.current
     var online by remember { mutableStateOf(isOnline(ctx)) }
     DisposableEffect(ctx) {

@@ -48,7 +48,7 @@ fun NotifySettingsSection() {
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         SettingRow(
-            "Alerts on this device",
+            "Alerts on this device", stacked = true, desc =
             when (access.state) {
                 AlertState.ON -> "On, even when Lifora is closed"
                 AlertState.DENIED -> "Blocked on this phone"
@@ -89,7 +89,7 @@ fun NotifySettingsSection() {
 /** Label and one-line description on the left, the control on the right; a [wide] control drops below the text on narrow phones. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingRow(label: String, desc: String?, indent: Boolean = false, wide: Boolean = false, control: @Composable () -> Unit) {
+private fun SettingRow(label: String, desc: String?, indent: Boolean = false, wide: Boolean = false, stacked: Boolean = false, control: @Composable () -> Unit) {
     val narrow = LocalConfiguration.current.screenWidthDp < 400
     val text: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
@@ -98,7 +98,7 @@ private fun SettingRow(label: String, desc: String?, indent: Boolean = false, wi
         }
     }
     val pad = Modifier.fillMaxWidth().heightIn(min = Space.row).padding(start = if (indent) Space.lg else Space.xs * 0, top = Space.xs, bottom = Space.xs)
-    if (wide && narrow) Column(pad, verticalArrangement = Arrangement.spacedBy(Space.xs)) { text(Modifier.fillMaxWidth()); control() }
+    if (stacked || (wide && narrow)) Column(pad, verticalArrangement = Arrangement.spacedBy(Space.xs)) { text(Modifier.fillMaxWidth()); control() }
     else Row(pad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         text(Modifier.weight(1f))
         if (wide) Column(Modifier.weight(1f)) { control() } else control()
