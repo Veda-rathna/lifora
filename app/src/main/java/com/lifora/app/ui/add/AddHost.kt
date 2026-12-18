@@ -31,7 +31,7 @@ fun AddHost() {
         AddKind.EXPENSE -> ExpenseForm(null, close)
         AddKind.INCOME -> IncomeForm(null, close)
         AddKind.RECEIVED -> ReceivedForm(null, close)
-        // TODO(import): ImportPlan (inventory 3.8) and TemplatePicker (3.9) open from here once ported.
-        AddKind.IMPORT, AddKind.TEMPLATE -> close()
+        AddKind.IMPORT -> com.lifora.app.ui.tasks.ImportPlan(close)
+        AddKind.TEMPLATE -> com.lifora.app.ui.tasks.TemplatePicker(close)
     }
 }

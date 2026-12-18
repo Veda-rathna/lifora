@@ -1,0 +1,270 @@
+package com.lifora.app.ui.tasks
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Areas
+import com.lifora.app.domain.Critical
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Inbox
+import com.lifora.app.domain.JsCompat
+import com.lifora.app.domain.Search
+import com.lifora.app.model.Task
+import com.lifora.app.model.TaskStatus
+import com.lifora.app.ui.add.CompleteModal
+import com.lifora.app.ui.add.TaskForm
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.PageHeader
+import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.SubNav
+import com.lifora.app.ui.components.Field
+import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.ShellModal
+import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.components.parseHexColor
+import kotlinx.coroutines.launch
+
+private val SORTS = listOf("date" to "Date", "importance" to "Importance")
+
+/**
+ * The Tasks tab (Tasks.tsx): list tabs, search / filters / sort, task rows, Plans, and the area page.
+ * [focus] as the web: "plans", "inbox", "area:<id>" (filters by that area) or a task id (opens the task).
+ * [initialTab] and [openArea] only set where the screen starts (previews and screenshots).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = null) {
+    val app = LocalApp.current
+    val state = appState()
+    val ref = Dates.today()
+    var tab by rememberSaveable { mutableStateOf(initialTab ?: when (focus) { "plans" -> Inbox.TAB_PLANS; "inbox" -> Inbox.TAB_INBOX; else -> Inbox.TAB_ACTIVE }) }
+    var tag by rememberSaveable { mutableStateOf<String?>(null) }
+    var plan by rememberSaveable { mutableStateOf("") }
+    var cat by rememberSaveable { mutableStateOf<String?>(null) }
+    var q by rememberSaveable { mutableStateOf("") }
+    var area by rememberSaveable { mutableStateOf(openArea ?: if (focus?.startsWith("area:") == true) focus.substring(5) else null) }
+    var areaOpen by rememberSaveable { mutableStateOf(openArea != null) }
+    var sort by rememberSaveable { mutableStateOf("date") }
+    var editId by rememberSaveable { mutableStateOf<String?>(null) }
+    var completeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var waitId by rememberSaveable { mutableStateOf<String?>(null) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var exporting by rememberSaveable { mutableStateOf(false) }
+    val stepsOpen = remember { mutableStateListOf<String>() }
+    val wide = LocalConfiguration.current.screenWidthDp >= 900
+
+    LaunchedEffect(focus) {
+        when {
+            focus == null -> {}
+            focus == "plans" -> tab = Inbox.TAB_PLANS
+            focus == "inbox" -> tab = Inbox.TAB_INBOX
+            focus.startsWith("area:") -> { area = focus.substring(5); areaOpen = false }
+            else -> app.state.tasks.find { it.id == focus }?.let { editId = it.id }
+        }
+    }
+
+    val tags = Search.allTags(state)
+    val paused = state.plans.filter { it.paused }.map { it.id }.toSet()
+    val areaChips = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } }
+    val list = remember(state.tasks, state.goals, tab, plan, cat, area, tag, q, sort) {
+        val needle = q.lowercase()
+        val base = Inbox.listFor(tab, state.tasks)
+            .filter { plan.isEmpty() || it.planId == plan }
+            .filter { cat == null || it.categoryId == cat }
+            .filter { area == null || it.areaId == area }
+            .filter { tag == null || it.tags?.contains(tag) == true }
+            .filter { needle.isEmpty() || "${it.title} ${it.notes ?: ""} ${(it.tags ?: emptyList()).joinToString(" ")}".lowercase().contains(needle) }
+        val byImportance = tab == Inbox.TAB_ACTIVE && sort == "importance"
+        val scores = if (byImportance) base.associate { it.id to Critical.scoreTask(it, state, ref).score } else emptyMap()
+        base.sortedWith { a, b ->
+            val d = if (byImportance) (scores[b.id] ?: 0) - (scores[a.id] ?: 0) else 0
+            if (d != 0) d else JsCompat.localeCompare(a.dueDate ?: "9999", b.dueDate ?: "9999")
+        }
+    }
+    val nFilters = listOf(cat != null, plan.isNotEmpty(), area != null, tag != null).count { it }
+    val hideTools = (tab == Inbox.TAB_DONE || tab == Inbox.TAB_ARCHIVED) && list.isEmpty() && nFilters == 0 && q.isEmpty()
+    val crit = if (tab == Inbox.TAB_ACTIVE) Critical.criticalTasks(state, ref).associate { it.task.id to it.reasons.firstOrNull() } else emptyMap()
+    fun areaLabel(t: Task): String =
+        (if (!t.areaId.isNullOrEmpty()) areaChips.find { it.id == t.areaId }?.name else null) ?: state.categories.find { it.id == t.categoryId }?.name ?: ""
+
+    val items = Inbox.TASK_TABS.map { it to it.replaceFirstChar { c -> c.uppercase() } }
+    val counts = mapOf(Inbox.TAB_INBOX to Inbox.inboxCount(state.tasks), Inbox.TAB_WAITING to Inbox.waitingCount(state.tasks))
+
+    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        PageHeader(
+            "Tasks",
+            if (tab == Inbox.TAB_PLANS) "Import schedule" else "New task",
+            { app.add = if (tab == Inbox.TAB_PLANS) AddKind.IMPORT else AddKind.TASK },
+        )
+        if (areaOpen && area != null) {
+            Box(Modifier.widthIn(max = PageMaxWidth).weight(1f)) { AreaPage(area!!, onBack = { areaOpen = false }) }
+        } else {
+            LazyColumn(
+                Modifier.widthIn(max = PageMaxWidth).weight(1f).fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
+                item("tabs") { SubNav(items, tab, { tab = it }, counts = counts) }
+                if (tab != Inbox.TAB_PLANS && !hideTools) {
+                    item("tools") {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            LTextField(q, { q = it }, Modifier.weight(1f).widthIn(min = 96.dp), placeholder = "Search tasks", description = "Search tasks")
+                            if (wide) SelectField(
+                                listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { cat = it.ifEmpty { null } },
+                                Modifier.width(190.dp), placeholder = "All categories", sheetTitle = "Filter by category",
+                            )
+                            if (wide && tab == Inbox.TAB_ACTIVE) SelectField(
+                                SORTS.map { it.first to "Sort: ${it.second}" }, sort, { sort = it }, Modifier.width(170.dp), sheetTitle = "Sort",
+                            )
+                            FiltersButton(nFilters) { filtering = true }
+                            MoreMenu("More task actions", listOf(
+                                MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }, hidden = tab != Inbox.TAB_ACTIVE),
+                                MoreItem("Auto-plan", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }, hidden = tab != Inbox.TAB_ACTIVE),
+                                MoreItem("Export", Icons.Outlined.Download, { exporting = true }),
+                            ))
+                        }
+                    }
+                    if (nFilters > 0) item("chips") {
+                        FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "Active filters" }, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                            if (cat != null) { val n = state.categories.find { it.id == cat }?.name ?: "Category"; RemovableChip(n, "Remove category filter $n") { cat = null } }
+                            if (plan.isNotEmpty()) RemovableChip(state.plans.find { it.id == plan }?.name ?: "Plan", "Remove plan filter") { plan = "" }
+                            if (area != null) RemovableChip(areaChips.find { it.id == area }?.name ?: "Area", "Remove area filter") { area = null; areaOpen = false }
+                            if (tag != null) RemovableChip("#$tag", "Remove tag filter $tag") { tag = null }
+                        }
+                    }
+                }
+                if (tab == Inbox.TAB_PLANS) plansItems(state, { app.add = AddKind.IMPORT })
+                else if (list.isEmpty()) item("empty") {
+                    val key = when (tab) { Inbox.TAB_DONE -> "tasks-done"; Inbox.TAB_INBOX -> "tasks-inbox"; Inbox.TAB_ARCHIVED -> "tasks-archived"; else -> "tasks-active" }
+                    TipEmpty(key, { app.add = AddKind.TASK })
+                } else items(list, key = { it.id }) { t ->
+                    TaskRow(
+                        t, tab, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
+                        areaLabel = areaLabel(t), stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) },
+                        onOpen = { editId = t.id },
+                        onDone = {
+                            app.scope.launch {
+                                val w = com.lifora.app.domain.TaskFlow.openBlockers(t, app.state.tasks).firstOrNull()
+                                if (w == null || app.ask("Still waiting", "This task is still waiting on ${w.title}. Mark done anyway?", ok = "Mark done")) completeId = t.id
+                            }
+                        },
+                        onWait = { waitId = t.id },
+                    )
+                }
+            }
+        }
+    }
+
+    state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }
+    state.tasks.find { it.id == waitId }?.let { WaitingDialog(it) { waitId = null } }
+    state.tasks.find { it.id == completeId }?.let { CompleteModal(it) { completeId = null } }
+    if (exporting) TaskListPdfDialog { exporting = false }
+    if (filtering) FilterSheet(
+        tab, cat, { cat = it }, plan, { plan = it }, sort, { sort = it }, tag, { tag = it }, area, { area = it },
+        onOpenArea = { filtering = false; areaOpen = true },
+        onClear = { cat = null; plan = ""; area = null; areaOpen = false; tag = null }, onClose = { filtering = false },
+    )
+}
+
+/** "Filters" with a count badge. */
+@Composable
+private fun FiltersButton(n: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.heightIn(min = Space.tap).clip(CircleShape).background(Lc.panel2).border(1.dp, Lc.line2, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = if (n > 0) "Filters, $n set" else "Filters" }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Icons.Outlined.FilterList, null, Modifier.size(18.dp))
+        Text("Filters", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (n > 0) Box(Modifier.defaultMinSize18().clip(CircleShape).background(Lc.accent), contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelSmall, color = Lc.onAccent, modifier = Modifier.padding(horizontal = 5.dp))
+        }
+    }
+}
+
+private fun Modifier.defaultMinSize18() = this.then(Modifier.heightIn(min = 18.dp).widthIn(min = 18.dp))
+
+/** "Filter and sort" (category, plan, sort, tag, area). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilterSheet(
+    tab: String, cat: String?, setCat: (String?) -> Unit, plan: String, setPlan: (String) -> Unit, sort: String, setSort: (String) -> Unit,
+    tag: String?, setTag: (String?) -> Unit, area: String?, setArea: (String?) -> Unit, onOpenArea: () -> Unit, onClear: () -> Unit, onClose: () -> Unit,
+) {
+    val state = appState()
+    val tags = Search.allTags(state)
+    val areaChips = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } }
+    val n = listOf(cat != null, plan.isNotEmpty(), area != null, tag != null).count { it }
+    TSheet("Filter and sort", onClose, footer = {
+        if (n > 0) GhostButton("Clear filters", onClear)
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        PrimaryButton("Done", onClose)
+    }) {
+        SelectField(listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { setCat(it.ifEmpty { null }) }, label = "Category", placeholder = "All categories", sheetTitle = "Filter by category")
+        if (state.plans.isNotEmpty()) SelectField(listOf("" to "All plans") + state.plans.map { it.id to it.name }, plan, setPlan, label = "Plan", placeholder = "All plans")
+        if (tab == Inbox.TAB_ACTIVE) SelectField(SORTS, sort, setSort, label = "Sort")
+        if (tags.isNotEmpty()) Field("Tag") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                for (g in tags.take(14)) TChip("#${g.tag}", tag == g.tag, { setTag(if (tag == g.tag) null else g.tag) })
+            }
+        }
+        if (areaChips.isNotEmpty()) Field("Area") {
+            Column {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    TChip("All", area == null, { setArea(null) })
+                    for (a in areaChips) TChip(a.name, area == a.id, { setArea(if (area == a.id) null else a.id) }, dot = parseHexColor(a.color))
+                }
+                if (area != null) GhostButton("Open area", onOpenArea)
+            }
+        }
+    }
+}
