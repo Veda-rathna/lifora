@@ -1174,7 +1174,8 @@ Used in TaskForm (target task) and RenewalForm (target renewal).
 - Max 5 files per pick; >3 MB → toast "<name> is over 3 MB". Read as base64 → online: POST /api/attachments {name,type,data} → Attachment; offline or network failure (status 0) → queue in IndexedDB outbox and add pending attachment; other errors toast message or "Could not upload <name>".
 - Remove → ask "Remove <name>?" / pending: "The file is removed from this phone before it is uploaded." else "The file is deleted from your account." / ok "Remove" danger → remove queued or DELETE /api/attachments?id=.
 - Drain on start and on reconnect (§0.3): upload, replace pending with real attachment; 4xx failures drop with toast "<name> could not be uploaded: <why>"; 0/401/5xx stop and retry later. Queue cleared on sign-out (Root.tsx `clearQueued`).
-- Native: camera/photo picker + document picker; WorkManager upload queue.
+- Native: document picker; files copied to the app's own storage (`data/Outbox.kt`), drained from `ui/shell/ShellHooks.kt` at start and when the connection returns (ConnectivityManager, `data/NetWatch.kt`), not WorkManager. Done.
+- Deep links and shortcuts: `domain/Launch.kt`, `LaunchInbox.kt`, `res/xml/shortcuts.xml`, extra `lifora.open`. Google: `docs/GOOGLE_SIGNIN.md`.
 
 ---
 

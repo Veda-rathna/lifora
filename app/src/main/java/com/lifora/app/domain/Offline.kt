@@ -27,6 +27,19 @@ object Offline {
     fun offlineShort(pending: Int): String =
         if (pending > 0) "Offline. ${plural(pending, "change")} saved, will sync later." else "Offline. Changes sync when you are back."
 
+    /** What the bar under the header shows (App.tsx `bar`): nothing, the offline text, or "All changes saved" for 3 seconds after coming back. */
+    enum class Bar { NONE, OFFLINE, SAVED }
+
+    /** Next bar state: offline wins; after being offline it turns to SAVED once everything is saved again. */
+    fun nextBar(bar: Bar, offline: Boolean, saved: Boolean): Bar = when {
+        offline -> Bar.OFFLINE
+        bar != Bar.OFFLINE -> bar
+        saved -> Bar.SAVED
+        else -> bar
+    }
+
+    const val SAVED_TEXT = "All changes saved"
+
     /** Date.parse for the ISO shapes the app stores; null when it does not parse (NaN). */
     private fun parseMillis(s: String): Long? {
         val str = s.trim()

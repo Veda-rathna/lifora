@@ -12,4 +12,4 @@ import com.lifora.app.ui.theme.Lc
 fun NotifySettings() = Text("Reminder settings are being rebuilt.", color = Lc.muted)
 
 @Composable
-fun GoogleSettings() = Text("Google Calendar settings are being rebuilt.", color = Lc.muted)
+fun GoogleSettings() = GoogleSettingsBody()

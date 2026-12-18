@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Lifora</string>
+    <!-- launcher shortcuts, as the web manifest: name / short_name -->
+    <string name="sc_expense_short">Expense</string>
+    <string name="sc_expense_long">Add expense</string>
+    <string name="sc_task_short">New task</string>
+    <string name="sc_task_long">New task</string>
+    <string name="sc_quick_short">Speak</string>
+    <string name="sc_quick_long">Speak or type</string>
+    <string name="sc_today_short">Today</string>
+    <string name="sc_today_long">Today</string>
+    <string name="sc_focus_short">Focus</string>
+    <string name="sc_focus_long">Focus timer</string>
+    <string name="sc_calendar_short">Calendar</string>
+    <string name="sc_calendar_long">Calendar</string>
 </resources>

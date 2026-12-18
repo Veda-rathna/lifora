@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcuts: the same six as the web manifest (public/manifest.webmanifest). Each opens a link MainActivity understands (domain/Launch). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="expense" android:enabled="true" android:icon="@drawable/sc_receipt"
+        android:shortcutShortLabel="@string/sc_expense_short" android:shortcutLongLabel="@string/sc_expense_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora://open?action=expense&amp;source=shortcut"
+            android:targetPackage="com.lifora.app" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="task" android:enabled="true" android:icon="@drawable/sc_task"
+        android:shortcutShortLabel="@string/sc_task_short" android:shortcutLongLabel="@string/sc_task_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora://open?action=task&amp;source=shortcut"
+            android:targetPackage="com.lifora.app" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="quick" android:enabled="true" android:icon="@drawable/sc_mic"
+        android:shortcutShortLabel="@string/sc_quick_short" android:shortcutLongLabel="@string/sc_quick_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora://open?action=quick&amp;voice=1&amp;source=shortcut"
+            android:targetPackage="com.lifora.app" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="today" android:enabled="true" android:icon="@drawable/sc_today"
+        android:shortcutShortLabel="@string/sc_today_short" android:shortcutLongLabel="@string/sc_today_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora://open?view=today&amp;source=shortcut"
+            android:targetPackage="com.lifora.app" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="focus" android:enabled="true" android:icon="@drawable/sc_timer"
+        android:shortcutShortLabel="@string/sc_focus_short" android:shortcutLongLabel="@string/sc_focus_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora://open?tab=track&amp;focus=timer"
+            android:targetPackage="com.lifora.app" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="calendar" android:enabled="true" android:icon="@drawable/sc_calendar"
+        android:shortcutShortLabel="@string/sc_calendar_short" android:shortcutLongLabel="@string/sc_calendar_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora://open?tab=calendar"
+            android:targetPackage="com.lifora.app" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,154 @@
+package com.lifora.app.ui.shell
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.lifora.app.data.SyncStatus
+import com.lifora.app.domain.Offline
+import com.lifora.app.launchInbox
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.Space
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Offline state for the header: no connection, or the last save failed for lack of one (App.tsx `offline`). */
+@Composable
+fun isOffline(app: AppController): Boolean {
+    val status by app.store.status.collectAsState()
+    val online by app.net.online.collectAsState()
+    return status == SyncStatus.OFFLINE || !online
+}
+
+/** The bar's state: [Offline.Bar.OFFLINE] while offline, "All changes saved" for 3 seconds after coming back. */
+@Composable
+fun offlineBar(app: AppController): Offline.Bar {
+    val status by app.store.status.collectAsState()
+    val offline = isOffline(app)
+    var bar by remember { mutableStateOf(Offline.Bar.NONE) }
+    val next = Offline.nextBar(bar, offline, status == SyncStatus.SAVED)
+    if (next != bar) bar = next
+    LaunchedEffect(bar) { if (bar == Offline.Bar.SAVED) { delay(3000); bar = Offline.Bar.NONE } }
+    return bar
+}
+
+/** The strip under the header (App.tsx `off-bar`). Phones get the short wording. */
+@Composable
+fun OfflineBarStrip(bar: Offline.Bar, pending: Int) {
+    if (bar == Offline.Bar.NONE) return
+    val short = LocalConfiguration.current.screenWidthDp < 600
+    val text = when (bar) {
+        Offline.Bar.OFFLINE -> if (short) Offline.offlineShort(pending) else Offline.offlineText(pending)
+        else -> Offline.SAVED_TEXT
+    }
+    Text(
+        text, style = MaterialTheme.typography.bodySmall, color = if (bar == Offline.Bar.OFFLINE) Lc.warn else Lc.muted,
+        modifier = Modifier.fillMaxWidth().background(Lc.panel2).padding(horizontal = Space.pageX, vertical = Space.sm).semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/**
+ * The strip above a screen. It sits under the status bar and the screen below gives up its own status bar gap,
+ * so a page header is not pushed down twice.
+ */
+@Composable
+fun WithOfflineBar(app: AppController, content: @Composable () -> Unit) {
+    val bar = offlineBar(app)
+    val pending by app.store.pending.collectAsState()
+    Column(Modifier.fillMaxSize()) {
+        if (bar != Offline.Bar.NONE) {
+            Box(Modifier.statusBarsPadding().background(Lc.panel2)) { OfflineBarStrip(bar, pending) }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().let { if (bar != Offline.Bar.NONE) it.consumeWindowInsets(WindowInsets.statusBars) else it }) { content() }
+    }
+}
+
+/**
+ * Background work the web app runs from App.tsx while it is open: watch the connection, open links and shortcuts,
+ * upload files waiting in the outbox, save or load data when the connection returns or the app comes back, and the Google Calendar sync.
+ * Draws nothing.
+ */
+@Composable
+fun ShellHooks() {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val inbox = remember { ctx.launchInbox }
+
+    DisposableEffect(app) { app.net.start(); onDispose { app.net.stop() } }
+
+    // links, shortcuts and notifications ("lifora.open") that asked for something
+    if (inbox != null) {
+        val pending by inbox.pending.collectAsState()
+        LaunchedEffect(pending) { pending?.let { app.handleLaunch(it); inbox.clearPending() } }
+    }
+
+    // files attached while offline: at start and whenever the connection returns
+    LaunchedEffect(app) {
+        suspend fun drain() {
+            if (app.net.online.value) app.outbox.drainTo(app.user.id, app.store, onDropped = { e, why -> app.toast("${e.name} could not be uploaded: $why") })
+        }
+        app.outbox.refreshCount(app.user.id)
+        drain()
+        app.net.backOnline.collect { drain() }
+    }
+
+    // like the web store: back online or back in the app, save what is waiting or load what changed
+    LaunchedEffect(app) { app.net.backOnline.collect { syncData(app) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { syncData(app) }
+
+    GoogleAutoSync(app)
+}
+
+private fun syncData(app: AppController) {
+    app.scope.launch { if (app.store.pending.value > 0) app.store.flush() else app.store.load() }
+}
+
+/** Google auto-sync (App.tsx): status at start, then a sync when started, every 5 minutes while the app is on screen, when back online, and 6 seconds after tasks change once saved. */
+@Composable
+private fun GoogleAutoSync(app: AppController) {
+    val g by app.google.status.collectAsState()
+    val on = g?.syncing == true
+    val saveStatus by app.store.status.collectAsState()
+    val tasks = appState().tasks
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    LaunchedEffect(app) { app.google.reload() }
+    LaunchedEffect(on, saveStatus, tasks) {
+        if (on && saveStatus == SyncStatus.SAVED) { delay(6000); app.google.syncOnce() }
+    }
+    LaunchedEffect(on) {
+        if (!on) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            app.google.syncOnce() // when started, and each time the app comes back to the screen
+            while (true) { delay(5 * 60_000L); app.google.syncOnce() }
+        }
+    }
+    LaunchedEffect(on) { if (on) app.net.backOnline.collect { app.google.syncOnce() } }
+}
