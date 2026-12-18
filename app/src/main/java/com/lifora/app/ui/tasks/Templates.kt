@@ -52,7 +52,7 @@ fun TemplatePicker(onClose: () -> Unit) {
         else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             for (tpl in list) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Column(
-                    Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(Lc.panel2).clickable(role = Role.Button) { preset = make(tpl) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(Lc.panel2).clickable(role = Role.Button) { preset = make(tpl).let { it.copy(dueDate = it.dueDate ?: com.lifora.app.domain.Dates.today()) } }.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(tpl.name, style = MaterialTheme.typography.labelLarge)

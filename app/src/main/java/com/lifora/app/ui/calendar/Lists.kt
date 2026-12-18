@@ -30,8 +30,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -259,13 +264,18 @@ internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, o
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     val curIndex = if (refDate.take(4) == year) refDate.substring(5, 7).toInt() - 1 else -1
-    // bring the current month into view on open
-    LaunchedEffect(year) {
-        if (curIndex >= 0) scroll.scrollTo(with(density) { ((curIndex / cols) * 150).dp.roundToPx() }) else scroll.scrollTo(0)
+    // bring the current month into view on open: scroll to the top of its row once the rows are laid out
+    // (row heights change with screen width and font size, so they are measured, not guessed)
+    var curTop by remember(year, cols) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(year, curTop) {
+        if (curIndex < 0) scroll.scrollTo(0) else curTop?.let { scroll.scrollTo(it) }
     }
     val gap = if (cfg.screenWidthDp >= 600) 12.dp else 10.dp
     Column(modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
-        for (rowStart in 0 until 12 step cols) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        for (rowStart in 0 until 12 step cols) Row(
+            Modifier.fillMaxWidth().then(if (curIndex in rowStart until rowStart + cols) Modifier.onPlaced { curTop = it.positionInParent().y.toInt() } else Modifier),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
             for (i in rowStart until minOf(12, rowStart + cols)) {
                 val first = "$year-${(i + 1).toString().padStart(2, '0')}-01"
                 MonthCard(CalLayout.MONTHS[i], year, first, perMonth[i], i == curIndex, refDate, counts, onPickDay, Modifier.weight(1f))

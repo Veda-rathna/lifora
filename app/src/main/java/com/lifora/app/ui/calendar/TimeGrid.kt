@@ -62,7 +62,8 @@ internal fun TimeGrid(
 ) {
     val density = LocalDensity.current
     val fs = density.fontScale
-    val gut = if (phone) 40.dp else 52.dp
+    // the hour labels ("10 AM", "10:40") grow with the font size, so the gutter does too
+    val gut = (if (phone) 40.dp else 52.dp) * fs.coerceAtLeast(1f)
     val week = days.size > 3
     val single = days.size == 1
     BoxWithConstraints(modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Lc.panel)) {

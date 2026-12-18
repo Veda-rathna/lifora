@@ -41,9 +41,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
@@ -110,17 +113,17 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
 
     var view by remember { mutableStateOf(prefs.view() ?: if (phone) CalendarRules.CalView.DAY else CalendarRules.CalView.WEEK) }
     val focusDate = focus?.takeIf { Regex("""\d{4}-\d{2}-\d{2}""").matches(it) }
-    var cursor by remember { mutableStateOf(focusDate ?: ref) }
-    var selDay by remember { mutableStateOf(focusDate ?: ref) }
+    var cursor by rememberSaveable { mutableStateOf(focusDate ?: ref) }
+    var selDay by rememberSaveable { mutableStateOf(focusDate ?: ref) }
     var full by remember { mutableStateOf(prefs.full()) }
     var hidden by remember { mutableStateOf(prefs.hidden()) }
     var showDone by remember { mutableStateOf(prefs.done()) }
-    var query by remember { mutableStateOf("") }
-    var searchOpen by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var popOpen by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
     var filtersOpen by remember { mutableStateOf(false) }
-    var quickOpen by remember { mutableStateOf(false) }
+    var quickOpen by rememberSaveable { mutableStateOf(false) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var detail by remember { mutableStateOf<CalEvent?>(null) }
     val setView = { v: String -> view = v; prefs.setView(v) }
@@ -305,12 +308,12 @@ private fun Modifier.wrapCenter(): Modifier = this.then(Modifier.padding(horizon
 private fun NewButton(phone: Boolean, onClick: () -> Unit) {
     if (phone) {
         Box(
-            Modifier.padding(start = 4.dp).size(44.dp).clip(CircleShape).background(Lc.accent).clickable(role = Role.Button, onClickLabel = "New event", onClick = onClick).semantics { contentDescription = "New event" },
+            Modifier.padding(start = 4.dp).size(48.dp).clip(CircleShape).background(Lc.accent).clickable(role = Role.Button, onClickLabel = "New event", onClick = onClick).semantics { contentDescription = "New event" },
             contentAlignment = Alignment.Center,
         ) { androidx.compose.material3.Icon(Icons.Outlined.Add, null, tint = Lc.onAccent) }
     } else {
         Row(
-            Modifier.padding(start = 4.dp).heightIn(min = 44.dp).clip(CircleShape).background(Lc.accent).clickable(role = Role.Button, onClickLabel = "New event", onClick = onClick)
+            Modifier.padding(start = 4.dp).heightIn(min = 48.dp).clip(CircleShape).background(Lc.accent).clickable(role = Role.Button, onClickLabel = "New event", onClick = onClick)
                 .semantics { contentDescription = "New event" }.padding(start = 12.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -325,11 +328,26 @@ private fun NewButton(phone: Boolean, onClick: () -> Unit) {
 private fun ViewTabs(view: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier) {
         val each = maxWidth / VIEW_TABS.size
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).semantics { contentDescription = "Calendar view" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        val scroll = rememberScrollState()
+        // with large text the row scrolls; keep the chosen view in sight (e.g. "List" at the far end)
+        val spots = remember { androidx.compose.runtime.mutableStateMapOf<String, Pair<Int, Int>>() }
+        val spot = spots[view]
+        LaunchedEffect(view, spot, scroll.viewportSize) {
+            val p = spot ?: return@LaunchedEffect
+            val vp = scroll.viewportSize
+            if (vp <= 0) return@LaunchedEffect
+            val target = when {
+                p.first < scroll.value -> p.first
+                p.first + p.second > scroll.value + vp -> p.first + p.second - vp
+                else -> return@LaunchedEffect
+            }
+            scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(scroll).semantics { contentDescription = "Calendar view" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             for ((v, label) in VIEW_TABS) {
                 val on = v == view
                 Box(
-                    Modifier.widthIn(min = each - 2.dp).heightIn(min = 44.dp).clip(CircleShape).background(if (on) Lc.panel3 else Color0)
+                    Modifier.onPlaced { spots[v] = it.positionInParent().x.toInt() to it.size.width }.widthIn(min = each - 2.dp).heightIn(min = 48.dp).clip(CircleShape).background(if (on) Lc.panel3 else Color0)
                         .clickable(role = Role.Tab) { onChange(v) }.semantics { selected = on }.padding(horizontal = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(label, style = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = if (on) Lc.ink else Lc.muted, maxLines = 1, softWrap = false) }

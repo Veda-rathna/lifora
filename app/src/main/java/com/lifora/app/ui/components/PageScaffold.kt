@@ -58,7 +58,11 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
         if (chip != null && !offline) Pill(chip, color = if (status == SyncStatus.OFFLINE || status == SyncStatus.ERROR) Lc.warn else Lc.muted)
         IconButton(onClick = { app.modal = ShellModal.Search }) { Icon(Icons.Outlined.Search, contentDescription = "Search everything") }
         if (showBell) IconButton(onClick = { app.go(Tab.NOTIFICATIONS) }) {
-            BadgedBox(badge = { if (unread > 0) Badge(containerColor = Lc.ink, contentColor = Lc.onAccent) { Text(if (unread > 99) "99+" else "$unread") } }) {
+            BadgedBox(badge = { if (unread > 0) Badge(containerColor = Lc.ink, contentColor = Lc.onAccent) {
+                // the badge is a fixed 16dp pill, so its number does not grow with the font size (it spilled out at 1.3x)
+                val fsz = with(androidx.compose.ui.platform.LocalDensity.current) { 11.dp.toSp() }
+                Text(if (unread > 99) "99+" else "$unread", fontSize = fsz, lineHeight = fsz)
+            } }) {
                 Icon(Icons.Outlined.Notifications, contentDescription = "Notifications, $unread unread")
             }
         }

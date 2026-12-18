@@ -140,7 +140,6 @@ internal fun TaskRow(
                         modifier = if (isCrit) Modifier.semantics { contentDescription = "${t.title}, critical" + (if (critReason != null) ": $critReason" else "") } else Modifier,
                     )
                     FlowRow(verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
-                        if (t.recurrence != null) Icon(Icons.Outlined.Repeat, "Repeats", Modifier.padding(end = 4.dp).size(13.dp), tint = Lc.muted)
                         val w = t.waiting
                         val due: String
                         var bad = false
@@ -150,13 +149,17 @@ internal fun TaskRow(
                             due = if (bad) "Overdue \u00b7 ${Dates.relative(t.dueDate, ref)}"
                             else "${Dates.nice(t.dueDate)}${if (!t.dueTime.isNullOrEmpty()) " " + ScheduleRules.niceTime(t.dueTime) else ""}${if (st == "due") " \u00b7 today" else ""}"
                         } else due = "No date"
-                        Text(
-                            buildAnnotatedString {
-                                withStyle(SpanStyle(color = if (bad) Lc.bad else Lc.muted)) { append(due) }
-                                if (areaLabel.isNotEmpty()) append(" \u00b7 $areaLabel")
-                            },
-                            style = MaterialTheme.typography.bodySmall, color = Lc.muted,
-                        )
+                        // the repeat icon stays beside the date: with large text a lone icon used to take a line of its own
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (t.recurrence != null) Icon(Icons.Outlined.Repeat, "Repeats", Modifier.padding(end = 4.dp).size(13.dp), tint = Lc.muted)
+                            Text(
+                                buildAnnotatedString {
+                                    withStyle(SpanStyle(color = if (bad) Lc.bad else Lc.muted)) { append(due) }
+                                    if (areaLabel.isNotEmpty()) append(" \u00b7 $areaLabel")
+                                },
+                                style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
                         if (prog.total > 0) {
                             Row {
                                 Text(" \u00b7 ", style = MaterialTheme.typography.bodySmall, color = Lc.muted)

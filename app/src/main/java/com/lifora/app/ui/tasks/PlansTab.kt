@@ -113,7 +113,7 @@ internal fun PlanCard(plan: Plan, state: State) {
             Text("every", style = MaterialTheme.typography.bodyMedium)
             NumberField(plan.cycleDays, { v -> setPlan { it.copy(cycleDays = v ?: 7) } }, Modifier.weight(1f), label = "Loop every how many days", min = 1, max = 366, unit = "days")
         }
-        FlowRow(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
             SecondaryButton(
                 if (plan.paused) "Resume" else "Pause",
                 { setPlan { it.copy(paused = !it.paused) }; app.toast(if (plan.paused) "Plan resumed" else "Plan paused. Its reminders are hidden.") },
@@ -123,7 +123,7 @@ internal fun PlanCard(plan: Plan, state: State) {
                 save(plan.name.replace(Regex("[^\\w-]+"), "_") + ".csv", PlanImport.exportPlanCSV(plan, state.tasks, state.categories).toByteArray())
             }, icon = Icons.Outlined.Download)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.Bottom) {
             NumberField(shift, { shift = it ?: 0 }, Modifier.width(210.dp), label = "Days to shift", min = -365, max = 365, unit = "days")
             GhostButton("Shift days", {
                 val n = shift
