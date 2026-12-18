@@ -55,4 +55,14 @@ class OfflineTest {
         assertFalse(Offline.shouldAdoptSw(LocalRev(4, true), entry, false))
     }
     // outbox tests in the web offline.test.ts belong to outbox.ts and are ported with it.
+
+    @Test fun offlineBarStaysUntilSavedThenSaysSo() {
+        val B = Offline.Bar.entries.associateBy { it.name }.let { m -> object { val NONE = m["NONE"]!!; val OFFLINE = m["OFFLINE"]!!; val SAVED = m["SAVED"]!! } }
+        assertEquals(B.NONE, Offline.nextBar(B.NONE, offline = false, saved = true))
+        assertEquals(B.OFFLINE, Offline.nextBar(B.NONE, offline = true, saved = false))
+        assertEquals(B.OFFLINE, Offline.nextBar(B.OFFLINE, offline = false, saved = false)) // back online but still saving
+        assertEquals(B.SAVED, Offline.nextBar(B.OFFLINE, offline = false, saved = true))
+        assertEquals(B.OFFLINE, Offline.nextBar(B.SAVED, offline = true, saved = true))
+        assertEquals(B.SAVED, Offline.nextBar(B.SAVED, offline = false, saved = true))
+    }
 }
