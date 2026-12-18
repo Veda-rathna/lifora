@@ -126,10 +126,11 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
         }
     }
 
-    // the header add button follows the open view (the four people and wealth views bring their own)
+    // the header add button follows the open view
     val addLabel = when (view) {
         "goals" -> "New savings goal"; "budgets" -> "New budget"; "income" -> "Add income"; "received" -> "Add received money"
-        "subs" -> "New subscription"; "bills" -> "New bill"; "owed", "groups", "trading", "networth" -> null
+        "subs" -> "New subscription"; "bills" -> "New bill"; "owed" -> "Add money owed"; "groups" -> "New group"
+        "trading" -> "New trade"; "networth" -> "New account"
         else -> "Add expense"
     }
     val onAdd: () -> Unit = {
@@ -139,6 +140,10 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             "income" -> app.add = AddKind.INCOME
             "received" -> app.add = AddKind.RECEIVED
             "subs", "bills" -> app.add = AddKind.SUB
+            "owed" -> com.lifora.app.ui.money.more.MoneyMoreAdd.owed()
+            "groups" -> com.lifora.app.ui.money.more.MoneyMoreAdd.group()
+            "trading" -> com.lifora.app.ui.money.more.MoneyMoreAdd.trade()
+            "networth" -> com.lifora.app.ui.money.more.MoneyMoreAdd.account()
             else -> app.add = AddKind.EXPENSE
         }
     }

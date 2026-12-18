@@ -15,9 +15,9 @@ object ScreenRegistry {
             Tab.HOME -> com.lifora.app.ui.home.HomeScreen(focus)
             Tab.CALENDAR -> com.lifora.app.ui.calendar.CalendarScreen(focus)
             Tab.TASKS -> com.lifora.app.ui.tasks.TasksScreen(focus)
-            Tab.MONEY -> NotPortedYet("Money")
-            Tab.TRACK -> NotPortedYet("Track")
-            Tab.ASSETS -> NotPortedYet("Assets")
+            Tab.MONEY -> com.lifora.app.ui.money.MoneyScreen(focus)
+            Tab.TRACK -> com.lifora.app.ui.track.TrackScreen(focus)
+            Tab.ASSETS -> com.lifora.app.ui.assets.AssetsScreen(focus)
             Tab.SETTINGS -> NotPortedYet("Settings")
             Tab.NOTIFICATIONS -> NotPortedYet("Notifications")
         }
