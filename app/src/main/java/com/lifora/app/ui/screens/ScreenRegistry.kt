@@ -14,7 +14,7 @@ object ScreenRegistry {
         when (tab) {
             Tab.HOME -> com.lifora.app.ui.home.HomeScreen(focus)
             Tab.CALENDAR -> NotPortedYet("Calendar")
-            Tab.TASKS -> NotPortedYet("Tasks")
+            Tab.TASKS -> com.lifora.app.ui.tasks.TasksScreen(focus)
             Tab.MONEY -> NotPortedYet("Money")
             Tab.TRACK -> NotPortedYet("Track")
             Tab.ASSETS -> NotPortedYet("Assets")
