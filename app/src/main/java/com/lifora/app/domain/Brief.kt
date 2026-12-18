@@ -36,43 +36,6 @@ object Brief {
         val nudge: Balance.NudgeArea? = null,
     )
 
-    /** What the calendar gives the brief: only task events matter here, so only those are built. */
-    private class CalEvent(val kind: String, val refId: String, val title: String, val date: String, val start: Int?, val end: Int?, val done: Boolean)
-
-    /**
-     * Calendar events between two dates. Ported privately from src/lib/calendar.ts buildEvents, task events only
-     * (the brief keeps only kind 'task', so the other kinds are left out).
-     */
-    // TODO(merge): use CalendarRules
-    private fun buildEvents(st: State, from: String, to: String, ref: String = Dates.today(), showDone: Boolean = false): List<CalEvent> {
-        val out = mutableListOf<CalEvent>()
-        val paused = ScheduleRules.pausedPlanIds(st)
-        val dflt = st.settings.defaultDurationMin ?: ScheduleRules.DEFAULT_DURATION
-        fun taskEvent(t: com.lifora.app.model.Task, d: String, done: Boolean): CalEvent {
-            val start = if (!t.dueTime.isNullOrEmpty()) ScheduleRules.toMin(t.dueTime) else null
-            val end = start?.let { minOf(24 * 60, it + max(15, t.durationMin ?: dflt)) }
-            return CalEvent("task", t.id, t.title, d, start, end, done)
-        }
-        for (t in st.tasks) {
-            if (!t.planId.isNullOrEmpty() && t.planId in paused) continue
-            if (showDone) {
-                for (h in t.history) {
-                    if (h.skipped == true || h.dueDate < from || h.dueDate > to) continue
-                    out += taskEvent(t, h.dueDate, true)
-                }
-            }
-            if (t.status != TaskStatus.ACTIVE || t.someday == true) continue // Someday ideas have no date to show
-            for (d in ScheduleRules.occurrences(t, from, to)) out += taskEvent(t, d, false)
-        }
-        return out.sortedWith { x, y ->
-            val c = x.date.compareTo(y.date)
-            if (c != 0) c else {
-                val s = (x.start ?: -1) - (y.start ?: -1)
-                if (s != 0) s else JsCompat.localeCompare(x.title, y.title)
-            }
-        }
-    }
-
     /** Bills, subscription renewals and amount tasks still due from ref to a last day (overdue amount tasks included). */
     private fun billsBetween(st: State, ref: String, end: String): List<BriefBill> {
         val subs = st.subscriptions.associateBy { it.name }
@@ -129,7 +92,7 @@ object Brief {
     }
 
     fun dailyBrief(st: State, ref: String = Dates.today()): DailyBrief {
-        val evs = buildEvents(st, ref, ref, ref, showDone = true).filter { it.kind == "task" }
+        val evs = CalendarRules.buildEvents(st, ref, ref, ref, showDone = true, habits = false).filter { it.kind == "task" }
         val timed = evs.filter { it.start != null }
             .map { BriefItem(it.refId, it.title, time = ScheduleRules.fromMin(it.start!!), end = it.end, done = it.done) }
         val dueToday = evs.filter { it.start == null }.map { BriefItem(it.refId, it.title, done = it.done) }
@@ -139,12 +102,12 @@ object Brief {
             .map { BriefItem(it.id, it.title, date = it.dueDate) }
             .sortedWith { a, b -> JsCompat.localeCompare(a.date ?: "", b.date ?: "") }
         val bills = billsBetween(st, ref, Dates.addDays(ref, 7))
-        val live = st.habits.filter { it.archived != true && plannedOn(it, ref) }
+        val live = st.habits.filter { it.archived != true && Habits.plannedOn(it, ref) }
         val doneToday = st.tasks.fold(0) { n, t -> n + t.history.count { it.skipped != true && it.doneDate == ref } }
         val focusMin = st.focusSessions.filter { LocalDay.of(it.start) == ref }.fold(0) { n, s -> n + s.minutes }
         return DailyBrief(
             date = ref, timed = timed, dueToday = dueToday, overdue = overdue, bills = bills,
-            habitsLeft = live.filter { !doneOn(it, ref) }.map { HabitLeft(it.id, it.name) },
+            habitsLeft = live.filter { !Habits.doneOn(it, ref) }.map { HabitLeft(it.id, it.name) },
             habitsPlanned = live.size, doneToday = doneToday, focusMin = focusMin,
             money = moneyBrief(st, ref), budgets = budgetsBrief(st, ref), renewals = renewalsBrief(st, ref), goal = goalBrief(st, ref),
             nudge = Balance.nudgeArea(st, ref),
@@ -215,13 +178,4 @@ object Brief {
 
     /** "3 days ago" style helper used by the brief card. */
     fun daysLate(date: String?, ref: String = Dates.today()): Int = if (!date.isNullOrEmpty()) Dates.diffDays(date, ref) else 0
-
-    // TODO(merge): use Habits
-    private fun plannedOn(h: Habit, d: String): Boolean = h.days.isNullOrEmpty() || h.days.contains(Dates.weekday(d))
-
-    // TODO(merge): use Habits
-    private fun countOn(h: Habit, d: String): Int = h.log[d] ?: 0
-
-    // TODO(merge): use Habits
-    private fun doneOn(h: Habit, d: String): Boolean = countOn(h, d) >= max(1, h.target)
 }

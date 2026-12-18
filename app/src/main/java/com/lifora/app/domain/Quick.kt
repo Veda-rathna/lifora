@@ -86,6 +86,7 @@ object Quick {
 
     private val DAY_IDX = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
     private fun dow(d: String): Int = Dates.weekday(d)
+    private fun num(s: String?): Int = s?.toDouble()?.toInt() ?: 0
     private fun dayIndex(w: String): Int = DAY_IDX.indexOfFirst { w.lowercase().startsWith(it) }
     private fun cap(t: String): String = if (t.isEmpty()) t else t.substring(0, 1).uppercase() + t.substring(1)
 
@@ -170,128 +171,6 @@ object Quick {
         return best
     }
 
-    // ---- TODO(merge): use CalendarRules.parseQuickAdd / QuickAdd / DAY_WORD (private copies of calendar.ts so this file stands alone) ----
-    private const val DAY_WORD = "sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?"
-    private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
-    private fun pad(n: Int) = n.toString().padStart(2, '0')
-    private fun wdIndex(w: String) = DAY_IDX.indexOfFirst { w.startsWith(it) }
-    private fun monIndex(w: String) = MONTHS.indexOfFirst { w.startsWith(it) }
-    private fun to24(h0: Int, min: Int, ap: String?): String? {
-        var h = h0
-        if (ap != null) { val p = ap.lowercase().startsWith("p"); if (h == 12) h = if (p) 12 else 0 else if (p) h += 12 }
-        return if (h < 24 && min < 60) "${pad(h)}:${pad(min)}" else null
-    }
-    private fun num(s: String?): Int = s?.toDouble()?.toInt() ?: 0
-
-    private class QA(var title: String = "", var date: String? = null, var time: String? = null, var durationMin: Int? = null,
-                     var recurrence: Recurrence? = null, var category: String? = null, var priority: String? = null)
-
-    private fun parseQuickAdd(text: String, ref: String, categories: List<com.lifora.app.model.Category>): QA {
-        var s = " ${JsRegex.trim(text)} "
-        val q = QA()
-        fun take(re: Regex, fn: (MatchResult) -> Boolean = { true }) {
-            val m = re.find(s)
-            if (m != null && fn(m)) s = s.replaceFirst(m.value, " ")
-        }
-        fun g(m: MatchResult, i: Int): String? = m.groups[i]?.value
-        // category: #word (matched to an existing category by name)
-        take(re("""\s#([\p{L}\d&-]+)""", "u")) { m ->
-            val k = g(m, 1)!!.lowercase()
-            val c = categories.find { it.name.lowercase() == k || it.name.lowercase().startsWith(k) || it.id == k }
-            if (c != null) q.category = c.id
-            true
-        }
-        take(re("""\s!(urgent|high|low)?(?=\s)""", "i")) { m -> q.priority = g(m, 1)?.lowercase() ?: "high"; true }
-        // recurrence
-        take(re("""\s(?:every\s+(?:(\d+)\s+)?(day|week|month|year)s?|(daily|weekly|monthly|yearly))(?=\s)""", "i")) { m ->
-            val word = g(m, 2) ?: mapOf("daily" to "day", "weekly" to "week", "monthly" to "month", "yearly" to "year")[g(m, 3)!!.lowercase()]!!
-            q.recurrence = Recurrence(every = if (g(m, 1) != null) num(g(m, 1)) else 1, unit = word.lowercase(), anchor = "schedule")
-            true
-        }
-        take(re("""\s(?:every\s+)?weekdays(?=\s)""", "i")) { q.recurrence = Recurrence(every = 1, unit = "day", anchor = "schedule", weekdays = listOf(1, 2, 3, 4, 5)); true }
-        take(re("""\severy\s+($DAY_WORD)(?=\s)""", "i")) { m ->
-            q.recurrence = Recurrence(every = 1, unit = "week", anchor = "schedule")
-            val w = wdIndex(g(m, 1)!!.lowercase())
-            q.date = Dates.addDays(ref, Math.floorMod(w - dow(ref) + 7, 7))
-            true
-        }
-        // time range: 7-9pm, 10:00-11:30, 7pm-8:30pm
-        take(re("""\s(?:at\s+|from\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|–|to)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?=\s)""", "i")) { m ->
-            val ap2 = g(m, 6)
-            val ap1 = g(m, 3) ?: ap2
-            val a = to24(num(g(m, 1)), num(g(m, 2)), ap1)
-            val b = to24(num(g(m, 4)), num(g(m, 5)), ap2)
-            if (a == null || b == null || (g(m, 2) == null && g(m, 3) == null && g(m, 6) == null && g(m, 5) == null)) return@take false
-            q.time = a
-            val d = ((InputsParse.hmToMin(b) - InputsParse.hmToMin(a)) + 1440) % 1440
-            q.durationMin = if (d == 0) 60 else d
-            true
-        }
-        // single time: 7pm, 7:30 am, 19:00, at 7, noon
-        if (q.time == null) {
-            take(re("""\s(noon|midnight)(?=\s)""", "i")) { m -> q.time = if (g(m, 1)!!.lowercase() == "noon") "12:00" else "00:00"; true }
-            take(re("""\s(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?(?=\s)""", "i")) { m ->
-                val t = to24(num(g(m, 1)), num(g(m, 2)), g(m, 3)) ?: return@take false
-                q.time = t; true
-            }
-            take(re("""\s(?:at\s+)?(\d{1,2})\s*(am|pm)(?=\s)""", "i")) { m ->
-                val t = to24(num(g(m, 1)), 0, g(m, 2)) ?: return@take false
-                q.time = t; true
-            }
-            take(re("""\sat\s+(\d{1,2})(?=\s)""", "i")) { m ->
-                val h = num(g(m, 1))
-                val t = to24(if (h < 7) h + 12 else h, 0, null) ?: return@take false
-                q.time = t; true
-            }
-        }
-        // duration: for 1h, 90m, 1.5 hours, 30 min
-        take(re("""\s(?:for\s+)?(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)(?:\s*(\d+)\s*(?:m|min|mins))?(?=\s)""", "i")) { m ->
-            q.durationMin = JsCompat.round(g(m, 1)!!.toDouble() * 60 + num(g(m, 3))).toInt(); true
-        }
-        take(re("""\s(?:for\s+)?(\d+)\s*(m|min|mins|minutes)(?=\s)""", "i")) { m -> q.durationMin = num(g(m, 1)); true }
-        // dates
-        take(re("""\s(today|tonight)(?=\s)""", "i")) { m ->
-            q.date = ref
-            if (g(m, 1)!!.lowercase() == "tonight" && q.time == null) q.time = "20:00"
-            true
-        }
-        take(re("""\s(tomorrow|tmrw|tmr)(?=\s)""", "i")) { q.date = Dates.addDays(ref, 1); true }
-        take(re("""\sin\s+(\d+)\s+(day|week)s?(?=\s)""", "i")) { m ->
-            q.date = Dates.addDays(ref, num(g(m, 1)) * (if (g(m, 2)!!.lowercase() == "week") 7 else 1)); true
-        }
-        take(re("""\s(\d{4})-(\d{2})-(\d{2})(?=\s)""")) { m -> q.date = "${g(m, 1)}-${g(m, 2)}-${g(m, 3)}"; true }
-        take(re("""\s(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?(?=\s)""")) { m ->
-            val d = num(g(m, 1))
-            val mo = num(g(m, 2))
-            if (mo < 1 || mo > 12 || d < 1 || d > 31) return@take false
-            val ys = g(m, 3)
-            var y = if (ys != null) num(if (ys.length == 2) "20$ys" else ys) else num(ref.substring(0, 4))
-            var out = Dates.fmt(y, mo, d)
-            if (ys == null && out < ref) { y += 1; out = Dates.fmt(y, mo, d) }
-            q.date = out; true
-        }
-        take(re("""\s(?:on\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?=\s)|\s(?:on\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)""", "i")) { m ->
-            val d = num(g(m, 1) ?: g(m, 4))
-            val mo = monIndex((g(m, 2) ?: g(m, 3))!!.lowercase()) + 1
-            var y = num(ref.substring(0, 4))
-            var out = Dates.fmt(y, mo, d)
-            if (out < ref) { y += 1; out = Dates.fmt(y, mo, d) }
-            q.date = out; true
-        }
-        take(re("""\s(?:on\s+)?(next\s+)?($DAY_WORD)(?=\s)""", "i")) { m ->
-            val w = wdIndex(g(m, 2)!!.lowercase())
-            val n = Math.floorMod(w - dow(ref) + 7, 7)
-            q.date = Dates.addDays(ref, if (g(m, 1) != null && n == 0) 7 else n); true
-        }
-        if (q.time != null && q.date == null) q.date = ref
-        if (q.recurrence != null && q.date == null) q.date = ref
-        var title = JsRegex.trim(re("""\s(on|at)\s*$""", "i").replaceFirst(WS_RUN.replace(s, " "), ""))
-        title = cap(title)
-        q.title = title
-        return q
-    }
-    // ---- end TODO(merge) ----
-
     private val TITLE_COLON = re("""^([^:]+?)\s*:\s+(.+)$""")
     private val TRAIL_BANG = re("""[.!]+$""")
     private val AREA_TOKEN = re("""\s@([a-z][a-z-]*)(?=\s)""", "i")
@@ -344,7 +223,7 @@ object Quick {
         var dom: Int? = null
         if (cut(re("""\s+of\s+(?:every|each)\s+month(?=\s)""", "i")) != null) rep = Rep(1, "month", "monthly")
         var m: MatchResult?
-        val dayWords = re(DAY_WORD, "i")
+        val dayWords = re(CalendarRules.DAY_WORD, "i")
         m = cut(re("""\severy\s+(\d+)\s+(day|week|month|year)s?(?=\s)""", "i"))
         if (m != null) {
             val u = m.groupValues[2].lowercase()
@@ -359,12 +238,12 @@ object Quick {
                 else if (cut(re("""\s(?:(?:every\s+)?weekdays?)(?=\s)""", "i")) != null) rep = Rep(1, "day", "weekdays", listOf(1, 2, 3, 4, 5))
                 else if (cut(re("""\s(?:(?:every\s+|on\s+)?weekends?)(?=\s)""", "i")) != null) rep = Rep(1, "day", "weekend", listOf(0, 6))
                 else {
-                    m = cut(re("""\s((?:$DAY_WORD)(?:(?:\s*,\s*|\s+and\s+|\s+)(?:$DAY_WORD))+)(?=\s)""", "i"))
+                    m = cut(re("""\s((?:${CalendarRules.DAY_WORD})(?:(?:\s*,\s*|\s+and\s+|\s+)(?:${CalendarRules.DAY_WORD}))+)(?=\s)""", "i"))
                     if (m != null) {
                         val days = dayWords.findAll(m.groupValues[1]).map { dayIndex(it.value) }.distinct().sorted().toList()
                         rep = Rep(1, "day", "days", days)
                     } else {
-                        m = cut(re("""\severy\s+($DAY_WORD)(?=\s)""", "i"))
+                        m = cut(re("""\severy\s+(${CalendarRules.DAY_WORD})(?=\s)""", "i"))
                         if (m != null) rep = Rep(1, "week", "weekly", listOf(dayIndex(m.groupValues[1])))
                         else if (cut(re("""\s(?:every\s+week|weekly)(?=\s)""", "i")) != null) rep = Rep(1, "week", "weekly")
                         else if (cut(re("""\s(?:every\s+month|monthly)(?=\s)""", "i")) != null) rep = Rep(1, "month", "monthly")
@@ -384,7 +263,7 @@ object Quick {
         val amount: Double? = found?.amount
         if (found != null) s = " ${found.rest} "
 
-        val q = parseQuickAdd(JsRegex.trim(s), ref, st.categories)
+        val q = CalendarRules.parseQuickAdd(JsRegex.trim(s), ref, st.categories)
         var date = q.date
         if (dom != null && dom != 0) date = nextDayOfMonth(ref, minOf(dom, 31))
         else if (rep?.kind == "weekly" && rep.weekdays?.size == 1) date = nextWeekday(ref, rep.weekdays!![0])
@@ -392,7 +271,7 @@ object Quick {
         var time = q.time
         if (rep?.part != null && time == null) time = mapOf("morning" to "07:00", "afternoon" to "15:00", "evening" to "18:00", "night" to "21:00")[rep.part]
         val rest = tidy(q.title)
-        if (q.priority != null) priority = q.priority!!
+        q.priority?.let { priority = it }
 
         val lower = wordsOf(original)
         fun has(list: List<String>) = list.any { it in lower }
@@ -512,7 +391,7 @@ object Quick {
         if (findAmount(t) != null) return true
         if (re("""\s(today|tonight|tomorrow|tmrw|yesterday|daily|weekly|monthly|yearly|weekdays?|weekends?|noon|midnight)\s""").containsMatchIn(t)) return true
         if (re("""\severy\s|\snext\s|\sin\s+\d+\s+(day|week)|\d\s*(am|pm)\s|\d:\d\d|\s\d{1,2}(st|nd|rd|th)\s""").containsMatchIn(t)) return true
-        return re("""\s($DAY_WORD)\s""").containsMatchIn(t)
+        return re("""\s(${CalendarRules.DAY_WORD})\s""").containsMatchIn(t)
     }
 
     private fun rupees(n: Double): String = "₹" + InputsParse.groupAmount(n, "INR")

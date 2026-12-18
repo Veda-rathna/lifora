@@ -14,12 +14,6 @@ object Insights {
     private fun short(m: Int) = MONTHS[m - 1].take(3)
     private val DAY_SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
-    // TODO(merge): use CalendarRules
-    private fun weekStart(d: String): String {
-        val wd = Dates.weekday(d)
-        return Dates.addDays(d, -((wd + 6) % 7))
-    }
-
     private fun weekLabel(from: String, to: String): String {
         val (fy, fm, fd) = Dates.parse(from)
         val (ty, tm, td) = Dates.parse(to)
@@ -31,7 +25,7 @@ object Insights {
     /** The week (Monday to Sunday), month or year that is `offset` periods away from the one holding `ref`. */
     fun periodRange(kind: String, ref: String, offset: Int = 0): Range {
         if (kind == "week") {
-            val from = Dates.addDays(weekStart(ref), offset * 7)
+            val from = Dates.addDays(CalendarRules.weekStart(ref), offset * 7)
             val to = Dates.addDays(from, 6)
             return Range(from, to, weekLabel(from, to))
         }
@@ -88,10 +82,10 @@ object Insights {
             val out = mutableListOf<Sub>()
             var s = from
             while (s <= to) {
-                val end = Dates.addDays(weekStart(s), 6)
+                val end = Dates.addDays(CalendarRules.weekStart(s), 6)
                 val (_, sm, sd) = Dates.parse(s)
                 out += Sub("$sd ${short(sm)}", s, if (end < to) end else to)
-                s = Dates.addDays(weekStart(s), 7)
+                s = Dates.addDays(CalendarRules.weekStart(s), 7)
             }
             return out
         }
@@ -166,7 +160,7 @@ object Insights {
         val timeByPlan = planMin.entries.filter { it.key in planName }.map { PlanTime(it.key, planName[it.key]!!, it.value) }
             .filter { it.minutes > 0 }.sortedByDescending { it.minutes }
 
-        val hr = habitRate(st.habits, from, to, ref)
+        val hr = Habits.habitRate(st.habits, from, to, ref)
         val counts = LinkedHashMap<String, Int>()
         for (t in st.tasks) for (p in t.pushes ?: emptyList()) if (inRange(p.at.take(10), from, to)) add(counts, t.id, 1)
         val mostPostponed = counts.entries.map { Postponed(it.key, taskById[it.key]?.title ?: "", it.value) }
@@ -174,7 +168,7 @@ object Insights {
 
         val days = Dates.diffDays(from, to) + 1
         val trend = subPeriods(from, to, days).map { p ->
-            val h = habitRate(st.habits, p.from, p.to, ref)
+            val h = Habits.habitRate(st.habits, p.from, p.to, ref)
             TrendPoint(p.label, doneIn(st, p.from, p.to), rate(h.done, h.planned))
         }
 
@@ -203,34 +197,4 @@ object Insights {
         goalsReached = cur.goals.reached - prev.goals.reached,
         focusMin = cur.focusMin - prev.focusMin,
     )
-
-    // TODO(merge): use Habits
-    private fun plannedOn(h: Habit, d: String): Boolean = h.days.isNullOrEmpty() || h.days.contains(Dates.weekday(d))
-
-    // TODO(merge): use Habits
-    private fun countOn(h: Habit, d: String): Int = h.log[d] ?: 0
-
-    // TODO(merge): use Habits
-    private fun doneOn(h: Habit, d: String): Boolean = countOn(h, d) >= max(1, h.target)
-
-    private data class HabitRateResult(val planned: Int, val done: Int)
-
-    /** Planned vs done check-ins between two dates (inclusive), for reviews. */
-    // TODO(merge): use Habits
-    private fun habitRate(habits: List<Habit>, from: String, to: String, ref: String = Dates.today()): HabitRateResult {
-        var planned = 0
-        var done = 0
-        for (h in habits) {
-            if (h.archived == true) continue
-            var d = from
-            while (d <= to && d <= ref) {
-                if (!(d < h.createdAt || !plannedOn(h, d))) {
-                    planned++
-                    if (doneOn(h, d)) done++
-                }
-                d = Dates.addDays(d, 1)
-            }
-        }
-        return HabitRateResult(planned, done)
-    }
 }

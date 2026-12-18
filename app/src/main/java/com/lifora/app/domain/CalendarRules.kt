@@ -265,9 +265,10 @@ object CalendarRules {
     }
 
     private fun num(s: String?): Int = s?.toDoubleOrNull()?.toInt() ?: 0
-    private fun rx(p: String) = Regex(p, RegexOption.IGNORE_CASE)
+    /** Case-insensitive pattern with JS semantics (JS whitespace, ASCII case folding, `$` = end of input). */
+    private fun rx(p: String) = JsRegex.re(p, "i")
 
-    private val RE_CATEGORY = Regex("""\s#([\p{L}\d&-]+)""")
+    private val RE_CATEGORY = JsRegex.re("""\s#([\p{L}\d&-]+)""", "u")
     private val RE_PRIORITY = rx("""\s!(urgent|high|low)?(?=\s)""")
     private val RE_REPEAT = rx("""\s(?:every\s+(?:(\d+)\s+)?(day|week|month|year)s?|(daily|weekly|monthly|yearly))(?=\s)""")
     private val RE_WEEKDAYS = rx("""\s(?:every\s+)?weekdays(?=\s)""")
@@ -282,15 +283,15 @@ object CalendarRules {
     private val RE_TODAY = rx("""\s(today|tonight)(?=\s)""")
     private val RE_TOMORROW = rx("""\s(tomorrow|tmrw|tmr)(?=\s)""")
     private val RE_IN_N = rx("""\sin\s+(\d+)\s+(day|week)s?(?=\s)""")
-    private val RE_ISO = Regex("""\s(\d{4})-(\d{2})-(\d{2})(?=\s)""")
-    private val RE_DMY = Regex("""\s(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?(?=\s)""")
+    private val RE_ISO = JsRegex.re("""\s(\d{4})-(\d{2})-(\d{2})(?=\s)""")
+    private val RE_DMY = JsRegex.re("""\s(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?(?=\s)""")
     private val RE_MONTH_NAME = rx("""\s(?:on\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?=\s)|\s(?:on\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)""")
     private val RE_WEEKDAY = rx("""\s(?:on\s+)?(next\s+)?($DAY_WORD)(?=\s)""")
     private val RE_TRAIL = rx("""\s(on|at)\s*${'$'}""")
-    private val RE_SPACES = Regex("""\s+""")
+    private val RE_SPACES = JsRegex.re("""\s+""")
 
     fun parseQuickAdd(text: String, ref: String = Dates.today(), categories: List<Category> = emptyList()): QuickAdd {
-        var s = " ${text.trim()} "
+        var s = " ${JsRegex.trim(text)} "
         var date: String? = null
         var time: String? = null
         var durationMin: Int? = null
@@ -384,7 +385,7 @@ object CalendarRules {
         }
         if (time != null && date == null) date = ref
         if (recurrence != null && date == null) date = ref
-        var title = s.replace(RE_SPACES, " ").replace(RE_TRAIL, "").trim()
+        var title = JsRegex.trim(RE_TRAIL.replaceFirst(RE_SPACES.replace(s, " "), ""))
         title = title.take(1).uppercase() + title.drop(1)
         return QuickAdd(title, date, time, durationMin, recurrence, category, priority)
     }

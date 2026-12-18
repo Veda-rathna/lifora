@@ -171,7 +171,7 @@ object ExportData {
             })
 
         add("Savings", listOf(col("goal", "Goal", "string", 28), col("target", "Target", "money", 14), col("saved", "Saved", "money", 14), col("date", "Target date", "date", 13)),
-            st.savingsGoals.map { g -> linkedMapOf("goal" to g.name, "target" to g.target, "saved" to round2(goalInfo(g, ref).saved), "date" to g.targetDate) })
+            st.savingsGoals.map { g -> linkedMapOf("goal" to g.name, "target" to g.target, "saved" to round2(Bills.goalInfo(g, ref).saved), "date" to g.targetDate) })
 
         add("Owed", listOf(col("person", "Person", "string", 26), col("balance", "Balance", "money", 14), col("due", "Due date", "date", 13), col("note", "Note", "string", 30)),
             st.people.map { p -> linkedMapOf("person" to p.name, "balance" to Ledger.personBalance(p), "due" to p.dueDate, "note" to (p.note ?: "")) })
@@ -196,28 +196,28 @@ object ExportData {
 
         val dep = st.settings.netWorthDepreciation != false
         add("Assets", listOf(col("name", "Name", "string", 26), col("type", "Type", "string", 12), col("make", "Make"), col("model", "Model"), col("id", "Identifier", "string", 18), col("date", "Purchase date", "date", 14), col("price", "Price", "money", 12), col("value", "Current value", "money", 14)),
-            st.assets.map { a -> linkedMapOf("name" to a.name, "type" to cap(a.type), "make" to (a.make ?: ""), "model" to (a.model ?: ""), "id" to (a.identifier ?: ""), "date" to a.purchaseDate, "price" to a.purchasePrice, "value" to round2(assetValue(a, ref, dep))) })
+            st.assets.map { a -> linkedMapOf("name" to a.name, "type" to cap(a.type), "make" to (a.make ?: ""), "model" to (a.model ?: ""), "id" to (a.identifier ?: ""), "date" to a.purchaseDate, "price" to a.purchasePrice, "value" to round2(NetWorth.assetValue(a, ref, dep))) })
 
         add("Renewals", listOf(col("title", "Title", "string", 28), col("kind", "Kind", "string", 22), col("asset", "Asset"), col("provider", "Provider"), col("number", "Number", "string", 18), col("expires", "Expires", "date", 13), col("cost", "Cost", "money", 12), col("status", "Status", "string", 12)),
             st.renewals.map { r ->
-                linkedMapOf("title" to r.title, "kind" to (RENEWAL_KIND_LABELS[r.kind] ?: r.kind), "asset" to if (!r.assetId.isNullOrEmpty()) assetName[r.assetId] ?: "" else "", "provider" to (r.provider ?: ""), "number" to (r.number ?: ""),
+                linkedMapOf("title" to r.title, "kind" to (Renewals.RENEWAL_KINDS[r.kind]?.label ?: r.kind), "asset" to if (!r.assetId.isNullOrEmpty()) assetName[r.assetId] ?: "" else "", "provider" to (r.provider ?: ""), "number" to (r.number ?: ""),
                     "expires" to r.expires, "cost" to r.cost, "status" to if (r.notRenewing == true) "Not renewing" else if (r.expires < ref) "Expired" else "Active")
             })
 
-        add("Habits", listOf(col("name", "Habit", "string", 26), col("days", "Days", "string", 22), col("time", "Time", "string", 8), col("done", "Done, last $HABIT_WINDOW days", "number", 18)),
+        add("Habits", listOf(col("name", "Habit", "string", 26), col("days", "Days", "string", 22), col("time", "Time", "string", 8), col("done", "Done, last $Goals.HABIT_WINDOW days", "number", 18)),
             st.habits.filter { it.archived != true }.map { h ->
                 var done = 0
-                for (k in 0 until HABIT_WINDOW) { val d = Dates.addDays(ref, -k); if (d >= h.createdAt && plannedOn(h, d) && doneOn(h, d)) done++ }
+                for (k in 0 until Goals.HABIT_WINDOW) { val d = Dates.addDays(ref, -k); if (d >= h.createdAt && Habits.plannedOn(h, d) && Habits.doneOn(h, d)) done++ }
                 linkedMapOf("name" to h.name, "days" to if (!h.days.isNullOrEmpty()) h.days.joinToString(", ") { wd(it) } else "Every day", "time" to (h.time ?: ""), "done" to done.toDouble())
             })
 
         add("Goals", listOf(col("name", "Goal", "string", 28), col("date", "Target date", "date", 13), col("pct", "Progress (%)", "number", 13)),
-            st.goals.map { g -> linkedMapOf("name" to g.name, "date" to g.targetDate, "pct" to JsCompat.round(goalProgress(st, g, ref).overall * 100).toDouble()) })
+            st.goals.map { g -> linkedMapOf("name" to g.name, "date" to g.targetDate, "pct" to JsCompat.round(Goals.goalProgress(st, g, ref).overall * 100).toDouble()) })
 
-        val nwRows = monthlySeries(st, ref, 600).map { p ->
+        val nwRows = NetWorth.monthlySeries(st, ref, 600).map { p ->
             val snap = st.netWorthSnaps.firstOrNull { it.id == p.month }
-            val a = if (p.live || snap == null) netWorth(st, ref) else null
-            linkedMapOf<String, Any?>("month" to p.month, "total" to p.total, "owned" to if (snap != null && !p.live) snap.assets else a?.assets ?: 0.0, "owed" to if (snap != null && !p.live) snap.liabilities else a?.liabilities ?: 0.0)
+            val a = if (p.live == true || snap == null) NetWorth.netWorth(st, ref) else null
+            linkedMapOf<String, Any?>("month" to p.month, "total" to p.total, "owned" to if (snap != null && p.live != true) snap.assets else a?.assets ?: 0.0, "owed" to if (snap != null && p.live != true) snap.liabilities else a?.liabilities ?: 0.0)
         }
         add("Net worth", listOf(col("month", "Month", "string", 12), col("total", "Net worth", "money", 14), col("owned", "Owned", "money", 14), col("owed", "Owed", "money", 14)), nwRows)
 
@@ -257,149 +257,9 @@ object ExportData {
         val paidSorted = billsPaid.sortedWith(byDate)
         val dueSorted = billsDue.sortedWith(byDate)
         val snap = st.netWorthSnaps.firstOrNull { it.id == month }
-        val live = if (month == ref.take(7)) netWorth(st, ref) else null
+        val live = if (month == ref.take(7)) NetWorth.netWorth(st, ref) else null
         val nw: Double? = if (snap != null) snap.total else if (live != null && live.rows.isNotEmpty()) live.total else null
         val topExpenses = all.sortedByDescending { it.amount }.take(10).map { TopExpense(it.date, it.label, it.amount) }
         return MonthReport(month, range, income, spent, byCategory, budgets, paidSorted, dueSorted, nw, topExpenses)
     }
-
-    // ---- TODO(merge): use RenewalRules / Renewals.RENEWAL_KINDS (renewals.ts; only the labels are copied here) ----
-    private val RENEWAL_KIND_LABELS = mapOf(
-        "insurance" to "Vehicle insurance", "health" to "Health insurance", "warranty" to "Warranty", "licence" to "Driving licence", "rc" to "RC (registration)",
-        "puc" to "PUC certificate", "passport" to "Passport", "amc" to "AMC (service contract)", "fastag" to "FASTag", "rental" to "Rental agreement", "document" to "Document", "other" to "Other",
-    )
-    // ---- end TODO(merge) ----
-
-    // ---- TODO(merge): use Habits.plannedOn / Habits.doneOn (habits.ts) ----
-    private fun plannedOn(h: Habit, d: String): Boolean = h.days.isNullOrEmpty() || ScheduleRules.weekday(d) in h.days
-    private fun countOn(h: Habit, d: String): Int = h.log[d] ?: 0
-    private fun doneOn(h: Habit, d: String): Boolean = countOn(h, d) >= Math.max(1, h.target)
-    // ---- end TODO(merge) ----
-
-    // ---- TODO(merge): use Bills.goalInfo (bills.ts) ----
-    private data class GoalInfo(val saved: Double, val left: Double, val pct: Double, val daysLeft: Int?, val perMonth: Double?, val pace: Double, val eta: String?, val done: Boolean, val late: Boolean)
-
-    private fun goalInfo(g: SavingsGoal, ref: String = Dates.today()): GoalInfo {
-        val saved = g.deposits.fold(0.0) { n, p -> n + p.amount }
-        val left = Math.max(0.0, g.target - saved)
-        val pct = if (g.target > 0) Math.min(1.0, saved / g.target) else 0.0
-        val daysLeft = if (!g.targetDate.isNullOrEmpty()) Dates.diffDays(ref, g.targetDate) else null
-        val monthsLeft = daysLeft?.let { Math.max(0.0, it / 30.4375) }
-        val perMonth = if (monthsLeft == null || left == 0.0) null else left / Math.max(1.0, Math.ceil(monthsLeft))
-        // pace from the last 90 days of deposits
-        val recent = g.deposits.filter { Dates.diffDays(it.date, ref) <= 90 }.fold(0.0) { n, p -> n + p.amount }
-        // need about a month of history before a pace means anything
-        val first = g.deposits.fold<com.lifora.app.model.Payment, String?>(null) { m, p -> if (m == null || p.date < m) p.date else m }
-        val enough = first != null && Dates.diffDays(first, ref) >= 30
-        val pace = if (enough) recent / 3 else 0.0
-        val eta = if (left == 0.0) ref else if (pace > 0) Dates.addDays(ref, Math.ceil(left / pace * 30.4375).toInt()) else null
-        return GoalInfo(saved, left, pct, daysLeft, perMonth, pace, eta, left == 0.0 && g.target > 0, !g.targetDate.isNullOrEmpty() && eta != null && eta > g.targetDate)
-    }
-    // ---- end TODO(merge) ----
-
-    // ---- TODO(merge): use Goals.goalProgress / Goals.HABIT_WINDOW / Goals.stepDone (goals.ts) ----
-    private const val HABIT_WINDOW = 30
-
-    private data class GoalProgress(val overall: Double)
-
-    private fun stepDone(t: Task, ref: String = Dates.today()): Boolean {
-        if (t.recurrence == null) return t.status == "done"
-        return t.history.any { it.skipped != true } && Engine.taskStatus(t, ref) != "overdue"
-    }
-
-    private fun goalProgress(st: State, goal: Goal, ref: String = Dates.today()): GoalProgress {
-        val parts = ArrayList<Double>()
-        val target = goal.targetDate
-        val sg = if (!goal.savingsGoalId.isNullOrEmpty()) st.savingsGoals.firstOrNull { it.id == goal.savingsGoalId } else null
-        if (sg != null) {
-            val end = target ?: sg.targetDate
-            parts.add(goalInfo(sg.copy(targetDate = end), ref).pct)
-        }
-        val tasks = st.tasks.filter { it.goalId == goal.id && it.status != "archived" }
-        if (tasks.isNotEmpty()) {
-            val open = tasks.filter { !stepDone(it, ref) }
-            parts.add((tasks.size - open.size).toDouble() / tasks.size)
-        }
-        val habits = st.habits.filter { it.goalId == goal.id && it.archived != true }
-        if (habits.isNotEmpty()) {
-            var planned = 0
-            var done = 0
-            for (h in habits) for (k in 0 until HABIT_WINDOW) {
-                val d = Dates.addDays(ref, -k)
-                if (d < h.createdAt || !plannedOn(h, d)) continue
-                planned++
-                if (doneOn(h, d)) done++
-            }
-            if (planned != 0) parts.add(done.toDouble() / planned)
-        }
-        return GoalProgress(if (parts.isNotEmpty()) parts.fold(0.0) { a, b -> a + b } / parts.size else 0.0)
-    }
-    // ---- end TODO(merge) ----
-
-    // ---- TODO(merge): use NetWorth.assetValue / NetWorth.netWorth / NetWorth.monthlySeries (networth.ts) ----
-    private val DEPRECIATION = mapOf("vehicle" to 0.15, "electronics" to 0.25, "appliance" to 0.15, "machine" to 0.1, "property" to 0.0, "other" to 0.1)
-    private const val STALE_DAYS = 45
-
-    private fun assetValue(a: Asset, ref: String, depreciationOn: Boolean): Double {
-        if (a.currentValue != null) return Math.max(0.0, a.currentValue)
-        val price = a.purchasePrice
-        if (price != null && price != 0.0 && !a.purchaseDate.isNullOrEmpty() && depreciationOn && a.noDepreciation != true) {
-            val years = Math.max(0.0, Dates.diffDays(a.purchaseDate, ref) / 365.25)
-            return Math.max(0.0, JsCompat.round(price * Math.pow(1 - (DEPRECIATION[a.type] ?: 0.1), years)).toDouble())
-        }
-        return price ?: 0.0
-    }
-
-    private data class NetRow(val key: String, val label: String, val amount: Double, val kind: String, val stale: Boolean? = null)
-    private data class NetWorthResult(val total: Double, val assets: Double, val liabilities: Double, val rows: List<NetRow>)
-
-    private fun netWorth(st: State, ref: String): NetWorthResult {
-        val rows = ArrayList<NetRow>()
-        var accounts = 0.0; var loans = 0.0
-        for (a in st.accounts) {
-            if (a.archived == true) continue
-            val stale = Dates.diffDays(a.asOf, ref) > STALE_DAYS
-            if (a.liability) { loans += a.balance; rows.add(NetRow(a.id, a.name, a.balance, "owe", stale)) }
-            else { accounts += a.balance; rows.add(NetRow(a.id, a.name, a.balance, "own", stale)) }
-        }
-        var savings = 0.0
-        for (g in st.savingsGoals) if (g.accountId.isNullOrEmpty()) savings += g.deposits.fold(0.0) { n, p -> n + p.amount }
-        var trading = 0.0
-        for (t in st.trades) {
-            if (!Ledger.isOpen(t)) continue
-            val last = t.lastPrice ?: t.entryPrice
-            trading += if (t.side == "short") t.qty * (t.entryPrice - last) else t.qty * last
-        }
-        var owedToYou = 0.0; var youOwe = 0.0
-        for (p in st.people) { val b = Ledger.personBalance(p); if (b > 0) owedToYou += b else youOwe -= b }
-        for (g in st.groups) { val b = Ledger.groupBalances(g)[Ledger.ME] ?: 0.0; if (b > 0) owedToYou += b else if (b < 0) youOwe -= b }
-        val on = st.settings.netWorthDepreciation != false
-        var assets = 0.0
-        for (a in st.assets) {
-            val v = assetValue(a, ref, on)
-            assets += v
-            if (v > 0) rows.add(NetRow(a.id, a.name, v, "own"))
-        }
-        savings = round2(savings); trading = round2(trading); owedToYou = round2(owedToYou); youOwe = round2(youOwe)
-        accounts = round2(accounts); loans = round2(loans); assets = round2(assets)
-        if (savings != 0.0) rows.add(NetRow("savings", "Savings goals", savings, "own"))
-        if (trading != 0.0) rows.add(NetRow("trading", "Open trades", trading, "own"))
-        if (owedToYou != 0.0) rows.add(NetRow("owedToYou", "Owed to you", owedToYou, "own"))
-        if (youOwe != 0.0) rows.add(NetRow("youOwe", "You owe", youOwe, "owe"))
-        val own = round2(accounts + savings + trading + owedToYou + assets)
-        val owe = round2(loans + youOwe)
-        return NetWorthResult(round2(own - owe), own, owe, rows)
-    }
-
-    private data class SeriesPoint(val month: String, val total: Double, val live: Boolean = false)
-
-    /** Stored months in order, then this month's live figure. */
-    private fun monthlySeries(st: State, ref: String, months: Int = 24): List<SeriesPoint> {
-        val cur = ref.take(7)
-        val pts = st.netWorthSnaps.filter { it.id < cur }.sortedWith { a, b -> if (a.id < b.id) -1 else 1 }.map { SeriesPoint(it.id, it.total) }.toMutableList()
-        val nw = netWorth(st, ref)
-        if (nw.rows.isNotEmpty()) pts.add(SeriesPoint(cur, nw.total, true))
-        return pts.takeLast(months)
-    }
-    // ---- end TODO(merge) ----
 }

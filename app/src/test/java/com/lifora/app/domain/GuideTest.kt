@@ -2,7 +2,6 @@ package com.lifora.app.domain
 
 import com.lifora.app.model.Settings
 import com.lifora.app.model.State
-import com.lifora.app.model.Task
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,8 +9,8 @@ import org.junit.Test
 
 class GuideTest {
     private fun withSettings(s: State = StateRules.emptyState(), f: (Settings) -> Settings) = s.copy(settings = f(s.settings))
-    // stands in for sampleState() (sample.ts is not ported yet): any account that already has tasks
-    private fun withData() = StateRules.emptyState().copy(tasks = listOf(Task(id = "t", title = "Pay rent", createdAt = "2026-12-01")))
+    /** An account that already has data, not yet onboarded, so only the data decides. */
+    private fun withData(): State = Sample.sampleState().let { it.copy(settings = it.settings.copy(onboarded = false)) }
 
     @Test fun showsForANewEmptyAccount() = assertTrue(Guide.shouldShowGuide(StateRules.emptyState()))
 

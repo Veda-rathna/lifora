@@ -64,9 +64,9 @@ object Goals {
             for (h in habits) {
                 for (k in 0 until HABIT_WINDOW) {
                     val d = Dates.addDays(ref, -k)
-                    if (d < h.createdAt || !plannedOn(h, d)) continue
+                    if (d < h.createdAt || !Habits.plannedOn(h, d)) continue
                     planned++
-                    if (doneOn(h, d)) done++
+                    if (Habits.doneOn(h, d)) done++
                 }
             }
             habitsPart = HabitsPart(done, planned, if (planned != 0) done.toDouble() / planned else 0.0)
@@ -76,13 +76,4 @@ object Goals {
         val overall = if (parts.isNotEmpty()) parts.fold(0.0) { a, b -> a + b } / parts.size else 0.0
         return GoalProgress(money, steps, habitsPart, overall, daysLeft)
     }
-
-    // TODO(merge): use Habits
-    private fun plannedOn(h: Habit, d: String): Boolean = h.days.isNullOrEmpty() || h.days.contains(Dates.weekday(d))
-
-    // TODO(merge): use Habits
-    private fun doneOn(h: Habit, d: String): Boolean = countOn(h, d) >= max(1, h.target)
-
-    // TODO(merge): use Habits
-    private fun countOn(h: Habit, d: String): Int = h.log[d] ?: 0
 }

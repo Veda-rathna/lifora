@@ -56,65 +56,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.InputsParse
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-// ---------- small helpers (TODO(merge): use InputsParse once domain/InputsParse.kt lands) ----------
+// ---------- small helpers: thin delegates to domain/InputsParse ----------
 
-// TODO(merge): use InputsParse
-private fun hmToMin(hm: String): Int { val p = hm.split(':'); return (p.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0) }
-// TODO(merge): use InputsParse
-private fun minToHm(n: Int): String { val m = ((n % 1440) + 1440) % 1440; return "%02d:%02d".format(m / 60, m % 60) }
-// TODO(merge): use InputsParse
-internal fun formatTime12(hm: String?): String {
-    if (hm.isNullOrEmpty()) return ""
-    val n = hmToMin(hm); val h = n / 60; val m = n % 60
-    return "${(h + 11) % 12 + 1}:${"%02d".format(m)} ${if (h < 12) "AM" else "PM"}"
-}
-// TODO(merge): use InputsParse
-internal fun formatDuration(min: Int?): String {
-    if (min == null) return ""
-    val h = min / 60; val m = min % 60
-    return if (h == 0) "$m min" else if (m == 0) "$h h" else "$h h $m min"
-}
-// TODO(merge): use InputsParse
-internal fun shortDuration(min: Int): String { val h = min / 60; val m = min % 60; return if (h == 0) "${m}m" else if (m == 0) "${h}h" else "${h}h ${m}m" }
-// TODO(merge): use InputsParse
-internal fun parseDurationText(text: String): Int? {
-    val s = text.trim().lowercase()
-    if (s.isEmpty()) return null
-    if (Regex("^half( an)? ?h(ou)?r$").matches(s)) return 30
-    Regex("^(\\d+(?:\\.\\d+)?)$").matchEntire(s)?.let { return Math.round(it.groupValues[1].toDouble()).toInt() }
-    Regex("^(\\d+):(\\d{1,2})$").matchEntire(s)?.let { return it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
-    val m = Regex("^(?:(\\d+(?:\\.\\d+)?)\\s*(?:h|hr|hrs|hour|hours))?\\s*(?:(\\d+)\\s*(?:m|min|mins|minute|minutes)?)?$").matchEntire(s) ?: return null
-    if (m.groupValues[1].isEmpty() && m.groupValues[2].isEmpty()) return null
-    val h = m.groupValues[1].takeIf { it.isNotEmpty() }?.toDouble()?.times(60) ?: 0.0
-    val mm = m.groupValues[2].takeIf { it.isNotEmpty() }?.toInt() ?: 0
-    return Math.round(h + mm).toInt()
-}
-// TODO(merge): use InputsParse
-fun currencySymbol(code: String = "INR"): String = when (code) {
-    "INR" -> "₹"; "USD" -> "$"; "EUR" -> "€"; "GBP" -> "£"; "JPY" -> "¥"; "AUD" -> "A$"; "CAD" -> "C$"; else -> code
-}
+fun currencySymbol(code: String = "INR"): String = InputsParse.currencySymbol(code)
+
 /** 4500000 -> "45,00,000" for INR (Indian grouping), "4,500,000" for others; up to 2 decimals. */
-// TODO(merge): use InputsParse
-fun groupAmount(n: Double?, currency: String = "INR"): String {
-    if (n == null || n.isNaN() || n.isInfinite()) return ""
-    val neg = n < 0
-    val rounded = Math.round(Math.abs(n) * 100) / 100.0
-    val whole = rounded.toLong()
-    val frac = Math.round((rounded - whole) * 100).toInt()
-    val d = whole.toString()
-    val grouped = if (currency == "INR" && d.length > 3) {
-        val head = d.dropLast(3); val tail = d.takeLast(3)
-        head.reversed().chunked(2).joinToString(",").reversed() + "," + tail
-    } else d.reversed().chunked(3).joinToString(",").reversed()
-    val f = if (frac == 0) "" else "." + "%02d".format(frac).trimEnd('0')
-    return (if (neg) "-" else "") + grouped + f
-}
+fun groupAmount(n: Double?, currency: String = "INR"): String = InputsParse.groupAmount(n, currency)
 
 // ---------- shared look ----------
 
@@ -202,14 +156,14 @@ fun TimeField(
 ) {
     var open by remember { mutableStateOf(false) }
     val h24 = is24Hour ?: DateFormat.is24HourFormat(LocalContext.current)
-    val shown = if (value.isNullOrEmpty()) "" else if (h24) value else formatTime12(value)
+    val shown = if (value.isNullOrEmpty()) "" else if (h24) value else InputsParse.formatTime(value)
     val box: @Composable () -> Unit = {
         PickBox(shown, placeholder, Icons.Outlined.Schedule, label ?: "Time", { open = true }, if (optional) "Clear time" else null, { onChange(null) })
     }
     if (label != null) Field(label, modifier, hint, error, box) else Column(modifier) { box() }
     if (open) {
         val start = value?.takeIf { it.isNotEmpty() } ?: "09:00"
-        val state = rememberTimePickerState(hmToMin(start) / 60, hmToMin(start) % 60, h24)
+        val state = rememberTimePickerState(InputsParse.hmToMin(start) / 60, InputsParse.hmToMin(start) % 60, h24)
         Dialog(onDismissRequest = { open = false }) {
             Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Lc.panel).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Text(label ?: "Choose time", style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
@@ -222,7 +176,7 @@ fun TimeField(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     if (optional) GhostButton("No time", { onChange(null); open = false })
                     GhostButton("Cancel", { open = false })
-                    PrimaryButton("OK", { onChange(minToHm(state.hour * 60 + state.minute)); open = false })
+                    PrimaryButton("OK", { onChange(InputsParse.minToHm(state.hour * 60 + state.minute)); open = false })
                 }
             }
         }
@@ -244,25 +198,25 @@ fun DurationField(
     start: String? = null, min: Int = 5, max: Int = 1440, presets: List<Int> = DurationPresets, optional: Boolean = true,
 ) {
     var custom by remember { mutableStateOf(value != null && value !in presets) }
-    var text by remember { mutableStateOf(if (value != null && value !in presets) formatDuration(value) else "") }
+    var text by remember { mutableStateOf(if (value != null && value !in presets) InputsParse.formatDuration(value) else "") }
     var bad by remember { mutableStateOf(false) }
     val box: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "${label ?: "Length"}, ${if (value == null) "not set" else formatDuration(value)}" }, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                for (p in presets.filter { it in min..max }) LChip(shortDuration(p), value == p && !custom, {
+            FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "${label ?: "Length"}, ${if (value == null) "not set" else InputsParse.formatDuration(value)}" }, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                for (p in presets.filter { it in min..max }) LChip(InputsParse.shortDuration(p), value == p && !custom, {
                     custom = false; onChange(if (value == p && optional) null else p)
                 })
-                LChip("Custom", custom, { custom = true; if (text.isEmpty() && value != null) text = formatDuration(value) })
+                LChip("Custom", custom, { custom = true; if (text.isEmpty() && value != null) text = InputsParse.formatDuration(value) })
             }
             if (custom) {
                 LTextField(text, { t ->
                     text = t
-                    val v = parseDurationText(t)
+                    val v = InputsParse.parseDurationText(t)
                     if (t.isBlank()) { bad = false; onChange(null) }
                     else if (v != null && v > 0) { bad = false; onChange(v.coerceIn(min, max)) } else bad = true
                 }, placeholder = "Length, like 1h 30m or 90", description = "Custom length", error = if (bad) "Try 45, 1h30 or 1.5h" else null)
             }
-            if (start != null && value != null) Text("Ends ${formatTime12(minToHm(hmToMin(start) + value))}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            if (start != null && value != null) Text("Ends ${InputsParse.formatTime(InputsParse.minToHm(InputsParse.hmToMin(start) + value))}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
     if (label != null) Field(label, modifier, hint, error, box) else Column(modifier) { box() }

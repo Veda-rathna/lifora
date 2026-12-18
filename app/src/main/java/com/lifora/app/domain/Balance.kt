@@ -50,9 +50,9 @@ object Balance {
             if (h.areaId != areaId || h.archived == true) continue
             var d = from
             while (d <= to) {
-                if (!(d < h.createdAt || !plannedOn(h, d))) {
+                if (!(d < h.createdAt || !Habits.plannedOn(h, d))) {
                     planned++
-                    if (doneOn(h, d)) done++
+                    if (Habits.doneOn(h, d)) done++
                 }
                 d = Dates.addDays(d, 1)
             }
@@ -125,13 +125,4 @@ object Balance {
         }[0]
         return NudgeArea(b.id, b.name, b.daysSince ?: 0)
     }
-
-    // TODO(merge): use Habits
-    private fun plannedOn(h: Habit, d: String): Boolean = h.days.isNullOrEmpty() || h.days.contains(Dates.weekday(d))
-
-    // TODO(merge): use Habits
-    private fun countOn(h: Habit, d: String): Int = h.log[d] ?: 0
-
-    // TODO(merge): use Habits
-    private fun doneOn(h: Habit, d: String): Boolean = countOn(h, d) >= max(1, h.target)
 }

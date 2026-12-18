@@ -102,7 +102,7 @@ object Review {
             for (h in t.history) if (h.skipped != true && h.doneDate >= from && h.doneDate <= to) slot(t.categoryId).taskMin += t.durationMin ?: dflt
         }
         fun sum(xs: List<Double>): Double = xs.fold(0.0) { n, e -> n + e }
-        val hr = habitRate(st.habits, from, to, ref)
+        val hr = Habits.habitRate(st.habits, from, to, ref)
         return ReviewData(
             from, to, c.planned, c.done, c.onTime, c.skipped,
             if (c.planned != 0) minOf(1.0, c.done.toDouble() / c.planned) else 0.0,
@@ -116,35 +116,5 @@ object Review {
             sum(Finance.spentIn(st, Range(Dates.addDays(from, -7), Dates.addDays(from, -1))).map { it.amount }),
             if (prev.planned != 0) minOf(1.0, prev.done.toDouble() / prev.planned) else 0.0,
         )
-    }
-
-    // TODO(merge): use Habits
-    private fun plannedOn(h: Habit, d: String): Boolean = h.days.isNullOrEmpty() || h.days.contains(Dates.weekday(d))
-
-    // TODO(merge): use Habits
-    private fun countOn(h: Habit, d: String): Int = h.log[d] ?: 0
-
-    // TODO(merge): use Habits
-    private fun doneOn(h: Habit, d: String): Boolean = countOn(h, d) >= max(1, h.target)
-
-    private data class HabitRateResult(val planned: Int, val done: Int)
-
-    /** Planned vs done check-ins between two dates (inclusive), for reviews. */
-    // TODO(merge): use Habits
-    private fun habitRate(habits: List<Habit>, from: String, to: String, ref: String = Dates.today()): HabitRateResult {
-        var planned = 0
-        var done = 0
-        for (h in habits) {
-            if (h.archived == true) continue
-            var d = from
-            while (d <= to && d <= ref) {
-                if (!(d < h.createdAt || !plannedOn(h, d))) {
-                    planned++
-                    if (doneOn(h, d)) done++
-                }
-                d = Dates.addDays(d, 1)
-            }
-        }
-        return HabitRateResult(planned, done)
     }
 }
