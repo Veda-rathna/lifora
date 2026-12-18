@@ -35,7 +35,7 @@ enum class Tab(val route: String, val label: String) {
 }
 
 /** What the Add menu and page add buttons can open (App.tsx AddKind). */
-enum class AddKind { MENU, TASK, ASSET, SUB, EXPENSE, INCOME, RECEIVED, IMPORT, TEMPLATE }
+enum class AddKind { MENU, TASK, ASSET, SUB, EXPENSE, INCOME, RECEIVED, IMPORT, TEMPLATE, HABIT }
 
 /** A question in the app's own dialog (ask() in the web app's ui.tsx). */
 data class Ask(val title: String, val body: String? = null, val ok: String = "OK", val cancel: String? = "Cancel", val danger: Boolean = false, val answer: CompletableDeferred<Boolean> = CompletableDeferred())

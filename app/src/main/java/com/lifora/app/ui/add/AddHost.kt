@@ -32,5 +32,6 @@ fun AddHost() {
         AddKind.RECEIVED -> ReceivedForm(null, close, initial = prefill as? ReceivedMoney)
         AddKind.IMPORT -> com.lifora.app.ui.tasks.ImportPlan(close)
         AddKind.TEMPLATE -> com.lifora.app.ui.tasks.TemplatePicker(close)
+        AddKind.HABIT -> com.lifora.app.ui.track.HabitForm(null, close, prefill = prefill as? com.lifora.app.model.Habit)
     }
 }

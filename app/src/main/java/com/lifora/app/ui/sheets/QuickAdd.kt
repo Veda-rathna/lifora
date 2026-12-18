@@ -210,7 +210,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
         onDone?.invoke()
     }
 
-    /** "Open full form": hands the entry to the matching form (a habit has none yet in this build). */
+    /** "Open full form": hands the entry to the matching form . */
     fun openFull(p: Parsed) {
         val day = Dates.today()
         when (p) {
@@ -219,7 +219,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
             is Parsed.Expense -> { app.addPrefill = ManualExpense("", p.date, p.amount, p.categoryId ?: "other", p.note.ifEmpty { null }); app.add = AddKind.EXPENSE }
             is Parsed.Income -> { app.addPrefill = IncomeSource(id = "", name = p.name, amount = p.amount, type = if (Regex("salary", RegexOption.IGNORE_CASE).containsMatchIn(p.name)) "salary" else "other"); app.add = AddKind.INCOME }
             is Parsed.Received -> { app.addPrefill = ReceivedMoney("", p.date, p.amount, p.type, p.from, p.note.ifEmpty { null }, day); app.add = AddKind.RECEIVED }
-            is Parsed.Habit -> return
+            is Parsed.Habit -> { app.addPrefill = Habit(id = "", name = p.name, color = "", target = 1, log = emptyMap(), createdAt = "", days = p.days, time = p.time, durationMin = p.durationMin, goalId = p.goalId, areaId = p.areaId); app.add = AddKind.HABIT }
         }
         text = ""; parsed = null; forced = null
         onDone?.invoke()
@@ -297,7 +297,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
                     Text("Repeat: $rep" + if (p is Parsed.Bill && p.times != null) ", ${p.times} payments" else "", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
-                    if (p !is Parsed.Habit) GhostButton("Open full form", { openFull(p) })
+                    GhostButton("Open full form", { openFull(p) })
                     PrimaryButton("Save", { save() }, enabled = quickValid(p))
                 }
             }
