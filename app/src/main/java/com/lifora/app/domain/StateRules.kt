@@ -1,7 +1,6 @@
 package com.lifora.app.domain
 
 import com.lifora.app.model.Category
-import com.lifora.app.model.LifeArea
 import com.lifora.app.model.Renewal
 import com.lifora.app.model.State
 
@@ -13,17 +12,12 @@ object StateRules {
         Category("education", "Education", "#17becf"), Category("food", "Food & groceries", "#8c564b"), Category("transport", "Fuel & transport", "#bcbd22"),
         Category("shopping", "Shopping", "#f2a0c0"), Category("other", "Other", "#7f7f7f"),
     )
-    val DEFAULT_AREAS = listOf(
-        LifeArea("career", "Career", "#4f8cff"), LifeArea("education", "Education", "#17becf"), LifeArea("growth", "Personal growth", "#a78bfa"),
-        LifeArea("home", "Home", "#2ca02c"), LifeArea("health", "Health and fitness", "#e377c2"), LifeArea("money", "Money admin", "#f2b134"),
-        LifeArea("hobbies", "Hobbies", "#ff7f0e"), LifeArea("travel", "Travel", "#22c3a6"), LifeArea("projects", "Personal projects", "#c0c4cc"),
-    )
+    val DEFAULT_AREAS = Areas.DEFAULT_AREAS
 
     fun emptyState(): State = State(categories = DEFAULT_CATEGORIES, lifeAreas = DEFAULT_AREAS)
 
     /**
      * Fills what an older or brand-new document lacks. Mirrors normalize() in state.ts.
-     * TODO(port): mapCategoriesToAreas from areas.ts.
      */
     fun normalize(s: State): State {
         var out = s
@@ -40,6 +34,6 @@ object StateRules {
         }
         if (added.isNotEmpty()) out = out.copy(renewals = out.renewals + added)
         if (out.lifeAreas.isEmpty() && out.settings.areasMapped != true) out = out.copy(lifeAreas = DEFAULT_AREAS)
-        return out
+        return Areas.mapCategoriesToAreas(out)
     }
 }
