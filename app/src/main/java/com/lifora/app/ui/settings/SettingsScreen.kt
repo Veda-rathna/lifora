@@ -50,6 +50,7 @@ import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Offline
+import com.lifora.app.core.toJson
 import com.lifora.app.domain.StateRules
 import com.lifora.app.model.Category
 import com.lifora.app.model.Settings
@@ -250,7 +251,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
                 val big = LocalDensity.current.fontScale > 1.15f
                 val cols = if (maxWidth < 280.dp || big) 1 else if (maxWidth >= 640.dp) 4 else 2
                 val items: List<@Composable (Modifier) -> Unit> = listOf(
-                    { m -> WrapBtn("Download backup", { pendingJson = BackupFile.write(app.state); create.launch(BackupFile.name(Dates.today())) }, m, primary = true) },
+                    { m -> WrapBtn("Download backup", { pendingJson = BackupFile.write(app.store.rawJson()); create.launch(BackupFile.name(Dates.today())) }, m, primary = true) },
                     { m -> WrapBtn("Download Excel", { onExport("excel") }, m) },
                     { m -> WrapBtn("Download PDF", { onExport("pdf") }, m) },
                     { m -> WrapBtn("Restore from file", { open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, m) },
@@ -273,7 +274,8 @@ private fun BackupSection(onExport: (String) -> Unit) {
             WrapBtn("Erase", {
                 app.scope.launch {
                     if (app.ask("Erase all data?", "Everything in your account is erased, on every device. This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
-                        app.update { StateRules.emptyState() }
+                        // replace, not update: an update would keep fields of the old data that this app does not know
+                        app.store.replaceRaw(StateRules.emptyState().toJson())
                         app.toast("All data erased")
                     }
                 }
@@ -286,13 +288,14 @@ private fun BackupSection(onExport: (String) -> Unit) {
 private suspend fun restore(app: com.lifora.app.ui.shell.AppController, ctx: Context, uri: android.net.Uri) {
     val restored = try {
         val text = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } } ?: throw BackupError("The file could not be read.")
-        BackupFile.read(text)
+        BackupFile.readRaw(text)
     } catch (e: Exception) {
         app.ask(Ask("This file cannot be restored", e.message?.ifEmpty { null } ?: "This file is not a Lifora backup.", ok = "OK", cancel = null))
         return
     }
     if (app.ask("Restore this backup?", "All current data in your account is replaced with the data in the file.", ok = "Replace my data", danger = true)) {
-        app.update { restored }
+        // as the web's replace(file): the file's own fields are kept and nothing of the current data is mixed in
+        app.store.replaceRaw(restored)
         app.toast("Backup restored")
     }
 }

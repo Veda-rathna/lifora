@@ -36,18 +36,17 @@ private const val GROUPS_TEXT = "Going on a trip or sharing a flat? Make a group
 /** The Groups sub-tab: the list of trips and shared homes, or one group opened (inventory 5.14). Draws only the content. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GroupsView() {
+fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
     val state = appState()
     val cur = state.settings.currency
     val groups = state.groups
-    var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     OnAddRequest(MoneyMoreAdd.groupTick) { adding = true }
     val open = groups.firstOrNull { it.id == openId }
-    BackHandler(enabled = open != null) { openId = null }
+    BackHandler(enabled = open != null) { setOpenId(null) }
     if (open != null) {
-        GroupDetail(open.id, onBack = { openId = null })
+        GroupDetail(open.id, onBack = { setOpenId(null) })
     } else {
         val live = groups.filter { it.archived != true }
         val done = groups.filter { it.archived == true }
@@ -57,14 +56,14 @@ fun GroupsView() {
                 EmptyState(tip.title, GROUPS_TEXT, tip.example, tip.actionLabel, { adding = true }, Icons.Outlined.Luggage)
             } else {
                 Text("Split costs for trips and shared homes. Settle up when you are back.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                if (live.isNotEmpty()) GroupGrid(live, cur, { openId = it }, extra = { AddTile("New group", Icons.Outlined.Add, { adding = true }) })
+                if (live.isNotEmpty()) GroupGrid(live, cur, { setOpenId(it) }, extra = { AddTile("New group", Icons.Outlined.Add, { adding = true }) })
                 else Text("No open groups.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                 if (done.isNotEmpty()) LinkText("${if (showDone) "Hide" else "Show"} finished (${done.size})", { showDone = !showDone })
-                if (showDone) GroupGrid(done, cur, { openId = it })
+                if (showDone) GroupGrid(done, cur, { setOpenId(it) })
             }
         }
     }
-    if (adding) GroupForm(null, onClose = { adding = false }, onSaved = { id -> if (id.isNotEmpty()) openId = id })
+    if (adding) GroupForm(null, onClose = { adding = false }, onSaved = { id -> if (id.isNotEmpty()) setOpenId(id) })
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -59,7 +59,7 @@ private fun unitWord(every: Int, unit: String) = Dates.unitLabel(every, unit).re
 // ---------- Expenses (5.4) ----------
 
 internal fun LazyListScope.expensesItems(
-    state: State, range: Range, onEdit: (ManualExpense) -> Unit, onAdd: () -> Unit, openGroups: () -> Unit,
+    state: State, range: Range, onEdit: (ManualExpense) -> Unit, onAdd: () -> Unit, openGroup: (String) -> Unit,
 ) {
     item("exp-head") { ExpensesHead(state, range) }
     val spent = Finance.spentIn(state, range)
@@ -71,7 +71,8 @@ internal fun LazyListScope.expensesItems(
             icon, androidx.compose.ui.text.AnnotatedString(e.label),
             onClick = {
                 val m = state.manualExpenses.find { it.id == e.id }
-                if (m != null) onEdit(m) else if (e.source == "group") openGroups()
+                if (m != null) onEdit(m)
+                else if (e.source == "group") state.groups.firstOrNull { g -> g.expenses.any { it.id == e.id } }?.let { openGroup(it.id) }
             },
             meta = { MetaLine(state, e.categoryId, Dates.nice(e.date) + (if (e.source == "group") " \u00B7 your share" else if (e.source != "manual") " \u00B7 from ${e.source}" else "")) },
             trailing = { Text(MINUS + fm(e.amount, state), Modifier.padding(end = Space.md), style = MaterialTheme.typography.bodyLarge) },

@@ -22,11 +22,17 @@ object BackupFile {
     /** Like JSON.stringify(state, null, 2). */
     fun write(state: State): String = pretty.encodeToString(JsonElement.serializer(), state.toJson())
 
+    /** The whole data as JSON (with fields this app does not know), pretty-printed. */
+    fun write(raw: JsonObject): String = pretty.encodeToString(JsonElement.serializer(), raw)
+
     /** Reads a backup; throws [BackupError] with the words the web shows when the file is not one. */
-    fun read(text: String): State {
+    fun read(text: String): State = StateRules.normalize(readRaw(text).toState())
+
+    /** Checks a backup and returns its JSON as it is (unknown fields kept), for [com.lifora.app.data.StateStore.replaceRaw]. */
+    fun readRaw(text: String): JsonObject {
         val root = try { LiforaJson.parseToJsonElement(text) } catch (e: Exception) { throw BackupError("This file is not a Lifora backup.") }
         if (root !is JsonObject || root["tasks"] !is JsonArray || root["assets"] !is JsonArray || root["subscriptions"] !is JsonArray) throw BackupError("This file is not a Lifora backup.")
-        val s = try { root.toState() } catch (e: Exception) { throw BackupError("This file is not a Lifora backup.") }
-        return StateRules.normalize(s)
+        try { root.toState() } catch (e: Exception) { throw BackupError("This file is not a Lifora backup.") }
+        return root
     }
 }

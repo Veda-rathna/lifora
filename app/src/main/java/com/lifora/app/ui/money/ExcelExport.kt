@@ -20,8 +20,9 @@ import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.shell.Ask
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
-import com.lifora.app.ui.tasks.rememberFileSaver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -117,6 +118,31 @@ internal object XlsxWriter {
     private fun sheetName(n: String) = n.take(31).replace(Regex("[:\\\\/?*\\[\\]]"), " ")
 }
 
+private class PendingFile(val bytes: ByteArray, val done: (Boolean) -> Unit)
+
+/**
+ * Saves a made file where the person picks, then calls `done(true)` once it is written (false: cancelled or not written).
+ * The caller must stay on screen until then: a dialog that closes right after asking drops the picker's answer and leaves an empty file.
+ */
+@Composable
+internal fun rememberExportSaver(mime: String): (String, ByteArray, (Boolean) -> Unit) -> Unit {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val app = LocalApp.current
+    val pending = remember { arrayOfNulls<PendingFile>(1) }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(mime)) { uri ->
+        val p = pending[0]
+        pending[0] = null
+        if (p == null) return@rememberLauncherForActivityResult
+        if (uri == null) { p.done(false); return@rememberLauncherForActivityResult }
+        app.scope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(p.bytes) } != null }.getOrDefault(false) }
+            if (!ok) app.toast("Could not save the file")
+            p.done(ok)
+        }
+    }
+    return { name, bytes, done -> pending[0] = PendingFile(bytes, done); launcher.launch(name) }
+}
+
 private val RANGES = listOf("all" to "All time", "month" to "This month", "last3" to "Last 3 months", "year" to "This year", "custom" to "Custom")
 
 private fun rangeFor(k: String, from: String?, to: String?): Range? {
@@ -139,7 +165,7 @@ internal fun ExcelDialog(initial: String = "all", onClose: () -> Unit) {
     var from by remember { mutableStateOf<String?>(Dates.addDays(Dates.today(), -30)) }
     var to by remember { mutableStateOf<String?>(Dates.today()) }
     var busy by remember { mutableStateOf(false) }
-    val save = rememberFileSaver("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    val save = rememberExportSaver("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     val bad = k == "custom" && (from == null || to == null || from!! > to!!)
     AddSheet(
         title = "Download Excel", onClose = onClose, saveLabel = if (busy) "Making the file\u2026" else "Download", saveEnabled = !busy && !bad,
@@ -149,10 +175,15 @@ internal fun ExcelDialog(initial: String = "all", onClose: () -> Unit) {
                 try {
                     val list = ExportData.sheets(state, rangeFor(k, from, to))
                     if (list.isEmpty()) throw IllegalStateException("There is nothing to export yet.")
-                    save("lifora-${Dates.today()}.xlsx", XlsxWriter.build(list, state.settings.currency))
-                    app.update { it.copy(settings = it.settings.copy(lastExport = Dates.today())) }
-                    app.toast("Excel file made")
-                    onClose()
+                    val bytes = withContext(Dispatchers.Default) { XlsxWriter.build(list, state.settings.currency) }
+                    // close only once the file is written: closing now would drop the picker's answer
+                    save("lifora-${Dates.today()}.xlsx", bytes) { ok ->
+                        if (ok) {
+                            app.update { it.copy(settings = it.settings.copy(lastExport = Dates.today())) }
+                            app.toast("Excel file made")
+                            onClose()
+                        } else busy = false
+                    }
                 } catch (e: Exception) {
                     busy = false
                     app.ask(Ask("Could not make the Excel file", e.message?.ifEmpty { null } ?: "Please try again.", ok = "OK", cancel = null))

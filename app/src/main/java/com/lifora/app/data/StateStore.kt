@@ -92,6 +92,23 @@ class StateStore(
     /** Replaces everything (restore from backup, sample data). */
     fun replace(next: State) = update { next }
 
+    /** This device's whole copy as JSON, fields this app does not know included (the backup file, like the web's JSON.stringify(state)). */
+    fun rawJson(): JsonObject = local
+
+    /**
+     * Replaces everything with [raw] as it is, like the web's `replace(file)`: fields in [raw] that this app does not know are kept,
+     * and nothing of the current copy is mixed in (an [update] would keep the current copy's unknown fields).
+     */
+    fun replaceRaw(raw: JsonObject) {
+        val next = decode(raw)
+        _state.value = next
+        local = JsonOverlay.overlay(raw, next.toJson(), State.serializer().descriptor) as JsonObject
+        dirty = true
+        _pending.value += 1
+        writeCache()
+        scheduleSave()
+    }
+
     /** Loads the latest copy from the server (start, pull to refresh, coming back to the app). */
     fun refresh() = scope.launch { load() }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -153,17 +154,32 @@ private fun NwList(content: @Composable () -> Unit) {
 private fun NwRow(name: String, sub: String?, amount: String, onClick: (() -> Unit)?, trailing: (@Composable () -> Unit)? = null, stale: Boolean = false) {
     val first = LocalFirstRow.current
     if (first.value) first.value = false else HorizontalDivider(color = Lc.line)
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(
-            Modifier.weight(1f).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 44.dp).padding(vertical = 6.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+    // narrow card or large text: the name gets the full width and the amount and button go on the line below
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stack = trailing != null && maxWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale < 300.dp
+        val text: @Composable (Modifier) -> Unit = { m ->
+            Column(
+                m.then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 44.dp).padding(vertical = 6.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
         }
-        if (stale) Text("Update?", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
-        Text(amount, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-        trailing?.invoke()
+        if (stack) Column(Modifier.fillMaxWidth()) {
+            text(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(amount, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                if (stale) Text("Update?", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                trailing?.invoke()
+            }
+        } else Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            text(Modifier.weight(1f))
+            if (stale) Text("Update?", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
+            Text(amount, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            trailing?.invoke()
+        }
     }
 }
 

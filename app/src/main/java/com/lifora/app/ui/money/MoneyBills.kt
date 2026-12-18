@@ -176,7 +176,8 @@ private fun ReportBody(state: State) {
                                 Text(c.name, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     ProgressBar((c.amount / maxCat).toFloat(), if (k == 0) Lc.accent else barTone(), height = 6.dp)
-                                    ProgressBar((c.prev / maxCat).toFloat(), Lc.panel3, height = 4.dp)
+                                    // last month: a lighter bar that still shows on the track
+                                    ProgressBar((c.prev / maxCat).toFloat(), Lc.faint.copy(alpha = 0.55f), height = 4.dp)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(f(c.amount), style = MaterialTheme.typography.bodyMedium)

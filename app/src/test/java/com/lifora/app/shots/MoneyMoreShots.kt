@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
-private val DEVICES = listOf(Device.GALAXY_360, Device.SMALL_320, Device.FONT_LARGE_360, Device.TABLET_800, Device.LAND_851)
+private val DEVICES = Device.entries.toList()
 
 private fun dataState(): State {
     val s = Sample.sampleState()
@@ -82,15 +82,15 @@ class MoneyMoreShots {
     private fun shoot(name: String, state: State = dataState(), content: @Composable () -> Unit) { for (d in DEVICES) Harness.shoot(d, name) { Host(state, content) } }
     private val data get() = dataState()
 
-    @Test fun owedEmpty() = shoot("more_owed_empty", State()) { OwedView() }
-    @Test fun owedData() = shoot("more_owed_data") { OwedView() }
+    @Test fun owedEmpty() = shoot("more_owed_empty", State()) { OwedView(null, {}) }
+    @Test fun owedData() = shoot("more_owed_data") { OwedView(null, {}) }
     @Test fun personForm() = shoot("more_owed_form") { PersonForm({}) }
     @Test fun personDetail() = shoot("more_owed_detail") { PersonDetail("p1", {}) }
     @Test fun entryForm() = shoot("more_owed_entry") { EntryForm(data.people[0], null, "repaid", {}) }
     @Test fun personEdit() = shoot("more_owed_edit") { PersonEdit(data.people[0], {}, {}) }
 
-    @Test fun groupsEmpty() = shoot("more_groups_empty", State()) { GroupsView() }
-    @Test fun groupsData() = shoot("more_groups_data") { GroupsView() }
+    @Test fun groupsEmpty() = shoot("more_groups_empty", State()) { GroupsView(null, {}) }
+    @Test fun groupsData() = shoot("more_groups_data") { GroupsView(null, {}) }
     @Test fun groupForm() = shoot("more_groups_form") { GroupForm(null, {}) }
     @Test fun groupDetail() = shoot("more_groups_detail") { GroupDetail("g1", {}) }
     @Test fun groupExpense() = shoot("more_groups_expense") { GroupExpenseForm(data.groups.last(), null, null, {}) }

@@ -40,7 +40,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
-private val DEVICES = listOf(Device.GALAXY_360, Device.SMALL_320)
+private val DEVICES = Device.entries.toList()
 
 @Composable
 private fun WithApp(state: State, google: GoogleStatus?, content: @Composable () -> Unit) {
