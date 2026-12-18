@@ -14,6 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,14 +139,20 @@ fun NetWorthView() {
     if (older) OlderFigure { older = false }
 }
 
+/** Rows draw a rule above themselves except the first one of a list. */
+private val LocalFirstRow = androidx.compose.runtime.compositionLocalOf { androidx.compose.runtime.mutableStateOf(true) }
+
 @Composable
 private fun NwList(content: @Composable () -> Unit) {
-    MoreCard { Column(Modifier.fillMaxWidth()) { content() } }
+    val first = remember { androidx.compose.runtime.mutableStateOf(true) }
+    first.value = true
+    MoreCard { Column(Modifier.fillMaxWidth()) { CompositionLocalProvider(LocalFirstRow provides first) { content() } } }
 }
 
 @Composable
 private fun NwRow(name: String, sub: String?, amount: String, onClick: (() -> Unit)?, trailing: (@Composable () -> Unit)? = null, stale: Boolean = false) {
-    HorizontalDivider(color = Lc.line)
+    val first = LocalFirstRow.current
+    if (first.value) first.value = false else HorizontalDivider(color = Lc.line)
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(
             Modifier.weight(1f).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 44.dp).padding(vertical = 6.dp),
