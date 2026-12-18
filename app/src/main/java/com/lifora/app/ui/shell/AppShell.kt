@@ -80,7 +80,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope) }
+    val context = LocalContext.current
+    val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope, context.applicationContext) }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
     val config = LocalConfiguration.current

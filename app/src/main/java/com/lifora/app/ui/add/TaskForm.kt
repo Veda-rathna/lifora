@@ -122,6 +122,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             st.copy(tasks = if (i >= 0) st.tasks.toMutableList().also { it[i] = out } else listOf(out) + st.tasks)
         }
         app.toast(if (task != null) "Task saved" else "Task added")
+        if (task != null && out.pushes != task.pushes) app.offerAfterPush(out)
         onClose()
     }
 

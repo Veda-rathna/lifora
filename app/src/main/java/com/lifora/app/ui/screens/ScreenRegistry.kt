@@ -12,7 +12,7 @@ object ScreenRegistry {
     @Composable
     fun Screen(tab: Tab, focus: String?) {
         when (tab) {
-            Tab.HOME -> NotPortedYet("Home")
+            Tab.HOME -> com.lifora.app.ui.home.HomeScreen(focus)
             Tab.CALENDAR -> NotPortedYet("Calendar")
             Tab.TASKS -> NotPortedYet("Tasks")
             Tab.MONEY -> NotPortedYet("Money")
@@ -27,5 +27,6 @@ object ScreenRegistry {
     @Composable
     fun GlobalSheets() {
         com.lifora.app.ui.add.AddHost()
+        com.lifora.app.ui.sheets.ModalHost()
     }
 }
