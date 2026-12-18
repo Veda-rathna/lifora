@@ -37,7 +37,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(bg), navigationBarStyle = SystemBarStyle.dark(bg))
         super.onCreate(savedInstanceState)
         val session = session
+        // a tapped notification (or shortcut) carries the web-style link it opens
+        if (savedInstanceState == null) com.lifora.app.notify.OpenLinks.offer(intent)
         setContent { LiforaTheme { Root(session) } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.lifora.app.notify.OpenLinks.offer(intent)
     }
 }
 

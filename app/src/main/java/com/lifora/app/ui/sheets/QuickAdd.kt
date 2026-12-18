@@ -22,6 +22,9 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.lifora.app.ui.voice.MicButton
+import com.lifora.app.ui.voice.MicStatus
+import com.lifora.app.ui.voice.rememberMic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -132,7 +135,7 @@ private data class Edit(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoFocus: Boolean = false, compact: Boolean = false, onDone: (() -> Unit)? = null) {
+fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoFocus: Boolean = false, compact: Boolean = false, voice: Boolean = false, onDone: (() -> Unit)? = null) {
     val app = LocalApp.current
     val state = appState()
     val cur = state.settings.currency
@@ -226,10 +229,15 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        LTextField(
-            text, { text = it; forced = null }, Modifier.fillMaxWidth().focusRequester(focus), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it",
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (parsed?.let(::quickValid) == true) save() }),
-        )
+        val mic = rememberMic(onText = { text = it; forced = null }, onFallback = { runCatching { focus.requestFocus() } }, autoStart = voice)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            LTextField(
+                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it",
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (parsed?.let(::quickValid) == true) save() }),
+            )
+            MicButton(mic)
+        }
+        MicStatus(mic)
         val p = parsed
         if (p != null) {
             val alts = if (p.confidence == "low" && p.alternatives != null) listOf(p.kind) + p.alternatives!! else null

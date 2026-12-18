@@ -9,7 +9,7 @@ import com.lifora.app.ui.theme.Lc
 // The Settings page calls both inside its own section cards, so they draw only the section body.
 
 @Composable
-fun NotifySettings() = Text("Reminder settings are being rebuilt.", color = Lc.muted)
+fun NotifySettings() = NotifySettingsSection()
 
 @Composable
 fun GoogleSettings() = Text("Google Calendar settings are being rebuilt.", color = Lc.muted)

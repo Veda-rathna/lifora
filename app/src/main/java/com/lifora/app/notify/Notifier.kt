@@ -1,0 +1,78 @@
+package com.lifora.app.notify
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.lifora.app.MainActivity
+import com.lifora.app.R
+
+/** Notification channels and the one place notifications are built. */
+object Notifier {
+    const val CH_REMINDERS = "reminders"
+    const val CH_BRIEF = "brief"
+    const val CH_FOCUS = "focus"
+
+    /** Intent extra holding the web-style link (`/?tab=tasks&focus=ID`) a tapped notification opens. */
+    const val EXTRA_OPEN = "lifora.open"
+
+    fun createChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel(CH_REMINDERS, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Timed tasks, bills, renewals and service that are coming up"
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_BRIEF, "Morning brief and evening nudge", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Your day at a glance, what is still left, and the monthly review"
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_FOCUS, "Focus timer", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "When a focus period or a break ends"
+        })
+    }
+
+    fun channelFor(kind: Reminders.Kind): String = when (kind) {
+        Reminders.Kind.BRIEF, Reminders.Kind.EVENING, Reminders.Kind.MONTH -> CH_BRIEF
+        else -> CH_REMINDERS
+    }
+
+    /** True when the system lets Lifora show notifications (permission on Android 13+, and not switched off in system settings). */
+    fun allowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    /** The intent that opens the app on [url] (the same links the web app's notifications use). */
+    fun openIntent(context: Context, url: String): Intent =
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_OPEN, url)
+
+    fun show(context: Context, channel: String, tag: String, title: String, body: String, url: String) {
+        if (!allowed(context)) return
+        createChannels(context)
+        val pi = PendingIntent.getActivity(
+            context, (tag + url).hashCode(), openIntent(context, url).setAction("lifora.OPEN.$tag"),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body.lineSequence().firstOrNull() ?: body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setPriority(if (channel == CH_BRIEF) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        try { NotificationManagerCompat.from(context).notify(tag, 1, n) } catch (_: SecurityException) { /* permission taken away meanwhile */ }
+    }
+
+    /** "Send test" in Settings: the server cannot push to the app, so the test is shown on this phone. */
+    fun showTest(context: Context) =
+        show(context, CH_REMINDERS, "test", "Lifora", "Notifications are working on this device.", "/?tab=notifications")
+}

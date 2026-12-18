@@ -1,0 +1,42 @@
+package com.lifora.app.notify
+
+import android.content.Context
+import com.lifora.app.model.State
+
+/**
+ * Keeps the phone's alarms in step with the data: works out the coming reminders ([Reminders.compute]) and sets one
+ * alarm for each, cancelling those that no longer apply. Safe to call as often as needed.
+ */
+class ReminderScheduler(context: Context, private val now: () -> Long = System::currentTimeMillis) {
+    private val ctx = context.applicationContext
+    private val log = ReminderLog(ctx)
+
+    /** Sets the alarms for [st]. Without data (signed out), or with alerts off or not allowed, every alarm is removed. */
+    @Synchronized
+    fun reschedule(st: State?): List<Reminders.Reminder> {
+        val am = Alarms.manager(ctx)
+        val wanted = if (st == null || !log.enabled || !Notifier.allowed(ctx)) emptyList()
+        else Reminders.compute(st, now(), log.firedKeys(now())).take(MAX_ALARMS)
+        val keys = wanted.map { it.key }.toSet()
+        for (old in log.scheduled - keys) cancel(am, old)
+        for (r in wanted) {
+            val pi = Alarms.pending(ctx, ReminderReceiver.intent(ctx, r), r.key, create = true)!!
+            Alarms.set(am, r.atMs, pi)
+        }
+        log.scheduled = keys
+        return wanted
+    }
+
+    fun cancelAll() = reschedule(null)
+
+    private fun cancel(am: android.app.AlarmManager, key: String) {
+        val pi = Alarms.pending(ctx, Alarms.intent(ctx, ReminderReceiver::class.java, ReminderReceiver.ACTION, key), key, create = false) ?: return
+        am.cancel(pi)
+        pi.cancel()
+    }
+
+    companion object {
+        /** Android allows 500 alarms per app; reminders for the next two days are far fewer. */
+        const val MAX_ALARMS = 60
+    }
+}
