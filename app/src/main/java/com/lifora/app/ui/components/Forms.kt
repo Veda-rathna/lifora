@@ -73,6 +73,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
 
 /** Width in dp from which forms open as a centred dialog instead of a bottom sheet. */
 const val WIDE_DP = 600
@@ -170,10 +171,10 @@ fun Field(label: String, modifier: Modifier = Modifier, hint: String? = null, er
 
 /** The grey rounded box every input sits in (48dp tall at least). */
 @Composable
-internal fun InputBox(modifier: Modifier = Modifier, bad: Boolean = false, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+internal fun InputBox(modifier: Modifier = Modifier, bad: Boolean = false, pill: Boolean = false, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Box(
-        modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).background(Lc.panel2)
-            .border(1.dp, if (bad) Lc.bad else Lc.line, RoundedCornerShape(12.dp))
+        modifier.fillMaxWidth().heightIn(min = Space.tap)
+            .then(if (pill && !bad) Modifier.glass(Lc) else Modifier.clip(RoundedCornerShape(12.dp)).background(Lc.panel2).border(1.dp, if (bad) Lc.bad else Lc.line, RoundedCornerShape(12.dp)))
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         contentAlignment = Alignment.CenterStart,
     ) { content() }
@@ -187,17 +188,17 @@ fun LTextField(
     singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, description: String? = null,
     prefix: String? = null, suffix: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    visualTransformation: VisualTransformation = VisualTransformation.None, pill: Boolean = false,
 ) {
     val box: @Composable () -> Unit = {
-        InputBox(bad = error != null) {
+        InputBox(bad = error != null, pill = pill) {
             BasicTextField(
                 value, onChange, enabled = enabled, singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
                 keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, visualTransformation = visualTransformation,
                 modifier = Modifier.fillMaxWidth().then(if (label == null && description != null) Modifier.semantics { contentDescription = description } else Modifier),
                 decorationBox = { inner ->
-                    Row(Modifier.padding(horizontal = Space.md, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(horizontal = if (pill) Space.lg + 2.dp else Space.md, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (prefix != null) Text(prefix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, modifier = Modifier.padding(end = 6.dp))
                         Box(Modifier.weight(1f)) {
                             if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint)

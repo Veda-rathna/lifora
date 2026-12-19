@@ -61,6 +61,21 @@ import com.lifora.app.model.User
 import com.lifora.app.data.StateStore
 import com.lifora.app.ui.screens.ScreenRegistry
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.glass
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
 
 val Tab.icon: ImageVector
     get() = when (this) {
@@ -102,25 +117,14 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
             containerColor = Lc.bg,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
-                if (!wide) NavigationBar(containerColor = Lc.panel, tonalElevation = 0.dp) {
-                    for (t in Tab.PHONE_MAIN) NavigationBarItem(
-                        selected = tab == t, onClick = { app.go(t) }, icon = { Icon(t.icon, null) }, label = { NavLabel(t.label) },
-                        colors = NavigationBarItemDefaults.colors(indicatorColor = Lc.panel3, selectedIconColor = Lc.ink, unselectedIconColor = Lc.muted, selectedTextColor = Lc.ink, unselectedTextColor = Lc.muted),
-                    )
-                    val inMore = tab in Tab.MORE
-                    NavigationBarItem(
-                        selected = inMore, onClick = { moreOpen = true },
-                        icon = { Icon(if (inMore) tab.icon else Icons.Outlined.Menu, null) }, label = { NavLabel(if (inMore) tab.label else "More") },
-                        colors = NavigationBarItemDefaults.colors(indicatorColor = Lc.panel3, selectedIconColor = Lc.ink, unselectedIconColor = Lc.muted, selectedTextColor = Lc.ink, unselectedTextColor = Lc.muted),
-                    )
-                }
+                if (!wide) TabPill(tab, onGo = { app.go(it) }, onMore = { moreOpen = true })
             },
         ) { pad ->
             Row(Modifier.fillMaxSize().background(Lc.bg).padding(pad)) {
-                if (wide) NavigationRail(containerColor = Lc.panel) {
+                if (wide) NavigationRail(containerColor = Lc.bg) {
                     // a phone turned sideways is short: the four main tabs and More, icons only
                     val items = if (short) Tab.PHONE_MAIN else Tab.NAV
-                    val colors = NavigationRailItemDefaults.colors(indicatorColor = Lc.panel3, selectedIconColor = Lc.ink, unselectedIconColor = Lc.muted, selectedTextColor = Lc.ink, unselectedTextColor = Lc.muted)
+                    val colors = NavigationRailItemDefaults.colors(indicatorColor = Lc.ink, selectedIconColor = Lc.bg, unselectedIconColor = Lc.muted, selectedTextColor = Lc.ink, unselectedTextColor = Lc.muted)
                     for (t in items) NavigationRailItem(
                         selected = tab == t, onClick = { app.go(t) }, icon = { Icon(t.icon, contentDescription = if (short) t.label else null) },
                         label = if (short) null else { { Text(t.label, maxLines = 1) } }, alwaysShowLabel = !short, colors = colors,
@@ -180,4 +184,55 @@ private fun NavLabel(text: String) {
     val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val size = 12f * minOf(scale, 1.15f) / scale
     Text(text, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp))
+}
+
+/**
+ * The phone tab bar (glass.css .tabbar, picked 2026-12-18): a floating glass pill of icons. The current tab sits in a
+ * white circle; right after a tab is tapped it widens to show its name for a moment, then shrinks back.
+ */
+@Composable
+private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
+    val c = Lc
+    val inMore = tab in Tab.MORE
+    var say by remember { mutableStateOf<Tab?>(null) }
+    var first by remember { mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(tab) {
+        if (first) { first = false; return@LaunchedEffect }
+        say = tab; kotlinx.coroutines.delay(1700); say = null
+    }
+    val items = Tab.PHONE_MAIN.map { Triple(it, it.icon, it.label) } + Triple(if (inMore) tab else null, if (inMore) tab.icon else Icons.Outlined.Menu, if (inMore) tab.label else "More")
+    Box(Modifier.fillMaxWidth().background(c.bg).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.widthIn(max = 400.dp).fillMaxWidth().glass(c, fill = c.glassBar).padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for ((i, item) in items.withIndex()) {
+                val (t, icon, label) = item
+                val isMore = i == items.lastIndex
+                val on = if (isMore) inMore else tab == t
+                val saying = on && say != null && say == tab
+                val weight by androidx.compose.animation.core.animateFloatAsState(if (saying) 2.4f else 1f, androidx.compose.animation.core.tween(420), label = "w")
+                val fg by androidx.compose.animation.animateColorAsState(if (on) c.bg else c.muted, label = "fg")
+                Box(
+                    Modifier.weight(weight).height(52.dp)
+                        .clickable(role = Role.Tab, onClickLabel = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { if (isMore) onMore() else onGo(t!!) }
+                        .semantics(mergeDescendants = true) { contentDescription = label; selected = on },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.animation.AnimatedVisibility(on, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = .6f), exit = androidx.compose.animation.fadeOut()) {
+                        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.animateContentSize().height(52.dp).then(if (saying) Modifier.fillMaxWidth() else Modifier.width(52.dp)).clip(CircleShape).background(c.ink))
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
+                        androidx.compose.animation.AnimatedVisibility(saying, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandHorizontally(), exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkHorizontally()) {
+                            val fsz = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toSp() }
+                            Text(label, color = fg, fontSize = fsz, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

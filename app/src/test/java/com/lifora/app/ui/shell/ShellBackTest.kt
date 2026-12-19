@@ -29,7 +29,7 @@ class ShellBackTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun back() { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
-    private fun tab(label: String) = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and hasText(label))
+    private fun tab(label: String) = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and (hasText(label) or androidx.compose.ui.test.hasContentDescription(label)))
 
     @Test fun `back from a tab goes Home, then Home needs two presses`() {
         val store = Harness.store(State())

@@ -10,6 +10,19 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import com.lifora.app.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +51,11 @@ data class LiforaColors(
     val bad: Color = Color(0xFFFF6B6F),
     val badBg: Color = Color(0x1AFF6B6B),
     val bar: Color = Color(0xF036363C),
+    // glass controls (glass.css --gc*): Android has no backdrop blur, so the solid fallback the web uses for "reduced transparency"
+    val glass: Color = Color(0xFF34343A),
+    val glassBar: Color = Color(0xFF2E2E33),
+    val glassRim: Color = Color(0x21FFFFFF),
+    val glassHi: Color = Color(0x2EFFFFFF),
 )
 
 val LocalLiforaColors = staticCompositionLocalOf { LiforaColors() }
@@ -45,18 +63,23 @@ val LocalLiforaColors = staticCompositionLocalOf { LiforaColors() }
 /** Spacing steps (tokens.css --sp-*) and sizes. */
 object Space { val xs = 4.dp; val sm = 8.dp; val md = 12.dp; val lg = 16.dp; val xl = 24.dp; val xxl = 32.dp; val pageX = 16.dp; val tap = 48.dp; val row = 56.dp }
 
+/** Inter, the web app's font (variable: one file, every weight). */
+@OptIn(ExperimentalTextApi::class)
+private fun inter(w: Int) = Font(R.font.inter, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
+
 private val type = Typography(
-    headlineLarge = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp),
-    headlineMedium = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp),
-    titleLarge = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
-    titleSmall = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontSize = 15.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp),
-    labelSmall = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
+    headlineLarge = TextStyle(fontFamily = Inter, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp, lineHeight = 34.sp),
+    headlineMedium = TextStyle(fontFamily = Inter, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontFamily = Inter, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp, lineHeight = 28.sp),
+    titleMedium = TextStyle(fontFamily = Inter, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+    titleSmall = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = Inter, fontSize = 16.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 21.sp),
+    bodySmall = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp),
+    labelSmall = TextStyle(fontFamily = Inter, fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
 )
 
 private val shapes = Shapes(
@@ -81,6 +104,14 @@ fun LiforaTheme(content: @Composable () -> Unit) {
         }
     }
 }
+
+/**
+ * The web's glass control (glass.css): grey fill, a thin light rim and a bright top edge.
+ * Used on header buttons, ghost/secondary buttons, the "type it" box and the chosen section tab.
+ */
+fun Modifier.glass(c: LiforaColors, shape: Shape = CircleShape, fill: Color = c.glass): Modifier =
+    clip(shape).background(fill, shape).border(1.dp, c.glassRim, shape)
+        .drawWithContent { drawContent(); drawLine(c.glassHi, Offset(size.height / 2, 1.5f), Offset(size.width - size.height / 2, 1.5f), 1.dp.toPx()) }
 
 /** Shortcut: `Lc.muted` etc. inside composables. */
 val Lc: LiforaColors @Composable get() = LocalLiforaColors.current

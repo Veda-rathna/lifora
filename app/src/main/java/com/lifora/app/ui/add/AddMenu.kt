@@ -126,7 +126,7 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = Space.sm)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 LTextField(
-                    text, { text = it }, Modifier.weight(1f), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it",
+                    text, { text = it }, Modifier.weight(1f), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it", pill = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
                 MicButton(mic)
