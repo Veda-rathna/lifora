@@ -18,6 +18,9 @@ import com.lifora.app.ui.theme.LiforaTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import com.lifora.app.data.SyncStatus
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 
@@ -31,7 +34,37 @@ object Harness {
         val s = StateStore(Api("http://127.0.0.1:9", PrefsCookieJar(ctx)), File.createTempFile("shot", ".json").apply { delete() },
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), saveDelayMs = Long.MAX_VALUE / 4)
         s.replace(state)
+        if (CLEAN) showAsSynced(s)
         return s
+    }
+
+    /**
+     * README pictures: LIFORA_CLEAN_SHOTS=1 shows every screen as if it had just synced (no "Loading" chip, no
+     * offline bar). The rig has no server, so without this the sync state of a fresh, unsaved copy shows.
+     */
+    private val CLEAN = System.getenv("LIFORA_CLEAN_SHOTS") == "1"
+
+    /** Robolectric's phone has no network by default, which shows the offline bar. */
+    private fun online() {
+        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val caps = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
+        org.robolectric.Shadows.shadowOf(caps).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        org.robolectric.Shadows.shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun showAsSynced(s: StateStore) {
+        fun <T> flow(name: String) = StateStore::class.java.getDeclaredField(name).apply { isAccessible = true }.get(s) as MutableStateFlow<T>
+        val status = flow<SyncStatus>("_status")
+        val pending = flow<Int>("_pending")
+        status.value = SyncStatus.SAVED; pending.value = 0
+        flow<String?>("_lastSynced").value = java.time.Instant.now().minusSeconds(60).toString()
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+            status.collect { if (it != SyncStatus.SAVED) status.value = SyncStatus.SAVED }
+        }
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+            pending.collect { if (it != 0) pending.value = 0 }
+        }
     }
 
     fun session(): Session = Session(ctx, Api("http://127.0.0.1:9", PrefsCookieJar(ctx)), PrefsCookieJar(ctx))
@@ -39,6 +72,7 @@ object Harness {
     fun shoot(device: Device, name: String, content: @Composable () -> Unit) {
         RuntimeEnvironment.setQualifiers(device.qualifiers)
         if (device == Device.FONT_LARGE_360) RuntimeEnvironment.setFontScale(1.3f) else RuntimeEnvironment.setFontScale(1f)
+        if (CLEAN) online()
         captureRoboImage("build/outputs/roborazzi/${device.name.lowercase()}/$name.png") {
             LiforaTheme { content() }
         }
