@@ -158,6 +158,7 @@ internal fun TaskRow(
                                     if (areaLabel.isNotEmpty()) append(" \u00b7 $areaLabel")
                                 },
                                 style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.weight(1f, fill = false),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (prog.total > 0) {

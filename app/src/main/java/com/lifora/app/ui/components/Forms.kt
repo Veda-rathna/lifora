@@ -204,7 +204,7 @@ fun LTextField(
                             if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint)
                             inner()
                         }
-                        if (suffix != null) Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, modifier = Modifier.padding(start = 6.dp))
+                        if (suffix != null) Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.padding(start = 6.dp).widthIn(max = 48.dp))
                     }
                 },
             )

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.foundation.layout.widthIn
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -274,7 +275,7 @@ fun NumberField(
     val content: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
             StepButton(Icons.Outlined.Remove, "Decrease ${label ?: "number"}", enabled = (value ?: min) > min) { onChange(((value ?: (min + step)) - step).coerceIn(min, max)) }
-            Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).then(Modifier.widthIn(min = 112.dp))) {
                 LTextField(text, { t ->
                     text = t.filter { it.isDigit() }
                     val n = text.toIntOrNull()

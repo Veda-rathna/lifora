@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -72,11 +74,11 @@ fun NotifySettingsSection() {
         if (evening.isNotEmpty()) SettingRow("Nudge time", null, indent = true, wide = true) {
             TimeField(evening, { v -> if (v != null) set { it.copy(briefEvening = v) } })
         }
-        SettingRow("Finish early", "Days before a deadline to aim for", wide = true) {
-            NumberField(s.bufferDays ?: 2, { v -> set { it.copy(bufferDays = v ?: 2) } }, label = null, min = 0, max = 30, unit = "days")
+        SettingRow("Finish early", "Days before a deadline to aim for", stacked = true) {
+            NumberField(s.bufferDays ?: 2, { v -> set { it.copy(bufferDays = v ?: 2) } }, label = null, modifier = Modifier.widthIn(max = 240.dp), min = 0, max = 30, unit = "days")
         }
-        SettingRow("Alert before timed tasks", "How early the alert comes", wide = true) {
-            NumberField(s.leadMin ?: 15, { v -> set { it.copy(leadMin = v ?: 15) } }, label = null, min = 0, max = 240, step = 5, unit = "min")
+        SettingRow("Alert before timed tasks", "How early the alert comes", stacked = true) {
+            NumberField(s.leadMin ?: 15, { v -> set { it.copy(leadMin = v ?: 15) } }, label = null, modifier = Modifier.widthIn(max = 240.dp), min = 0, max = 240, step = 5, unit = "min")
         }
         Text(
             "Quiet hours: no alerts from 10 PM to 7 AM (${s.timezone?.takeIf { it.isNotBlank() } ?: "your time zone"}).",
