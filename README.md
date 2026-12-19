@@ -135,7 +135,7 @@ Signed builds are on the [**Releases**](https://github.com/Veda-rathna/lifora-an
 
 | Version | What it is | Files |
 | :-- | :-- | :-- |
-| **2.0.0** | Fully native app (this repository) | `Lifora-2.0.0.apk`, `Lifora-2.0.0.aab` |
+| **2.0.0** | Fully native app | `Lifora-2.0.0.apk`, `Lifora-2.0.0.aab` |
 | 1.0.0 | First build, a thin wrapper around the web app | `Lifora-1.0.0.apk`, `Lifora-1.0.0.aab` |
 
 - **`.apk`**: install directly on a phone (allow "Install unknown apps" for your browser or file manager).
