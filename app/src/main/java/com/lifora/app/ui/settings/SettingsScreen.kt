@@ -118,7 +118,6 @@ fun SettingsScreen(focus: String?, initialScroll: Int = 0) {
                 // ---- 8.2 Notifications (reminders work)
                 SHead("Notifications")
                 SCard { Column(Modifier.padding(vertical = Space.xs)) { NotifySettings() } }
-                SNote("Quiet hours: no alerts from 10 PM to 7 AM (${s.timezone ?: "your time zone"}).")
 
                 // ---- 8.3 Planning
                 PlanSettings()

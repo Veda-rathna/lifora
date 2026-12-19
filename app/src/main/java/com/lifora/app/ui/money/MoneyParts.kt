@@ -179,11 +179,13 @@ internal fun Dot(hex: String?, size: Int = 8) {
 @Composable
 internal fun MetaLine(state: State, categoryId: String?, text: String, modifier: Modifier = Modifier, color: Color = Lc.muted) {
     val c = state.categories.find { it.id == categoryId }
-    Row(modifier, verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (c != null) Box(Modifier.padding(top = 6.dp)) { Dot(c.color) }
+    // one calm line: the row's own facts first, the category last (it is the part that may be cut)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (c != null) Dot(c.color)
         Text(
-            (if (c != null) c.name + (if (text.isNotEmpty()) " \u00B7 " else "") else "") + text,
+            text + (if (c != null) (if (text.isNotEmpty()) " \u00B7 " else "") + c.name else ""),
             style = MaterialTheme.typography.bodySmall, color = color, modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }
@@ -191,7 +193,7 @@ internal fun MetaLine(state: State, categoryId: String?, text: String, modifier:
 /** Title with a muted tail ("Netflix  499 / month"). */
 internal fun titleWithTail(title: String, tail: String, tailColor: Color): AnnotatedString = buildAnnotatedString {
     append(title)
-    if (tail.isNotEmpty()) { append("  "); withStyle(SpanStyle(color = tailColor, fontWeight = FontWeight.Normal)) { append(tail) } }
+    if (tail.isNotEmpty()) { append("  "); withStyle(SpanStyle(color = tailColor, fontWeight = FontWeight.Normal)) { append(tail.replace(' ', '\u00A0')) } /* "₹399 / month" never splits */ }
 }
 
 /**

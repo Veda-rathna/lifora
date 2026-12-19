@@ -191,8 +191,9 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
     val sub = run {
         val n = Dates.diffDays(ref, r.expires)
         val rel = if (n in 14..59) "in $n days" else if (n < 14) Dates.relative(r.expires, ref) else ""
-        val exp = "${if (n < 0) "expired" else "expires"} ${Dates.nice(r.expires, true)}${if (rel.isNotEmpty()) " ($rel)" else ""}"
-        listOfNotNull(kind.label, r.provider?.takeIf { it.isNotEmpty() }, exp).joinToString(" \u00b7 ")
+        // short and first: "Expires in 6 days" / "Expired 9 days ago"; the full date is in the form
+        val exp = "${if (n < 0) "Expired" else "Expires"} ${rel.ifEmpty { Dates.nice(r.expires, true) }}"
+        listOfNotNull(exp, kind.label, r.provider?.takeIf { it.isNotEmpty() }).joinToString(" \u00b7 ")
     }
     val req = remember { BringIntoViewRequester() }
     if (hl) LaunchedEffect(Unit) { req.bringIntoView() }
