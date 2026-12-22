@@ -576,14 +576,22 @@ lib: `spentIn`, `incomeIn`, `receivedIn`, `expectedIncome`, `monthlyIncome`, `mo
 `netWorth` (networth.ts); `goalInfo` (bills.ts); `peopleTotals`, `tradeStats` (ledger.ts); `unitLabel`, `relative`, `nice`, `addDays`, `addMonths` (dates.ts); `rangeLabel` (pages/rangeLabel.ts).
 
 ### 5.1 Sub-tabs (SubNav "Money sections"; order; default Overview; show caps phone 3, tablet 5, wide 7)
-`Overview`, `Expenses`, `Budgets`, `Bills`, `Subscriptions`, `Income`, `Received`, `Savings` (id goals), `Net worth`, `Report`, `Owed`, `Groups`, `Trading`.
+`Overview`, `Expenses`, `Accounts`, `Budgets`, `Bills`, `Subscriptions`, `Income`, `Received`, `Savings` (id goals), `Net worth`, `Report`, `Owed`, `Groups`, `Trading`.
 Focus routing (`go('money', x)`): subscription id → Subscriptions + edit form; income id → Income; received id → Received + edit; budget id → Budgets; savings goal id → Savings;
-person id → Owed; group id or group-expense id → Groups with that group open; trade id → Trading; account id → Net worth; literal `bills|budgets|report|owed|groups|trading|goals|networth|received` → that tab.
+person id → Owed; group id or group-expense id → Groups with that group open; trade id → Trading; account id → Accounts with it open; literal `accounts|bills|budgets|report|owed|groups|trading|goals|networth|received` → that tab.
 Re-tapping Groups while a group is open closes it.
 
 Header add button by sub-tab: Savings "New savings goal"; Owed "Add money owed"; Groups "New group" (hidden while a group is open); Trading "New trade";
 Net worth "New account"; Budgets "New budget"; Income "Add income"; Received "Add received money"; Subscriptions "New subscription"; Bills "New bill" (opens SubscriptionForm);
 Overview/Expenses/Report "Add expense".
+
+Overview "Add to Money": a menu with Expense, Income, Received money, Transfer, Subscription, Account. Accounts "New account" (an open account: the same menu).
+
+### 5.1a Accounts
+- "In hand" (cash, bank and wallets), "Transfer between accounts", then "Cash and bank", "Cards and loans", "Deposits and gold" with each balance now.
+- Open account: balance, "Set balance", "Transfer", "Activity" (tap an expense, received money or a transfer to edit it). Entries dated before the day the balance was set are listed apart.
+- Expense, subscription and bill forms have "Paid from"; income and received money have "Into". They start with the account used last.
+- Overview card "Cash and bank accounts": In hand and up to 4 accounts.
 
 ### 5.2 PeriodPicker (Overview, Expenses, Received)
 Select "Period": Week | Month (default) | Quarter | Year | Custom. Non-custom: prev/next arrows and label `rangeLabel` ("December 2026", "14–20 Dec", "2026", "1 Dec – 31 Dec").

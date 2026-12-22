@@ -43,11 +43,14 @@ object NetWorth {
         val rows = mutableListOf<NetRow>()
         var accounts = 0.0
         var loans = 0.0
+        val moved = Accounts.moved(st, ref)
+        val changed = Accounts.lastChange(st, ref)
         for (a in st.accounts) {
             if (a.archived == true) continue
-            val stale = Dates.diffDays(a.asOf, ref) > STALE_DAYS
-            if (a.liability) { loans += a.balance; rows += NetRow(a.id, a.name, a.balance, "owe", stale, Ref("account", a.id)) }
-            else { accounts += a.balance; rows += NetRow(a.id, a.name, a.balance, "own", stale, Ref("account", a.id)) }
+            val stale = Dates.diffDays(changed.getValue(a.id), ref) > STALE_DAYS
+            val bal = Accounts.balance(a, moved)
+            if (a.liability) { loans += bal; rows += NetRow(a.id, a.name, bal, "owe", stale, Ref("account", a.id)) }
+            else { accounts += bal; rows += NetRow(a.id, a.name, bal, "own", stale, Ref("account", a.id)) }
         }
         var savings = 0.0
         for (g in st.savingsGoals) if (g.accountId.isNullOrEmpty()) savings += g.deposits.fold(0.0) { n, p -> n + p.amount }

@@ -77,6 +77,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val missed: JInt? = null,
     val actualMin: JInt? = null,
     val estimateMin: JInt? = null,
+    val accountId: String? = null,
 )
 
 @Serializable data class TaskStep(val id: String, val title: String, val done: Boolean = false)
@@ -127,6 +128,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val goalId: String? = null,
     val attachments: List<Attachment>? = null,
     val amount: Double? = null,
+    /** a bill paid from this account */
+    val accountId: String? = null,
     val autopay: Boolean? = null,
     /** 'google' when it came from Google Calendar */
     val source: String? = null,
@@ -195,7 +198,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val records: List<ServiceRecord> = emptyList(),
 )
 
-@Serializable data class Payment(val id: String, val date: String, val amount: Double)
+@Serializable data class Payment(val id: String, val date: String, val amount: Double, val accountId: String? = null)
 
 @Serializable data class Subscription(
     val id: String,
@@ -216,6 +219,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val autopay: Boolean? = null,
     val payments: List<Payment> = emptyList(),
     val createdAt: String = "",
+    /** paid from this account; each payment keeps its own */
+    val accountId: String? = null,
 )
 
 @Serializable data class IncomeSource(
@@ -232,6 +237,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val notes: String? = null,
     val snoozedUntil: String? = null,
     val createdAt: String = "",
+    /** comes into this account; each receipt keeps its own */
+    val accountId: String? = null,
 )
 
 @Serializable data class ReceivedMoney(
@@ -242,9 +249,10 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val from: String? = null,
     val note: String? = null,
     val createdAt: String = "",
+    val accountId: String? = null,
 )
 
-@Serializable data class ManualExpense(val id: String, val date: String, val amount: Double, val categoryId: String? = null, val note: String? = null)
+@Serializable data class ManualExpense(val id: String, val date: String, val amount: Double, val categoryId: String? = null, val note: String? = null, val accountId: String? = null)
 
 @Serializable data class Budget(
     val id: String,
@@ -413,7 +421,10 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val notRenewing: Boolean? = null,
     val createdAt: String = "",
 )
-@Serializable data class Account(val id: String, val name: String, val kind: String = "bank", val balance: Double, val asOf: String, val liability: Boolean = false, val archived: Boolean? = null, val createdAt: String = "")
+/** [balance] is the figure typed in for [asOf]; [counted] is the sum of that day's linked entries already in it, valid while [countedOn] is [asOf]. See domain/Accounts. */
+@Serializable data class Account(val id: String, val name: String, val kind: String = "bank", val balance: Double, val asOf: String, val liability: Boolean = false, val archived: Boolean? = null, val createdAt: String = "", val counted: Double? = null, val countedOn: String? = null)
+/** Money moved between two of your own accounts: cash from the ATM, a card bill paid. Not spending, not income. */
+@Serializable data class Transfer(val id: String, val date: String, val amount: Double, val from: String, val to: String, val note: String? = null, val createdAt: String = "")
 @Serializable data class NetWorthSnap(val id: String, val date: String, val total: Double, val assets: Double, val liabilities: Double, val parts: Map<String, Double> = emptyMap(), val manual: Boolean? = null)
 @Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "")
 
@@ -439,6 +450,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val notifications: List<AppNotification> = emptyList(),
     val renewals: List<Renewal> = emptyList(),
     val accounts: List<Account> = emptyList(),
+    val transfers: List<Transfer> = emptyList(),
     val netWorthSnaps: List<NetWorthSnap> = emptyList(),
     val goals: List<Goal> = emptyList(),
     val lifeAreas: List<LifeArea> = emptyList(),

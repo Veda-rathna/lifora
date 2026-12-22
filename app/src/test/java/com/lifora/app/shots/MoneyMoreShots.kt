@@ -103,6 +103,6 @@ class MoneyMoreShots {
 
     @Test fun netEmpty() = shoot("more_networth_empty", State()) { NetWorthView() }
     @Test fun netData() = shoot("more_networth_data") { NetWorthView() }
-    @Test fun accountForm() = shoot("more_networth_account") { AccountForm(null, {}) }
+    @Test fun accountForm() = shoot("more_networth_account") { AccountForm(null, onClose = {}) }
     @Test fun olderForm() = shoot("more_networth_older") { OlderFigure({}) }
 }

@@ -27,6 +27,7 @@ import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Ledger
 import com.lifora.app.domain.NetWorth
+import com.lifora.app.domain.Accounts
 import com.lifora.app.domain.Range
 import com.lifora.app.model.State
 import com.lifora.app.ui.components.BarChart
@@ -43,12 +44,12 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
 /** Overview (inventory 5.3). [goTo] opens another sub-tab. */
-internal fun LazyListScope.overviewItems(state: State, range: Range, ref: String, goTo: (String) -> Unit, addExpense: () -> Unit) {
-    item("overview") { OverviewBody(state, range, ref, goTo, addExpense) }
+internal fun LazyListScope.overviewItems(state: State, range: Range, ref: String, goTo: (String) -> Unit, addExpense: () -> Unit, openAccount: (String?) -> Unit, addAccount: () -> Unit) {
+    item("overview") { OverviewBody(state, range, ref, goTo, addExpense, openAccount, addAccount) }
 }
 
 @Composable
-private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String) -> Unit, addExpense: () -> Unit) {
+private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String) -> Unit, addExpense: () -> Unit, openAccount: (String?) -> Unit, addAccount: () -> Unit) {
     val cur = state.settings.currency
     val spent = remember(state, range) { Finance.spentIn(state, range) }
     val earned = remember(state, range) { Finance.incomeIn(state, range) }
@@ -87,6 +88,22 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
         )
         if (stats.isNotEmpty()) StatPanel(stats)
         TwoCol(listOf(
+            {
+                val pay = Accounts.payable(state)
+                val moved = remember(state, ref) { Accounts.moved(state, ref) }
+                LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(start = Space.lg, end = Space.lg, top = Space.lg, bottom = if (pay.isEmpty()) Space.lg else Space.xs)) {
+                    if (pay.isEmpty()) {
+                        SubTitle("Cash and bank accounts")
+                        Text("Add your wallet and bank accounts to see what is left in each.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+                        GhostButton("Add account", addAccount)
+                    } else {
+                        SubTitle("Cash and bank accounts", gap = 0.dp)
+                        LinkRow("In hand", fm(Accounts.inHand(state, ref), state)) { openAccount(null) }
+                        for (a in pay.take(4)) LinkRow(a.name + if (a.liability) ", you owe" else "", fm(Accounts.balance(a, moved), state)) { openAccount(a.id) }
+                        if (pay.size > 4) LinkRow("All ${pay.size} accounts", "") { openAccount(null) }
+                    }
+                }
+            },
             {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Cash flow, last 6 months")

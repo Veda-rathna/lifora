@@ -107,7 +107,7 @@ fun NetWorthView() {
             }
 
             SubTitle("Accounts")
-            @Composable fun account(r: NetWorth.NetRow) { state.accounts.firstOrNull { it.id == r.key }?.let { a -> AccountRow(a, r.stale == true, cur, { edit = a }, { upd = a }) } }
+            @Composable fun account(r: NetWorth.NetRow) { state.accounts.firstOrNull { it.id == r.key }?.let { a -> AccountRow(a, r.amount, r.stale == true, cur, { edit = a }, { upd = a }) } }
             if (accountRows.isNotEmpty()) NwList { accountRows.forEach { account(it) } }
             else Hint("No accounts yet.")
 
@@ -152,10 +152,10 @@ private fun NwList(content: @Composable () -> Unit) {
 
 /** An account: tap to update the balance; "..." also edits it. */
 @Composable
-private fun AccountRow(a: Account, stale: Boolean, cur: String, onEdit: () -> Unit, onUpdate: () -> Unit) {
+private fun AccountRow(a: Account, balance: Double, stale: Boolean, cur: String, onEdit: () -> Unit, onUpdate: () -> Unit) {
     ListRow(
-        a.name, meta = if (stale) "Update due" else "As of ${Dates.nice(a.asOf)}",
-        metaColor = if (stale) Lc.warn else Lc.muted, amount = fmtMoney(a.balance, cur), onClick = onUpdate,
+        a.name, meta = if (stale) "Update due" else KIND_LABEL[a.kind],
+        metaColor = if (stale) Lc.warn else Lc.muted, amount = fmtMoney(balance, cur), onClick = onUpdate,
         trailing = { MoreMenu("More for ${a.name}", listOf(MoreItem("Update balance", Icons.Outlined.Sync, onUpdate), MoreItem("Edit", Icons.Outlined.Edit, onEdit))) },
     )
 }

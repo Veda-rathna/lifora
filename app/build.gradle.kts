@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "2.5.0"
+        versionCode = 11
+        versionName = "2.6.0"
         // the Lifora server (accounts, sync, Google Calendar); the same one the web app uses
         buildConfigField("String", "API_BASE", "\"https://remember-life-app.vercel.app\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

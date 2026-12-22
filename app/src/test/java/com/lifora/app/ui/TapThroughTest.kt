@@ -165,7 +165,7 @@ class TapThroughTest {
     @Test fun `every bottom bar and More page opens, and its menus`() {
         start()
         val pages = listOf(
-            "Home" to listOf("Add"), "Calendar" to listOf("New event"), "Tasks" to listOf("New task"), "Money" to listOf("Add expense"),
+            "Home" to listOf("Add"), "Calendar" to listOf("New event"), "Tasks" to listOf("New task"), "Money" to listOf("Add to Money"),
             "Track" to listOf("New habit"), "Assets" to listOf("New asset"), "Settings" to emptyList(), "Home" to emptyList(),
         )
         var last = emptyList<String>()
@@ -198,7 +198,7 @@ class TapThroughTest {
     @Test fun `money sections`() {
         start(); goTab("Money")
         val adds = mapOf(
-            "Overview" to "Add expense", "Expenses" to "Add expense", "Budgets" to "New budget", "Bills" to "New bill", "Subscriptions" to "New subscription",
+            "Overview" to "Add to Money", "Accounts" to "New account", "Expenses" to "Add expense", "Budgets" to "New budget", "Bills" to "New bill", "Subscriptions" to "New subscription",
             "Income" to "Add income", "Received" to "Add received money", "Savings" to "New savings goal", "Net worth" to "New account", "Report" to "Add expense",
             "Owed" to "Add money owed", "Groups" to "New group", "Trading" to "New trade",
         )
@@ -329,13 +329,44 @@ class TapThroughTest {
     @Test fun `add an expense`() {
         start(); goTab("Money")
         val before = state.manualExpenses.size
-        tap(cd("Add expense"))
+        tap(cd("Add to Money"))
+        tap(inDialog(button("Expense")))
         rule.onAllNodes(inDialog(hasSetTextAction())).onFirst().performTextReplacement("1234")
         rule.waitForIdle()
         tap(inDialog(button("Save")))
         assertEquals(before + 1, state.manualExpenses.size)
         assertTrue("amount not saved", state.manualExpenses.any { it.amount == 1234.0 })
         assertEquals("form stayed open", 0, dialogs())
+    }
+
+    @Test fun `the plus on Money adds everything that moves money`() {
+        start(); goTab("Money")
+        for (item in listOf("Expense", "Income", "Received money", "Transfer", "Subscription", "Account")) {
+            tap(cd("Add to Money")); tap(inDialog(button(item)))
+            assertTrue("$item opened nothing", dialogs() > 0)
+            back(); closeAll()
+        }
+    }
+
+    @Test fun `an account opens, and an expense paid from it moves its balance`() {
+        start(); goTab("Money"); goSection("Accounts")
+        val cash = state.accounts.first { it.kind == "cash" }
+        val was = com.lifora.app.domain.Accounts.balance(state, cash)
+        tap(hasText(cash.name) and hasClickAction())
+        assertTrue(exists(button("Set balance")))
+        tap(cd("Add to Money")); tap(inDialog(button("Expense")))
+        rule.onAllNodes(inDialog(hasSetTextAction())).onFirst().performTextReplacement("120")
+        rule.waitForIdle()
+        tap(inDialog(button("Save")))
+        val e = state.manualExpenses.first()
+        assertTrue("the expense has no account", e.accountId != null)
+        val a = state.accounts.first { it.id == e.accountId }
+        val moved = com.lifora.app.domain.Accounts.balance(state, a)
+        val before = com.lifora.app.domain.Accounts.balance(state.copy(manualExpenses = state.manualExpenses.drop(1)), a)
+        assertEquals(before - 120, moved, 0.001)
+        if (a.id == cash.id) assertEquals(was - 120, moved, 0.001)
+        back()
+        assertTrue("Back did not return to the list", exists(button("Transfer between accounts")))
     }
 
     @Test fun `tick a habit and mark a bill paid`() {

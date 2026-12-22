@@ -55,6 +55,13 @@ class MoneyShots {
     }
 
     @Test fun overview() = tab("overview")
+    @Test fun accounts() = tab("accounts")
+    @Test fun accountOpen() { val s = sample; shoot("money_account_open", s) { MoneyScreen(s.accounts.first().id) } }
+    @Test fun moneyMenu() = shoot("money_add_menu", sample) { com.lifora.app.ui.add.AddMenu({}, {}, {}, money = true) }
+    @Test fun expenseForm() = shoot("money_expense_form", sample) { com.lifora.app.ui.add.ExpenseForm(null, {}) }
+    @Test fun incomeForm() = shoot("money_income_form", sample) { com.lifora.app.ui.add.IncomeForm(null, {}) }
+    @Test fun transferForm() = shoot("money_transfer_form", sample) { com.lifora.app.ui.money.more.TransferForm(null, {}) }
+    @Test fun accountForm() = shoot("money_account_form", empty) { com.lifora.app.ui.money.more.AccountForm(null, kind = "cash") {} }
     @Test fun expenses() = tab("expenses")
     @Test fun budgets() = tab("budgets")
     @Test fun bills() = tab("bills")

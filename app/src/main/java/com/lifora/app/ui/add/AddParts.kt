@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Accounts
+import com.lifora.app.model.Account
 import com.lifora.app.model.State
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SelectField
@@ -123,6 +125,19 @@ internal fun CategoryField(state: State, value: String?, onChange: (String?) -> 
         listOf("" to emptyLabel) + state.categories.map { it.id to it.name }, value ?: "", { onChange(it.ifEmpty { null }) },
         label = label, placeholder = emptyLabel,
     )
+}
+
+/**
+ * "Paid from" / "Into": which account the money left or reached. Nothing when there are no accounts yet. [options] are the accounts to
+ * choose from; the chosen one stays in the list even when it is of another kind. [date] of the entry, to say when it leaves the balance alone.
+ */
+@Composable
+internal fun AccountField(state: State, value: String?, onChange: (String?) -> Unit, label: String, options: List<Account>, none: String = "Not from an account", date: String? = null) {
+    val chosen = state.accounts.find { it.id == value }
+    val list = if (chosen == null || options.any { it.id == chosen.id }) options else options + chosen
+    if (list.isEmpty()) return
+    SelectField(listOf("" to none) + list.map { it.id to it.name }, chosen?.id ?: "", { onChange(it.ifEmpty { null }) }, label = label)
+    if (chosen != null && date != null && Accounts.beforeBalance(chosen, date)) Note("Dated before the balance you set for ${Dates.nice(chosen.asOf)}, so that balance stays as it is.")
 }
 
 /** "12,000" style money: symbol + Indian grouping, no decimals unless fractional; a dash for nothing. */

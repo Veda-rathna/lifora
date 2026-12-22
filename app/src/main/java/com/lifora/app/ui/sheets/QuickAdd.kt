@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Accounts
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Parsed
@@ -170,20 +171,21 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
                 app.toast("Added: $title") { app.update { st -> st.copy(tasks = st.tasks.filter { it.id != id }) } }
             }
             is Parsed.Expense -> {
-                val e = ManualExpense(id, p.date, p.amount, p.categoryId ?: "other", p.note.trim().ifEmpty { null })
+                val e = ManualExpense(id, p.date, p.amount, p.categoryId ?: "other", p.note.trim().ifEmpty { null }, Accounts.defaultFrom(state))
                 app.update { it.copy(manualExpenses = listOf(e) + it.manualExpenses) }
                 title = titleOf(p)
                 app.toast("Added: $title") { app.update { st -> st.copy(manualExpenses = st.manualExpenses.filter { it.id != id }) } }
             }
             is Parsed.Income -> {
-                val i = IncomeSource(id = id, name = p.name.trim(), type = if (Regex("salary", RegexOption.IGNORE_CASE).containsMatchIn(p.name)) "salary" else "other",
-                    amount = p.amount, active = false, receipts = listOf(Payment(Ids.uid(), p.date, p.amount)), createdAt = day)
+                val into = Accounts.defaultInto(state)
+                val i = IncomeSource(id = id, accountId = into, name = p.name.trim(), type = if (Regex("salary", RegexOption.IGNORE_CASE).containsMatchIn(p.name)) "salary" else "other",
+                    amount = p.amount, active = false, receipts = listOf(Payment(Ids.uid(), p.date, p.amount, into)), createdAt = day)
                 app.update { it.copy(incomes = listOf(i) + it.incomes) }
                 title = titleOf(p)
                 app.toast("Added: $title") { app.update { st -> st.copy(incomes = st.incomes.filter { it.id != id }) } }
             }
             is Parsed.Received -> {
-                val r = ReceivedMoney(id, p.date, p.amount, p.type, p.from?.trim()?.ifEmpty { null }, p.note.trim().ifEmpty { null }, day)
+                val r = ReceivedMoney(id, p.date, p.amount, p.type, p.from?.trim()?.ifEmpty { null }, p.note.trim().ifEmpty { null }, day, Accounts.defaultInto(state))
                 app.update { it.copy(received = listOf(r) + it.received) }
                 title = titleOf(p)
                 app.toast("Added: $title") { app.update { st -> st.copy(received = st.received.filter { it.id != id }) } }
@@ -200,6 +202,12 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
         }
         text = ""; parsed = null; forced = null
         onDone?.invoke()
+    }
+
+    /** The account Save puts it on, said before saving; another one is chosen in the full form. */
+    fun accountOf(p: Parsed): String? {
+        val id = when (p) { is Parsed.Expense -> Accounts.defaultFrom(state); is Parsed.Income, is Parsed.Received -> Accounts.defaultInto(state); else -> null }
+        return state.accounts.find { it.id == id }?.let { (if (p is Parsed.Expense) "Paid from " else "Into ") + it.name }
     }
 
     /** "Open full form": hands the entry to the matching form . */
@@ -235,7 +243,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
                 // not sure what it is: the kind is a choice, otherwise a plain label
                 if (alts != null) Segmented(alts.map { it to (Quick.KIND_LABEL[it] ?: it) }, p.kind, { forced = it })
                 else ListRow(
-                    Quick.KIND_LABEL[p.kind] ?: p.kind, meta = repeatOf(p),
+                    Quick.KIND_LABEL[p.kind] ?: p.kind, meta = accountOf(p) ?: repeatOf(p),
                     leading = { Icon(kindIcon(p.kind), null, Modifier.size(20.dp), tint = Lc.muted) }, trailing = { MicButton(mic) },
                 )
                 val fields: List<@Composable () -> Unit> = when (p) {
@@ -282,7 +290,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
                         Column(Modifier.weight(1f)) { fields[i + 1]() }
                     } else if (i != pair + 1) fields[i]()
                 } else Grid2List(fields)
-                if (alts != null) repeatOf(p)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
+                if (alts != null) (accountOf(p) ?: repeatOf(p))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
                     GhostButton("Open full form", { openFull(p) })
                     PrimaryButton("Save", { save() }, enabled = quickValid(p))

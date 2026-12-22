@@ -320,14 +320,24 @@ object Sample {
         )
 
         /* ---------- Net worth ---------- */
-        val accounts = listOf(
-            Account(uid(), "Savings account", "bank", 185000.0, t, false, createdAt = old),
+        val bank = uid(); val cash = uid()
+        val accounts0 = listOf(
+            Account(bank, "Savings account", "bank", 185000.0, t, false, createdAt = old),
             Account(uid(), "Fixed deposit", "fd", 100000.0, addDays(t, -30), false, createdAt = old),
             Account(uid(), "Gold jewellery", "gold", 240000.0, addMonths(t, -2), false, createdAt = old),
-            Account(uid(), "Cash at home", "cash", 6000.0, t, false, createdAt = old),
+            Account(cash, "Cash at home", "cash", 6000.0, t, false, createdAt = old),
             Account(uid(), "Personal loan", "loan", 60000.0, t, true, createdAt = old),
             Account(uid(), "Credit card", "card", 14500.0, t, true, createdAt = old),
         )
+        // the last three weeks went through the bank account and the cash; the balances above already count them
+        val recent = addDays(t, -21)
+        val small = setOf("food", "transport")
+        val linkedExpenses = manualExpenses.map { if (it.date >= recent) it.copy(accountId = if (it.categoryId in small) cash else bank) else it }
+        val linkedIncomes = incomes.map { i -> i.copy(accountId = bank, receipts = i.receipts.map { r -> if (r.date >= recent) r.copy(accountId = bank) else r }) }
+        val linkedReceived = received.map { if (it.date >= recent) it.copy(accountId = if (it.kind == "gift") cash else bank) else it }
+        val transfers = listOf(Transfer(uid(), addDays(t, -10), 5000.0, bank, cash, "ATM", addDays(t, -10)))
+        val linked = s.copy(manualExpenses = linkedExpenses, incomes = linkedIncomes, received = linkedReceived, transfers = transfers, accounts = accounts0)
+        val accounts = accounts0.map { Accounts.withBalance(linked, it, it.balance, it.asOf) }
         // a few past months so the net worth chart has a history
         val netWorthSnaps = listOf(6, 5, 4, 3, 2, 1).mapIndexed { i, k ->
             val total = 1020000.0 + i * 26000 + (if (i == 3) -12000 else 0)
@@ -366,7 +376,7 @@ object Sample {
         )
         return s.copy(
             assets = assets, schedules = schedules, tasks = tasks, plans = listOf(plan), templates = templates, habits = habits, focusSessions = focusSessions, reviews = reviews,
-            subscriptions = subscriptions, incomes = incomes, received = received, manualExpenses = manualExpenses, budgets = budgets, people = people, groups = groups,
+            subscriptions = subscriptions, incomes = linkedIncomes, received = linkedReceived, manualExpenses = linkedExpenses, transfers = transfers, budgets = budgets, people = people, groups = groups,
             trades = trades, accounts = accounts, netWorthSnaps = netWorthSnaps, renewals = renewals, savingsGoals = savingsGoals, goals = goals,
         )
     }
