@@ -119,7 +119,7 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addMember(who) }))
                 }
             }
-            if (suggestions.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+            if (suggestions.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 for (n in suggestions) LChip("+ $n", false, { addMember(n) })
             }
         }

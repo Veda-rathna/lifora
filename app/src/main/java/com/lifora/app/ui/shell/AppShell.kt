@@ -40,7 +40,9 @@ import com.lifora.app.ui.components.GlassSheet
 import com.lifora.app.ui.components.GlassTravel
 import com.lifora.app.ui.components.LocalBottomBar
 import com.lifora.app.ui.components.LocalGlassBackdrop
+import com.lifora.app.ui.components.LocalOwnLight
 import com.lifora.app.ui.components.TabSpot
+import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.theme.LiforaColors
@@ -151,11 +153,11 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val showBar = !wide && !typing
-        Box(Modifier.fillMaxSize().background(Lc.bg)) {
+        Box(Modifier.fillMaxSize().then(if (wide) Modifier.ambient(Lc) else Modifier.background(Lc.bg))) {
             Row(Modifier.fillMaxSize().then(if (wide) Modifier else Modifier.layerBackdrop(page))) {
                 if (wide) SideRail(tab, short, onGo = { app.go(it) }, onMore = { moreOpen = true })
                 Box(Modifier.weight(1f)) {
-                    CompositionLocalProvider(LocalBottomBar provides if (showBar) navInset + TAB_BAR else navInset) {
+                    CompositionLocalProvider(LocalBottomBar provides if (showBar) navInset + TAB_BAR else navInset, LocalOwnLight provides !wide) {
                         WithOfflineBar(app) {
                             NavHost(nav, startDestination = "$startRoute?focus={focus}") {
                                 for (t in Tab.entries) composable(

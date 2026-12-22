@@ -48,14 +48,20 @@ fun ExplainDialog(title: String, body: String, ok: String, cancel: String?, onOk
 @Composable
 fun GlassAsk(title: String, body: String?, ok: String, cancel: String?, danger: Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
     GlassDialog(onCancel, Modifier.padding(24.dp).widthIn(max = 420.dp)) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (cancel != null) GhostButton(cancel, onCancel)
-                if (danger) SecondaryButton(ok, onOk, danger = true) else PrimaryButton(ok, onOk)
-            }
+        AskBody(title, body, ok, cancel, danger, onOk, onCancel)
+    }
+}
+
+/** The inside of [GlassAsk]. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun AskBody(title: String, body: String?, ok: String, cancel: String?, danger: Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
+    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (cancel != null) GhostButton(cancel, onCancel)
+            if (danger) SecondaryButton(ok, onOk, danger = true) else PrimaryButton(ok, onOk)
         }
     }
 }

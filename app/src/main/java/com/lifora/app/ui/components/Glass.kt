@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import android.graphics.RuntimeShader
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
@@ -100,7 +101,16 @@ val LocalGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 val LocalBottomBar = compositionLocalOf { 0.dp }
 
 val CAN_BLUR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-private val CAN_BEND = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+/**
+ * Bending and the lit rim are small shader programs (Android 13+). The phone is asked once whether it can compile one;
+ * if not, the glass is blurred with a plain rim instead of crashing the app.
+ */
+private val CAN_BEND: Boolean by lazy {
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && runCatching {
+        RuntimeShader("uniform shader content; layout(color) uniform half4 tint; half4 main(float2 p) { return content.eval(p) * tint; }")
+    }.isSuccess
+}
+private val RIM get() = if (CAN_BEND) Highlight.Default else Highlight.Plain
 
 /** The page colour with two very soft lights near the top, so clear glass has something to catch. */
 fun Modifier.ambient(c: LiforaColors): Modifier = drawBehind {
@@ -108,6 +118,13 @@ fun Modifier.ambient(c: LiforaColors): Modifier = drawBehind {
     drawRect(Brush.radialGradient(listOf(c.glowA, Color.Transparent), center = Offset(size.width * .08f, 0f), radius = size.minDimension * .95f))
     drawRect(Brush.radialGradient(listOf(c.glowB, Color.Transparent), center = Offset(size.width * .98f, size.minDimension * .18f), radius = size.minDimension * .8f))
 }
+
+/** False where the shell already lights the whole window (side rail beside the page), so there is no seam between the two. */
+val LocalOwnLight = compositionLocalOf { true }
+
+/** The background every page draws. */
+@Composable
+fun Modifier.pageLight(): Modifier = if (LocalOwnLight.current) ambient(Lc) else this
 
 /** Clear glass over [LocalGlassBackdrop]. Falls back to painted glass where there is nothing to bend or no blur. */
 @Composable
@@ -122,7 +139,7 @@ fun Modifier.liquidGlass(shape: CornerBasedShape = CircleShape, tint: Color = Lc
             blur(blur.toPx())
             if (CAN_BEND) lens(minOf(bend.toPx(), size.minDimension / 2.2f), minOf(bend.toPx() * 1.8f, size.minDimension))
         },
-        highlight = { Highlight.Default.copy(alpha = .75f) },
+        highlight = { RIM.copy(alpha = .75f) },
         shadow = { Shadow(radius = 16.dp, color = Color.Black.copy(alpha = .28f)) },
         onDrawSurface = { drawRect(tint) },
     ).border(.8.dp, glassRim(c), shape)
@@ -190,7 +207,7 @@ fun GlassTravel(at: Any?, spot: () -> TabSpot?, height: Dp, modifier: Modifier =
                 val o = m.measure(Constraints.fixed(p.width, height.roundToPx()))
                 layout(0, height.roundToPx()) { o.place(p.x, 0) }
             }.graphicsLayer { alpha = lensOn.coerceIn(0f, 1f); scaleX = lerp(1f, 1.1f, lensOn); scaleY = lerp(1f, 1.16f, lensOn) }
-                .drawBackdrop(labels, { CircleShape }, effects = { lens(12.dp.toPx(), 24.dp.toPx(), chromaticAberration = true) }, highlight = { Highlight.Default }, shadow = { Shadow(radius = 12.dp) }),
+                .drawBackdrop(labels, { CircleShape }, effects = { lens(12.dp.toPx(), 24.dp.toPx(), chromaticAberration = true) }, highlight = { RIM }, shadow = { Shadow(radius = 12.dp) }),
         )
     }
 }
@@ -215,10 +232,10 @@ fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() 
         }.map { it.measure(loose) }
         val top = (head.maxOfOrNull { it.height } ?: 0)
         // nothing shows behind the title; from there down to the end of the header the rows come through, for the glass tabs to bend
-        val titleEnd = statusTop.roundToPx() + 46.dp.toPx()
+        val titleEnd = statusTop.roundToPx() + 54.dp.toPx()
         val end = top + 8.dp.toPx()
         val body = subcompose("body") {
-            Box(Modifier.fillMaxSize().layerBackdrop(page).ambient(c)) {
+            Box(Modifier.fillMaxSize().layerBackdrop(page).pageLight()) {
                 // rows fade out as they slide under the header, so its title stays easy to read
                 Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent()

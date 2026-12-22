@@ -74,7 +74,7 @@ import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OverflowTabs
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.ToggleRow
-import com.lifora.app.ui.components.ambient
+import com.lifora.app.ui.components.pageLight
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
@@ -175,7 +175,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     val closeSearch = { query = ""; searchOpen = false }
     val titleText = if (searching) "Search" else CalLayout.title(view, cursor, range.days, phone)
 
-    Column(Modifier.fillMaxSize().ambient(Lc).statusBarsPadding().padding(horizontal = if (phone) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
+    Column(Modifier.fillMaxSize().pageLight().statusBarsPadding().padding(horizontal = if (phone) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
         if (!phone && !short) Box(Modifier.padding(horizontal = 0.dp)) { PageHeader("Calendar") }
         if (phone || short) Spacer(Modifier.size(Space.sm))
 

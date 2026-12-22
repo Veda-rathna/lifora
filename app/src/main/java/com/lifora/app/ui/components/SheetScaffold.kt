@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -82,10 +89,11 @@ fun GlassFormBody(
     title: String, subtitle: String?, onClose: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)?, modifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scroll = rememberScrollState()
     Column(modifier.fillMaxWidth().imePadding()) {
         SheetHeader(title, onClose, subtitle, actions)
         Column(
-            Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = Space.sm, bottom = Space.lg),
+            Modifier.weight(1f, fill = false).fillMaxWidth().fadeEnds(scroll).verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = Space.sm, bottom = Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.lg), content = content,
         )
         if (footer != null) {
@@ -97,4 +105,12 @@ fun GlassFormBody(
             )
         } else Spacer(Modifier.navigationBarsPadding())
     }
+}
+
+/** Fields melt away at the top and bottom of a scrolling form instead of being cut by the title or the action row. */
+private fun Modifier.fadeEnds(scroll: ScrollState): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val f = 28.dp.toPx()
+    if (scroll.value > 0) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, f), blendMode = BlendMode.DstIn)
+    if (scroll.value < scroll.maxValue) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - f, size.height), blendMode = BlendMode.DstIn)
 }

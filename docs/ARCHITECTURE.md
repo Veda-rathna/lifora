@@ -46,7 +46,22 @@ the same data on the phone and on the web.
    (`Harness.shootApp(device, name, state, route)` on every `Device`). Run `./gradlew recordRoborazziDebug --tests '*YourShots*'`.
 10. Build and test before you hand back: `./gradlew testDebugUnitTest assembleDebug`.
 
+## Look: liquid glass
+
+After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (`LCard`, `ListRow`, `StatPanel`); only controls are glass.
+
+- `Modifier.liquidGlass()` (`ui/components/Glass.kt`): real glass for what floats over a moving page (header buttons, section tabs, the
+  tab bar). Blurs and bends the page (library `io.github.kyant0:backdrop`): bends on Android 13+ if the phone can compile the shader (checked once, `CAN_BEND`), blurs on 12, painted below that.
+- `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
+- `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
+- `GlassPage`: a page whose content scrolls under its header. Add its padding to the scrolling content.
+- One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are
+  `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
+- `TapThroughTest` opens every page, menu and add form; keep it passing.
+
 ## Not the same as the web (on purpose)
+
+- Tasks, Money and other rows keep extra actions behind "...", and labels in the Add menu are shorter than on the web.
 
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).

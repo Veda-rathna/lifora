@@ -125,7 +125,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
         LTextField(g.name, { g = g.copy(name = it) }, label = "Goal", placeholder = "e.g. Japan 2027")
         Grid2(
             { DateField(g.targetDate, { g = g.copy(targetDate = it) }, label = "Target date (optional)", optional = true) },
-            { ColorField(g.color, { g = g.copy(color = it) }, label = "Colour", inline = true) },
+            { ColorField(g.color, { g = g.copy(color = it) }, label = "Colour") },
         )
         if (goal != null) {
             for (line in progressLines(state, live ?: goal)) Cap(line)

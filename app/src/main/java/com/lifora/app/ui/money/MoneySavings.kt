@@ -86,7 +86,7 @@ private fun GoalCard(g: SavingsGoal, state: State, onOpen: () -> Unit, onAdd: ()
     val behind = !i.done && i.late && i.eta != null
     ProgressCard(
         g.name, i.pct, Lc.accent, fm(i.saved, state), fm(g.target, state),
-        if (i.done) "Reached. Well done." else if (behind) "Behind: at this pace you reach it on ${Dates.nice(i.eta, true)}"
+        if (i.done) "Reached. Well done." else if (behind) "Behind: at this pace, ${Dates.nice(i.eta, true)}"
         else if (!g.targetDate.isNullOrEmpty()) "${fm(Math.ceil(i.perMonth ?: 0.0), state)}/month to reach it by ${Dates.nice(g.targetDate, true)}"
         else if (i.eta != null) "At this pace: ${Dates.nice(i.eta, true)}" else "Add money to see when you will get there",
         if (behind) Lc.warn else Lc.muted, onClick = onOpen,
