@@ -43,6 +43,7 @@ import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.TimeField
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -93,7 +94,7 @@ fun AutoPlanSheet(taskIds: List<String>?, startDays: Int?, onClose: () -> Unit) 
                         .heightIn(min = 52.dp).padding(horizontal = Space.sm, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
-                    Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = Lc.accent, checkmarkColor = Lc.onAccent, uncheckedColor = Lc.muted))
+                    GlassCheck(on)
                     Text(ScheduleRules.niceTime(p.time), style = MaterialTheme.typography.labelLarge, modifier = Modifier.widthIn(min = 64.dp))
                     Column(Modifier.weight(1f)) {
                         Text(p.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)

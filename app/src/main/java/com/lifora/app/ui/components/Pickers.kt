@@ -55,11 +55,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.InputsParse
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -77,14 +78,13 @@ fun groupAmount(n: Double?, currency: String = "INR"): String = InputsParse.grou
 @Composable
 private fun PickBox(text: String, placeholder: String, icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit, clearLabel: String?, onClear: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).background(Lc.panel2)
-            .border(1.dp, Lc.line, RoundedCornerShape(12.dp)),
+        modifier.fillMaxWidth().heightIn(min = Space.tap).glass(Lc, FieldShape, Lc.field),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = "$description: ${text.ifEmpty { placeholder }}" }
-                .padding(start = Space.md, end = Space.sm, top = 10.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = Space.sm, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             Icon(icon, null, tint = Lc.muted, modifier = Modifier.size(20.dp))
@@ -165,12 +165,12 @@ fun TimeField(
     if (open) {
         val start = value?.takeIf { it.isNotEmpty() } ?: "09:00"
         val state = rememberTimePickerState(InputsParse.hmToMin(start) / 60, InputsParse.hmToMin(start) % 60, h24)
-        Dialog(onDismissRequest = { open = false }) {
-            Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Lc.panel).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        GlassDialog({ open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.widthIn(max = 360.dp).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Text(label ?: "Choose time", style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
                 TimePicker(state, colors = TimePickerDefaults.colors(
                     clockDialColor = Lc.panel2, clockDialSelectedContentColor = Lc.onAccent, clockDialUnselectedContentColor = Lc.ink, selectorColor = Lc.accent,
-                    containerColor = Lc.panel, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
+                    containerColor = Color.Transparent, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
                     periodSelectorSelectedContentColor = Lc.ink, periodSelectorUnselectedContentColor = Lc.muted,
                     timeSelectorSelectedContainerColor = Lc.panel3, timeSelectorUnselectedContainerColor = Lc.panel2, timeSelectorSelectedContentColor = Lc.ink, timeSelectorUnselectedContentColor = Lc.ink,
                 ))
@@ -290,7 +290,7 @@ fun NumberField(
 
 @Composable
 private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(Space.tap).clip(CircleShape).background(Lc.panel2), enabled = enabled) {
+    IconButton(onClick, Modifier.size(Space.tap).glass(Lc), enabled = enabled) {
         Icon(icon, contentDescription = description, tint = if (enabled) Lc.ink else Lc.faint.copy(alpha = .5f))
     }
 }

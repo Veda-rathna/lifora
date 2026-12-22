@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -19,8 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
@@ -51,11 +50,25 @@ data class LiforaColors(
     val bad: Color = Color(0xFFFF6B6F),
     val badBg: Color = Color(0x1AFF6B6B),
     val bar: Color = Color(0xF036363C),
-    // glass controls (glass.css --gc*): Android has no backdrop blur, so the solid fallback the web uses for "reduced transparency"
-    val glass: Color = Color(0xFF34343A),
-    val glassBar: Color = Color(0xFF2E2E33),
-    val glassRim: Color = Color(0x21FFFFFF),
-    val glassHi: Color = Color(0x2EFFFFFF),
+    /** Painted glass for controls inside the page: light over whatever is behind. */
+    val glass: Color = Color(0x1FFFFFFF),
+    /** Content panels: plain, a touch lighter than the page. */
+    val card: Color = Color(0xE61D1D20),
+    /** Fill of text fields and boxes: quieter than a button. */
+    val field: Color = Color(0x12FFFFFF),
+    /** Tint of clear glass over a moving page (kept strong enough for white text on any row). */
+    val glassClear: Color = Color(0x9E2A2A31),
+    /** Solid stand-in for clear glass where the phone cannot blur. */
+    val glassBar: Color = Color(0xFF2B2B31),
+    val rimHi: Color = Color(0x52FFFFFF),
+    val rimLo: Color = Color(0x14FFFFFF),
+    /** The chosen tab's pill. */
+    val pill: Color = Color(0x2EFFFFFF),
+    val sheet: Color = Color(0xFF222226),
+    val sheetClear: Color = Color(0xD1222227),
+    /** Two very soft lights behind the page (Modifier.ambient). */
+    val glowA: Color = Color(0x3D5B6E9C),
+    val glowB: Color = Color(0x297A6A9E),
 )
 
 val LocalLiforaColors = staticCompositionLocalOf { LiforaColors() }
@@ -105,13 +118,17 @@ fun LiforaTheme(content: @Composable () -> Unit) {
     }
 }
 
+/** The rim of a piece of glass: bright where the light falls (top left), almost gone, then a faint return light. */
+fun glassRim(c: LiforaColors): Brush = Brush.linearGradient(0f to c.rimHi, .45f to c.rimLo, .75f to c.rimLo, 1f to c.rimHi.copy(alpha = c.rimHi.alpha * .55f))
+
 /**
- * The web's glass control (glass.css): grey fill, a thin light rim and a bright top edge.
- * Used on header buttons, ghost/secondary buttons, the "type it" box and the chosen section tab.
+ * Painted glass for controls inside the page (buttons, fields, chips): a clear fill, lit from above, with a light rim.
+ * Glass that bends the page behind it is Modifier.liquidGlass (components/Glass.kt).
  */
 fun Modifier.glass(c: LiforaColors, shape: Shape = CircleShape, fill: Color = c.glass): Modifier =
-    clip(shape).background(fill, shape).border(1.dp, c.glassRim, shape)
-        .drawWithContent { drawContent(); drawLine(c.glassHi, Offset(size.height / 2, 1.5f), Offset(size.width - size.height / 2, 1.5f), 1.dp.toPx()) }
+    clip(shape).background(fill, shape)
+        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .07f), Color.Transparent)), shape)
+        .border(.8.dp, glassRim(c), shape)
 
 /** Shortcut: `Lc.muted` etc. inside composables. */
 val Lc: LiforaColors @Composable get() = LocalLiforaColors.current

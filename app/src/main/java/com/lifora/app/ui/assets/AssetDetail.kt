@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,7 @@ import com.lifora.app.ui.add.TaskForm
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
@@ -90,20 +92,12 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
     val lr = Engine.latestReading(asset)
     val unit = asset.meterUnit?.takeIf { it.isNotEmpty() }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PageHeader("Assets", "New schedule", { modal = DetailModal.NewSchedule })
+    GlassPage(header = { PageHeader(asset.name, "New schedule", { modal = DetailModal.NewSchedule }, onBack = onBack) }) { pad ->
         androidx.compose.foundation.lazy.LazyColumn(
-            Modifier.widthIn(max = PageMaxWidth).weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
+            Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
+            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            item("back") {
-                Row(Modifier.fillMaxWidth()) {
-                    TextButton(onBack, colors = ButtonDefaults.textButtonColors(contentColor = Lc.ink), modifier = Modifier.heightIn(min = Space.tap)) {
-                        Icon(Icons.Outlined.ArrowBack, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("All assets")
-                    }
-                }
-            }
             item("head") {
                 LCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

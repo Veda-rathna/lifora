@@ -53,55 +53,10 @@ import com.lifora.app.ui.theme.Space
  * (at most 560dp, [maxWidth] to change it). Screenshots draw it inline ([LocalInlineSheets]). Header with [title] and
  * close, a scrolling body, and an optional sticky [footer] row.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SheetFrame(
     title: String, onClose: () -> Unit, subtitle: String? = null, maxWidth: Int = 560,
     footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
-) {
-    val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
-    val h = LocalConfiguration.current.screenHeightDp
-    when {
-        LocalInlineSheets.current -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
-            Surface(Modifier.widthIn(max = maxWidth.dp).fillMaxWidth().then(if (wide) Modifier.heightIn(max = (h * 0.9f).dp) else Modifier), color = Lc.panel, contentColor = Lc.ink, shape = MaterialTheme.shapes.extraLarge) {
-                SheetBody(title, subtitle, onClose, footer, fill = !wide, content)
-            }
-        }
-        wide -> Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            Surface(Modifier.widthIn(max = maxWidth.dp).fillMaxWidth(0.92f).heightIn(max = (h * 0.9f).dp).imePadding(), shape = RoundedCornerShape(24.dp), color = Lc.panel, contentColor = Lc.ink) {
-                SheetBody(title, subtitle, onClose, footer, fill = false, content)
-            }
-        }
-        else -> ModalBottomSheet(
-            onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Lc.panel, contentColor = Lc.ink,
-            dragHandle = null, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) { SheetBody(title, subtitle, onClose, footer, fill = true, content) }
-    }
-}
+) = com.lifora.app.ui.components.GlassForm(title, onClose, inline = LocalInlineSheets.current, subtitle = subtitle, maxWidth = maxWidth, footer = footer, content = content)
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SheetBody(title: String, subtitle: String?, onClose: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)?, fill: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    Column((if (fill) Modifier.fillMaxHeight(0.96f) else Modifier).fillMaxWidth().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = Space.sm)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            }
-            IconButton(onClick = onClose, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        Column(
-            Modifier.weight(1f, fill = fill).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.md),
-            verticalArrangement = Arrangement.spacedBy(Space.lg), content = content,
-        )
-        if (footer != null) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-            FlowRow(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.lg, vertical = Space.sm),
-                horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs),
-                itemVerticalAlignment = Alignment.CenterVertically, content = footer,
-            )
-        }
-    }
-}

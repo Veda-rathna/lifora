@@ -31,25 +31,34 @@ import com.lifora.app.ui.theme.Lc
 fun ExplainDialog(title: String, body: String, ok: String, cancel: String?, onOk: () -> Unit, onCancel: () -> Unit) {
     if (LocalInlineSheets.current) {
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-            Surface(Modifier.padding(24.dp).widthIn(max = 560.dp), shape = MaterialTheme.shapes.extraLarge, color = Lc.panel2, contentColor = Lc.ink) {
+            GlassPanel(Modifier.padding(24.dp).widthIn(max = 420.dp)) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge)
                     Text(body, style = MaterialTheme.typography.bodyMedium)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        if (cancel != null) TextButton(onCancel) { Text(cancel, color = Lc.muted) }
-                        TextButton(onOk) { Text(ok, color = Lc.ink) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        if (cancel != null) GhostButton(cancel, onCancel)
+                        PrimaryButton(ok, onOk)
                     }
                 }
             }
         }
         return
     }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = { TextButton(onOk) { Text(ok, color = Lc.ink) } },
-        dismissButton = cancel?.let { { TextButton(onCancel) { Text(it, color = Lc.muted) } } },
-        containerColor = Lc.panel2,
-    )
+    GlassAsk(title, body, ok, cancel, danger = false, onOk, onCancel)
+}
+
+/** The app's question box: glass over a blurred page, a quiet way out and one clear action. */
+@Composable
+fun GlassAsk(title: String, body: String?, ok: String, cancel: String?, danger: Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
+    GlassDialog(onCancel, Modifier.padding(24.dp).widthIn(max = 420.dp)) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (cancel != null) GhostButton(cancel, onCancel)
+                if (danger) SecondaryButton(ok, onOk, danger = true) else PrimaryButton(ok, onOk)
+            }
+        }
+    }
 }

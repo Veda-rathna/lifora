@@ -66,7 +66,15 @@ import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.shell.AddKind
+import androidx.compose.material.icons.outlined.ArrowUpward
+import com.lifora.app.ui.components.GlassDialog
+import com.lifora.app.ui.components.GlassIconButton
+import com.lifora.app.ui.components.GlassPanel
+import com.lifora.app.ui.components.GlassSheet
+import com.lifora.app.ui.components.SheetHeader
+import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.theme.Space
 
 private class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector)
@@ -76,10 +84,10 @@ private val ITEMS = listOf(
     AddItem(AddKind.INCOME, "Income", "Salary, rent, business", Icons.Outlined.Payments),
     AddItem(AddKind.RECEIVED, "Received money", "One-time money from anyone", Icons.Outlined.CardGiftcard),
     AddItem(AddKind.TASK, "Task or bill", "Rent, bills, chores", Icons.Outlined.CheckBox),
-    AddItem(AddKind.ASSET, "Asset and maintenance", "Service by km or date", Icons.Outlined.Inventory2),
+    AddItem(AddKind.ASSET, "Asset", "Service by km or date", Icons.Outlined.Inventory2),
     AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions),
-    AddItem(AddKind.IMPORT, "Import schedule (CSV / Excel)", "CSV or Excel study plan", Icons.Outlined.UploadFile),
-    AddItem(AddKind.TEMPLATE, "Task from template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
+    AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
+    AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
 )
 
 /**
@@ -89,19 +97,13 @@ private val ITEMS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddMenu(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit) {
+    val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
     when {
-        LocalInlineSheets.current -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (LocalConfiguration.current.screenWidthDp >= WIDE_DP) Alignment.Center else Alignment.BottomCenter) {
-            Surface(Modifier.widthIn(max = 560.dp).fillMaxWidth(), color = Lc.panel, contentColor = Lc.ink, shape = MaterialTheme.shapes.extraLarge) { AddMenuBody(onPick, onQuick, onClose) }
+        LocalInlineSheets.current -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
+            GlassPanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) { AddMenuBody(onPick, onQuick, onClose) }
         }
-        LocalConfiguration.current.screenWidthDp >= WIDE_DP -> Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Surface(Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp), shape = RoundedCornerShape(24.dp), color = Lc.panel, contentColor = Lc.ink) {
-                AddMenuBody(onPick, onQuick, onClose)
-            }
-        }
-        else -> ModalBottomSheet(
-            onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Lc.panel, contentColor = Lc.ink,
-            dragHandle = null, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) { AddMenuBody(onPick, onQuick, onClose) }
+        wide -> GlassDialog(onClose, Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp)) { AddMenuBody(onPick, onQuick, onClose) }
+        else -> GlassSheet(onClose, dragHandle = null, fullHeight = true) { AddMenuBody(onPick, onQuick, onClose) }
     }
 }
 
@@ -118,35 +120,35 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
     }
     val mic = rememberMic(onText = { text = it }, autoStart = autoVoice)
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Add new", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = Space.sm).semantics { heading() })
-            IconButton(onClick = onClose, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
+        SheetHeader("Add new", onClose)
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = Space.sm)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 LTextField(
-                    text, { text = it }, Modifier.weight(1f), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it", pill = true,
+                    text, { text = it }, Modifier.weight(1f), placeholder = "Pay rent 15k on 5th", description = "Type it", pill = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
                 MicButton(mic)
-                PrimaryButton("Add", { submit() }, enabled = text.isNotBlank())
+                if (text.isNotBlank()) GlassIconButton(Icons.Outlined.ArrowUpward, "Add", { submit() }, primary = true)
             }
             MicStatus(mic, Modifier.padding(horizontal = Space.lg))
-            for (it in ITEMS) Row(
-                Modifier.fillMaxWidth().heightIn(min = Space.row).clickable(role = Role.Button) { onPick(it.kind) }.padding(horizontal = Space.lg, vertical = Space.sm),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                Icon(it.icon, null, tint = Lc.muted)
-                Column(Modifier.weight(1f)) {
-                    Text(it.title, style = MaterialTheme.typography.bodyLarge)
-                    Text(it.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                }
+            for (pair in ITEMS.chunked(2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (it in pair) AddTile(it, Modifier.weight(1f)) { onPick(it.kind) }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.lg, vertical = Space.sm), horizontalArrangement = Arrangement.End) {
-            GhostButton("Cancel", onClose)
-        }
+        Spacer(Modifier.navigationBarsPadding().height(Space.sm))
+    }
+}
+
+/** One thing to add: icon and name on a glass tile. What it is for is read out by TalkBack. */
+@Composable
+private fun AddTile(item: AddItem, modifier: Modifier, onClick: () -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(
+        modifier.swell(press, .03f).heightIn(min = 60.dp).glass(Lc, RoundedCornerShape(20.dp), Lc.field)
+            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = item.sub, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        Icon(item.icon, null, Modifier.size(22.dp), tint = Lc.ink)
+        Text(item.title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
     }
 }

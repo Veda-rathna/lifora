@@ -193,15 +193,14 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
 
     val panel: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose).padding(top = if (wide) 48.dp else 12.dp, start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.TopCenter) {
-            Surface(
+            com.lifora.app.ui.components.GlassPanel(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth().then(if (wide) Modifier.heightIn(max = (h * 0.7f).dp) else Modifier.fillMaxHeight())
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-                shape = RoundedCornerShape(20.dp), color = Lc.panel, contentColor = Lc.ink,
             ) { body() }
         }
     }
     if (LocalInlineSheets.current) panel()
-    else Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { panel() }
+    else Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { com.lifora.app.ui.components.BlurBehind(); panel() }
 }
 
 @Composable

@@ -45,7 +45,10 @@ import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.currencySymbol
 import com.lifora.app.ui.components.groupAmount
+import com.lifora.app.ui.components.FieldShape
+import com.lifora.app.ui.components.FormFooter
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.theme.Space
 
 /** Screenshots draw the sheets inline (a real sheet is a separate window). Set true there. */
@@ -58,18 +61,9 @@ internal fun AddSheet(
     deleteLabel: String? = null, onDelete: (() -> Unit)? = null, saveLabel: String = "Save",
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (LocalInlineSheets.current) {
-        val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
-        Box(
-            Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter,
-        ) {
-            Surface((if (wide) Modifier.widthIn(max = 560.dp) else Modifier).fillMaxWidth(), color = Lc.panel, contentColor = Lc.ink, shape = MaterialTheme.shapes.extraLarge) {
-                FormSheetBody(title, onClose, saveLabel, onSave, saveEnabled, deleteLabel, onDelete, true, "Cancel", fill = !wide, content = content)
-            }
-        }
-    } else {
-        FormSheet(title, onClose, primaryLabel = saveLabel, onPrimary = onSave, primaryEnabled = saveEnabled, secondaryLabel = deleteLabel, onSecondary = onDelete, content = content)
-    }
+    com.lifora.app.ui.components.GlassForm(title, onClose, inline = LocalInlineSheets.current, footer = {
+        FormFooter(onClose, saveLabel, onSave, saveEnabled, deleteLabel, onDelete, true, "Cancel")
+    }, content = content)
 }
 
 /** Two fields side by side from 600dp, stacked below it (the web's .grid2). */
@@ -96,10 +90,10 @@ internal fun Grid2List(items: List<@Composable () -> Unit>) {
 internal fun MoreDetails(open: Boolean, onToggle: (Boolean) -> Unit, label: String = "More details", content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).background(Lc.panel2)
+            Modifier.fillMaxWidth().heightIn(min = Space.tap).glass(Lc, FieldShape)
                 .clickable(role = Role.Button) { onToggle(!open) }
                 .semantics { stateDescription = if (open) "Open" else "Closed" }
-                .padding(horizontal = Space.md),
+                .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))

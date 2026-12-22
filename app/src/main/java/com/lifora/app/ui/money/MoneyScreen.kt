@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -66,6 +67,8 @@ import com.lifora.app.ui.money.more.TradingView
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.components.GlassPage
+import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -77,6 +80,7 @@ internal val MONEY_VIEWS = listOf(
 )
 
 private val FOCUS_TABS = setOf("bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received")
+private const val MORE_TAB = "__more"
 private val NARROW = 760.dp
 private val WIDE = 1100.dp
 
@@ -155,14 +159,15 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
 
     val wide = view == "overview" || view == "report"
     val budCols = if (screenWidthDp() >= 700) 2 else 1
-    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    GlassPage(header = {
         PageHeader("Money", addLabel, onAdd)
+        Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; view = it }) }
+    }) { pad ->
         LazyColumn(
-            Modifier.widthIn(max = if (wide) WIDE else NARROW).weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
+            Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
+            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {
-            item("nav") { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; view = it }) }
             val setPeriod = { p: String ->
                 period = p
                 val r = if (p == "custom") Range(Dates.addDays(ref, -29), ref) else Finance.periodRange(p, ref)
@@ -203,6 +208,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
  * "More" tab. The open section always has a visible tab. Track uses it too (show: tablet 6, wide 6). Back returns to the section the page opened on.
  */
 @Composable
+/** Section tabs: what does not fit goes behind "More". */
 internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7) {
     val start = rememberSaveable { mutableListOf<Any?>(value) }
     BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) { onChange(start[0] as String) }
@@ -211,10 +217,10 @@ internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onCha
     var more by remember { mutableStateOf(false) }
     SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val gap = 4.dp.roundToPx()
+        val gap = 0
         val widths = items.mapIndexed { i, _ -> subcompose("m$i") { Tab(items[i].second, false) {} }.first().measure(loose).width }
         val moreW = subcompose("mm") { Tab("More", false) {} }.first().measure(loose).width
-        val avail = constraints.maxWidth
+        val avail = constraints.maxWidth - 8.dp.roundToPx()
         val all = items.size
         val activeIdx = items.indexOfFirst { it.first == value }
         fun fits(n: Int, withMore: Boolean): Boolean {
@@ -233,10 +239,8 @@ internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onCha
         if (activeIdx >= n) shown[n - 1] = items[activeIdx]
         val hidden = items.filter { it !in shown }
         val placeables = subcompose("row") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                for ((id, label) in shown) Tab(label, id == value) { onChange(id) }
-                if (hidden.isNotEmpty()) Tab("More", false, description = "More sections") { more = true }
-            }
+            GlassTabs(shown + (if (hidden.isNotEmpty()) listOf(MORE_TAB to "More") else emptyList()), value, { if (it == MORE_TAB) more = true else onChange(it) }, Modifier.fillMaxWidth(), stretch = true,
+                description = { if (it == MORE_TAB) "More sections" else null })
         }.map { it.measure(constraints.copy(minHeight = 0)) }
         val h = placeables.maxOfOrNull { it.height } ?: 0
         layout(constraints.maxWidth, h) { placeables.forEach { it.placeRelative(0, 0) } }
@@ -252,7 +256,7 @@ private fun Tab(label: String, on: Boolean, description: String? = null, onClick
         Modifier.clip(CircleShape).background(if (on) Lc.panel3 else Color.Transparent)
             .clickable(onClick = onClick)
             .semantics { role = Role.Tab; selected = on; if (description != null) contentDescription = description }
-            .heightIn(min = 40.dp).padding(horizontal = 14.dp),
+            .heightIn(min = 40.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.muted, maxLines = 1, softWrap = false) }
 }

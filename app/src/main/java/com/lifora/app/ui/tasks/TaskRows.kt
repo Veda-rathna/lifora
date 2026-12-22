@@ -77,6 +77,7 @@ import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
@@ -217,7 +218,7 @@ internal fun CardSteps(t: Task) {
                 .clickable(role = Role.Checkbox) { patchTask(app, t.id) { Steps.toggleStep(it, s.id) } }.semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(s.done, null, colors = CheckboxDefaults.colors(checkedColor = Lc.accent, checkmarkColor = Lc.onAccent, uncheckedColor = Lc.muted), modifier = Modifier.padding(end = Space.sm))
+            GlassCheck(s.done, Modifier.padding(end = Space.sm))
             Text(
                 s.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (s.done) Lc.muted else Lc.ink,
                 textDecoration = if (s.done) TextDecoration.LineThrough else null,

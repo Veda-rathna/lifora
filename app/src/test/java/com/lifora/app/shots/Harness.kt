@@ -69,7 +69,11 @@ object Harness {
 
     fun session(): Session = Session(ctx, Api("http://127.0.0.1:9", PrefsCookieJar(ctx)), PrefsCookieJar(ctx))
 
+    /** Draw only some sizes: LIFORA_SHOT_DEVICES=galaxy_360,tablet_800 (all of them when not set). */
+    private val ONLY = System.getenv("LIFORA_SHOT_DEVICES")?.lowercase()?.split(",")?.filter { it.isNotBlank() }.orEmpty()
+
     fun shoot(device: Device, name: String, content: @Composable () -> Unit) {
+        if (ONLY.isNotEmpty() && device.name.lowercase() !in ONLY) return
         RuntimeEnvironment.setQualifiers(device.qualifiers)
         if (device == Device.FONT_LARGE_360) RuntimeEnvironment.setFontScale(1.3f) else RuntimeEnvironment.setFontScale(1f)
         if (CLEAN) online()

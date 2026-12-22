@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.glass
 
 /** "#6fd6ff" as a colour; anything unreadable falls back to grey. */
 internal fun hex(s: String?): Color = try { Color(android.graphics.Color.parseColor(s)) } catch (_: Exception) { Color(0xFF9AA8B4) }
@@ -89,7 +90,7 @@ internal fun CalField(
     focus: androidx.compose.ui.focus.FocusRequester? = null, onDone: () -> Unit = {},
 ) {
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Lc.panel).border(1.dp, Lc.line2, RoundedCornerShape(12.dp)).heightIn(min = 48.dp).padding(start = 12.dp),
+        modifier.glass(Lc, com.lifora.app.ui.components.FieldShape, Lc.field).heightIn(min = 48.dp).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (leading != null) Icon(leading, null, Modifier.size(18.dp), tint = Lc.muted)

@@ -56,6 +56,7 @@ import com.lifora.app.model.Category
 import com.lifora.app.model.Settings
 import com.lifora.app.ui.add.parseOffsets
 import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.shell.Ask
@@ -89,10 +90,9 @@ fun SettingsScreen(focus: String?, initialScroll: Int = 0) {
     var exp by remember { mutableStateOf<String?>(null) }
     fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader("Settings")
+    GlassPage(header = { PageHeader("Settings") }) { pad ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(scroll).padding(start = Space.pageX, end = Space.pageX, top = Space.sm, bottom = 32.dp)) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(scroll).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
                 // ---- 8.1 Account
                 SCard {
                     SBlock {

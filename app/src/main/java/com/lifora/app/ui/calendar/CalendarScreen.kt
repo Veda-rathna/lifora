@@ -74,6 +74,10 @@ import com.lifora.app.ui.add.TaskForm
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.GlassTabs
+import com.lifora.app.ui.components.LocalBottomBar
+import com.lifora.app.ui.components.ambient
+import com.lifora.app.ui.theme.glassRim
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
@@ -174,7 +178,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     val closeSearch = { query = ""; searchOpen = false }
     val titleText = if (searching) "Search" else CalLayout.title(view, cursor, range.days, phone)
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = if (phone) 8.dp else Space.pageX)) {
+    Column(Modifier.fillMaxSize().ambient(Lc).statusBarsPadding().padding(horizontal = if (phone) 8.dp else Space.pageX).padding(bottom = LocalBottomBar.current)) {
         if (!phone && !short) Box(Modifier.padding(horizontal = 0.dp)) { PageHeader("Calendar") }
         if (phone || short) Spacer(Modifier.size(Space.sm))
 
@@ -215,7 +219,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp).heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 4.dp),
                             )
                         }
-                        DropdownMenu(popOpen, { popOpen = false }, containerColor = Lc.panel2, modifier = Modifier.widthIn(max = 340.dp)) {
+                        DropdownMenu(popOpen, { popOpen = false }, containerColor = Lc.sheet, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, glassRim(Lc)), modifier = Modifier.widthIn(max = 340.dp)) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).widthIn(min = 280.dp)) {
                                 if (foldSearch) CalField(query, { query = it }, "Search events", "Search events", Modifier.fillMaxWidth().padding(bottom = 8.dp), leading = Icons.Outlined.Search,
                                     trailing = { if (query.isNotEmpty()) IconTap(Icons.Outlined.Close, "Clear search", { query = "" }, width = 44.dp) else Spacer(Modifier.width(8.dp)) })
@@ -325,33 +329,5 @@ private fun NewButton(phone: Boolean, onClick: () -> Unit) {
 
 /** The six view tabs. They share the width evenly and scroll sideways only when the labels do not fit (large text). */
 @Composable
-private fun ViewTabs(view: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
-        val each = maxWidth / VIEW_TABS.size
-        val scroll = rememberScrollState()
-        // with large text the row scrolls; keep the chosen view in sight (e.g. "List" at the far end)
-        val spots = remember { androidx.compose.runtime.mutableStateMapOf<String, Pair<Int, Int>>() }
-        val spot = spots[view]
-        LaunchedEffect(view, spot, scroll.viewportSize) {
-            val p = spot ?: return@LaunchedEffect
-            val vp = scroll.viewportSize
-            if (vp <= 0) return@LaunchedEffect
-            val target = when {
-                p.first < scroll.value -> p.first
-                p.first + p.second > scroll.value + vp -> p.first + p.second - vp
-                else -> return@LaunchedEffect
-            }
-            scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(scroll).semantics { contentDescription = "Calendar view" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            for ((v, label) in VIEW_TABS) {
-                val on = v == view
-                Box(
-                    Modifier.onPlaced { spots[v] = it.positionInParent().x.toInt() to it.size.width }.widthIn(min = each - 2.dp).heightIn(min = 48.dp).clip(CircleShape).background(if (on) Lc.panel3 else Color0)
-                        .clickable(role = Role.Tab) { onChange(v) }.semantics { selected = on }.padding(horizontal = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(label, style = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = if (on) Lc.ink else Lc.muted, maxLines = 1, softWrap = false) }
-            }
-        }
-    }
-}
+private fun ViewTabs(view: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) =
+    GlassTabs(VIEW_TABS, view, onChange, modifier.semantics { contentDescription = "Calendar view" }, stretch = true)

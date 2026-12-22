@@ -28,7 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.foundation.indication
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -43,13 +45,16 @@ import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
 import androidx.compose.ui.semantics.contentDescription
 
-/** A grey rounded card (the web app's .card). */
+/** Corners of every card and list block. */
+val CardShape = RoundedCornerShape(22.dp)
+
+/** A calm, plain panel for content. Never glass: glass is only for controls. */
 @Composable
 fun LCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: PaddingValues = PaddingValues(Space.lg), content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Lc.panel)
+            .clip(CardShape)
+            .background(Lc.card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -96,22 +101,25 @@ fun EmptyState(title: String, body: String? = null, example: String? = null, act
  * The whole pill is the touch target, with a ripple clipped to its shape.
  */
 @Composable
-private fun LButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, icon: ImageVector?, primary: Boolean, fg: Color, flat: Boolean = false) {
+private fun LButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, icon: ImageVector?, primary: Boolean, fg: Color, quiet: Boolean = false) {
     val c = Lc
-    Row(
-        modifier.heightIn(min = Space.tap)
-            .then(when {
-                primary -> Modifier.clip(CircleShape).background(c.accent.copy(alpha = if (enabled) 1f else .38f))
-                flat -> Modifier.clip(CircleShape)
-                else -> Modifier.glass(c)
-            })
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    // 48dp to touch, 44dp to see: neighbours never merge
+    Box(
+        modifier.heightIn(min = Space.tap).clickable(enabled = enabled, role = Role.Button, interactionSource = press, indication = null, onClick = onClick).padding(vertical = 2.dp),
+        contentAlignment = Alignment.Center, propagateMinConstraints = true,
     ) {
-        val col = if (primary) c.onAccent else fg.copy(alpha = if (enabled) 1f else .4f)
-        if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = col); Spacer(Modifier.width(8.dp)) }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = col, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            Modifier.swell(press).heightIn(min = 44.dp).graphicsLayer { alpha = if (enabled) 1f else .42f }
+                .then(if (primary) Modifier.clip(CircleShape).background(c.accent) else Modifier.glass(c, CircleShape, if (quiet) c.field else c.glass))
+                .indication(press, androidx.compose.material3.ripple())
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+        ) {
+            val col = if (primary) c.onAccent else fg
+            if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = col); Spacer(Modifier.width(8.dp)) }
+            Text(text, style = MaterialTheme.typography.labelLarge, color = col, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -123,21 +131,22 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, danger: Boolean = false) =
     LButton(text, onClick, modifier, enabled, icon, primary = false, fg = if (danger) Lc.bad else Lc.ink)
 
-/** A quiet text button (dialog and row actions): no fill, so a row of them does not look busy. */
+/** The quiet button (Cancel, row actions): thinner glass than [SecondaryButton], same size and shape. */
 @Composable
 fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false) =
-    LButton(text, onClick, modifier, enabled, null, primary = false, fg = if (danger) Lc.bad else Lc.ink, flat = true)
+    LButton(text, onClick, modifier, enabled, null, primary = false, fg = if (danger) Lc.bad else Lc.ink, quiet = true)
 
 /** A round 40dp glass icon button in a 48dp touch area (the web's .icon-btn in the header). */
 @Composable
 fun GlassIconButton(icon: ImageVector, description: String?, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, badge: (@Composable () -> Unit)? = null) {
     val c = Lc
-    Box(modifier.size(Space.tap).clickable(role = Role.Button, onClick = onClick, interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null)
+    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(modifier.size(Space.tap).clickable(role = Role.Button, onClick = onClick, interactionSource = press, indication = null)
         .semantics { if (description != null) this.contentDescription = description }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(40.dp).then(if (primary) Modifier.clip(CircleShape).background(c.accent) else Modifier.glass(c)), contentAlignment = Alignment.Center) {
+        Box(Modifier.swell(press, .09f).size(42.dp).then(if (primary) Modifier.clip(CircleShape).background(c.accent) else Modifier.liquidGlass()), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(20.dp), tint = if (primary) c.onAccent else c.ink)
         }
-        if (badge != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp)) { badge() }
+        if (badge != null) Box(Modifier.align(Alignment.TopEnd)) { badge() }
     }
 }
 
@@ -161,38 +170,7 @@ fun <T> SubNav(items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, mo
     androidx.activity.compose.BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) {
         @Suppress("UNCHECKED_CAST") onChange(start[0] as T)
     }
-    val scroll = rememberScrollState()
-    // where each tab sits in the row (left, width), so the chosen one can be scrolled into view (e.g. opened on "Plans")
-    val spots = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<Any?, Pair<Int, Int>>() }
-    val spot = spots[value]
-    androidx.compose.runtime.LaunchedEffect(value, spot, scroll.viewportSize) {
-        val p = spot ?: return@LaunchedEffect
-        val vp = scroll.viewportSize
-        if (vp <= 0) return@LaunchedEffect
-        val target = when {
-            p.first < scroll.value -> p.first
-            p.first + p.second > scroll.value + vp -> p.first + p.second - vp
-            else -> return@LaunchedEffect
-        }
-        scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
-    }
-    Row(modifier.fillMaxWidth().horizontalScroll(scroll).padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-        for ((v, label) in items) {
-            val on = v == value
-            Row(
-                Modifier.onPlaced { spots[v] = it.positionInParent().x.toInt() to it.size.width }
-                    .then(if (on) Modifier.glass(Lc) else Modifier.clip(CircleShape))
-                    .clickable { onChange(v) }
-                    .semantics { role = Role.Tab; selected = on }
-                    .heightIn(min = Space.tap).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.muted, maxLines = 1)
-                val c = counts[v]
-                if (c != null && c > 0) Text("  $c", style = MaterialTheme.typography.labelSmall, color = Lc.faint)
-            }
-        }
-    }
+    GlassTabs(items, value, onChange, modifier, counts)
 }
 
 /** A list row: optional leading, title, meta line, trailing. 56dp minimum height. */
@@ -200,7 +178,7 @@ fun <T> SubNav(items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, mo
 fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, metaColor: Color = Color.Unspecified, onClick: (() -> Unit)? = null,
             leading: (@Composable () -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null, accent: Color? = null) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Lc.panel)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Lc.card)
             .then(if (accent != null) Modifier.border(width = 0.dp, color = Color.Transparent, shape = RoundedCornerShape(14.dp)) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = Space.row).padding(horizontal = Space.md, vertical = Space.sm),

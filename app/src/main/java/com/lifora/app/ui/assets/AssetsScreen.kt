@@ -1,6 +1,7 @@
 package com.lifora.app.ui.assets
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ import com.lifora.app.model.Asset
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.SubNav
 import com.lifora.app.ui.shell.AddKind
@@ -80,24 +82,24 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     if (selected != null) { AssetDetail(selected, onBack = { sel = null }); return }
 
     val renewalsTab = tab == "renewals"
-    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    GlassPage(header = {
         PageHeader("Assets", if (renewalsTab) "New renewal" else "New asset", { if (renewalsTab) ui.creating = true else app.add = AddKind.ASSET })
+        Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { SubNav(SECTIONS, tab, { tab = it }) }
+    }) { pad ->
         if (renewalsTab) {
             LazyColumn(
-                Modifier.widthIn(max = PageMaxWidth).weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
+                Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
+                contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                item("tabs") { SubNav(SECTIONS, tab, { tab = it }) }
                 item("list") { RenewalsTab(ui, hl) }
             }
         } else {
             LazyVerticalGrid(
-                GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
+                GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
+                contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.md), horizontalArrangement = Arrangement.spacedBy(Space.md),
             ) {
-                item("tabs", span = { GridItemSpan(maxLineSpan) }) { SubNav(SECTIONS, tab, { tab = it }) }
                 if (state.assets.isEmpty()) item("empty", span = { GridItemSpan(maxLineSpan) }) { AssetTip("assets", Icons.Outlined.Inventory2) { app.add = AddKind.ASSET } }
                 else items(state.assets, key = { it.id }) { a -> AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }) }
             }

@@ -38,6 +38,7 @@ import com.lifora.app.model.AppNotification
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.shell.LocalApp
@@ -82,12 +83,11 @@ fun NotificationsScreen(focus: String?) {
         app.go(when (kind) { "backup" -> Tab.SETTINGS; "task" -> Tab.TASKS; "subscription", "income", "budget" -> Tab.MONEY; else -> Tab.ASSETS }, focusId)
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader("Notifications")
+    GlassPage(header = { PageHeader("Notifications", showBell = false) }) { pad ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.sm, bottom = 32.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 if (unread > 0) item("tools") {

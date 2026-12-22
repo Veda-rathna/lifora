@@ -54,7 +54,7 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
     Box(modifier) {
         IconButton(onClick = { open = true }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = label, tint = Lc.muted) }
         if (open && isWide()) {
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }, containerColor = Lc.panel2) {
+            DropdownMenu(expanded = true, onDismissRequest = { open = false }, containerColor = Lc.sheet, shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, com.lifora.app.ui.theme.glassRim(Lc))) {
                 for (it in shown) DropdownMenuItem(
                     text = { Text(it.label, color = if (it.danger) Lc.bad else Lc.ink) },
                     leadingIcon = it.icon?.let { ic -> { Icon(ic, null, tint = if (it.danger) Lc.bad else Lc.muted) } },
@@ -65,7 +65,7 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
         }
     }
     if (open && !isWide()) {
-        ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Lc.panel, contentColor = Lc.ink, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        GlassSheet({ open = false }) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())) {
                 for (it in shown) {
                     val c = if (it.danger) Lc.bad else Lc.ink

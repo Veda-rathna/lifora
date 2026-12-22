@@ -52,6 +52,7 @@ import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -114,8 +115,7 @@ internal fun StepsField(steps: List<TaskStep>?, doneWithSteps: Boolean?, onSteps
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             list.forEachIndexed { i, s -> androidx.compose.runtime.key(s.id) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(s.done, { put(list.map { x -> if (x.id == s.id) x.copy(done = !x.done) else x }) }, modifier = Modifier.semantics { contentDescription = "Done: ${s.title}" },
-                        colors = CheckboxDefaults.colors(checkedColor = Lc.accent, checkmarkColor = Lc.onAccent, uncheckedColor = Lc.muted))
+                    GlassCheck(s.done, Modifier.semantics { contentDescription = "Done: ${s.title}" }, onChange = { put(list.map { x -> if (x.id == s.id) x.copy(done = !x.done) else x }) })
                     LTextField(s.title, { v -> put(list.map { x -> if (x.id == s.id) x.copy(title = v) else x }) }, Modifier.weight(1f), description = "Step name")
                     MoreMenu("More for step ${s.title}", listOf(
                         MoreItem("Move up", null, { move(i, -1) }, hidden = i == 0),

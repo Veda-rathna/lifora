@@ -61,7 +61,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.domain.Block
 import com.lifora.app.domain.Clash
 import com.lifora.app.domain.Col
@@ -94,6 +94,8 @@ import com.lifora.app.ui.components.CheckRow
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.components.GlassCheck
+import com.lifora.app.ui.components.GlassDialog
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
@@ -412,8 +414,7 @@ private fun ImportRowCard(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Lc.panel2).border(1.dp, border, RoundedCornerShape(14.dp)),
     ) {
         Row(Modifier.fillMaxWidth().padding(end = Space.xs), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(selected, { onSel() }, modifier = Modifier.semantics { contentDescription = "Select row ${i + 1}" },
-                colors = CheckboxDefaults.colors(checkedColor = Lc.accent, checkmarkColor = Lc.onAccent, uncheckedColor = Lc.muted))
+            GlassCheck(selected, Modifier.semantics { contentDescription = "Select row ${i + 1}" }, onChange = { onSel() })
             Column(Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.Button, onClick = onToggle).padding(vertical = Space.xs), verticalArrangement = Arrangement.Center) {
                 Text("${i + 1}. ${r.title.ifEmpty { "Untitled" }}", style = MaterialTheme.typography.bodyLarge, maxLines = 2, color = if (r.skip) Lc.muted else Lc.ink)
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -455,8 +456,8 @@ private fun ImportRowCard(
 /** "N items clash with your schedule": keep both, move to the next free slot, or cancel. */
 @Composable
 private fun MultiClashDialog(count: Int, sample: String, onKeep: () -> Unit, onMove: () -> Unit, onCancel: () -> Unit) {
-    Dialog(onDismissRequest = onCancel) {
-        Surface(shape = RoundedCornerShape(24.dp), color = Lc.panel2, contentColor = Lc.ink) {
+    GlassDialog(onCancel, properties = DialogProperties()) {
+        Box {
             Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Icon(Icons.Outlined.WarningAmber, null, Modifier.size(22.dp), tint = Lc.warn)

@@ -72,55 +72,11 @@ internal val PageMaxWidth = 760.dp
  * A sheet like the web Modal, with a footer you fill yourself (or none). Phones: tall bottom sheet; from 600dp a centred dialog.
  * Screenshots draw it inline (see [LocalInlineSheets]) because a real sheet is a separate window.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-internal fun TSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val wide = isWide()
-    when {
-        LocalInlineSheets.current -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
-            Surface((if (wide) Modifier.widthIn(max = 560.dp) else Modifier).fillMaxWidth(), color = Lc.panel, contentColor = Lc.ink, shape = MaterialTheme.shapes.extraLarge) {
-                TSheetBody(title, onDismiss, footer, fill = !wide, content = content)
-            }
-        }
-        wide -> Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
-            Surface(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = maxH).imePadding(),
-                shape = RoundedCornerShape(24.dp), color = Lc.panel, contentColor = Lc.ink,
-            ) { TSheetBody(title, onDismiss, footer, fill = false, content = content) }
-        }
-        else -> ModalBottomSheet(
-            onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Lc.panel, contentColor = Lc.ink, dragHandle = null, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) { TSheetBody(title, onDismiss, footer, fill = true, content = content) }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TSheetBody(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)?, fill: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    Column((if (fill) Modifier.fillMaxHeight(0.96f) else Modifier).fillMaxWidth().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = Space.sm).semantics { heading() })
-            IconButton(onClick = onDismiss, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        Column(
-            Modifier.weight(1f, fill = fill).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.md)
-                .then(if (footer == null) Modifier.navigationBarsPadding() else Modifier),
-            verticalArrangement = Arrangement.spacedBy(Space.lg), content = content,
-        )
-        if (footer != null) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-            FlowRow(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.lg, vertical = Space.sm),
-                horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs),
-                itemVerticalAlignment = Alignment.CenterVertically, content = footer,
-            )
-        }
-    }
-}
+internal fun TSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
+    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalInlineSheets.current, footer = footer, content = content)
+
 
 /** A selectable pill (48dp touch area, 40dp look) with an optional colour dot in front, like the web filter chips. */
 @Composable

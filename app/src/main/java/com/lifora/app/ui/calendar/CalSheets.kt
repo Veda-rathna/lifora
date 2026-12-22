@@ -90,6 +90,7 @@ import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
@@ -98,50 +99,11 @@ import kotlinx.coroutines.launch
    Sheet frame: bottom sheet on phones, centred dialog from 600dp, inline for screenshots
    ===================================================================== */
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun CalSheet(title: String, onDismiss: () -> Unit, footer: @Composable FlowRowScope.() -> Unit, tall: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val cfg = LocalConfiguration.current
-    val wide = cfg.screenWidthDp >= WIDE_DP
-    if (LocalCalInline.current) {
-        Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
-            Surface((if (wide) Modifier.widthIn(max = 560.dp) else Modifier).fillMaxWidth(), color = Lc.panel, contentColor = Lc.ink, shape = MaterialTheme.shapes.extraLarge) {
-                CalSheetBody(title, onDismiss, footer, fill = !wide && tall, content = content)
-            }
-        }
-    } else if (wide) {
-        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            Surface(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = (cfg.screenHeightDp * 0.9f).dp).imePadding(),
-                shape = RoundedCornerShape(24.dp), color = Lc.panel, contentColor = Lc.ink,
-            ) { CalSheetBody(title, onDismiss, footer, fill = false, content = content) }
-        }
-    } else {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Lc.panel, contentColor = Lc.ink,
-            dragHandle = null, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) { CalSheetBody(title, onDismiss, footer, fill = tall, content = content) }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CalSheetBody(title: String, onDismiss: () -> Unit, footer: @Composable FlowRowScope.() -> Unit, fill: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    Column((if (fill) Modifier.fillMaxHeight(0.88f) else Modifier).fillMaxWidth().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = Space.sm).semantics { heading() })
-            IconButton(onClick = onDismiss, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        Column(Modifier.weight(1f, fill = fill).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.md), verticalArrangement = Arrangement.spacedBy(Space.md), content = content)
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        FlowRow(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.lg, vertical = Space.sm),
-            horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically,
-            content = footer,
-        )
-    }
-}
+internal fun CalSheet(title: String, onDismiss: () -> Unit, footer: @Composable FlowRowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalCalInline.current, footer = footer, content = content)
+
 
 /* =====================================================================
    New event sheet: quick add with a live preview
@@ -260,7 +222,7 @@ private fun FilterItem(label: String, swatch: Color?, on: Boolean, onClick: () -
             .semantics(mergeDescendants = true) { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(on, null, Modifier.padding(horizontal = 6.dp), colors = CheckboxDefaults.colors(checkedColor = Lc.accent, checkmarkColor = Lc.onAccent, uncheckedColor = Lc.muted))
+        GlassCheck(on, Modifier.padding(horizontal = 6.dp))
         if (swatch != null) Box(Modifier.padding(end = 8.dp).size(10.dp).clip(CircleShape).background(swatch))
         Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
@@ -271,7 +233,7 @@ internal fun TasksAndCalendarsSheet(
     hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, filtersOpen: Boolean, onClose: () -> Unit, onOpenTask: (Task) -> Unit,
 ) {
     var open by remember { mutableStateOf(filtersOpen) }
-    CalSheet("Tasks & calendars", onClose, footer = { GhostButton("Close", onClose) }, tall = true) {
+    CalSheet("Tasks & calendars", onClose, footer = { GhostButton("Close", onClose) }) {
         TaskPanel(onOpenTask)
         Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
         Row(
@@ -326,10 +288,10 @@ internal fun TaskPanel(onOpenTask: (Task) -> Unit) {
                 ).filter { it.isNotEmpty() }.joinToString(" · ").replaceFirstChar { it.uppercase() }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Lc.panel2).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(3.dp).height(32.dp).clip(CircleShape).background(color))
-                    Checkbox(false, {
+                    GlassCheck(false, Modifier.semantics { contentDescription = "Mark ${t.title} done" }, onChange = {
                         app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) Engine.completeTask(it, ref) else it }) }
                         app.toast("${t.title} done")
-                    }, Modifier.semantics { contentDescription = "Mark ${t.title} done" }, colors = CheckboxDefaults.colors(uncheckedColor = Lc.muted, checkedColor = Lc.accent))
+                    })
                     Column(Modifier.weight(1f).clickable(role = Role.Button) { onOpenTask(t) }.heightIn(min = 44.dp).padding(end = 12.dp), verticalArrangement = Arrangement.Center) {
                         Text(t.title, style = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (sub.isNotEmpty()) Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp), color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

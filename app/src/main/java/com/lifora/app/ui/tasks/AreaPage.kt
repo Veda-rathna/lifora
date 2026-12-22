@@ -47,7 +47,7 @@ private fun Dot(color: Color) { Box(Modifier.size(12.dp).clip(CircleShape).backg
 
 /** One life area: last done, this month, its open tasks, habits and goals (AreaPage.tsx). Back (button or phone back) calls [onBack]. */
 @Composable
-fun AreaPage(areaId: String, onBack: () -> Unit) {
+fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingValues()) {
     val state = appState()
     val ref = Dates.today()
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -56,14 +56,7 @@ fun AreaPage(areaId: String, onBack: () -> Unit) {
     val s = AreaView.areaSummary(state, areaId, ref)
     val hours = Math.round(s.focusMinLast30 / 60.0 * 10) / 10.0
     val hoursText = if (hours == Math.floor(hours)) hours.toLong().toString() else hours.toString()
-    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                IconButton(onBack, Modifier.size(Space.tap)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
-                Dot(area?.let { parseHexColor(it.color) } ?: Lc.muted)
-                Text(area?.name ?: "Area", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
-            }
-        }
+    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         item { Text(if (s.lastDone != null) "Last done: ${s.lastDone.title}, ${Dates.relative(s.lastDone.date, ref)}" else "Nothing done here yet", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
         item { Text("This month: ${s.doneLast30} done, $hoursText h focus", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
         item { Text("Tasks", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Space.md).semantics { heading() }) }

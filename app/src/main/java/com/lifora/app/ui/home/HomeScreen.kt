@@ -68,6 +68,7 @@ import com.lifora.app.model.TaskStatus
 import com.lifora.app.ui.Tips
 import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.LCard
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.RingProgress
@@ -99,12 +100,11 @@ fun HomeScreen(focus: String?) {
     val app = LocalApp.current
     if (focus == "today") LaunchedEffect(Unit) { app.modal = ShellModal.Today }
     val wide = LocalConfiguration.current.screenWidthDp >= HOME_TWO_COLUMNS_DP
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader("Home", "Add", { app.add = AddKind.MENU })
+    GlassPage(header = { PageHeader("Home", "Add", { app.add = AddKind.MENU }) }) { pad ->
         if (wide) Row(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.weight(1.55f).fillMaxSize(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.sm, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
-            SidePanel(Modifier.weight(1f).widthIn(min = 320.dp, max = 420.dp))
-        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.sm, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
+            LazyColumn(Modifier.weight(1.55f).fillMaxSize(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
+            SidePanel(Modifier.padding(top = pad.calculateTopPadding()).weight(1f).widthIn(min = 320.dp, max = 420.dp))
+        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
     }
 }
 

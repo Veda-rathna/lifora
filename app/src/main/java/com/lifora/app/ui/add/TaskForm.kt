@@ -253,8 +253,8 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
 /** "This clashes with your schedule": keep both, move to the next free slot, or cancel. */
 @Composable
 internal fun ClashDialog(sample: String, onKeep: () -> Unit, onMove: () -> Unit, onCancel: () -> Unit) {
-    Dialog(onDismissRequest = onCancel) {
-        Surface(shape = RoundedCornerShape(24.dp), color = Lc.panel2, contentColor = Lc.ink) {
+    com.lifora.app.ui.components.GlassDialog(onCancel, properties = androidx.compose.ui.window.DialogProperties()) {
+        androidx.compose.foundation.layout.Box {
             Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Icon(Icons.Outlined.WarningAmber, null, Modifier.size(22.dp), tint = Lc.warn)

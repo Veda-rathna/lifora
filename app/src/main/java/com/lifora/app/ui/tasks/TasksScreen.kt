@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -58,6 +59,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SelectField
@@ -138,21 +140,24 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     val items = Inbox.TASK_TABS.map { it to it.replaceFirstChar { c -> c.uppercase() } }
     val counts = mapOf(Inbox.TAB_INBOX to Inbox.inboxCount(state.tasks), Inbox.TAB_WAITING to Inbox.waitingCount(state.tasks))
 
-    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val inArea = areaOpen && area != null
+    GlassPage(header = {
         PageHeader(
-            "Tasks",
-            if (tab == Inbox.TAB_PLANS) "Import schedule" else "New task",
-            { app.add = if (tab == Inbox.TAB_PLANS) AddKind.IMPORT else AddKind.TASK },
+            if (inArea) state.lifeAreas.find { it.id == area }?.name ?: "Tasks" else "Tasks",
+            if (tab == Inbox.TAB_PLANS && !inArea) "Import schedule" else "New task",
+            { app.add = if (tab == Inbox.TAB_PLANS && !inArea) AddKind.IMPORT else AddKind.TASK },
+            onBack = if (inArea) ({ areaOpen = false }) else null,
         )
-        if (areaOpen && area != null) {
-            Box(Modifier.widthIn(max = PageMaxWidth).weight(1f)) { AreaPage(area!!, onBack = { areaOpen = false }) }
+        if (!inArea) Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { SubNav(items, tab, { tab = it }, counts = counts) }
+    }) { pad ->
+        if (inArea) {
+            Box(Modifier.widthIn(max = PageMaxWidth).align(Alignment.TopCenter)) { AreaPage(area!!, onBack = { areaOpen = false }, pad = pad) }
         } else {
             LazyColumn(
-                Modifier.widthIn(max = PageMaxWidth).weight(1f).fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
+                Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                item("tabs") { SubNav(items, tab, { tab = it }, counts = counts) }
                 if (tab != Inbox.TAB_PLANS && !hideTools) {
                     item("tools") {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

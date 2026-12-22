@@ -95,10 +95,7 @@ private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, o
                     .semantics(mergeDescendants = true) { stateDescription = if (b.autopay) "On" else "Off" },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                Switch(
-                    b.autopay, null,
-                    colors = SwitchDefaults.colors(checkedThumbColor = Lc.onAccent, checkedTrackColor = Lc.accent, uncheckedThumbColor = Lc.muted, uncheckedTrackColor = Lc.panel3, uncheckedBorderColor = Lc.line2),
-                )
+                com.lifora.app.ui.components.GlassSwitch(b.autopay)
                 Text("Autopay", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
         },

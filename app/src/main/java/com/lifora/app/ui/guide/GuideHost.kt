@@ -121,10 +121,9 @@ internal fun GuideSheet(onClose: () -> Unit) {
     val sheet: @Composable () -> Unit = {
         val cfg = LocalConfiguration.current
         val maxH = minOf(cfg.screenHeightDp * 0.92f, 560f).dp
-        Surface(
+        com.lifora.app.ui.components.GlassPanel(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxH),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = if (cfg.screenWidthDp >= 600) 24.dp else 0.dp, bottomEnd = if (cfg.screenWidthDp >= 600) 24.dp else 0.dp),
-            color = Lc.panel, contentColor = Lc.ink,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = if (cfg.screenWidthDp >= 600) 28.dp else 0.dp, bottomEnd = if (cfg.screenWidthDp >= 600) 28.dp else 0.dp),
         ) {
             Column(Modifier.navigationBarsPadding().padding(start = Space.lg, end = Space.lg, top = Space.sm, bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +133,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
                     ) {
                         for (i in 0 until STEPS) Box(
                             Modifier.size(width = if (i == step) 22.dp else 8.dp, height = 8.dp).clip(CircleShape)
-                                .background(if (i == step) Lc.accent else if (i < step) Color(0xFF5D6699) else Lc.line2),
+                                .background(if (i == step) Lc.accent else if (i < step) Lc.muted else Lc.line2),
                         )
                     }
                     GhostButton("Skip", { finish() })
@@ -167,6 +166,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
         Box(Modifier.fillMaxSize().background(Color(0x99000000)).statusBarsPadding(), contentAlignment = if (LocalConfiguration.current.screenWidthDp >= 600) Alignment.Center else Alignment.BottomCenter) { sheet() }
     } else {
         Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+            com.lifora.app.ui.components.BlurBehind()
             Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = if (LocalConfiguration.current.screenWidthDp >= 600) Alignment.Center else Alignment.BottomCenter) { sheet() }
         }
     }

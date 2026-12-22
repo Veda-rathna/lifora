@@ -132,8 +132,8 @@ internal fun ColorDot(color: String, label: String, onPick: (String) -> Unit) {
         Modifier.size(Space.tap).clip(CircleShape).clickable(role = Role.Button) { open = true }.semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.size(22.dp).clip(CircleShape).background(parseHexColor(color))) }
-    if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.padding(Space.lg).widthIn(max = 360.dp), shape = MaterialTheme.shapes.extraLarge, color = Lc.panel, contentColor = Lc.ink) {
+    if (open) com.lifora.app.ui.components.GlassDialog({ open = false }, Modifier.padding(Space.lg).widthIn(max = 360.dp)) {
+        Box {
             Column(Modifier.padding(Space.lg).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
                 ColorField(color, { onPick(it); open = false })
