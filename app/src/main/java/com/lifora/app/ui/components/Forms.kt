@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
@@ -218,13 +219,13 @@ fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modif
 
 /** One selectable chip (48dp tall touch area, 40dp look). */
 @Composable
-internal fun LChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Box(modifier.heightIn(min = Space.tap).clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
+internal fun LChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, role: Role = Role.RadioButton) {
+    Box(modifier.heightIn(min = Space.tap).clickable(enabled = enabled, role = role, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
         .semantics { this.selected = selected }, contentAlignment = Alignment.Center) {
         Text(
             text, style = MaterialTheme.typography.labelLarge, color = if (selected) Lc.onAccent else Lc.ink,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.heightIn(min = 40.dp).widthIn(min = 60.dp).then(if (selected) Modifier.clip(CircleShape).background(Lc.accent) else Modifier.glass(Lc))
+            modifier = Modifier.alpha(if (enabled) 1f else .45f).heightIn(min = 40.dp).widthIn(min = 60.dp).then(if (selected) Modifier.clip(CircleShape).background(Lc.accent) else Modifier.glass(Lc))
                 .padding(horizontal = 16.dp, vertical = 9.dp).wrapContentHeight(),
         )
     }

@@ -47,17 +47,42 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
-/** The home screen widgets, in the order Settings lists them. */
-enum class WidgetKind(val provider: Class<out AppWidgetProvider>, val label: String, val about: String, @DrawableRes val preview: Int) {
-    TODAY(TodayWidget::class.java, "Today", "Tick off what is due", R.drawable.w_preview_today),
-    QUICK(QuickWidget::class.java, "Quick add", "Type or say it, or add an expense or task", R.drawable.w_preview_quick),
-    DAY(DayWidget::class.java, "My day", "How much is done and what is next", R.drawable.w_preview_day),
-    FOCUS(FocusWidget::class.java, "Focus", "Start or pause the timer", R.drawable.w_preview_focus),
-    HABITS(HabitsWidget::class.java, "Habits", "Check in, with the last 7 days", R.drawable.w_preview_habits),
-    MONEY(MoneyWidget::class.java, "Money", "Spent, income and budget this month", R.drawable.w_preview_money),
-    BILLS(BillsWidget::class.java, "Bills", "Bills and renewals of the next 30 days", R.drawable.w_preview_bills),
-    AGENDA(AgendaWidget::class.java, "Coming up", "Your next 2 weeks, day by day", R.drawable.w_preview_agenda),
-    MONTH(MonthWidget::class.java, "Calendar", "This month at a glance", R.drawable.w_preview_month),
+/** Where Settings lists a widget. */
+enum class WidgetGroup(val label: String) { DAY("Your day"), PLAN("Tasks and plans"), TRACK("Habits, goals and focus"), MONEY("Money"), THINGS("Things you own") }
+
+/**
+ * The home screen widgets, in the order Settings lists them. [cells] is the size each is placed in; every one can be made
+ * wider or narrower. [opts] are its own settings, [days] and [shows] the choices for two of them.
+ */
+enum class WidgetKind(
+    val provider: Class<out AppWidgetProvider>, val group: WidgetGroup, val label: String, val about: String, val cells: String, @DrawableRes val preview: Int,
+    val opts: List<Opt> = emptyList(), val days: List<Int> = emptyList(), val usualDays: Int = 0, val shows: List<Pair<String, String>> = emptyList(),
+    val usualButtons: List<String> = emptyList(), val maxButtons: Int = 0,
+) {
+    OVERVIEW(OverviewWidget::class.java, WidgetGroup.DAY, "Overview", "Your day, habits, money and next bill in one row", "5 x 2", R.drawable.w_preview_overview, listOf(Opt.TILES, Opt.HIDE_MONEY)),
+    TODAY(TodayWidget::class.java, WidgetGroup.DAY, "Today", "Tick off what is due, or show another task list", "4 x 3", R.drawable.w_preview_today, listOf(Opt.TASKS, Opt.HIDE_MONEY)),
+    BOARD(BoardWidget::class.java, WidgetGroup.DAY, "Tasks and habits", "Two lists side by side", "5 x 3", R.drawable.w_preview_board, listOf(Opt.TASKS, Opt.SIDE, Opt.HIDE_MONEY)),
+    QUICK(QuickWidget::class.java, WidgetGroup.DAY, "Quick add", "Type or say it, or add an expense or task", "4 x 1", R.drawable.w_preview_quick, listOf(Opt.BUTTONS), usualButtons = listOf("voice", "expense", "task"), maxButtons = 3),
+    SHORTCUTS(ShortcutsWidget::class.java, WidgetGroup.DAY, "Shortcuts", "Buttons you choose yourself", "5 x 1", R.drawable.w_preview_shortcuts, listOf(Opt.BUTTONS), usualButtons = listOf("add", "voice", "task", "expense", "calendar"), maxButtons = 7),
+    DAY(DayWidget::class.java, WidgetGroup.DAY, "My day", "How much is done and what is next", "2 x 2", R.drawable.w_preview_day, listOf(Opt.SHOW), shows = listOf("all" to "Tasks and plans", "habits" to "Habits")),
+    AGENDA(AgendaWidget::class.java, WidgetGroup.PLAN, "Coming up", "What is ahead, day by day", "4 x 3", R.drawable.w_preview_agenda, listOf(Opt.DAYS, Opt.CAL_HABITS), listOf(3, 7, 14, 30), 14),
+    DAYS(DaysWidget::class.java, WidgetGroup.PLAN, "This week", "Seven days with your plans under them", "5 x 3", R.drawable.w_preview_days, listOf(Opt.START, Opt.CAL_HABITS)),
+    PLANNER(PlannerWidget::class.java, WidgetGroup.PLAN, "Calendar and plans", "The month on the left, what is coming on the right", "5 x 3", R.drawable.w_preview_planner, listOf(Opt.DAYS, Opt.CAL_HABITS), listOf(3, 7, 14, 30), 14),
+    MONTH(MonthWidget::class.java, WidgetGroup.PLAN, "Calendar", "This month at a glance", "4 x 4", R.drawable.w_preview_month, listOf(Opt.CAL_HABITS)),
+    HABITS(HabitsWidget::class.java, WidgetGroup.TRACK, "Habits", "Check in, with the last 7 days", "4 x 3", R.drawable.w_preview_habits, listOf(Opt.WEEK_DOTS, Opt.HIDE_DONE)),
+    HEAT(HeatWidget::class.java, WidgetGroup.TRACK, "Habit map", "Your check-ins, week by week", "5 x 2", R.drawable.w_preview_heat, listOf(Opt.HABIT)),
+    GOALS(GoalsWidget::class.java, WidgetGroup.TRACK, "Goals", "How far each goal has come", "4 x 2", R.drawable.w_preview_goals, listOf(Opt.SHOW, Opt.HIDE_MONEY), shows = listOf("all" to "All", "goals" to "Goals", "savings" to "Savings")),
+    FOCUSBAR(FocusBarWidget::class.java, WidgetGroup.TRACK, "Focus bar", "The focus timer in one line", "5 x 1", R.drawable.w_preview_focusbar),
+    FOCUS(FocusWidget::class.java, WidgetGroup.TRACK, "Focus", "Start or pause the timer", "2 x 2", R.drawable.w_preview_focus),
+    MONEY(MoneyWidget::class.java, WidgetGroup.MONEY, "Money", "Spent, income and budget", "4 x 2", R.drawable.w_preview_money, listOf(Opt.PERIOD, Opt.HIDE_MONEY)),
+    SPENDING(SpendingWidget::class.java, WidgetGroup.MONEY, "Spending", "Where your money went", "5 x 2", R.drawable.w_preview_spending, listOf(Opt.CHART, Opt.HIDE_MONEY)),
+    BUDGETS(BudgetsWidget::class.java, WidgetGroup.MONEY, "Budgets", "How much of each budget is left", "4 x 2", R.drawable.w_preview_budgets, listOf(Opt.HIDE_MONEY)),
+    BILLS(BillsWidget::class.java, WidgetGroup.MONEY, "Bills", "Bills and renewals ahead", "4 x 3", R.drawable.w_preview_bills, listOf(Opt.DAYS, Opt.HIDE_MONEY), listOf(7, 30, 90), 30),
+    OWED(OwedWidget::class.java, WidgetGroup.MONEY, "Owed", "Who owes you and whom you owe", "4 x 2", R.drawable.w_preview_owed, listOf(Opt.SHOW, Opt.HIDE_MONEY), shows = listOf("all" to "Both", "me" to "Owed to you", "them" to "You owe")),
+    NETWORTH(NetWorthWidget::class.java, WidgetGroup.MONEY, "Net worth", "What you own less what you owe, over time", "4 x 2", R.drawable.w_preview_networth, listOf(Opt.MONTHS, Opt.HIDE_MONEY)),
+    RENEWALS(RenewalsWidget::class.java, WidgetGroup.THINGS, "Renewals and upkeep", "What runs out or needs a service", "4 x 2", R.drawable.w_preview_renewals, listOf(Opt.SHOW, Opt.DAYS, Opt.HIDE_MONEY), listOf(30, 90, 365), 90, listOf("all" to "All", "renewals" to "Renewals", "upkeep" to "Upkeep"));
+
+    companion object { fun of(provider: String?): WidgetKind? = entries.find { it.provider.name == provider } }
 }
 
 /** What the widgets are drawn from: the data of the signed-in person and the focus timer. */
@@ -110,7 +135,7 @@ object Widgets {
         val mgr = AppWidgetManager.getInstance(app)
         val input = input(app)
         for ((kind, ids) in placed) for (id in ids) {
-            try { WidgetViews.update(app, mgr, kind, id, input) } catch (e: Exception) { Log.w(TAG, "could not draw $kind", e) }
+            try { WidgetViews.update(app, mgr, kind, id, input, WidgetOptionStore.load(app, id)) } catch (e: Exception) { Log.w(TAG, "could not draw $kind", e) }
         }
         runCatching { setAlarm(app, input?.state) }
     }
@@ -153,6 +178,8 @@ abstract class LiforaWidget : AppWidgetProvider() {
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) { Widgets.keepFresh(ctx); redraw(ctx) }
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: Bundle?) = redraw(ctx)
+    override fun onDeleted(ctx: Context, ids: IntArray) = WidgetOptionStore.delete(ctx, ids)
+    override fun onRestored(ctx: Context, old: IntArray, new: IntArray) = WidgetOptionStore.move(ctx, old, new)
     override fun onDisabled(ctx: Context) = Widgets.keepFresh(ctx)
 }
 
@@ -165,6 +192,19 @@ class MoneyWidget : LiforaWidget()
 class BillsWidget : LiforaWidget()
 class AgendaWidget : LiforaWidget()
 class MonthWidget : LiforaWidget()
+class OverviewWidget : LiforaWidget()
+class BoardWidget : LiforaWidget()
+class ShortcutsWidget : LiforaWidget()
+class DaysWidget : LiforaWidget()
+class PlannerWidget : LiforaWidget()
+class HeatWidget : LiforaWidget()
+class GoalsWidget : LiforaWidget()
+class FocusBarWidget : LiforaWidget()
+class SpendingWidget : LiforaWidget()
+class BudgetsWidget : LiforaWidget()
+class OwedWidget : LiforaWidget()
+class NetWorthWidget : LiforaWidget()
+class RenewalsWidget : LiforaWidget()
 
 /** Taps that change something without opening the app, and the alarm that redraws the widgets. */
 class WidgetReceiver : BroadcastReceiver() {

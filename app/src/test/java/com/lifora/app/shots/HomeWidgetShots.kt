@@ -19,6 +19,7 @@ import com.lifora.app.domain.StateRules
 import com.lifora.app.widget.Act
 import com.lifora.app.widget.WidgetInput
 import com.lifora.app.widget.WidgetKind
+import com.lifora.app.widget.WidgetOptions
 import com.lifora.app.widget.WidgetTicks
 import com.lifora.app.widget.WidgetViews
 import org.junit.After
@@ -58,20 +59,23 @@ class HomeWidgetShots {
 
     private val sizes = mapOf(
         WidgetKind.TODAY to (364 to 290), WidgetKind.QUICK to (364 to 64), WidgetKind.DAY to (172 to 172), WidgetKind.FOCUS to (172 to 172), WidgetKind.HABITS to (364 to 290),
+        WidgetKind.OVERVIEW to (384 to 172), WidgetKind.BOARD to (384 to 290), WidgetKind.SHORTCUTS to (384 to 82), WidgetKind.DAYS to (384 to 290), WidgetKind.PLANNER to (384 to 290), WidgetKind.HEAT to (384 to 172),
+        WidgetKind.GOALS to (364 to 230), WidgetKind.FOCUSBAR to (384 to 72), WidgetKind.SPENDING to (384 to 172), WidgetKind.BUDGETS to (364 to 230), WidgetKind.OWED to (364 to 200), WidgetKind.NETWORTH to (364 to 172), WidgetKind.RENEWALS to (364 to 230),
         WidgetKind.MONEY to (364 to 172), WidgetKind.BILLS to (364 to 290), WidgetKind.AGENDA to (364 to 290), WidgetKind.MONTH to (364 to 380),
     )
 
-    private fun draw(name: String, kind: WidgetKind, w: Int, h: Int, input: WidgetInput?, wallpaper: Boolean = true) {
+    private fun draw(name: String, kind: WidgetKind, w: Int, h: Int, input: WidgetInput?, wallpaper: Boolean = true, o: WidgetOptions = WidgetOptions()) {
         val act = Robolectric.buildActivity(Activity::class.java).setup().get()
         val d = act.resources.displayMetrics.density
-        val rows = input?.let { WidgetViews.list(kind, it) }
-        val rv: RemoteViews = WidgetViews.build(act, kind, 7, input, WidgetViews.Box(w, h), rows)
-        if (rows != null) RemoteViewsCompat.setRemoteAdapter(act, rv, 7, R.id.w_list, WidgetViews.items(act, rows, WidgetViews.Box(w, h)))
+        val box = WidgetViews.Box(w, h)
+        val lists = input?.let { WidgetViews.lists(kind, it, o) }.orEmpty()
+        val rv: RemoteViews = WidgetViews.build(act, kind, 7, input, box, o, lists)
+        for ((v, m) in lists) RemoteViewsCompat.setRemoteAdapter(act, rv, 7, v, WidgetViews.items(act, kind, m, box, o))
         val host = FrameLayout(act)
         val pad = if (wallpaper) (12 * d).toInt() else 0
         if (wallpaper) host.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF7FB2C9.toInt(), 0xFFE9C9A3.toInt(), 0xFF6B5B8C.toInt()))
         host.setPadding(pad, pad, pad, pad)
-// a list takes its rows only inside the launcher's own kind of view; Robolectric's stand-in for updateAppWidget leaves them out
+        // a list takes its rows only inside the launcher's own kind of view; Robolectric's stand-in for updateAppWidget leaves them out
         val view = AppWidgetHostView(act).apply { addView(rv.apply(act, this)) }
         host.addView(view, FrameLayout.LayoutParams((w * d).toInt(), (h * d).toInt()))
         act.setContentView(host, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
@@ -82,6 +86,11 @@ class HomeWidgetShots {
     /** Settings > Home screen widgets. */
     @Test fun settingsList() {
         shadowOf(android.appwidget.AppWidgetManager.getInstance(androidx.test.core.app.ApplicationProvider.getApplicationContext())).setRequestPinAppWidgetSupported(true)
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        for (k in listOf(WidgetKind.TODAY, WidgetKind.OVERVIEW)) {
+            val id = shadowOf(android.appwidget.AppWidgetManager.getInstance(ctx)).createWidget(k.provider, R.layout.w_loading)
+            if (k == WidgetKind.TODAY) com.lifora.app.widget.WidgetOptionStore.save(ctx, id, WidgetOptions(tasks = "inbox"))
+        }
         for (d in listOf(Device.GALAXY_360, Device.FONT_LARGE_360)) Harness.shoot(d, "widget-settings") {
             val st = Harness.store(sample)
             val nav = androidx.navigation.compose.rememberNavController()
@@ -91,6 +100,33 @@ class HomeWidgetShots {
         }
     }
 
+    /** Five columns on a wide phone or tablet, and the full width of a five column home screen next to a taller size. */
+    @Config(qualifiers = "w800dp-h1280dp-port-320dpi")
+    @Test fun wide() { for (k in WidgetKind.entries) { val h = sizes.getValue(k).second; draw("home-widgets/wide-${k.name.lowercase()}", k, 480, if (h < 100) 88 else h + 60, input()) } }
+
+    /** Four of five columns. */
+    @Test fun four() { for (k in WidgetKind.entries) if (sizes.getValue(k).first > 200) draw("home-widgets/four-${k.name.lowercase()}", k, 304, sizes.getValue(k).second, input()) }
+
+    /** Every option away from its usual choice, in each look and text size. */
+    @Test fun options() {
+        val area = sample.tasks.first { it.areaId != null && it.dueDate != null }.areaId
+        val a = WidgetOptions(look = "solid", text = "large", tasks = "area:$area", side = "bills", days = 7, show = "habits", period = "year", chart = "month", start = "today", habit = sample.habits.first().id, months = 6,
+            weekDots = false, hideDone = true, calHabits = false, tiles = WidgetOptions.TILES.map { it.first }, buttons = listOf("income", "bill", "asset", "today", "habits", "goals", "money"))
+        val b = WidgetOptions(look = "clear", text = "small", tasks = "week", side = "agenda", days = 30, show = "savings", period = "week", chart = "day", hideMoney = true, tiles = listOf("spent", "overdue", "inbox", "focus", "networth"), buttons = listOf("inbox", "focus"))
+        for (k in WidgetKind.entries) for ((n, o) in listOf("a" to a, "b" to b)) draw("home-widgets/option-$n-${k.name.lowercase()}", k, sizes.getValue(k).first, sizes.getValue(k).second, input(), o = o)
+        for (t in listOf("inbox", "waiting", "overdue", "all")) draw("home-widgets/option-tasks-$t", WidgetKind.TODAY, 364, 230, input(), o = WidgetOptions(tasks = t))
+        for (s in listOf("me", "them")) draw("home-widgets/option-owed-$s", WidgetKind.OWED, 364, 172, input(), o = WidgetOptions(show = s))
+        draw("home-widgets/option-upkeep", WidgetKind.RENEWALS, 364, 200, input(), o = WidgetOptions(show = "upkeep", days = 365))
+    }
+
+    /** The options page. */
+    @Test fun optionsPage() {
+        for ((d, kinds) in listOf(Device.GALAXY_360 to listOf(WidgetKind.OVERVIEW, WidgetKind.TODAY, WidgetKind.SHORTCUTS, WidgetKind.BOARD, WidgetKind.SPENDING), Device.FONT_LARGE_360 to listOf(WidgetKind.RENEWALS, WidgetKind.SHORTCUTS)))
+            for (k in kinds) Harness.shoot(d, "widget-options-${k.name.lowercase()}") {
+                com.lifora.app.widget.WidgetOptionsPage(k, WidgetViews.Box(sizes.getValue(k).first, sizes.getValue(k).second), input(), WidgetOptions(), {}) {}
+            }
+    }
+
     private fun input(timer: Focus.Timer = idle) = WidgetInput(sample, timer)
 
     @Test fun usual() { for ((k, s) in sizes) draw("home-widgets/${k.name.lowercase()}", k, s.first, s.second, input()) }
@@ -98,7 +134,7 @@ class HomeWidgetShots {
 
     /** The smallest size each can be made, on a narrow phone. */
     @Test fun small() {
-        val small = mapOf(WidgetKind.QUICK to (130 to 56), WidgetKind.DAY to (130 to 130), WidgetKind.FOCUS to (130 to 130), WidgetKind.MONEY to (150 to 130), WidgetKind.MONTH to (220 to 230))
+        val small = mapOf(WidgetKind.QUICK to (130 to 56), WidgetKind.DAY to (130 to 130), WidgetKind.FOCUS to (130 to 130), WidgetKind.MONEY to (150 to 130), WidgetKind.MONTH to (220 to 230), WidgetKind.SHORTCUTS to (130 to 56), WidgetKind.FOCUSBAR to (190 to 56), WidgetKind.OVERVIEW to (190 to 110), WidgetKind.SPENDING to (220 to 110), WidgetKind.NETWORTH to (180 to 110), WidgetKind.HEAT to (180 to 110), WidgetKind.DAYS to (220 to 190), WidgetKind.PLANNER to (250 to 190))
         for (k in WidgetKind.entries) { val s = small[k] ?: (220 to 150); draw("home-widgets/small-${k.name.lowercase()}", k, s.first, s.second, input()) }
     }
 
@@ -117,7 +153,7 @@ class HomeWidgetShots {
     /** A task ticked a moment ago stays, struck out, with Undo. */
     @Test fun ticked() {
         val store = Harness.store(sample)
-        val row = WidgetViews.list(WidgetKind.TODAY, input())!!.rows.filterIsInstance<com.lifora.app.widget.WRow.Line>().first { it.lead is com.lifora.app.widget.Lead.Tick }
+        val row = WidgetViews.lists(WidgetKind.TODAY, input()).getValue(R.id.w_list).rows.filterIsInstance<com.lifora.app.widget.WRow.Line>().first { it.lead is com.lifora.app.widget.Lead.Tick }
         val act: Act = (row.lead as com.lifora.app.widget.Lead.Tick).act
         assertTrue(WidgetTicks.tap(store, act))
         draw("home-widgets/today-ticked", WidgetKind.TODAY, 364, 290, WidgetInput(store.state.value, idle))

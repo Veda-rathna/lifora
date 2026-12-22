@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a day of the week strip: its letter over the calendar's own cell -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_dayname" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+    <TextView android:id="@+id/w_small" style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:importantForAccessibility="no" android:textSize="11sp" />
+    <LinearLayout android:id="@+id/w_weekrow" android:layout_width="match_parent" android:layout_height="34dp" android:orientation="horizontal" />
+</LinearLayout>

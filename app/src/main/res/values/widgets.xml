@@ -24,6 +24,33 @@
     <string name="w_agenda_about">Your next 2 weeks, day by day</string>
     <string name="w_month">Calendar</string>
     <string name="w_month_about">This month at a glance</string>
+    <string name="w_overview">Overview</string>
+    <string name="w_overview_about">Your day, habits, money and next bill in one row</string>
+    <string name="w_days">This week</string>
+    <string name="w_days_about">Seven days with your plans under them</string>
+    <string name="w_planner">Calendar and plans</string>
+    <string name="w_planner_about">The month on the left, what is coming on the right</string>
+    <string name="w_board">Tasks and habits</string>
+    <string name="w_board_about">Two lists side by side</string>
+    <string name="w_heat">Habit map</string>
+    <string name="w_heat_about">Your check-ins, week by week</string>
+    <string name="w_budgets">Budgets</string>
+    <string name="w_budgets_about">How much of each budget is left</string>
+    <string name="w_spending">Spending</string>
+    <string name="w_spending_about">Where your money went</string>
+    <string name="w_goals">Goals</string>
+    <string name="w_goals_about">How far each goal has come</string>
+    <string name="w_networth">Net worth</string>
+    <string name="w_networth_about">What you own less what you owe, over time</string>
+    <string name="w_renewals">Renewals and upkeep</string>
+    <string name="w_renewals_about">What runs out or needs a service</string>
+    <string name="w_focusbar">Focus bar</string>
+    <string name="w_focusbar_about">The focus timer in one line</string>
+    <string name="w_owed">Owed</string>
+    <string name="w_owed_about">Who owes you and whom you owe</string>
+    <string name="w_shortcuts">Shortcuts</string>
+    <string name="w_shortcuts_about">Buttons you choose yourself</string>
+    <string name="w_options">Widget options</string>
     <style name="W" />
     <style name="W.Title"><item name="android:textSize">16sp</item><item name="android:textColor">@color/w_ink</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item></style>
     <style name="W.Row"><item name="android:textSize">14sp</item><item name="android:textColor">@color/w_ink</item><item name="android:maxLines">2</item><item name="android:ellipsize">end</item></style>

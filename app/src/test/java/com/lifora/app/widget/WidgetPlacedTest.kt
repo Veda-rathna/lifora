@@ -29,11 +29,28 @@ class WidgetPlacedTest {
         val st = Sample.sampleState()
         val input = WidgetInput(st, Focus.newTimer(st.settings))
         for (k in WidgetKind.entries) for (i in listOf(input, null)) {
+            if (k == WidgetKind.SHORTCUTS && i != null) continue // buttons only, no title
             val id = shadowOf(mgr).createWidget(k.provider, R.layout.w_loading)
-            WidgetViews.update(ctx, mgr, k, id, i)
+            WidgetViews.update(ctx, mgr, k, id, i, WidgetOptions(look = "clear", text = "large"))
             val text = shadowOf(mgr).getViewFor(id).findViewById<TextView>(R.id.w_title)?.text.toString()
             if (i == null) assertEquals(k.name, "Open Lifora to sign in", text) else assertNotEquals(k.name, "Open Lifora to sign in", text)
         }
+    }
+
+    @Test fun `saving the options keeps them and answers OK, closing does not`() {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        val id = shadowOf(mgr).createWidget(TodayWidget::class.java, R.layout.w_loading)
+        // Robolectric knows a widget's provider only when it is told
+        val info = android.appwidget.AppWidgetProviderInfo().apply { provider = android.content.ComponentName(ctx, TodayWidget::class.java) }
+        shadowOf(mgr).addBoundWidget(id, info)
+        val page = Robolectric.buildActivity(WidgetOptionsActivity::class.java, WidgetOptionsActivity.open(ctx, id)).setup().get()
+        assertFalse(page.isFinishing); assertEquals(android.app.Activity.RESULT_CANCELED, shadowOf(page).resultCode)
+        page.save(id, WidgetOptions(tasks = "inbox"))
+        assertEquals(android.app.Activity.RESULT_OK, shadowOf(page).resultCode); assertTrue(page.isFinishing)
+        assertEquals(id, shadowOf(page).resultIntent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0))
+        assertEquals("inbox", WidgetOptionStore.load(ctx, id).tasks)
+        val stray = Robolectric.buildActivity(WidgetOptionsActivity::class.java, WidgetOptionsActivity.open(ctx, 999)).create().get()
+        assertTrue("a number that is no widget of ours", stray.isFinishing)
     }
 
     @Test fun `every widget is declared for the picker`() {

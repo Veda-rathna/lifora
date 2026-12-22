@@ -103,9 +103,66 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_month" />
         </receiver>
+        <receiver android:name=".widget.OverviewWidget" android:exported="false" android:label="@string/w_overview">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_overview" />
+        </receiver>
+        <receiver android:name=".widget.DaysWidget" android:exported="false" android:label="@string/w_days">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_days" />
+        </receiver>
+        <receiver android:name=".widget.PlannerWidget" android:exported="false" android:label="@string/w_planner">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_planner" />
+        </receiver>
+        <receiver android:name=".widget.BoardWidget" android:exported="false" android:label="@string/w_board">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_board" />
+        </receiver>
+        <receiver android:name=".widget.HeatWidget" android:exported="false" android:label="@string/w_heat">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_heat" />
+        </receiver>
+        <receiver android:name=".widget.BudgetsWidget" android:exported="false" android:label="@string/w_budgets">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_budgets" />
+        </receiver>
+        <receiver android:name=".widget.SpendingWidget" android:exported="false" android:label="@string/w_spending">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_spending" />
+        </receiver>
+        <receiver android:name=".widget.GoalsWidget" android:exported="false" android:label="@string/w_goals">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_goals" />
+        </receiver>
+        <receiver android:name=".widget.NetWorthWidget" android:exported="false" android:label="@string/w_networth">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_networth" />
+        </receiver>
+        <receiver android:name=".widget.RenewalsWidget" android:exported="false" android:label="@string/w_renewals">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_renewals" />
+        </receiver>
+        <receiver android:name=".widget.FocusBarWidget" android:exported="false" android:label="@string/w_focusbar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_focusbar" />
+        </receiver>
+        <receiver android:name=".widget.OwedWidget" android:exported="false" android:label="@string/w_owed">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_owed" />
+        </receiver>
+        <receiver android:name=".widget.ShortcutsWidget" android:exported="false" android:label="@string/w_shortcuts">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_shortcuts" />
+        </receiver>
         <receiver android:name=".widget.WidgetReceiver" android:exported="false" />
         <!-- taps on list rows pass through here; it never shows -->
         <activity android:name=".widget.WidgetClickActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
             android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
+        <!-- the options of one widget: opened by the home screen (touch and hold the widget) and from Settings -->
+        <activity android:name=".widget.WidgetOptionsActivity" android:exported="false" android:excludeFromRecents="true" android:label="@string/w_options"
+            android:taskAffinity="" android:theme="@style/Theme.Lifora" android:windowSoftInputMode="adjustResize">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
     </application>
 </manifest>
