@@ -1,35 +1,33 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.components.GlassCheck
+import com.lifora.app.ui.components.ListRow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.TrendingUp
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +49,6 @@ import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
-import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.home.fmtMoney
@@ -73,7 +70,6 @@ internal sealed interface DetailModal {
 }
 
 /** The page of one asset (Assets.tsx AssetDetail): facts, maintenance, tasks, renewals, service history and readings. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailModal? = null) {
     val app = LocalApp.current
@@ -102,26 +98,12 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                 LCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Icon(typeIcon(asset.type), null, Modifier.size(24.dp), tint = Lc.muted)
-                        Text(asset.name, style = MaterialTheme.typography.titleLarge)
-                    }
-                    Text(
-                        listOfNotNull(asset.make, asset.model, asset.identifier).filter { it.isNotEmpty() }.joinToString(" \u00b7 ").ifEmpty { asset.type },
-                        style = MaterialTheme.typography.bodyMedium, color = Lc.muted,
-                    )
-                    Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        if (unit != null) Fact("Meter", if (lr != null) "${fmtNum(lr.value)} $unit (${Dates.relative(lr.date, ref)})" else "No reading yet")
-                        if (rate != null) Fact("Average use", "${String.format(java.util.Locale.ROOT, "%.1f", rate)} ${asset.meterUnit ?: ""}/day")
-                        if (!asset.purchaseDate.isNullOrEmpty()) Fact("Bought", Dates.nice(asset.purchaseDate, true) + if ((asset.purchasePrice ?: 0.0) != 0.0) " \u00b7 ${fmtMoney(asset.purchasePrice, cur)}" else "")
-                        if (!asset.warrantyUntil.isNullOrEmpty()) Fact("Warranty", "${if (asset.warrantyUntil < ref) "Ended" else "Until"} ${Dates.nice(asset.warrantyUntil, true)}")
-                        Fact("Spent on upkeep", fmtMoney(serviceCost + taskCost, cur))
-                    }
-                    FlowRow(
-                        Modifier.fillMaxWidth().padding(top = Space.md), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (unit != null) PrimaryButton("Log reading", { modal = DetailModal.Reading })
-                        PlusButton("Task", { modal = DetailModal.NewTask }, outlined = true)
+                        Text(
+                            listOfNotNull(asset.make, asset.model, asset.identifier).filter { it.isNotEmpty() }.joinToString(" \u00b7 ").ifEmpty { asset.type },
+                            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted,
+                        )
                         MoreMenu("More for ${asset.name}", listOf(
+                            MoreItem("Add task", Icons.Outlined.Add, { modal = DetailModal.NewTask }),
                             MoreItem("Edit", Icons.Outlined.Edit, { modal = DetailModal.Edit }),
                             MoreItem("Delete", Icons.Outlined.Close, {
                                 app.scope.launch {
@@ -138,6 +120,14 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                             }, danger = true),
                         ))
                     }
+                    Column(Modifier.padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        if (unit != null) Fact("Meter", if (lr != null) "${fmtNum(lr.value)} $unit (${Dates.relative(lr.date, ref)})" else "No reading yet")
+                        if (rate != null) Fact("Average use", "${String.format(java.util.Locale.ROOT, "%.1f", rate)} ${asset.meterUnit ?: ""}/day")
+                        if (!asset.purchaseDate.isNullOrEmpty()) Fact("Bought", Dates.nice(asset.purchaseDate, true) + if ((asset.purchasePrice ?: 0.0) != 0.0) " \u00b7 ${fmtMoney(asset.purchasePrice, cur)}" else "")
+                        if (!asset.warrantyUntil.isNullOrEmpty()) Fact("Warranty", "${if (asset.warrantyUntil < ref) "Ended" else "Until"} ${Dates.nice(asset.warrantyUntil, true)}")
+                        Fact("Spent on upkeep", fmtMoney(serviceCost + taskCost, cur))
+                    }
+                    if (unit != null) SecondaryButton("Log reading", { modal = DetailModal.Reading }, Modifier.padding(top = Space.md))
                 }
             }
 
@@ -146,50 +136,44 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
             else items(schedules.size, key = { schedules[it].id }) { k ->
                 val s = schedules[k]
                 val m = Engine.maintInfo(s, asset, ref)
-                val rule = listOfNotNull(
-                    if ((s.meterEvery ?: 0.0) != 0.0 && unit != null) "${fmtNum(s.meterEvery!!)} $unit" else null,
-                    if ((s.timeEvery ?: 0) != 0 && !s.timeUnit.isNullOrEmpty()) Dates.unitLabel(s.timeEvery!!, s.timeUnit) else null,
-                ).joinToString(" or ")
-                val next = listOfNotNull(
-                    m.dueReading?.let { "${fmtNum(it)} ${asset.meterUnit ?: ""}" }, m.dueDate?.let { Dates.nice(it, true) },
-                ).joinToString(" or ")
+                val late = m.dueDate?.let { Dates.diffDays(it, ref) } ?: 0
                 val left = m.remainingUnits?.let {
-                    " \u00b7 " + if (it >= 0) "${fmtNum(JsCompat.round(it).toDouble())} ${asset.meterUnit ?: ""} left" else "${Math.abs(JsCompat.round(it))} ${asset.meterUnit ?: ""} over"
-                } ?: ""
-                val est = if (m.estDate != null) " \u00b7 est. ${Dates.nice(m.estDate)}" else if (m.dueReading != null && rate == null) " \u00b7 log readings to estimate a date" else ""
-                ARow(
-                    Icons.Outlined.Build, iconTint = if (m.status == "overdue") Lc.bad else Lc.muted,
-                    accent = when (m.status) { "overdue" -> Lc.bad; "due" -> Lc.warn; else -> null }, onClick = { modal = DetailModal.EditSchedule(s.id) },
-                    pill = { StatusPill(m.status) },
-                    actions = { SecondaryButton("Record service", { modal = DetailModal.Record(s.id) }) },
-                ) {
-                    RowTitle(s.title)
-                    RowSub("Every $rule \u00b7 last ${Dates.nice(m.lastDate)}${if (m.lastReading != null && unit != null) " at ${fmtNum(m.lastReading)}" else ""}")
-                    RowSub("Next: $next$left$est", Lc.ink, strong = true)
+                    if (it >= 0) "${fmtNum(JsCompat.round(it).toDouble())} ${asset.meterUnit ?: ""} left" else "${Math.abs(JsCompat.round(it))} ${asset.meterUnit ?: ""} over"
                 }
+                val at = m.dueReading?.let { "${if (left == null) "Due" else "due"} at ${fmtNum(it)} ${asset.meterUnit ?: ""}" }
+                val meta = when {
+                    late > 0 -> "Overdue $late day${if (late == 1) "" else "s"}"
+                    at != null -> listOfNotNull(left, at).joinToString(" \u00b7 ")
+                    else -> "Due ${m.dueDate?.let { Dates.nice(it, true) } ?: ""}"
+                }
+                ListRow(
+                    s.title, meta = meta, metaColor = when (m.status) { "overdue" -> Lc.bad; "due" -> Lc.warn; else -> Color.Unspecified },
+                    onClick = { modal = DetailModal.EditSchedule(s.id) },
+                    leading = { RowIcon(Icons.Outlined.Build) },
+                    trailing = { GlassCheck(false, Modifier.semantics { contentDescription = "Record service" }, onChange = { modal = DetailModal.Record(s.id) }) },
+                )
             }
 
             if (tasks.isNotEmpty()) {
                 item("tasks-h") { SectionHeader("Tasks") }
                 items(tasks.size, key = { "t" + tasks[it].id }) { k ->
-                    ARow(Icons.Outlined.Check) { RowTitle(tasks[k].title); RowSub("Due ${Dates.nice(tasks[k].dueDate)}") }
+                    ListRow(tasks[k].title, meta = "Due ${Dates.nice(tasks[k].dueDate)}", leading = { RowIcon(Icons.Outlined.Check) })
                 }
             }
 
-            item("renewals") { AssetRenewals(asset.id) }
+            // no renewals and no services: one short section instead of two empty ones
+            val bare = records.isEmpty() && state.renewals.none { it.assetId == asset.id }
+            item("renewals") { AssetRenewals(asset.id, bare) }
 
-            item("hist-h") { SectionHeader("Service history") }
-            if (records.isEmpty()) item("hist-empty") { Text("No services recorded yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
-            else items(records.size, key = { "r" + records[it].first.id }) { k ->
+            if (records.isNotEmpty()) item("hist-h") { SectionHeader("Service history") }
+            items(records.size, key = { "r" + records[it].first.id }) { k ->
                 val (r, title) = records[k]
-                ARow(
-                    Icons.Outlined.Build, pill = if (r.cost != null) ({ Text(fmtMoney(r.cost, cur), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }) else null,
-                ) {
-                    RowTitle(title)
-                    RowSub(listOf(
-                        Dates.nice(r.date, true), r.reading?.let { "${fmtNum(it)}${if (unit != null) " $unit" else ""}" } ?: "", r.provider ?: "", r.notes ?: "",
-                    ).filter { it.isNotEmpty() }.joinToString(" \u00b7 "))
-                }
+                val more = listOfNotNull(r.provider, r.notes).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
+                ListRow(
+                    title, meta = listOfNotNull(Dates.nice(r.date, true), r.reading?.let { "${fmtNum(it)}${if (unit != null) " $unit" else ""}" }).joinToString(" \u00b7 "),
+                    leading = { RowIcon(Icons.Outlined.Build) }, amount = r.cost?.let { fmtMoney(it, cur) },
+                    below = if (more.isEmpty()) null else ({ Text(more, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }),
+                )
             }
 
             if (unit != null && asset.readings.isNotEmpty()) {
@@ -197,19 +181,17 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                 val rs = asset.readings.sortedByDescending { it.date }
                 items(rs.size, key = { "rd" + rs[it].id }) { k ->
                     val r = rs[k]
-                    ARow(
-                        Icons.Outlined.TrendingUp,
-                        pill = {
+                    ListRow(
+                        "${fmtNum(r.value)} $unit${if (r.reset == true) " (meter reset)" else ""}", meta = Dates.nice(r.date, true),
+                        leading = { RowIcon(Icons.Outlined.TrendingUp) },
+                        trailing = {
                             MoreMenu("More actions for reading of ${Dates.nice(r.date, true)}", listOf(
                                 MoreItem("Remove", Icons.Outlined.Close, {
                                     app.update { st -> st.copy(assets = st.assets.map { a -> if (a.id == asset.id) a.copy(readings = a.readings.filter { it.id != r.id }) else a }) }
-                                }),
+                                }, danger = true),
                             ))
                         },
-                    ) {
-                        RowTitle("${fmtNum(r.value)} $unit${if (r.reset == true) " (meter reset)" else ""}")
-                        RowSub(Dates.nice(r.date, true))
-                    }
+                    )
                 }
             }
         }
@@ -229,8 +211,14 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
 /** One line of the facts list: a muted label and a bold value. */
 @Composable
 private fun Fact(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-        Text(label, Modifier.width(112.dp), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        Text(label, Modifier.weight(.45f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        Text(value, Modifier.weight(.55f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
+}
+
+/** The leading icon of an asset page row. */
+@Composable
+private fun RowIcon(icon: ImageVector) {
+    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = Lc.muted) }
 }

@@ -1,20 +1,16 @@
 package com.lifora.app.ui.assets
 
+import androidx.compose.material.icons.outlined.Edit
+import com.lifora.app.ui.add.AssetForm
+import com.lifora.app.ui.components.ListRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -24,8 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,14 +29,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.JsCompat
 import com.lifora.app.model.Asset
-import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.GlassPage
@@ -71,6 +62,7 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     var sel by rememberSaveable { mutableStateOf<String?>(initialOpen ?: focus?.takeIf { f -> state.assets.any { it.id == f } }) }
     var hl by rememberSaveable { mutableStateOf(if (isRenewal) focus else null) }
     var reading by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val ui = remember { RenewalUi() }
 
     LaunchedEffect(focus) {
@@ -98,20 +90,21 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
             LazyVerticalGrid(
                 GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
                 contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
-                verticalArrangement = Arrangement.spacedBy(Space.md), horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.md),
             ) {
                 if (state.assets.isEmpty()) item("empty", span = { GridItemSpan(maxLineSpan) }) { AssetTip("assets", Icons.Outlined.Inventory2) { app.add = AddKind.ASSET } }
-                else items(state.assets, key = { it.id }) { a -> AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }) }
+                else items(state.assets, key = { it.id }) { a -> AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }, onEdit = { editing = a.id }) }
             }
         }
     }
     RenewalDialogs(ui)
     state.assets.find { it.id == reading }?.let { ReadingModal(it) { reading = null } }
+    state.assets.find { it.id == editing }?.let { AssetForm(it, { editing = null }) }
 }
 
-/** One asset on the grid: icon and name, latest reading, the schedule that needs attention first, and its status. */
+/** One asset: icon, name and the schedule that needs attention first. The latest reading is on its page. */
 @Composable
-private fun AssetCard(a: Asset, onOpen: () -> Unit, onReading: () -> Unit) {
+private fun AssetCard(a: Asset, onOpen: () -> Unit, onReading: () -> Unit, onEdit: () -> Unit) {
     val state = appState()
     val ref = Dates.today()
     val infos = state.schedules.filter { it.assetId == a.id }.map { it to Engine.maintInfo(it, a, ref) }
@@ -119,24 +112,26 @@ private fun AssetCard(a: Asset, onOpen: () -> Unit, onReading: () -> Unit) {
         val d = ORDER.indexOf(x.second.status) - ORDER.indexOf(y.second.status)
         if (d != 0) d else JsCompat.localeCompare(x.second.effectiveDate ?: "9", y.second.effectiveDate ?: "9")
     }.firstOrNull()
-    val lr = Engine.latestReading(a)
-    LCard(Modifier.fillMaxWidth().fillMaxHeight(), padding = PaddingValues(start = Space.lg, end = Space.sm, top = Space.xs, bottom = Space.xs)) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onOpen).padding(top = Space.sm, end = Space.sm), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Icon(typeIcon(a.type), null, Modifier.size(20.dp), tint = Lc.muted)
-                Text(a.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            }
-            if (lr != null) Text("${fmtNum(lr.value)} ${a.meterUnit ?: ""}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            if (worst != null) {
-                val m = worst.second
-                val rest = if (m.effectiveDate != null) Dates.relative(m.effectiveDate, ref) else if (m.remainingUnits != null) "${JsCompat.round(m.remainingUnits)} ${a.meterUnit ?: ""} left" else ""
-                Text("${worst.first.title}: $rest", style = MaterialTheme.typography.bodyMedium)
-            } else Text("No schedules", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    // the time fact first, so a long service name is what gets cut
+    val meta = worst?.let { (s, m) ->
+        val date = m.effectiveDate
+        val left = m.remainingUnits?.let { JsCompat.round(it) }
+        val whenText = when {
+            date != null -> Dates.relative(date, ref).let { if (date < ref) Dates.diffDays(date, ref).let { n -> "$n day${if (n == 1) "" else "s"} late" } else if (Dates.diffDays(ref, date) >= 14) "Due $it" else it.replaceFirstChar(Char::uppercase) }
+            left != null -> if (left >= 0) "In $left ${a.meterUnit ?: ""}" else "${-left} ${a.meterUnit ?: ""} over"
+            else -> null
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (worst != null) StatusPill(worst.second.status)
-            Spacer(Modifier.weight(1f))
-            if (!a.meterUnit.isNullOrEmpty()) MoreMenu("More for ${a.name}", listOf(MoreItem("Log reading", Icons.Outlined.Schedule, onReading)))
-        }
-    }
+        listOfNotNull(whenText, s.title).joinToString(" \u00b7 ")
+    } ?: "No schedules"
+    ListRow(
+        a.name, meta = meta, onClick = onOpen,
+        leading = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(typeIcon(a.type), null, Modifier.size(22.dp), tint = Lc.muted) } },
+        trailing = {
+            if (worst?.second?.status == "overdue") StatusPill("overdue")
+            MoreMenu("More for ${a.name}", listOf(
+                MoreItem("Log reading", Icons.Outlined.Schedule, onReading, hidden = a.meterUnit.isNullOrEmpty()),
+                MoreItem("Edit", Icons.Outlined.Edit, onEdit),
+            ))
+        },
+    )
 }

@@ -1,7 +1,12 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.components.IntervalField
+import com.lifora.app.ui.components.ListRow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Autorenew
@@ -27,11 +31,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.withStyle
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Ids
@@ -44,13 +46,10 @@ import com.lifora.app.ui.add.Grid2
 import com.lifora.app.ui.add.OffsetsField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
-import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
-import com.lifora.app.ui.components.NumberField
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.home.fmtMoney
@@ -61,12 +60,6 @@ import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
 
 internal val UNIT_OPTIONS = listOf("day" to "days", "week" to "weeks", "month" to "months", "year" to "years")
-
-/** The "Every [n] [unit]" box (the web's .repeat-box). */
-@Composable
-internal fun RepeatBox(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Lc.panel2).padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) { content() }
-}
 
 /** "New renewal" / "Edit renewal" (Renewals.tsx RenewalForm). */
 @Composable
@@ -115,12 +108,11 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
             { DateField(r.expires.ifEmpty { null }, { v -> if (v != null) r = r.copy(expires = v) }, label = "Expires on") },
             { AmountField(r.cost, { r = r.copy(cost = it) }, label = "Cost", currency = cur) },
         )
-        Field("Renews every", hint = "Used to suggest the next expiry. Leave empty to choose it each time.") {
-            RepeatBox {
-                NumberField(r.every, { v -> r = r.copy(every = v?.takeIf { it != 0 }, unit = if (v != null && v != 0) r.unit ?: "year" else r.unit) }, label = "Every how many", min = 1, max = 99, optional = true, placeholder = "\u2014")
-                SelectField(UNIT_OPTIONS, r.unit ?: "year", { r = r.copy(unit = it) }, sheetTitle = "Unit")
-            }
-        }
+        IntervalField(
+            r.every ?: 1, { v -> r = r.copy(every = v, unit = r.unit ?: "year") }, if (r.every == null) "none" else r.unit ?: "year",
+            { u -> r = if (u == "none") r.copy(every = null) else r.copy(every = r.every ?: 1, unit = u) },
+            UNIT_OPTIONS + ("none" to "no fixed period"), label = "Renews every", hint = "Used to suggest the next expiry",
+        )
         OffsetsField(r.reminders, { r = r.copy(reminders = it) }, label = "Remind me (days before)", hint = "0 = on the day. Several allowed, e.g. 30, 7, 1")
         LTextField(r.notes ?: "", { r = r.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 2)
         AttachmentsField(r.attachments.orEmpty(), { r = r.copy(attachments = it?.ifEmpty { null }) })
@@ -187,21 +179,22 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
     val ref = Dates.today()
     val rs = Engine.renewalStatus(r, ref)
     val kind = Renewals.RENEWAL_KINDS.getValue(r.kind)
-    val cls = if (r.notRenewing == true) "none" else if (rs.state == "expired") "overdue" else if (rs.state == "soon") "soon" else "ok"
-    val sub = run {
+    val expired = r.notRenewing != true && rs.state == "expired"
+    val meta = run {
         val n = Dates.diffDays(ref, r.expires)
         val rel = if (n in 14..59) "in $n days" else if (n < 14) Dates.relative(r.expires, ref) else ""
-        // short and first: "Expires in 6 days" / "Expired 9 days ago"; the full date is in the form
-        val exp = "${if (n < 0) "Expired" else "Expires"} ${rel.ifEmpty { Dates.nice(r.expires, true) }}"
-        listOfNotNull(exp, kind.label, r.provider?.takeIf { it.isNotEmpty() }).joinToString(" \u00b7 ")
+        // "Expires in 6 days" / "Expired 9 days ago"; the full date, kind and provider are in the form
+        "${if (n < 0) "Expired" else "Expires"} ${rel.ifEmpty { Dates.nice(r.expires, true) }}"
     }
     val req = remember { BringIntoViewRequester() }
     if (hl) LaunchedEffect(Unit) { req.bringIntoView() }
-    ARow(
-        icon = renewalIcon(kind.icon), modifier = Modifier.bringIntoViewRequester(req), highlight = hl, onClick = onEdit,
-        actions = {
-            SecondaryButton("Renew", onRenew)
+    ListRow(
+        r.title, Modifier.bringIntoViewRequester(req), meta = meta, metaColor = if (expired) Lc.bad else Color.Unspecified, onClick = onEdit,
+        leading = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(renewalIcon(kind.icon), null, Modifier.size(20.dp), tint = Lc.muted) } },
+        accent = if (hl) Lc.accent else null, amount = if ((r.cost ?: 0.0) != 0.0) fmtMoney(r.cost, cur) else null,
+        trailing = {
             MoreMenu("More for ${r.title}", listOf(
+                MoreItem("Renew", Icons.Outlined.Refresh, onRenew),
                 MoreItem("Edit", Icons.Outlined.Edit, onEdit),
                 MoreItem(if (r.notRenewing == true) "Renewing again" else "Not renewing", Icons.Outlined.Autorenew, {
                     app.update { st -> st.copy(renewals = st.renewals.map { if (it.id == r.id) it.copy(notRenewing = if (it.notRenewing == true) null else true) else it }) }
@@ -214,16 +207,7 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
                 }, danger = true),
             ))
         },
-    ) {
-        Text(
-            androidx.compose.ui.text.buildAnnotatedString {
-                append(r.title)
-                if ((r.cost ?: 0.0) != 0.0) withStyle(androidx.compose.ui.text.SpanStyle(color = Lc.muted)) { append(" ${fmtMoney(r.cost, cur)}") }
-            },
-            style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-        )
-        RowSub(sub, if (cls == "overdue") Lc.bad else Lc.muted)
-    }
+    )
 }
 
 /** Renewals grouped as Expired / Next 30 days / Later, with the "not renewing" ones behind a button (RenewalList). */
@@ -260,16 +244,16 @@ internal fun RenewalsTab(ui: RenewalUi, hlId: String?) {
     else RenewalList(state.renewals, ui, hlId)
 }
 
-/** Renewals of one asset, shown on its detail page (AssetRenewals). */
+/** Renewals of one asset, shown on its detail page (AssetRenewals). [bare]: no services either, so one section says both. */
 @Composable
-internal fun AssetRenewals(assetId: String) {
+internal fun AssetRenewals(assetId: String, bare: Boolean = false) {
     val state = appState()
     val ui = remember { RenewalUi() }
     val list = state.renewals.filter { it.assetId == assetId }
     SectionHeader("Renewals") {
-        PlusButton("Add renewal", { ui.creating = true })
+        GhostButton("Add renewal", { ui.creating = true })
     }
-    if (list.isEmpty()) Text("No insurance, PUC or warranty added yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    if (list.isEmpty()) Text(if (bare) "No renewals or services recorded yet." else "No insurance, PUC or warranty added yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     else RenewalList(list, ui)
     RenewalDialogs(ui, assetId)
 }
