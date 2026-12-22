@@ -35,6 +35,7 @@ import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.TSheet
@@ -117,11 +118,6 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
 
     TSheet(if (goal != null) "Edit goal" else "New goal", onClose, footer = {
         if (goal != null) GhostButton("Delete", { remove() }, danger = true)
-        if (goal != null && live?.done != true) GhostButton("Mark done", { markDone() })
-        if (goal != null && live?.done == true) GhostButton("Reopen", {
-            app.update { st -> st.copy(goals = st.goals.map { if (it.id == g.id) it.copy(done = false, doneAt = null) else it }) }
-            onClose()
-        })
         Spacer(Modifier.weight(1f))
         GhostButton("Cancel", onClose)
         PrimaryButton("Save", { save() }, enabled = g.name.trim().isNotEmpty())
@@ -131,6 +127,15 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
             { DateField(g.targetDate, { g = g.copy(targetDate = it) }, label = "Target date (optional)", optional = true) },
             { ColorField(g.color, { g = g.copy(color = it) }, label = "Colour") },
         )
+        if (goal != null) {
+            ToggleRow("Done", live?.done == true, { on ->
+                if (on) markDone() else {
+                    app.update { st -> st.copy(goals = st.goals.map { if (it.id == g.id) it.copy(done = false, doneAt = null) else it }) }
+                    onClose()
+                }
+            })
+            for (line in progressLines(state, live ?: goal)) Cap(line)
+        }
         AreaSelectField(state, g.areaId, { g = g.copy(areaId = it) })
         SelectField(
             listOf("" to "None") + freeSavings.map { it.id to it.name } + (NEW_SAVING to "Create a new savings goal"), saving, { saving = it },

@@ -62,13 +62,14 @@ import com.lifora.app.domain.LocalDay
 import com.lifora.app.model.State
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.ui.components.Field
-import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.components.LCard
-import com.lifora.app.ui.components.LChip
 import com.lifora.app.ui.components.NumberField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.FocusController
 import com.lifora.app.ui.shell.LocalApp
@@ -86,34 +87,24 @@ private fun startTime(iso: String): String = try {
 }
 
 /** Focus sub-tab (Track.tsx FocusView), driven by the app's [FocusController]. */
-@OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.focusItems(state: State, app: AppController) {
     item("focus-card") { FocusCard(state, app) }
-    item("focus-stats") {
+    // nothing to count before the first session
+    if (state.focusSessions.isNotEmpty()) item("focus-stats") {
         val ref = Dates.today()
-        val sessions = state.focusSessions
         val weekFrom = CalendarRules.weekStart(ref)
-        val weekMin = sessions.filter { LocalDay.of(it.start) >= weekFrom }.sumOf { it.minutes }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            for ((label, v) in listOf("Focused today" to Focus.focusToday(sessions, ref), "This week" to weekMin)) {
-                LCard(Modifier.weight(1f), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.lg, vertical = Space.md)) {
-                    Text(label, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    Text(Focus.fmtDuration(v), style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp))
-                }
-            }
-        }
+        val weekMin = state.focusSessions.filter { LocalDay.of(it.start) >= weekFrom }.sumOf { it.minutes }
+        StatPanel(listOf(
+            StatItem("Focused today", Focus.fmtDuration(Focus.focusToday(state.focusSessions, ref))),
+            StatItem("This week", Focus.fmtDuration(weekMin)),
+        ))
     }
-    item("focus-today") {
-        val ref = Dates.today()
-        val sessions = state.focusSessions
-        val list = sessions.filter { LocalDay.of(it.start) == ref }
+    val today = state.focusSessions.filter { LocalDay.of(it.start) == Dates.today() }
+    if (today.isNotEmpty()) item("focus-today") {
         LCard(Modifier.fillMaxWidth()) {
             Text("Today's sessions", style = MaterialTheme.typography.titleSmall)
-            if (list.isEmpty()) {
-                if (sessions.isEmpty()) CompactTip("track-focus") { app.focus.start() }
-                else Text("Sessions you finish (or stop early) are logged here with the real time spent.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(top = Space.xs))
-            } else Column(Modifier.padding(top = Space.xs)) {
-                for (x in list) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Column(Modifier.padding(top = Space.xs)) {
+                for (x in today) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Text(startTime(x.start), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                     Text(x.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     Text(Focus.fmtDuration(x.minutes) + if (x.completed) "" else " (stopped)", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -141,7 +132,7 @@ private fun FocusCard(state: State, app: AppController) {
     val tone = if (mode == Focus.FOCUS) Lc.accent else Lc.ok
     LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (small) 12.dp else 18.dp, vertical = if (small) 14.dp else 22.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (small) 10.dp else 14.dp)) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = tone)
+            if (mode != Focus.FOCUS) Text(label, style = MaterialTheme.typography.titleSmall, color = tone)
             Box(Modifier.size(ringSize).semantics(mergeDescendants = true) { contentDescription = "$label, ${Focus.fmtClock(f.left)} left" }, contentAlignment = Alignment.Center) {
                 val track = Lc.line2
                 val pct = f.progress
@@ -178,23 +169,25 @@ private fun FocusCard(state: State, app: AppController) {
     }
 }
 
-/** Timer length before you start: -/+ in 5 minute steps plus quick picks. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Timer length before you start: quick picks, and "Custom" for -/+ in 5 minute steps. */
 @Composable
 private fun LengthPicker(mode: String, value: Int, f: FocusController) {
-    val picks = if (mode == Focus.FOCUS) listOf(15, 25, 45, 60) else if (mode == Focus.SHORT) listOf(3, 5, 10) else listOf(10, 15, 20, 30)
+    val picks = if (mode == Focus.FOCUS) listOf(15, 25, 45) else if (mode == Focus.SHORT) listOf(3, 5, 10) else listOf(10, 15, 20, 30)
+    var custom by rememberSaveable(mode) { mutableStateOf(value !in picks) }
     fun step(d: Int) = f.setLength(if (d > 0) value / 5 * 5 + 5 else maxOf(1, (value + 4) / 5 * 5 - 5))
-    Column(Modifier.fillMaxWidth().semantics { contentDescription = "Timer length" }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = "Timer length" }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        GlassTabs(
+            picks.map { it to "$it" } + (0 to "Custom"), if (custom || value !in picks) 0 else value,
+            { if (it == 0) custom = true else { custom = false; f.setLength(it) } }, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton,
+            description = { if (it == 0) null else "$it min" },
+        )
+        if (custom || value !in picks) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             IconButton({ step(-1) }, Modifier.size(48.dp), enabled = value > 1) { Icon(Icons.Outlined.Remove, "5 minutes less") }
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("$value", style = MaterialTheme.typography.titleMedium)
                 Text(" min", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             }
             IconButton({ step(1) }, Modifier.size(48.dp), enabled = value < 240) { Icon(Icons.Outlined.Add, "5 minutes more") }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs, Alignment.CenterHorizontally)) {
-            for (m in picks) LChip(if (m >= 60 && m % 60 == 0) "${m / 60} h" else if (m > 60) "${m / 60} h ${m % 60}" else "$m min", m == value, { f.setLength(m) })
         }
     }
 }
@@ -219,7 +212,7 @@ private fun TimerLengths(state: State, app: AppController) {
             )
             if (LocalConfiguration.current.screenWidthDp >= 600) Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) { for (f in fields) Box(Modifier.weight(1f)) { f() } }
             else for (f in fields) f()
-            Text("A long break comes after every ${Focus.ROUNDS} focus sessions. The timer keeps running when you switch pages; you get an alert when it ends.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
+            Text("A long break comes after every ${Focus.ROUNDS} focus sessions.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
         }
     }
 }

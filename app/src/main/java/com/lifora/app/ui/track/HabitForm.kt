@@ -3,7 +3,6 @@ package com.lifora.app.ui.track
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,10 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -36,6 +33,7 @@ import com.lifora.app.domain.Ids
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.Habit
 import com.lifora.app.ui.add.Grid2
+import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.components.DurationField
 import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.GhostButton
@@ -67,6 +65,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
             habit ?: prefill?.let { p -> p.copy(id = p.id.ifBlank { base.id }, color = p.color.ifBlank { base.color }, createdAt = p.createdAt.ifBlank { base.createdAt }) } ?: base,
         )
     }
+    var more by remember { mutableStateOf(habit != null && (habit.goalId != null || habit.areaId != null || habit.target > 1)) }
     val days = if (h.days.isNullOrEmpty()) listOf(0, 1, 2, 3, 4, 5, 6) else h.days!!
 
     fun save() {
@@ -92,10 +91,6 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
                 }
             }
         }, danger = true)
-        if (habit != null) GhostButton(if (habit.archived == true) "Restore" else "Archive", {
-            app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(archived = !(it.archived == true)) else it }) }
-            onClose()
-        })
         Spacer(Modifier.weight(1f))
         GhostButton("Cancel", onClose)
         PrimaryButton("Save", { save() }, enabled = h.name.trim().isNotEmpty())
@@ -104,21 +99,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
         WeekdaysField(days, { n -> if (n.isNotEmpty()) h = h.copy(days = n) }, label = "Which days")
         Grid2(
             { TimeField(h.time, { h = h.copy(time = it) }, label = "Time (optional)", hint = "Shows it on the calendar", optional = true) },
-            {
-                val on = !h.time.isNullOrEmpty()
-                Box {
-                    DurationField(h.durationMin, { h = h.copy(durationMin = it) }, Modifier.alpha(if (on) 1f else .4f), label = "Length",
-                        hint = if (on) "How long it blocks on the calendar" else "Add a time first", start = h.time, max = 720)
-                    // disabled until there is a time: swallow touches
-                    if (!on) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
-                }
-            },
-        )
-        val goals = state.goals.filter { it.done != true || it.id == h.goalId }
-        if (goals.isNotEmpty()) SelectField(listOf("" to "None") + goals.map { it.id to it.name }, h.goalId ?: "", { h = h.copy(goalId = it.ifEmpty { null }) }, label = "Goal", placeholder = "None")
-        Grid2(
-            { AreaSelectField(state, h.areaId, { h = h.copy(areaId = it) }) },
-            { NumberField(h.target, { h = h.copy(target = it ?: 1) }, label = "Times per day", hint = "e.g. 8 for glasses of water", min = 1, max = 50) },
+            if (!h.time.isNullOrEmpty()) ({ DurationField(h.durationMin, { h = h.copy(durationMin = it) }, label = "Length", hint = "How long it blocks on the calendar", start = h.time, max = 720) }) else null,
         )
         Field("Colour") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -136,6 +117,18 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
                     }
                 }
             }
+        }
+        MoreDetails(more, { more = it }) {
+            val goals = state.goals.filter { it.done != true || it.id == h.goalId }
+            if (goals.isNotEmpty()) SelectField(listOf("" to "None") + goals.map { it.id to it.name }, h.goalId ?: "", { h = h.copy(goalId = it.ifEmpty { null }) }, label = "Goal", placeholder = "None")
+            Grid2(
+                { AreaSelectField(state, h.areaId, { h = h.copy(areaId = it) }) },
+                { NumberField(h.target, { h = h.copy(target = it ?: 1) }, label = "Times per day", hint = "e.g. 8 for glasses of water", min = 1, max = 50) },
+            )
+            if (habit != null) GhostButton(if (habit.archived == true) "Restore" else "Archive", {
+                app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(archived = !(it.archived == true)) else it }) }
+                onClose()
+            }, Modifier.fillMaxWidth())
         }
     }
 }

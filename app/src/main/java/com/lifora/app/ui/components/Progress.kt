@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -165,7 +166,7 @@ fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, de
             }
             columns.forEachIndexed { w, col ->
                 Column(Modifier.width(cell), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    Box(Modifier.height(15.dp)) { if (w % 4 == 0 && col.isNotEmpty()) Text(Dates.nice(col[0].date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.width(40.dp)) }
+                    Box(Modifier.height(15.dp)) { if (w % 4 == 0 && columns.size - w >= 3 && col.isNotEmpty()) Text(Dates.nice(col[0].date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) }
                     for (c in col) {
                         val base = when (c.level) { 0 -> Lc.panel3; 1 -> Lc.ink.copy(alpha = .28f); 2 -> Lc.ink.copy(alpha = .5f); 3 -> Lc.ink.copy(alpha = .75f); else -> Lc.ink }
                         Box(

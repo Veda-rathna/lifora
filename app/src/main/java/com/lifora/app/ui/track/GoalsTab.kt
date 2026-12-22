@@ -10,13 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -25,6 +27,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,9 +38,9 @@ import com.lifora.app.domain.Goals
 import com.lifora.app.model.Goal
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
+import com.lifora.app.ui.components.CardShape
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
-import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.RingProgress
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.home.fmtMoney
@@ -52,10 +56,10 @@ import kotlin.math.ceil
 internal fun goalListIndex(goals: List<Goal>, id: String, showDone: Boolean): Int {
     val active = goals.filter { it.done != true }
     val i = active.indexOfFirst { it.id == id }
-    if (i >= 0) return 1 + i
+    if (i >= 0) return i
     val done = goals.filter { it.done == true }
     val j = done.indexOfFirst { it.id == id }
-    return if (j >= 0 && showDone) 1 + active.size + 1 + j else -1
+    return if (j >= 0 && showDone) active.size + 1 + j else -1
 }
 
 /** Goals sub-tab (Goals.tsx `Goals`): goal cards, then the "Done N" toggle. */
@@ -78,7 +82,26 @@ internal fun LazyListScope.goalsItems(state: State, focus: String?, showDone: Bo
 private fun dueText(g: Goal, daysLeft: Int?): String {
     if (g.targetDate.isNullOrEmpty()) return "No target date"
     val l = daysLeft ?: 0
-    return "By ${Dates.nice(g.targetDate, true)} \u00b7 " + if (l < 0) "${-l} day${if (l == -1) "" else "s"} late" else if (l == 0) "today" else "$l day${if (l == 1) "" else "s"} left"
+    return when {
+        l < 0 -> "${-l} day${if (l == -1) "" else "s"} late"
+        l == 0 -> "Due today"
+        l <= 30 -> "$l day${if (l == 1) "" else "s"} left"
+        else -> "Due ${Dates.nice(g.targetDate, true)}"
+    }
+}
+
+/** Money, steps and habits of a goal in words: the card joins them, the edit form lists them with the monthly amount. */
+internal fun progressLines(state: State, goal: Goal, monthly: Boolean = true): List<String> {
+    val p = Goals.goalProgress(state, goal, Dates.today())
+    val cur = state.settings.currency
+    return listOfNotNull(
+        p.money?.let { m ->
+            "${fmtMoney(m.saved, cur)} of ${fmtMoney(m.target, cur)}" +
+                if (monthly && m.perMonth != null && m.perMonth != 0.0) " \u00b7 ${fmtMoney(ceil(m.perMonth), cur)} a month to go" else ""
+        },
+        p.steps?.let { "${it.done} of ${it.total} steps done" },
+        p.habits?.let { "${Math.round(it.pct * 100)}% habits kept" + if (monthly) ", last 30 days" else "" },
+    )
 }
 
 @Composable
@@ -88,43 +111,27 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
     val ref = Dates.today()
     val p = Goals.goalProgress(state, goal, ref)
     val col = parseHexColor(goal.color)
-    val cur = state.settings.currency
-    LCard(Modifier.fillMaxWidth().alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, RoundedCornerShape(16.dp)) else Modifier)) {
+    var all by rememberSaveable(goal.id) { mutableStateOf(false) }
+    LCard(Modifier.fillMaxWidth().alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, CardShape) else Modifier)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onOpen).clearAndSetSemantics { role = Role.Button; contentDescription = "Open ${goal.name}" },
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onOpen).clearAndSetSemantics {
+                role = Role.Button; contentDescription = "Open ${goal.name}"; stateDescription = "${Math.round(p.overall * 100)}%, ${dueText(goal, p.daysLeft)}"
+            },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             RingProgress(p.overall.toFloat(), "${Math.round(p.overall * 100)}%", size = 64.dp, stroke = 6.dp, color = col)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(goal.name, style = MaterialTheme.typography.titleSmall.copy(fontSize = 17.sp), fontWeight = FontWeight.SemiBold)
-                Cap(dueText(goal, p.daysLeft))
+                Cap(dueText(goal, p.daysLeft), color = if ((p.daysLeft ?: 0) < 0 && goal.done != true && !goal.targetDate.isNullOrEmpty()) Lc.bad else Lc.muted)
             }
         }
-        Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            p.money?.let { m ->
-                BarLine("Money", m.pct.toFloat(), Lc.ok) {
-                    Cap("${fmtMoney(m.saved, cur)} of ${fmtMoney(m.target, cur)}")
-                    if (m.perMonth != null && m.perMonth != 0.0) Cap("${fmtMoney(ceil(m.perMonth), cur)} a month to go")
-                }
-            }
-            p.steps?.let { s -> BarLine("Steps", s.pct.toFloat(), Lc.accent) { Cap("${s.done} of ${s.total} done") } }
-            p.habits?.let { h -> BarLine("Habits", h.pct.toFloat(), Lc.warn) { Cap("${Math.round(h.pct * 100)}% kept, last 30 days") } }
-            if (p.money == null && p.steps == null && p.habits == null) Cap("Nothing linked yet. Open it to link a savings goal, tasks or habits.")
-        }
+        val line = progressLines(state, goal, monthly = false).joinToString(" \u00b7 ").ifEmpty { "Nothing linked yet" }
+        Cap(line, Modifier.padding(top = Space.sm))
         val next = p.steps?.next
-        if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.sm).clearAndSetSemantics { contentDescription = "Next steps" }) {
-            for (t in next) NextStep(app, t, ref)
-        }
-    }
-}
-
-@Composable
-private fun BarLine(label: String, value: Float, color: androidx.compose.ui.graphics.Color, caption: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-        Text(label, Modifier.widthIn(min = 56.dp).padding(top = 0.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.padding(top = 5.dp)) { ProgressBar(value, color, description = "$label ${Math.round(value * 100)}%") }
-            caption()
+        if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.sm).semantics { contentDescription = "Next steps" }) {
+            for (t in if (all) next else next.take(1)) NextStep(app, t, ref)
+            val more = next.size - 1
+            if (more > 0) GhostButton(if (all) "Hide steps" else "Show $more more step${if (more == 1) "" else "s"}", { all = !all })
         }
     }
 }
