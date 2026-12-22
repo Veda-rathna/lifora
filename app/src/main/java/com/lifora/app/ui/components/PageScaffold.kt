@@ -1,29 +1,16 @@
 package com.lifora.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,27 +56,4 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
         } } else null)
         if (addLabel != null && onAdd != null) GlassIconButton(Icons.Outlined.Add, addLabel, onAdd, primary = true)
     }
-}
-
-/** A page: header plus a scrolling list with the page's side padding and room for the bottom bar. */
-@Composable
-fun Page(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, top: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) {
-    GlassPage(header = {
-        PageHeader(title, addLabel, onAdd)
-        if (top != null) Column(Modifier.padding(horizontal = Space.pageX)) { top() }
-    }) { pad ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 40.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            content = content,
-        )
-    }
-}
-
-/** Placeholder until the screen is ported. Remove when the real screen lands. */
-@Composable
-fun NotPortedYet(title: String) {
-    Page(title) { item { EmptyState(title = "$title is being rebuilt", body = "This screen is part of the native rebuild.") } }
-    Spacer(Modifier.size(1.dp))
 }

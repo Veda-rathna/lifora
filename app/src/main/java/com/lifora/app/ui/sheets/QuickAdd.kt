@@ -1,15 +1,12 @@
 package com.lifora.app.ui.sheets
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -41,7 +38,6 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Parsed
 import com.lifora.app.domain.Quick
-import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.Habit
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
@@ -55,14 +51,12 @@ import com.lifora.app.ui.add.CategoryField
 import com.lifora.app.ui.add.Grid2List
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.AmountField
-import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.LChip
+import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.TimeField
-import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
@@ -71,7 +65,6 @@ import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.delay
 
 private val HABIT_COLORS = listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#b69cff", "#8fbcff", "#f2a0c0")
-private val DAY_NAMES = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 private val RECEIVED_TYPES = listOf("onetime" to "One-time", "gift" to "Gift", "refund" to "Refund", "cashback" to "Cashback", "reimbursed" to "Reimbursed")
 
 private fun needsAmount(p: Parsed) = p is Parsed.Bill || p is Parsed.Expense || p is Parsed.Income || p is Parsed.Received
@@ -99,21 +92,6 @@ private fun kindIcon(kind: String) = when (kind) {
     "income" -> Icons.Outlined.Payments; "received" -> Icons.Outlined.CardGiftcard; else -> Icons.Outlined.CheckBox
 }
 
-private fun summaryLine(p: Parsed, cur: String): String {
-    fun d(x: String?) = if (x.isNullOrEmpty()) "" else if (x == Dates.today()) "today" else Dates.nice(x)
-    fun t(x: String?) = if (x.isNullOrEmpty()) "" else ScheduleRules.niceTime(x)
-    val when_ = when (p) {
-        is Parsed.TaskItem -> listOf(d(p.dueDate), t(p.dueTime)).filter { it.isNotEmpty() }.joinToString(" ")
-        is Parsed.Bill -> d(p.dueDate)
-        is Parsed.Habit -> t(p.time)
-        is Parsed.Expense -> d(p.date); is Parsed.Income -> d(p.date); is Parsed.Received -> d(p.date)
-    }
-    val a = amountOf(p)
-    val amt = if (a != 0.0) fmtMoney(a, cur) else ""
-    val days = if (p is Parsed.Habit && p.days != null) p.days.joinToString(" ") { DAY_NAMES[it] } else ""
-    return listOf(amt, when_, days).filter { it.isNotEmpty() }.joinToString(" · ")
-}
-
 /** Edits one field of the parsed entry. */
 private fun edit(p: Parsed, f: Edit): Parsed = when (p) {
     is Parsed.TaskItem -> p.copy(title = f.title ?: p.title, dueDate = if (f.clearDate) null else f.date ?: p.dueDate, dueTime = if (f.clearTime) null else f.time ?: p.dueTime, categoryId = if (f.setCat) f.cat else p.categoryId)
@@ -130,7 +108,7 @@ private data class Edit(
 )
 
 /**
- * Plain-words entry (QuickAdd.tsx): one sentence, a preview card, Save. [compact] is the Home version. [onDone] is
+ * Plain-words entry (QuickAdd.tsx): one sentence, the fields it was read as, Save. [compact] is the Home version. [onDone] is
  * called after saving or after handing the entry to the full form.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -232,7 +210,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
         val mic = rememberMic(onText = { text = it; forced = null }, onFallback = { runCatching { focus.requestFocus() } }, autoStart = voice)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             LTextField(
-                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it", pill = true,
+                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "Pay rent 15k on 5th", description = "Type it", pill = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (parsed?.let(::quickValid) == true) save() }),
             )
             MicButton(mic)
@@ -241,22 +219,12 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
         val p = parsed
         if (p != null) {
             val alts = if (p.confidence == "low" && p.alternatives != null) listOf(p.kind) + p.alternatives!! else null
-            val names = alts?.mapIndexed { i, k -> if (i > 0) Quick.KIND_LABEL[k]!!.lowercase() else Quick.KIND_LABEL[k]!! }
-            val question = if (!names.isNullOrEmpty()) names.dropLast(1).joinToString(", ") + (if (names.size > 1) " or " else "") + names.last() + "?" else ""
-            Column(Modifier.fillMaxWidth().background(Lc.panel2, RoundedCornerShape(16.dp)).padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(kindIcon(p.kind), null, Modifier.padding(0.dp), tint = Lc.ink)
-                        Text(Quick.KIND_LABEL[p.kind] ?: p.kind, style = MaterialTheme.typography.labelLarge)
-                    }
-                    val sl = summaryLine(p, cur)
-                    if (sl.isNotEmpty()) Text(sl, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                }
-                if (alts != null) Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text(question, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                        for (k in alts) LChip(Quick.KIND_LABEL[k] ?: k, k == p.kind, { forced = k })
-                    }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                // not sure what it is: the kind is a choice, otherwise a plain label
+                if (alts != null) Segmented(alts.map { it to (Quick.KIND_LABEL[it] ?: it) }, p.kind, { forced = it })
+                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(kindIcon(p.kind), null, Modifier.size(20.dp), tint = Lc.muted)
+                    Text(Quick.KIND_LABEL[p.kind] ?: p.kind, style = MaterialTheme.typography.labelLarge)
                 }
                 val fields: List<@Composable () -> Unit> = when (p) {
                     is Parsed.TaskItem -> listOf(
@@ -294,8 +262,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
                     )
                 }
                 Grid2List(fields)
-                if (p is Parsed.Received) Text("One-time, kept apart from regular income", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                if (p is Parsed.Bill || p is Parsed.TaskItem || p is Parsed.Habit) {
+                if (p is Parsed.Habit || (p as? Parsed.Bill)?.recurrence != null || (p as? Parsed.TaskItem)?.recurrence != null) {
                     val rep = when (p) {
                         is Parsed.Habit -> Quick.describeRepeat(null, p.days ?: listOf(0, 1, 2, 3, 4, 5, 6))
                         is Parsed.Bill -> Quick.describeRepeat(p.recurrence)

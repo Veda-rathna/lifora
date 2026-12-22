@@ -20,10 +20,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +43,7 @@ import com.lifora.app.model.State
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.model.TaskStep
-import com.lifora.app.ui.components.CheckRow
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.MoreItem
@@ -129,7 +125,7 @@ internal fun StepsField(steps: List<TaskStep>?, doneWithSteps: Boolean?, onSteps
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
                 IconButton({ add() }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Add, contentDescription = "Add step") }
             }
-            if (list.isNotEmpty()) CheckRow("Mark the task done when all steps are ticked", doneWithSteps == true, { onDoneWith(if (it) true else null) })
+            if (list.isNotEmpty()) ToggleRow("Mark the task done when all steps are ticked", doneWithSteps == true, { onDoneWith(if (it) true else null) })
         }
     }
 }

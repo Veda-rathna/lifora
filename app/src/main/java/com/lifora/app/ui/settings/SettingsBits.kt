@@ -136,7 +136,7 @@ internal fun ColorDot(color: String, label: String, onPick: (String) -> Unit) {
         Box {
             Column(Modifier.padding(Space.lg).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
-                ColorField(color, { onPick(it); open = false })
+                ColorField(color, { onPick(it); open = false }, inline = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { GhostButton("Close", { open = false }) }
             }
         }

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
@@ -75,7 +76,7 @@ fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolea
     }
 }
 
-/** The round tick used in every list and form. Draws only unless [onChange] is given (then it is a 48dp target). */
+/** The round tick used in every list and form. Draws only unless [onChange] is given: then it is a 48dp target that takes 36dp of width, so list rows keep their indent. */
 @Composable
 fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: ((Boolean) -> Unit)? = null) {
     val c = Lc
@@ -87,7 +88,11 @@ fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean
     }
     if (onChange == null) cap(modifier)
     else Box(
-        modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Checkbox) { onChange(!checked) }
+        modifier.layout { m, _ ->
+            val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(48.dp.roundToPx(), 48.dp.roundToPx()))
+            val w = 36.dp.roundToPx()
+            layout(w, p.height) { p.place((w - p.width) / 2, 0) }
+        }.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Checkbox) { onChange(!checked) }
             .semantics { toggleableState = if (checked) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off },
         contentAlignment = Alignment.Center,
     ) { cap(Modifier) }
@@ -139,7 +144,7 @@ fun <T> GlassTabs(
                             (if (equal && scroll.viewportSize > 0) Modifier.width(with(androidx.compose.ui.platform.LocalDensity.current) { (scroll.viewportSize / items.size).toDp() }) else Modifier).onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(40.dp)
                                 .clickable(role = tabRole, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(v) }
                                 .semantics { role = tabRole; selected = on; description(v)?.let { contentDescription = it } }
-                                .padding(horizontal = if (stretch && items.size > 5) 8.dp else if (stretch) 12.dp else 14.dp),
+                                .padding(horizontal = if (stretch && items.size > 4) 8.dp else if (stretch) 12.dp else 14.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                         ) {
                             Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.ink else c.muted, maxLines = 1, softWrap = false)

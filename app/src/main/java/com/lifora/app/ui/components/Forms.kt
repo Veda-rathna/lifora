@@ -1,6 +1,5 @@
 package com.lifora.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,15 +13,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,20 +28,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -70,8 +57,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -110,21 +95,26 @@ fun FormSheetBody(
     title: String, onDismiss: () -> Unit, primaryLabel: String, onPrimary: () -> Unit, primaryEnabled: Boolean,
     secondaryLabel: String?, onSecondary: (() -> Unit)?, secondaryDanger: Boolean, cancelLabel: String, fill: Boolean,
     modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit,
-) = GlassFormBody(title, null, onDismiss, { FormFooter(onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel) }, modifier, content)
+) = GlassFormBody(title, null, onDismiss, { FormFooter(onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel) }, modifier, content = content)
 
-/** Delete on the left, Cancel and the main action on the right. */
+/**
+ * Always one line: Delete on the left, Cancel and the main action on the right. With Delete on a tiny phone or with large
+ * text Cancel is left out (the X in the header does the same).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FlowRowScope.FormFooter(
     onDismiss: () -> Unit, primaryLabel: String, onPrimary: () -> Unit, primaryEnabled: Boolean,
     secondaryLabel: String?, onSecondary: (() -> Unit)?, secondaryDanger: Boolean, cancelLabel: String,
 ) {
-    if (secondaryLabel != null && onSecondary != null) {
-        GhostButton(secondaryLabel, onSecondary, danger = secondaryDanger)
+    val second = secondaryLabel != null && onSecondary != null
+    val tight = LocalConfiguration.current.screenWidthDp < 340 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        if (second) GhostButton(secondaryLabel!!, onSecondary!!, danger = secondaryDanger)
         Spacer(Modifier.weight(1f))
+        if (!(second && tight)) GhostButton(cancelLabel, onDismiss)
+        PrimaryButton(primaryLabel, onPrimary, enabled = primaryEnabled)
     }
-    GhostButton(cancelLabel, onDismiss)
-    PrimaryButton(primaryLabel, onPrimary, enabled = primaryEnabled)
 }
 
 /** Label above, control, then a hint (muted) or an error (red) below. Like the web Field. */
@@ -152,7 +142,7 @@ internal fun InputBox(modifier: Modifier = Modifier, bad: Boolean = false, pill:
     ) { content() }
 }
 
-/** Text input, one line or several. Pass [label] to get the label-above layout; [description] is the TalkBack name when no label. */
+/** Text input, one line or several. Pass [label] to get the label-above layout; [description] is the TalkBack name (default: the label). */
 @Composable
 fun LTextField(
     value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
@@ -168,12 +158,12 @@ fun LTextField(
                 value, onChange, enabled = enabled, singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
                 keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, visualTransformation = visualTransformation,
-                modifier = Modifier.fillMaxWidth().then(if (label == null && description != null) Modifier.semantics { contentDescription = description } else Modifier),
+                modifier = Modifier.fillMaxWidth().then((description ?: label)?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier),
                 decorationBox = { inner ->
                     Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (prefix != null) Text(prefix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, modifier = Modifier.padding(end = 6.dp))
                         Box(Modifier.weight(1f)) {
-                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint)
+                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             inner()
                         }
                         if (suffix != null) Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.padding(start = 6.dp).widthIn(max = 48.dp))
@@ -271,11 +261,6 @@ fun SelectField(
     if (label != null) Field(label, modifier, hint, error, box) else Column(modifier) { box() }
     if (open) OptionSheet(sheetTitle, options, value, { open = false }) { onChange(it); open = false }
 }
-
-/** Same as [SelectField] (the web's Select / Chooser). */
-@Composable
-fun Chooser(options: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, label: String? = null, placeholder: String = "Choose") =
-    SelectField(options, value, onChange, modifier, label = label, placeholder = placeholder)
 
 /** Bottom sheet list with a tick on the chosen row. */
 @OptIn(ExperimentalMaterial3Api::class)

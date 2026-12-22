@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.ui.theme.Lc
-import com.lifora.app.ui.theme.Space
 
 /** Thin rounded bar (web Progress). [value] 0..1 (clamped). */
 @Composable

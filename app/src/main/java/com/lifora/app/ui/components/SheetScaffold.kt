@@ -39,37 +39,38 @@ import com.lifora.app.ui.theme.Space
 /**
  * Every form and pop-up page of the app: phones get a bottom sheet, 600dp and wider a centred panel. Glass over a blurred
  * page, a title with a round close button, a scrolling body and an optional row of actions. Only as tall as it needs to be.
- * [inline] draws it inside the page (screenshots: a real sheet is its own window).
+ * [actions] sit beside the title (a MoreMenu). [inline] draws it inside the page (screenshots: a real sheet is its own window).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassForm(
     title: String, onClose: () -> Unit, inline: Boolean = false, subtitle: String? = null, maxWidth: Int = 560,
-    footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable FlowRowScope.() -> Unit)? = null, actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     val wide = isWide()
     val h = LocalConfiguration.current.screenHeightDp
     when {
         inline -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
-            GlassPanel(Modifier.widthIn(max = if (wide) maxWidth.dp else 10_000.dp).fillMaxWidth().heightIn(max = (h * (if (wide) .9f else .96f)).dp)) { GlassFormBody(title, subtitle, onClose, footer, content = content) }
+            GlassPanel(Modifier.widthIn(max = if (wide) maxWidth.dp else 10_000.dp).fillMaxWidth().heightIn(max = (h * (if (wide) .9f else .96f)).dp)) { GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content) }
         }
         wide -> GlassDialog(onClose, Modifier.widthIn(max = maxWidth.dp).fillMaxWidth(0.92f).heightIn(max = (h * 0.9f).dp).imePadding()) {
-            GlassFormBody(title, subtitle, onClose, footer, content = content)
+            GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content)
         }
         else -> GlassSheet(onClose, dragHandle = null, fullHeight = true) {
-            GlassFormBody(title, subtitle, onClose, footer, Modifier.heightIn(max = (h * .94f).dp), content)
+            GlassFormBody(title, subtitle, onClose, footer, Modifier.heightIn(max = (h * .94f).dp), actions, content)
         }
     }
 }
 
-/** Title and round close button of a pop-up. */
+/** Title, optional [actions] and round close button of a pop-up. */
 @Composable
-fun SheetHeader(title: String, onClose: () -> Unit, subtitle: String? = null) {
+fun SheetHeader(title: String, onClose: () -> Unit, subtitle: String? = null, actions: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = Space.sm, top = Space.sm).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = Space.xs)) {
             Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)), modifier = Modifier.semantics { heading() })
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
+        actions?.invoke()
         GlassIconButton(Icons.Outlined.Close, "Close", onClose)
     }
 }
@@ -79,10 +80,10 @@ fun SheetHeader(title: String, onClose: () -> Unit, subtitle: String? = null) {
 @Composable
 fun GlassFormBody(
     title: String, subtitle: String?, onClose: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)?, modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth().imePadding()) {
-        SheetHeader(title, onClose, subtitle)
+        SheetHeader(title, onClose, subtitle, actions)
         Column(
             Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = Space.sm, bottom = Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.lg), content = content,

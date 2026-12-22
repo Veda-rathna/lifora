@@ -6,15 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Buffer
 import com.lifora.app.domain.Dates
@@ -43,14 +40,16 @@ import com.lifora.app.model.TaskStatus
 import com.lifora.app.model.TaskTemplate
 import com.lifora.app.model.TimeUnit
 import com.lifora.app.ui.components.AmountField
-import com.lifora.app.ui.components.CheckRow
-import com.lifora.app.ui.components.ChoiceChips
+import com.lifora.app.ui.components.FormSheet
+import com.lifora.app.ui.components.IntervalField
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.DurationField
 import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LTextField
-import com.lifora.app.ui.components.NumberField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.TimeField
@@ -91,10 +90,11 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
         mutableStateOf(
             !t.categoryId.isNullOrEmpty() || !t.areaId.isNullOrEmpty() || t.priority != Priority.MEDIUM || t.waiting != null || t.recurrence != null || !t.assetId.isNullOrEmpty() ||
                 !t.blockedBy.isNullOrEmpty() || !t.goalId.isNullOrEmpty() || !t.notes.isNullOrEmpty() || !t.steps.isNullOrEmpty() || !t.tags.isNullOrEmpty() ||
-                (t.amount ?: 0.0) != 0.0 || !t.attachments.isNullOrEmpty() || t.reminders != s.taskReminders,
+                (t.amount ?: 0.0) != 0.0 || !t.attachments.isNullOrEmpty() || t.reminders != s.taskReminders || !t.deadline.isNullOrEmpty(),
         )
     }
     var clash by remember { mutableStateOf<Pair<Task, String>?>(null) }
+    var asTemplate by remember { mutableStateOf(false) }
     val scope = app.scope
 
     fun build(): Task {
@@ -143,29 +143,31 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                 }
             }
         }) else null,
+        actions = {
+            MoreMenu("More actions", listOf(
+                MoreItem("Save as template", Icons.Outlined.ContentCopy, { asTemplate = true }, hidden = t.title.trim().isEmpty()),
+                MoreItem("Open focus timer", Icons.Outlined.Timer, { app.go(Tab.TRACK, "timer"); onClose() }),
+            ))
+        },
     ) {
         LTextField(t.title, { t = t.copy(title = it) }, label = "What needs doing?", placeholder = "e.g. Pay property tax")
         Grid2(
             { DateField(t.dueDate, { t = t.copy(dueDate = it) }, label = "Due date", optional = true) },
             { TimeField(t.dueTime, { t = t.copy(dueTime = it) }, label = "Time (optional)", optional = true) },
-            {
-                val len = t.durationMin ?: s.defaultDurationMin ?: 60
-                DurationField(
-                    t.durationMin, { t = t.copy(durationMin = it) }, label = "Length",
-                    hint = if (!t.dueTime.isNullOrEmpty()) "Ends ${InputsParse.formatTime(InputsParse.minToHm(InputsParse.hmToMin(t.dueTime!!) + len))}, used to warn you about clashes" else "Add a time to check clashes",
-                )
-            },
-            {
-                val dl = t.deadline?.let { if (it.length == 10) it + "T23:59" else it }
-                Field("Deadline (optional)", hint = if (aimed) "Aim date is set ${Buffer.bufferOf(s.bufferDays)} days earlier" else "Shows overdue once this passes") {
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        DateField(dl?.take(10), { d -> onDeadline(d?.let { it + "T" + (dl?.drop(11) ?: "23:59") }) }, optional = true, placeholder = "No deadline")
-                        if (dl != null) TimeField(dl.drop(11), { tm -> onDeadline(dl.take(10) + "T" + (tm ?: "23:59")) })
-                    }
-                }
-            },
+        )
+        val len = t.durationMin ?: s.defaultDurationMin ?: 60
+        DurationField(
+            t.durationMin, { t = t.copy(durationMin = it) }, label = "Length",
+            hint = if (!t.dueTime.isNullOrEmpty()) "Ends ${InputsParse.formatTime(InputsParse.minToHm(InputsParse.hmToMin(t.dueTime!!) + len))}, used to warn you about clashes" else null,
         )
         MoreDetails(moreOpen, { moreOpen = it }) {
+            val dl = t.deadline?.let { if (it.length == 10) it + "T23:59" else it }
+            Field("Deadline (optional)", hint = if (aimed) "Aim date is set ${Buffer.bufferOf(s.bufferDays)} days earlier" else null) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    DateField(dl?.take(10), { d -> onDeadline(d?.let { it + "T" + (dl?.drop(11) ?: "23:59") }) }, optional = true, placeholder = "No deadline")
+                    if (dl != null) TimeField(dl.drop(11), { tm -> onDeadline(dl.take(10) + "T" + (tm ?: "23:59")) })
+                }
+            }
             Grid2(
                 { CategoryField(state, t.categoryId, { t = t.copy(categoryId = it) }) },
                 {
@@ -181,23 +183,22 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             // Waiting on someone (TaskWaiting)
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 val w = t.waiting
-                CheckRow("Waiting on someone", w != null, { on -> t = t.copy(waiting = if (on) WaitingRules.startWaiting("", WaitingRules.defaultFollowUp()) else null) })
+                ToggleRow("Waiting on someone", w != null, { on -> t = t.copy(waiting = if (on) WaitingRules.startWaiting("", WaitingRules.defaultFollowUp()) else null) })
                 if (w != null) {
                     LTextField(w.who, { v -> t = t.copy(waiting = w.copy(who = v)) }, label = "Waiting for", placeholder = "Who or what")
                     DateField(w.followUp, { v -> t = t.copy(waiting = w.copy(followUp = v)) }, label = "Follow up on", optional = true)
                 }
             }
-            CheckRow("Repeats", repeat, { repeat = it })
+            ToggleRow("Repeats", repeat, { repeat = it })
             if (repeat) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                NumberField(rec.every, { rec = rec.copy(every = it ?: 1) }, label = "Every", min = 1, max = 999)
-                SelectField(UNITS, rec.unit, { rec = rec.copy(unit = it) }, sheetTitle = "Repeat unit")
+                IntervalField(rec.every, { rec = rec.copy(every = it) }, rec.unit, { rec = rec.copy(unit = it) }, UNITS, "Every", max = 999)
                 SelectField(ANCHORS, rec.anchor, { rec = rec.copy(anchor = it) }, sheetTitle = "Repeat from")
                 if (rec.every == 1 && rec.unit == TimeUnit.DAY) {
                     val kind = if (rec.weekdays?.size == 5) "wd" else if (rec.weekdays?.size == 2) "we" else ""
                     SelectField(DAILY_KINDS, kind, { k -> rec = rec.copy(weekdays = if (k == "wd") listOf(1, 2, 3, 4, 5) else if (k == "we") listOf(0, 6) else null) }, sheetTitle = "Days")
                 }
             }
-            OffsetsField(t.reminders, { t = t.copy(reminders = it) }, "Remind me (days before)", "0 = on the day. Several allowed, e.g. 30, 7, 1")
+            OffsetsField(t.reminders, { t = t.copy(reminders = it) }, "Remind me (days before)", "0 = on the day")
             SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, t.assetId ?: "", { t = t.copy(assetId = it.ifEmpty { null }) }, label = "Linked asset", placeholder = "None")
             BlockersField(t, state.tasks) { t = t.copy(blockedBy = it) }
             val goals = state.goals.filter { it.done != true || it.id == t.goalId }
@@ -206,22 +207,12 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             StepsField(t.steps, t.doneWithSteps, { t = t.copy(steps = it) }, { t = t.copy(doneWithSteps = it) })
             // TaskExtras
             TagField(t.tags.orEmpty(), { v -> t = t.copy(tags = v.ifEmpty { null }) }, allTagNames(state))
-            Grid2(
-                { AmountField(t.amount, { t = t.copy(amount = it) }, label = "Bill amount (optional)", hint = "Shows under Money > Bills and is recorded when paid", currency = s.currency, placeholder = "e.g. 1,200") },
-                {
-                    CheckRow("Autopay (bank or card pays it; marked paid on the due date)", t.autopay == true, { t = t.copy(autopay = if (it) true else null) }, enabled = (t.amount ?: 0.0) != 0.0)
-                },
-            )
+            AmountField(t.amount, { t = t.copy(amount = it) }, label = "Bill amount (optional)", currency = s.currency, placeholder = "e.g. 1,200")
+            if ((t.amount ?: 0.0) != 0.0) ToggleRow("Autopay", t.autopay == true, { t = t.copy(autopay = if (it) true else null) }, sub = "Marked paid on the due date")
             AttachmentsField(t.attachments.orEmpty(), { t = t.copy(attachments = it) })
             val spent = state.focusSessions.filter { it.taskId == t.id }.sumOf { it.minutes }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (spent > 0) "Time spent focusing: ${fmtMinutes(spent)}." else "No focus time logged yet.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.faint)
-            }
-            GhostButton("Open focus timer", { app.go(Tab.TRACK, "timer"); onClose() }, Modifier.align(Alignment.Start))
-        }
-        SaveAsTemplate(t)
-        if (task != null && (task.history.isNotEmpty() || (task.pushes?.size ?: 0) > 0)) {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            if (spent > 0) Note("Time spent focusing: ${fmtMinutes(spent)}.")
+            if (task != null && (task.history.isNotEmpty() || (task.pushes?.size ?: 0) > 0)) Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Text("History", style = MaterialTheme.typography.titleSmall)
                 for (p in task.pushes.orEmpty()) Note(Pushes.describePush(p) { Dates.nice(it, true) })
                 for (c in task.history) Note(
@@ -233,6 +224,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
         }
     }
 
+    if (asTemplate) SaveAsTemplate(t) { asTemplate = false }
     clash?.let { (out, text) ->
         ClashDialog(
             text,
@@ -271,17 +263,11 @@ internal fun ClashDialog(sample: String, onKeep: () -> Unit, onMove: () -> Unit,
     }
 }
 
-/** Footer action of the task form: "Save as template" asks for a name inline, then keeps the task as a template. */
+/** "Save as template": asks for a name, then keeps the task as a template. */
 @Composable
-private fun SaveAsTemplate(task: Task) {
+private fun SaveAsTemplate(task: Task, onClose: () -> Unit) {
     val app = LocalApp.current
-    var open by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
-    if (task.title.trim().isEmpty()) return
-    if (!open) {
-        GhostButton("Save as template", { name = task.title.trim(); open = true }, Modifier.fillMaxWidth())
-        return
-    }
+    var name by remember { mutableStateOf(task.title.trim()) }
     fun save() {
         val tpl = TaskTemplate(
             id = Ids.uid(), name = name.trim().ifEmpty { task.title.trim() }, title = task.title.trim(), steps = task.steps.orEmpty().map { it.title },
@@ -290,13 +276,9 @@ private fun SaveAsTemplate(task: Task) {
         )
         app.update { it.copy(templates = it.templates + tpl) }
         app.toast("Template saved")
-        open = false
+        onClose()
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        LTextField(name, { name = it }, placeholder = "Template name", description = "Template name")
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            PrimaryButton("Save template", { save() }, enabled = name.trim().isNotEmpty())
-            GhostButton("Cancel", { open = false })
-        }
+    FormSheet("Save as template", onClose, "Save template", { save() }, name.trim().isNotEmpty()) {
+        LTextField(name, { name = it }, label = "Template name")
     }
 }

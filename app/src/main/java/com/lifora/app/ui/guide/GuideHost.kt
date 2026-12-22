@@ -8,8 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,11 +30,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -69,6 +64,8 @@ import com.lifora.app.domain.Sample
 import com.lifora.app.model.State
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassCheck
+import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.shell.LocalApp
@@ -115,6 +112,8 @@ internal fun GuideSheet(onClose: () -> Unit) {
         val sample = Sample.sampleState()
         app.update { sample.copy(settings = sample.settings.copy(guideDone = false, guideStep = 1)) }
     }
+    val ctx = LocalContext.current
+    var alertsOn by remember { mutableStateOf(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
     // back steps through the guide before closing it
     val back = { if (step > 0) go(step - 1) else onClose() }
 
@@ -142,7 +141,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
                     when (step) {
                         0 -> {
                             Heading("Welcome to Lifora")
-                            Text("Tasks, bills, habits, money and renewals in one place. Lifora reminds you before things are due.", style = MaterialTheme.typography.bodyLarge)
+                            Text("Tasks, bills, habits, money and renewals in one place, with a reminder before things are due.", style = MaterialTheme.typography.bodyLarge)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
                                 if (Guide.isEmptyAccount(state)) SecondaryButton("Try with sample data", { trySample() })
                                 PrimaryButton("Start fresh", { go(1) })
@@ -150,13 +149,15 @@ internal fun GuideSheet(onClose: () -> Unit) {
                         }
                         1 -> Areas()
                         2 -> First(onNext = { go(3) })
-                        else -> Reminders()
+                        else -> Reminders(alertsOn, { alertsOn = it })
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (step > 0) SecondaryButton("Back", { go(step - 1) })
                     Spacer(Modifier.weight(1f))
-                    if (step == STEPS - 1) PrimaryButton("Done", { finish() }) else if (step > 0) PrimaryButton("Next", { go(step + 1) })
+                    // one white button per step: "Save" (step 2) and "Turn on reminders" (step 3) come first
+                    if (step == STEPS - 1) { if (alertsOn) PrimaryButton("Done", { finish() }) else SecondaryButton("Done", { finish() }) }
+                    else if (step == 2) SecondaryButton("Next", { go(3) }) else if (step > 0) PrimaryButton("Next", { go(step + 1) })
                 }
             }
         }
@@ -186,28 +187,14 @@ private fun ColumnScope.Areas() {
         s.copy(settings = s.settings.copy(areas = if (id in a) a - id else a + id))
     }
     Heading("What do you want to keep track of?")
-    Text("Pick any. Nothing is hidden, you can use everything later.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    Text("Pick any, you can use everything later.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         for (a in Guide.AREAS) {
             val sel = a.id in on
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(if (sel) Lc.panel3 else Lc.panel2)
-                    .then(if (sel) Modifier.border(1.dp, Lc.accent, RoundedCornerShape(12.dp)) else Modifier)
-                    .clickable(role = Role.Checkbox) { toggle(a.id) }
-                    .semantics(mergeDescendants = true) { selected = sel; stateDescription = if (sel) "Selected" else "Not selected" }
-                    .padding(horizontal = Space.md, vertical = Space.sm),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                Box(
-                    Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).background(if (sel) Color(0xFF8C9BFF) else Color.Transparent)
-                        .border(1.5.dp, if (sel) Color(0xFF8C9BFF) else Color(0xFF4A4A52), RoundedCornerShape(6.dp)),
-                    contentAlignment = Alignment.Center,
-                ) { if (sel) Icon(Icons.Outlined.Check, null, tint = Color(0xFF0E0E10), modifier = Modifier.size(16.dp)) }
-                Column(Modifier.weight(1f)) {
-                    Text(a.label, style = MaterialTheme.typography.labelLarge)
-                    Text(a.hint, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                }
-            }
+            ListRow(
+                a.label, Modifier.semantics { role = Role.Checkbox; selected = sel; stateDescription = if (sel) "Selected" else "Not selected" },
+                meta = a.hint, onClick = { toggle(a.id) }, leading = { GlassCheck(sel) },
+            )
         }
     }
 }
@@ -220,25 +207,24 @@ private fun ColumnScope.First(onNext: () -> Unit) {
     val n = count(state)
     LaunchedEffect(n) { if (n > base) onNext() }
     Heading("Add your first thing")
-    Text("Type it in plain words and press Enter. Try: Pay rent 15k on 5th every month, or Gym 6am daily", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    Text("Type it in plain words, like Gym 6am daily.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     QuickAddPanel(compact = true)
-    GhostButton("Skip this", onNext)
 }
 
 /** Step 3: reminders. On the phone this asks for the notification permission instead of the browser's. */
 @Composable
-private fun ColumnScope.Reminders() {
+private fun ColumnScope.Reminders(on: Boolean, onChange: (Boolean) -> Unit) {
     val ctx = LocalContext.current
-    var on by remember { mutableStateOf(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
     var blocked by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { on = NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onChange(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        on = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
-        blocked = !ok && !on
+        val now = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+        onChange(now)
+        blocked = !ok && !now
     }
     fun openSettings() = ctx.startActivity(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     Heading("Get reminders")
-    Text("Lifora can nudge you on this device before a bill, renewal or task is due, even when the app is closed.", style = MaterialTheme.typography.bodyLarge)
+    Text("A nudge on this device before a bill, renewal or task is due.", style = MaterialTheme.typography.bodyLarge)
     if (on) Text("Reminders are on for this device.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     else FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
         PrimaryButton("Turn on reminders", {
