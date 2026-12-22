@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,12 +18,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Ids
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import com.lifora.app.ui.Tips
+import com.lifora.app.ui.components.EmptyState
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.ToggleRow
+import com.lifora.app.ui.tasks.tipIcon
 import com.lifora.app.model.Budget
 import com.lifora.app.model.State
 import com.lifora.app.ui.add.AddSheet
@@ -33,18 +36,11 @@ import com.lifora.app.ui.add.Grid2
 import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.CheckRow
-import com.lifora.app.ui.components.ChoiceChips
 import com.lifora.app.ui.components.DateField
-import com.lifora.app.ui.components.Field
-import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LTextField
-import com.lifora.app.ui.components.RingProgress
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
-import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -52,8 +48,8 @@ private val PERIOD_LABEL = linkedMapOf("week" to "Weekly", "month" to "Monthly",
 
 // ---------- list (5.6) ----------
 
-internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, onAdd: () -> Unit, cols: Int) {
-    item("bud-suggest-host") { SuggestHost(state.budgets.isEmpty(), onAdd) }
+internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, cols: Int) {
+    item("bud-suggest-host") { SuggestHost(state.budgets.isEmpty()) }
     if (state.budgets.isEmpty()) return
     val sorted = state.budgets.sortedByDescending { Finance.budgetInfo(state, it).pct }
     items(sorted.chunked(cols), key = { row -> row.first().id }) { row ->
@@ -64,16 +60,16 @@ internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, 
     }
 }
 
-/** The empty tip (with "Set up from my spending") or the "Budgets" heading with that button; owns the suggest sheet. */
+/** The empty state or the "Budgets" heading with its menu; owns the suggest sheet. */
 @Composable
-private fun SuggestHost(empty: Boolean, onAdd: () -> Unit) {
+private fun SuggestHost(empty: Boolean) {
     var open by remember { mutableStateOf(false) }
-    if (empty) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        TipEmpty("money-budgets", onAdd)
-        SecondaryButton("Set up from my spending", { open = true }, Modifier.fillMaxWidth())
+    if (empty) {
+        val tip = Tips.TIPS.getValue("money-budgets")
+        EmptyState(tip.title, tip.text, tip.example, "Set up from my spending", { open = true }, tipIcon(tip.icon))
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("Budgets", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        GhostButton("Set up from my spending", { open = true })
+        MoreMenu("More for budgets", listOf(MoreItem("Set up from my spending", Icons.Outlined.AutoFixHigh, { open = true })))
     }
     if (open) SuggestBudgets { open = false }
 }
@@ -81,42 +77,13 @@ private fun SuggestHost(empty: Boolean, onAdd: () -> Unit) {
 @Composable
 private fun BudgetCard(b: Budget, state: State, onOpen: (Budget) -> Unit) {
     val info = Finance.budgetInfo(state, b)
-    val ring = if (info.state == "over") Lc.bad else Lc.accent
-    val narrow = screenWidthDp() < 360
-    LCard(Modifier.fillMaxWidth(), onClick = { onOpen(b) }) {
-        val ringBox: @Composable () -> Unit = {
-            RingProgress(info.pct.toFloat(), "${Math.round(info.pct * 100)}%\nused", size = 92.dp, stroke = 8.dp, color = ring, description = "${Math.round(info.pct * 100)}% used")
-        }
-        val body: @Composable (Modifier) -> Unit = { m ->
-            Column(m, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        append(b.name)
-                        // "Spending too fast" is said by the amber "At this pace" line below, so the title stays one line
-                    }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                )
-                Text("${PERIOD_LABEL[b.period] ?: b.period} \u00B7 ${Dates.nice(info.range.from)} to ${Dates.nice(info.range.to)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(fm(info.spent, state)) }
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = Lc.muted)) {
-                            append(" of ${fm(info.limit, state)}")
-                            if (info.carried > 0) append(" (${fm(b.amount, state)} + ${fm(info.carried, state)} carried over)")
-                        }
-                    }, style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    if (info.left >= 0) "${fm(info.left, state)} left \u00B7 ${fm(Math.round(info.perDay).toDouble(), state)}/day for ${info.daysLeft} days" else "${fm(-info.left, state)} over budget",
-                    style = MaterialTheme.typography.bodySmall, color = if (info.left < 0) Lc.bad else Lc.ink,
-                )
-                if (info.state != "over" && info.projected > info.limit) {
-                    Text("At this pace: ${fm(Math.round(info.projected).toDouble(), state)} by ${Dates.nice(info.range.to)}", style = MaterialTheme.typography.bodySmall, color = Lc.warn)
-                }
-            }
-        }
-        if (narrow) Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { ringBox(); body(Modifier.fillMaxWidth()) }
-        else Row(horizontalArrangement = Arrangement.spacedBy(Space.lg), verticalAlignment = Alignment.CenterVertically) { ringBox(); body(Modifier.weight(1f)) }
-    }
+    val over = info.left < 0
+    val fast = !over && info.state != "over" && info.projected > info.limit
+    ProgressCard(
+        b.name, info.pct, if (info.state == "over") Lc.bad else Lc.accent, fm(info.spent, state), fm(info.limit, state),
+        if (over) "${fm(-info.left, state)} over budget" else if (fast) "At this pace: ${fm(Math.round(info.projected).toDouble(), state)} by ${Dates.nice(info.range.to)}" else "${fm(info.left, state)} left",
+        if (over) Lc.bad else if (fast) Lc.warn else Lc.muted, onClick = { onOpen(b) },
+    )
 }
 
 // ---------- form (5.6) ----------
@@ -144,14 +111,20 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
         deleteLabel = if (budget != null) "Delete" else null,
         onDelete = { app.update { st -> st.copy(budgets = st.budgets.filter { it.id != b.id }) }; app.toast("Budget deleted"); onClose() },
     ) {
-        Field("Time period") {
-            ChoiceChips(PERIOD_LABEL.map { it.key to it.value }, b.period, { p ->
+        if (budget != null) {
+            val info = Finance.budgetInfo(state, budget)
+            Note(
+                "${Dates.nice(info.range.from)} to ${Dates.nice(info.range.to)}" +
+                    (if (info.left >= 0) " \u00B7 ${fm(Math.round(info.perDay).toDouble(), state)}/day for ${info.daysLeft} days" else "") +
+                    (if (info.carried > 0) " \u00B7 ${fm(info.carried, state)} carried over" else ""),
+            )
+        }
+        SelectField(PERIOD_LABEL.map { it.key to it.value }, b.period, { p ->
                 b = b.copy(
                     period = p, rollover = if (p == "month") b.rollover else null,
                     start = if (p == "custom") b.start ?: today else null, end = if (p == "custom") b.end ?: Dates.addDays(today, 29) else null,
                 )
-            })
-        }
+            }, label = "Time period")
         if (b.period == "custom") Grid2(
             { DateField(b.start, { v -> if (v != null) b = b.copy(start = v) }, label = "From", max = b.end) },
             { DateField(b.end, { v -> if (v != null) b = b.copy(end = v) }, label = "To", min = b.start) },
@@ -162,8 +135,8 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
         )
         LTextField(b.name, { b = b.copy(name = it) }, label = "Name (optional)", placeholder = "e.g. Diwali shopping")
         SelectField(listOf(50, 60, 70, 80, 90, 95).map { it.toString() to "$it%" }, warn.toString(), { b = b.copy(warnAt = it.toDouble() / 100) }, label = "Warn me at")
-        if (b.period == "month") CheckRow("Carry over unspent money to next month", b.rollover == true, { b = b.copy(rollover = if (it) true else null) })
-        Note("You'll get an alert at $warn% and when the limit is crossed. Spending counts expenses you add, services, paid bills and subscription payments.")
+        if (b.period == "month") ToggleRow("Carry over unspent money to next month", b.rollover == true, { b = b.copy(rollover = if (it) true else null) })
+        Note("You'll get an alert at $warn% and when the limit is crossed.")
     }
 }
 

@@ -1,21 +1,23 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Sync
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,11 +32,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.Dates
@@ -43,7 +43,6 @@ import com.lifora.app.model.Account
 import com.lifora.app.model.Asset
 import com.lifora.app.ui.Tips
 import com.lifora.app.ui.components.EmptyState
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
@@ -88,36 +87,41 @@ fun NetWorthView() {
         } else {
             MoreCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Net worth", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Net worth", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                        MoreMenu("More for net worth", listOf(
+                            MoreItem("Add an older figure", Icons.Outlined.History, { older = true }),
+                            MoreItem("Download PDF", Icons.Outlined.Download, {
+                                try { save("lifora-networth-$ref.pdf", buildNetWorthPdf(state, ref)); app.update { it.copy(settings = it.settings.copy(lastExport = ref)) }; app.toast("PDF made") }
+                                catch (e: Exception) { app.toast("Could not make the PDF") }
+                            }),
+                        ))
+                    }
                     Text(f(nw.total), style = MaterialTheme.typography.headlineMedium)
                     Text("Owned ${f(nw.assets)} \u00B7 Owed ${f(nw.liabilities)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     if (prev != null) Text((if (diff >= 0) "+" else MINUS) + f(Math.abs(diff)) + " since ${monName(prev.month)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                     if (series.size >= 2) NwChart(series, cur)
                     else Text("Your history starts this month. Lifora saves your net worth at the start of each month.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    LinkText("Add an older figure", { older = true })
-                    SecondaryButton("Download PDF", {
-                        try { save("lifora-networth-$ref.pdf", buildNetWorthPdf(state, ref)); app.update { it.copy(settings = it.settings.copy(lastExport = ref)) }; app.toast("PDF made") }
-                        catch (e: Exception) { app.toast("Could not make the PDF") }
-                    })
                 }
             }
 
             SubTitle("Accounts")
-            if (accountRows.isNotEmpty()) NwList { accountRows.forEachIndexed { i, r -> state.accounts.firstOrNull { it.id == r.key }?.let { AccountRow(it, r.stale == true, cur, { edit = it }, { upd = it }) } } }
+            @Composable fun account(r: NetWorth.NetRow) { state.accounts.firstOrNull { it.id == r.key }?.let { a -> AccountRow(a, r.stale == true, cur, { edit = a }, { upd = a }) } }
+            if (accountRows.isNotEmpty()) NwList { accountRows.forEach { account(it) } }
             else Hint("No accounts yet.")
 
             if (loanRows.isNotEmpty()) {
                 SubTitle("Loans and cards")
-                NwList { loanRows.forEach { r -> state.accounts.firstOrNull { it.id == r.key }?.let { AccountRow(it, r.stale == true, cur, { edit = it }, { upd = it }) } } }
+                NwList { loanRows.forEach { account(it) } }
             }
 
             if (other("savings") != null || other("trading") != null || other("owedToYou") != null || other("youOwe") != null) {
                 SubTitle("From the rest of Lifora")
                 NwList {
-                    other("savings")?.let { PlainRow(it.label, "Savings goals not kept in an account", f(it.amount)) }
-                    other("trading")?.let { PlainRow(it.label, "Open trades at the last price", f(it.amount)) }
-                    other("owedToYou")?.let { PlainRow(it.label, null, f(it.amount)) }
-                    other("youOwe")?.let { PlainRow(it.label, null, f(it.amount)) }
+                    other("savings")?.let { ListRow(it.label, meta = "Goals not kept in an account", amount = f(it.amount)) }
+                    other("trading")?.let { ListRow(it.label, meta = "Open trades at the last price", amount = f(it.amount)) }
+                    other("owedToYou")?.let { ListRow(it.label, amount = f(it.amount)) }
+                    other("youOwe")?.let { ListRow(it.label, amount = f(it.amount)) }
                 }
             }
 
@@ -126,8 +130,8 @@ fun NetWorthView() {
                 NwList {
                     assetRows.forEach { r ->
                         val a = state.assets.firstOrNull { it.id == r.key } ?: return@forEach
-                        val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "Value as of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"
-                        NwRow(a.name, sub, f(r.amount), { value = a })
+                        val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "As of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"
+                        ListRow(a.name, meta = sub, amount = f(r.amount), onClick = { value = a })
                     }
                 }
             }
@@ -140,57 +144,19 @@ fun NetWorthView() {
     if (older) OlderFigure { older = false }
 }
 
-/** Rows draw a rule above themselves except the first one of a list. */
-private val LocalFirstRow = androidx.compose.runtime.compositionLocalOf { androidx.compose.runtime.mutableStateOf(true) }
-
 @Composable
 private fun NwList(content: @Composable () -> Unit) {
-    val first = remember { androidx.compose.runtime.mutableStateOf(true) }
-    first.value = true
-    MoreCard { Column(Modifier.fillMaxWidth()) { CompositionLocalProvider(LocalFirstRow provides first) { content() } } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { content() }
 }
 
-@Composable
-private fun NwRow(name: String, sub: String?, amount: String, onClick: (() -> Unit)?, trailing: (@Composable () -> Unit)? = null, stale: Boolean = false) {
-    val first = LocalFirstRow.current
-    if (first.value) first.value = false else HorizontalDivider(color = Lc.line)
-    // narrow card or large text: the name gets the full width and the amount and button go on the line below
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val stack = trailing != null && maxWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale < 300.dp
-        val text: @Composable (Modifier) -> Unit = { m ->
-            Column(
-                m.then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 44.dp).padding(vertical = 6.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            }
-        }
-        if (stack) Column(Modifier.fillMaxWidth()) {
-            text(Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(amount, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                if (stale) Text("Update?", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
-                Spacer(Modifier.weight(1f))
-                trailing?.invoke()
-            }
-        } else Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            text(Modifier.weight(1f))
-            if (stale) Text("Update?", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
-            Text(amount, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            trailing?.invoke()
-        }
-    }
-}
-
-@Composable
-private fun PlainRow(name: String, sub: String?, amount: String) = NwRow(name, sub, amount, null)
-
+/** An account: tap to update the balance; "..." also edits it. */
 @Composable
 private fun AccountRow(a: Account, stale: Boolean, cur: String, onEdit: () -> Unit, onUpdate: () -> Unit) {
-    NwRow(a.name, "${KIND_LABEL[a.kind] ?: a.kind} \u00B7 as of ${Dates.nice(a.asOf, true)}", fmtMoney(a.balance, cur), onEdit, stale = stale, trailing = {
-        com.lifora.app.ui.components.GhostButton("Update", onUpdate)
-    })
+    ListRow(
+        a.name, meta = "${if (stale) "Update due" else "As of ${Dates.nice(a.asOf)}"} \u00B7 ${KIND_LABEL[a.kind] ?: a.kind}",
+        metaColor = if (stale) Lc.warn else Lc.muted, amount = fmtMoney(a.balance, cur), onClick = onUpdate,
+        trailing = { MoreMenu("More for ${a.name}", listOf(MoreItem("Update balance", Icons.Outlined.Sync, onUpdate), MoreItem("Edit", Icons.Outlined.Edit, onEdit))) },
+    )
 }
 
 /** The month-by-month line: 24 months at most, "Now" on the last point (the web's `Chart`). */

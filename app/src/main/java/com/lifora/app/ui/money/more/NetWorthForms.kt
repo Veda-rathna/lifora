@@ -19,7 +19,7 @@ import com.lifora.app.model.NetWorthSnap
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.components.AmountField
-import com.lifora.app.ui.components.CheckRow
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LTextField
@@ -69,7 +69,7 @@ internal fun AccountForm(account: Account?, onClose: () -> Unit) {
         }, label = "Kind")
         AmountField(if (a.balance == 0.0) null else a.balance, { a = a.copy(balance = it ?: 0.0) }, label = if (a.liability) "Amount owed" else "Balance", currency = cur)
         DateField(a.asOf, { v -> if (v != null) a = a.copy(asOf = v) }, label = "As of", max = Dates.today())
-        CheckRow("This is money I owe", a.liability, { a = a.copy(liability = it) })
+        ToggleRow("This is money I owe", a.liability, { a = a.copy(liability = it) })
     }
 }
 

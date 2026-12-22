@@ -1,6 +1,5 @@
 package com.lifora.app.ui.money
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Icon
@@ -23,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
@@ -37,8 +34,10 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LegendDot
 import com.lifora.app.ui.components.ProgressBar
-import com.lifora.app.ui.components.RingProgress
-import com.lifora.app.ui.components.rateColor
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -78,24 +77,15 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
     val inSavings = state.savingsGoals.sumOf { Bills.goalInfo(it).saved }
     val realized = Ledger.tradeStats(state.trades).realized
 
+    if (nothingYet(state)) { TipEmpty("money-overview", addExpense); return }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        if (totalIn == 0.0 && totalSpent == 0.0) TipEmpty("money-overview", addExpense)
-        CardGrid(listOf(
-            { StatTile("Income", fm(totalIn, state)) },
-            { StatTile("Spent", fm(totalSpent, state), bad = true) },
-            { StatTile(if (saved >= 0) "Saved" else "Overspent", fm(Math.abs(saved), state), bad = saved < 0) },
-            {
-                StatTile("Savings rate", "") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm), modifier = Modifier.padding(top = 2.dp)) {
-                        RingProgress(maxOf(0.0, rate).toFloat(), "", size = 40.dp, stroke = 5.dp, color = rateColor(rate.toFloat()), description = "Savings rate ${Math.round(rate * 100)}%")
-                        Text(
-                            "${Math.round(rate * 100)}%", style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp), fontWeight = FontWeight.SemiBold,
-                            color = if (rate < 0) Lc.bad else Lc.ink,
-                        )
-                    }
-                }
-            },
-        ))
+        val stats = listOfNotNull(
+            if (totalIn != 0.0) StatItem("Income", fm(totalIn, state)) else null,
+            if (totalSpent != 0.0) StatItem("Spent", fm(totalSpent, state)) else null,
+            if (saved != 0.0) StatItem(if (saved >= 0) "Saved" else "Overspent", fm(Math.abs(saved), state), color = if (saved < 0) Lc.bad else Color.Unspecified) else null,
+            if (totalIn > 0) StatItem("Savings rate", "${Math.round(rate * 100)}%", color = if (rate < 0) Lc.bad else Color.Unspecified) else null,
+        )
+        if (stats.isNotEmpty()) StatPanel(stats)
         TwoCol(listOf(
             {
                 LCard(Modifier.fillMaxWidth()) {
@@ -104,10 +94,10 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     else {
                         BarChart(
                             flow.map { it.second.toFloat() }, labels = flow.map { it.first }, second = flow.map { it.third.toFloat() },
-                            color = barTone(), secondColor = Lc.panel3, height = 150.dp, description = "Income and spending by month",
+                            color = Lc.accent, secondColor = barTone(), height = 150.dp, description = "Income and spending by month",
                         )
                         Row(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-                            LegendDot(barTone(), "Income"); LegendDot(Lc.panel3, "Spending")
+                            LegendDot(Lc.accent, "Income"); LegendDot(barTone(), "Spending")
                         }
                     }
                 }
@@ -128,11 +118,11 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                         .sortedBy { it.first.first }.take(10)
                     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                         for ((r, isIn) in rows) Row(
-                            Modifier.fillMaxWidth().border(1.dp, Lc.line, RoundedCornerShape(12.dp)).padding(horizontal = Space.md, vertical = Space.sm),
+                            Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Space.sm),
                         ) {
                             Text(Dates.nice(r.first), Modifier.width(56.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                            Text(r.second, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(r.second, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text((if (isIn) "+" else MINUS) + fm(r.third, state), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
                         if (rows.isEmpty()) Text("No bills or income due in the next 30 days.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
@@ -160,7 +150,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                         for (b in state.budgets.take(5)) {
                             val bi = Finance.budgetInfo(state, b)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(b.name, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium)
+                                Text(b.name, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), Modifier.weight(1f), height = 6.dp)
                                 Text("${Math.round(bi.pct * 100)}%", Modifier.width(44.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                             }
@@ -171,6 +161,11 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
         ))
     }
 }
+
+/** No money data of any kind yet. */
+private fun nothingYet(s: State) = s.manualExpenses.isEmpty() && s.incomes.isEmpty() && s.received.isEmpty() && s.budgets.isEmpty() && s.subscriptions.isEmpty() &&
+    s.savingsGoals.isEmpty() && s.people.isEmpty() && s.groups.isEmpty() && s.trades.isEmpty() && s.accounts.isEmpty() && s.assets.isEmpty() &&
+    Finance.spentIn(s, Range("0000-01-01", "9999-12-31")).isEmpty()
 
 @Composable
 private fun LinkRow(label: String, value: String, bad: Boolean = false, onClick: () -> Unit) {

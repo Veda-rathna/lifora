@@ -1,6 +1,5 @@
 package com.lifora.app.ui.money
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,13 +14,9 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,10 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,9 +35,14 @@ import com.lifora.app.domain.Engine
 import com.lifora.app.model.State
 import com.lifora.app.ui.components.BarChart
 import com.lifora.app.ui.components.LCard
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.ui.graphics.Color
 import com.lifora.app.ui.components.ProgressBar
-import com.lifora.app.ui.components.SecondaryButton
-import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.tasks.TipEmpty
@@ -56,26 +52,31 @@ import com.lifora.app.ui.theme.Space
 // ---------- Bills (5.10) ----------
 
 private val CYCLE_ONE = mapOf("day" to "Daily", "week" to "Weekly", "month" to "Monthly", "year" to "Yearly")
-private fun cycleText(c: String): String {
+internal fun cycleText(c: String): String {
     val m = Regex("^every (?:1 )?(day|week|month|year)$").find(c)
     return if (m != null) CYCLE_ONE.getValue(m.groupValues[1]) else c.replaceFirstChar { it.uppercase() }
+}
+
+/** "Overdue 1 day" when past, else "[word] 22 Dec". */
+internal fun dueText(date: String, ref: String, word: String = "Due"): String {
+    val late = Dates.diffDays(date, ref)
+    return if (late > 0) "Overdue $late ${if (late == 1) "day" else "days"}" else "$word ${Dates.nice(date)}"
 }
 
 internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit) {
     val list = Bills.bills(state)
     val weekEnd = Dates.addDays(ref, 7)
+    if (list.isEmpty()) { item("bill-empty") { TipEmpty("money-bills", onAddBill) }; return }
     item("bill-head") {
         val auto = list.filter { it.autopay }
         val week = list.filter { it.next != null && it.next >= ref && it.next <= weekEnd }
-        StatPanel(listOf(
-            Stat("Bills per month", fm(Math.round(list.sumOf { it.monthly }).toDouble(), state)),
-            Stat("On autopay", "${auto.size} / ${list.size}", "${fm(Math.round(auto.sumOf { it.monthly }).toDouble(), state)} a month"),
-            Stat("Due in 7 days", fm(week.sumOf { it.amount }, state), "${week.size} bill${if (week.size == 1) "" else "s"}"),
-            Stat("Pay yourself", "${list.size - auto.size}", "need you to pay"),
-        ))
+        val items = listOfNotNull(
+            list.sumOf { it.monthly }.takeIf { it > 0 }?.let { StatItem("Per month", fm(Math.round(it).toDouble(), state)) },
+            week.takeIf { it.isNotEmpty() }?.let { StatItem("Due in 7 days", fm(week.sumOf { it.amount }, state), "${week.size} bill${if (week.size == 1) "" else "s"}") },
+            auto.takeIf { it.isNotEmpty() }?.let { StatItem("On autopay", "${auto.size} / ${list.size}", "${fm(Math.round(auto.sumOf { it.monthly }).toDouble(), state)} a month") },
+        )
+        if (items.isNotEmpty()) StatPanel(items)
     }
-    item("bill-hint") { Note("Autopay bills are recorded as paid on their date.") }
-    if (list.isEmpty()) { item("bill-empty") { TipEmpty("money-bills", onAddBill) }; return }
     items(list, key = { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, onEditSub) }
 }
 
@@ -83,30 +84,23 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
 private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, onEditSub: (String) -> Unit) {
     val app = LocalApp.current
     val late = b.next != null && b.next < ref
-    MRow(
-        if (b.autopay) Icons.Outlined.CreditCard else if (b.kind == "sub") Icons.Outlined.Repeat else Icons.Outlined.Receipt,
-        titleWithTail(b.name, fm(b.amount, state), Lc.muted),
-        onClick = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) },
-        accent = if (late) Lc.bad else null, showIcon = screenWidthDp() >= 400,
-        meta = {
-            MetaLine(state, b.categoryId, (if (b.next != null) "${if (late) "Was due" else "Next"} ${Dates.nice(b.next)} (${Dates.relative(b.next, ref)}) \u00B7 " else "") + cycleText(b.cycle), color = if (late) Lc.bad else Lc.muted)
-            Row(
-                Modifier.heightIn(min = 40.dp).clickable(role = Role.Switch) { setAutopay(app, b, !b.autopay) }
-                    .semantics(mergeDescendants = true) { stateDescription = if (b.autopay) "On" else "Off" },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            ) {
-                com.lifora.app.ui.components.GlassSwitch(b.autopay)
-                Text("Autopay", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            }
-        },
+    val open = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) }
+    ListRow(
+        b.name,
+        meta = listOfNotNull(b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),
+        metaColor = if (late) Lc.bad else Lc.muted, onClick = open, amount = fm(b.amount, state),
         trailing = {
-            if (!b.autopay && b.next != null && b.next <= weekEnd) RowButton("Paid", {
+            if (!b.autopay && b.next != null && b.next <= weekEnd) RowCheck("Mark ${b.name} paid") {
                 app.update { d ->
                     if (b.kind == "sub") d.copy(subscriptions = d.subscriptions.map { if (it.id == b.id) Engine.renewSub(it, ref) else it })
                     else d.copy(tasks = d.tasks.map { if (it.id == b.id) Engine.completeTask(it, ref) { c -> c.copy(cost = it.amount) } else it })
                 }
                 app.toast("Payment recorded")
-            }, modifier = Modifier.padding(end = Space.xs))
+            }
+            MoreMenu("More for ${b.name}", listOf(
+                MoreItem(if (b.autopay) "Turn off autopay" else "Turn on autopay", Icons.Outlined.CreditCard, { setAutopay(app, b, !b.autopay) }),
+                MoreItem("Edit", Icons.Outlined.Edit, open),
+            ))
         },
     )
 }
@@ -139,20 +133,25 @@ private fun ReportBody(state: State) {
     fun pct(a: Double, b: Double) = if (b != 0.0) Math.round((a - b) / b * 100).toInt() else 0
     val maxCat = maxOf(1.0, r.byCat.maxOfOrNull { maxOf(it.amount, it.prev) } ?: 0.0)
     val up = r.prevSpent != 0.0 && r.spent > r.prevSpent
+    if (months.size == 1 && r.income == 0.0 && r.spent == 0.0) {
+        TipEmpty("money-report")
+        return
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ m = months[i + 1] }, enabled = i < months.size - 1) { Icon(Icons.Outlined.ChevronLeft, "Older month") }
-            Text(rangeLabel("$m-01", "$m-28", "month"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            Text(rangeLabel("$m-01", "$m-28", "month"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
             IconButton({ m = months[i - 1] }, enabled = i > 0) { Icon(Icons.Outlined.ChevronRight, "Newer month") }
-            SecondaryButton("Export", { exporting = true }, icon = Icons.Outlined.Download)
+            MoreMenu("More for the report", listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true })))
         }
         if (exporting) ExcelDialog("month") { exporting = false }
-        StatPanel(listOf(
-            Stat("Income", f(r.income)),
-            Stat("Spent", f(r.spent), if (r.prevSpent != 0.0) "${if (pct(r.spent, r.prevSpent) > 0) "+" else ""}${pct(r.spent, r.prevSpent)}% vs last month" else "No data last month", bad = up, capBad = up),
-            Stat(if (r.saved >= 0) "Saved" else "Overspent", f(Math.abs(r.saved)), "${Math.round(r.rate * 100)}% of income", bad = r.saved < 0),
-            Stat("3-month average", f(r.avg3), if (r.avg3 != 0.0) "${if (r.spent <= r.avg3) "Below" else "Above"} average" else null, capBad = r.avg3 != 0.0 && r.spent > r.avg3),
-        ))
+        val stats = listOfNotNull(
+            if (r.income != 0.0) StatItem("Income", f(r.income)) else null,
+            if (r.spent != 0.0) StatItem("Spent", f(r.spent), if (r.prevSpent != 0.0) "${if (pct(r.spent, r.prevSpent) > 0) "+" else ""}${pct(r.spent, r.prevSpent)}% vs last month" else "No data last month", if (up) Lc.bad else Color.Unspecified) else null,
+            if (r.saved != 0.0) StatItem(if (r.saved >= 0) "Saved" else "Overspent", f(Math.abs(r.saved)), "${Math.round(r.rate * 100)}% of income", if (r.saved < 0) Lc.bad else Color.Unspecified) else null,
+            if (r.avg3 != 0.0) StatItem("3-month average", f(r.avg3), "${if (r.spent <= r.avg3) "Below" else "Above"} average") else null,
+        )
+        if (stats.isNotEmpty()) StatPanel(stats)
         LCard(Modifier.fillMaxWidth()) {
             SubTitle("Spending by day")
             if (r.daily.all { it == 0.0 }) Text("No spending recorded this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
@@ -170,7 +169,7 @@ private fun ReportBody(state: State) {
                     else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         r.byCat.forEachIndexed { k, c ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(c.name, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium)
+                                Text(c.name, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     ProgressBar((c.amount / maxCat).toFloat(), if (k == 0) Lc.accent else barTone(), height = 6.dp)
                                     // last month: a lighter bar that still shows on the track
@@ -213,7 +212,7 @@ private fun MiniLine(first: String, amount: String, share: String?, boldFirst: B
         if (boldFirst) Text(first, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         else {
             Text(first, Modifier.width(56.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            Text(title ?: "", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Text(title ?: "", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         Text(amount, style = MaterialTheme.typography.bodyMedium)
         if (share != null) Text(share, Modifier.width(40.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End)

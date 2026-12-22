@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.SecondaryButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,10 +55,9 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
                 val tip = com.lifora.app.ui.Tips.TIPS.getValue("money-groups")
                 EmptyState(tip.title, GROUPS_TEXT, tip.example, tip.actionLabel, { adding = true }, Icons.Outlined.Luggage)
             } else {
-                Text("Split costs for trips and shared homes. Settle up when you are back.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                if (live.isNotEmpty()) GroupGrid(live, cur, { setOpenId(it) }, extra = { AddTile("New group", Icons.Outlined.Add, { adding = true }) })
+                if (live.isNotEmpty()) GroupGrid(live, cur, { setOpenId(it) })
                 else Text("No open groups.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                if (done.isNotEmpty()) LinkText("${if (showDone) "Hide" else "Show"} finished (${done.size})", { showDone = !showDone })
+                if (done.isNotEmpty()) SecondaryButton("${if (showDone) "Hide" else "Show"} finished (${done.size})", { showDone = !showDone }, Modifier.fillMaxWidth())
                 if (showDone) GroupGrid(done, cur, { setOpenId(it) })
             }
         }
@@ -68,13 +67,11 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GroupGrid(groups: List<ExpenseGroup>, cur: String, onOpen: (String) -> Unit, extra: (@Composable () -> Unit)? = null) {
+private fun GroupGrid(groups: List<ExpenseGroup>, cur: String, onOpen: (String) -> Unit) {
     val cols = if (MoreWide) 2 else 1
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md), maxItemsInEachRow = cols) {
         for (g in groups) GroupCard(g, cur, { onOpen(g.id) }, Modifier.weight(1f))
-        if (extra != null) androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { extra() }
-        val n = groups.size + (if (extra != null) 1 else 0)
-        if (cols == 2 && n % 2 == 1) Spacer(Modifier.weight(1f))
+        if (cols == 2 && groups.size % 2 == 1) Spacer(Modifier.weight(1f))
     }
 }
 

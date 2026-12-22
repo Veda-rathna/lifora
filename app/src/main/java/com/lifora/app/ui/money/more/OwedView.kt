@@ -1,16 +1,18 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.material.icons.outlined.Edit
+import com.lifora.app.ui.components.Segmented
+import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
@@ -38,7 +40,6 @@ import com.lifora.app.model.PersonEntryKind
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
-import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LChip
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.ListRow
@@ -85,31 +86,30 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
     val settled = rows.filter { it.b == 0.0 }
     val ref = today()
     MoreColumn {
-        StatRow(2) {
-            MoreStat("People owe you", fmtMoney(totals.owedToMe, cur), Modifier.weight(1f), sub = peopleText(active.count { it.b > 0 }), tint = if (totals.owedToMe != 0.0) Lc.okBg else null)
-            MoreStat("You owe", fmtMoney(totals.iOwe, cur), Modifier.weight(1f), sub = peopleText(active.count { it.b < 0 }), tint = if (totals.iOwe != 0.0) Lc.badBg else null)
-        }
         if (people.isEmpty()) TipEmpty("money-owed", { adding = true })
         else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { SecondaryButton("Add money owed", { adding = true }, icon = Icons.Outlined.Add) }
+            val stats = listOfNotNull(
+                if (totals.owedToMe != 0.0) StatItem("People owe you", fmtMoney(totals.owedToMe, cur), peopleText(active.count { it.b > 0 }), Lc.ok) else null,
+                if (totals.iOwe != 0.0) StatItem("You owe", fmtMoney(totals.iOwe, cur), peopleText(active.count { it.b < 0 }), Lc.bad) else null,
+            )
+            if (stats.isNotEmpty()) StatPanel(stats)
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 for ((p, b, last) in active) {
                     val late = b > 0 && !p.dueDate.isNullOrEmpty() && p.dueDate < ref
-                    val meta = (if (b > 0) "Owes you" else "You owe") + when {
-                        late -> " \u00B7 was due ${Dates.nice(p.dueDate)}"
-                        !p.dueDate.isNullOrEmpty() -> " \u00B7 by ${Dates.nice(p.dueDate)}"
-                        last != null -> " \u00B7 last ${Dates.nice(last)}"
-                        else -> ""
+                    val time = when {
+                        late -> "Was due ${Dates.nice(p.dueDate)}"
+                        !p.dueDate.isNullOrEmpty() -> "By ${Dates.nice(p.dueDate)}"
+                        last != null -> "Last ${Dates.nice(last)}"
+                        else -> null
                     }
-                    ListRow(p.name, meta = meta, metaColor = if (late) Lc.bad else Lc.muted, onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) },
-                        accent = if (late) Lc.bad else if (b > 0) Lc.ok else Lc.warn,
-                        trailing = { Text(fmtMoney(Math.abs(b), cur), style = MaterialTheme.typography.titleSmall, color = if (b > 0) Lc.ok else Lc.bad) })
+                    ListRow(p.name, meta = listOfNotNull(time, if (b > 0) "Owes you" else "You owe").joinToString(" \u00B7 "), metaColor = if (late) Lc.bad else Lc.muted,
+                        onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) }, amount = fmtMoney(Math.abs(b), cur), amountColor = if (b > 0) Lc.ok else Lc.bad)
                 }
             }
             if (active.isEmpty()) Text("Everyone is settled up.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            if (settled.isNotEmpty()) LinkText("${if (showSettled) "Hide" else "Show"} settled (${settled.size})", { showSettled = !showSettled })
+            if (settled.isNotEmpty()) SecondaryButton("${if (showSettled) "Hide" else "Show"} settled (${settled.size})", { showSettled = !showSettled }, Modifier.fillMaxWidth())
             if (showSettled) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                for ((p, _, last) in settled) ListRow(p.name, meta = "Settled" + (if (last != null) " \u00B7 last ${Dates.nice(last)}" else ""), onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
+                for ((p, _, last) in settled) ListRow(p.name, meta = (if (last != null) "Last ${Dates.nice(last)} \u00B7 " else "") + "Settled", onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
             }
         }
     }
@@ -150,7 +150,7 @@ internal fun PersonForm(onClose: () -> Unit, onSaved: ((String) -> Unit)? = null
         id?.let { onSaved?.invoke(it) }
     }
     AddSheet("Add money owed", onClose, save, saveEnabled = ok) {
-        Seg(listOf(true to "They owe me", false to "I owe them"), owesMe, { owesMe = it })
+        Segmented(listOf(true to "They owe me", false to "I owe them"), owesMe, { owesMe = it })
         LTextField(name, { name = it }, label = "Person", placeholder = "e.g. Ravi",
             hint = if (match != null) "Already in your list (${balanceText(match.name, Ledger.personBalance(match), cur)}). This adds to it." else null)
         if (people.isNotEmpty() && name.isEmpty()) ChipRow { for (p in people.take(8)) LChip(p.name, false, { name = p.name }) }
@@ -197,7 +197,7 @@ internal fun EntryForm(person: MoneyPerson, entry: PersonEntry?, startKind: Stri
                 app.toast("Entry deleted"); onClose()
             }
         }) else null) {
-        Seg(KINDS.map { it to ENTRY_LABEL.getValue(it) }, kind, { kind = it })
+        SelectField(KINDS.map { it to ENTRY_LABEL.getValue(it) }, kind, { kind = it }, label = "Type")
         AmountField(amount, { amount = it }, label = "Amount", currency = cur)
         DateField(date, { v -> if (v != null) date = v }, label = "Date", max = today())
         LTextField(note, { note = it }, label = "Note (optional)", placeholder = "e.g. GPay")
@@ -250,9 +250,14 @@ internal fun PersonDetail(personId: String, onClose: () -> Unit) {
     }
     val heroColor = if (b > 0) Lc.ok else if (b < 0) Lc.bad else Lc.ink
     TSheet(person.name, onClose, footer = {
-        GhostButton("Edit person", { editing = true })
-        Spacer(Modifier.weight(1f))
-        GhostButton("Close", onClose)
+        if (b != 0.0) PrimaryButton(if (b > 0) "Paid back in full" else "I paid it all back", settle)
+        MoreMenu("More ways to record", listOf(
+            MoreItem("Got some back", Icons.Outlined.ArrowDownward, { entry = null to PersonEntryKind.REPAID }, hidden = !(b > 0)),
+            MoreItem("Paid some back", Icons.Outlined.ArrowUpward, { entry = null to PersonEntryKind.PAID }, hidden = !(b < 0)),
+            MoreItem("Gave more", Icons.Outlined.Add, { entry = null to PersonEntryKind.LENT }),
+            MoreItem("Borrowed", Icons.Outlined.Remove, { entry = null to PersonEntryKind.BORROWED }),
+            MoreItem("Edit person", Icons.Outlined.Edit, { editing = true }),
+        ))
     }) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(if (b > 0) "Owes you" else if (b < 0) "You owe" else "Balance", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -260,15 +265,6 @@ internal fun PersonDetail(personId: String, onClose: () -> Unit) {
             if (!person.dueDate.isNullOrEmpty() && b != 0.0)
                 Text("${if (late) "Was due" else "Pay back by"} ${Dates.nice(person.dueDate, true)} (${Dates.relative(person.dueDate, ref)})", style = MaterialTheme.typography.bodyMedium, color = if (late) Lc.warn else Lc.muted)
             if (!person.note.isNullOrEmpty()) Text(person.note, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            if (b != 0.0) PrimaryButton(if (b > 0) "Paid back in full" else "I paid it all back", settle, Modifier.weight(1f, fill = false))
-            MoreMenu("More ways to record", listOf(
-                MoreItem("Got some back", Icons.Outlined.ArrowDownward, { entry = null to PersonEntryKind.REPAID }, hidden = !(b > 0)),
-                MoreItem("Paid some back", Icons.Outlined.ArrowUpward, { entry = null to PersonEntryKind.PAID }, hidden = !(b < 0)),
-                MoreItem("Gave more", Icons.Outlined.Add, { entry = null to PersonEntryKind.LENT }),
-                MoreItem("Borrowed", Icons.Outlined.Remove, { entry = null to PersonEntryKind.BORROWED }),
-            ))
         }
         SubTitle("History")
         if (list.isEmpty()) Text("No entries yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
@@ -287,7 +283,6 @@ internal fun PersonDetail(personId: String, onClose: () -> Unit) {
                 }
             }
         }
-        Hint("+ means they owe you more, $MINUS means they owe you less (or you owe them).")
     }
     entry?.let { (e, k) -> EntryForm(person, e, k) { entry = null } }
     if (editing) PersonEdit(person, onClose = { editing = false }, onDeleted = { editing = false; onClose() })
