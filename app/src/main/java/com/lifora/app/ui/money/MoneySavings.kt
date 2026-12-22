@@ -1,6 +1,5 @@
 package com.lifora.app.ui.money
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,25 +7,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Bills
@@ -41,11 +37,12 @@ import com.lifora.app.ui.add.Grid2List
 import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
-import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.GlassIconButton
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
-import com.lifora.app.ui.components.RingProgress
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
@@ -67,10 +64,11 @@ private fun GoalsBody(state: State, goalId: String?, setGoalId: (String?) -> Uni
     var dep by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val cols = if (screenWidthDp() >= 700) 2 else 1
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        if (goals.isNotEmpty()) CardGrid(listOf(
-            { StatTile("Saved so far", fm(goals.sumOf { Bills.goalInfo(it).saved }, state)) },
-            { StatTile("Still to save", fm(goals.sumOf { Bills.goalInfo(it).left }, state)) },
-        ))
+        val stats = listOfNotNull(
+            goals.sumOf { Bills.goalInfo(it).saved }.takeIf { it != 0.0 }?.let { StatItem("Saved so far", fm(it, state)) },
+            goals.sumOf { Bills.goalInfo(it).left }.takeIf { it != 0.0 }?.let { StatItem("Still to save", fm(it, state)) },
+        )
+        if (stats.isNotEmpty()) StatPanel(stats)
         if (goals.isEmpty()) TipEmpty("money-savings", { setAdding(true) })
         else for (row in goals.chunked(cols)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             for (g in row) Box(Modifier.weight(1f)) { GoalCard(g, state, { setGoalId(g.id) }, { dep = g.id to false }, { dep = g.id to true }) }
@@ -85,33 +83,16 @@ private fun GoalsBody(state: State, goalId: String?, setGoalId: (String?) -> Uni
 @Composable
 private fun GoalCard(g: SavingsGoal, state: State, onOpen: () -> Unit, onAdd: () -> Unit, onTakeOut: () -> Unit) {
     val i = Bills.goalInfo(g)
-    val life = state.goals.find { it.savingsGoalId == g.id }
-    LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(Space.lg)) {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen), horizontalArrangement = Arrangement.spacedBy(Space.lg), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RingProgress(i.pct.toFloat(), "${Math.round(i.pct * 100)}%", size = 84.dp, stroke = 7.dp, color = Lc.accent)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(g.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        append(fm(i.saved, state))
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = Lc.muted)) { append(" of ${fm(g.target, state)}") }
-                    }, style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    if (i.done) "Reached. Well done." else if (!g.targetDate.isNullOrEmpty()) "${fm(Math.ceil(i.perMonth ?: 0.0), state)}/month to reach it by ${Dates.nice(g.targetDate, true)}"
-                    else if (i.eta != null) "At this pace: ${Dates.nice(i.eta, true)}" else "Add money to see when you will get there",
-                    style = MaterialTheme.typography.bodySmall, color = Lc.muted,
-                )
-                if (life != null) Text("Part of ${life.name}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                if (i.late && i.eta != null) Text("Behind: at this pace you reach it on ${Dates.nice(i.eta, true)}", style = MaterialTheme.typography.bodySmall, color = Lc.warn)
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            RowButton("Add money", onAdd, primary = false, icon = Icons.Outlined.Add)
-            MoreMenu("More for ${g.name}", listOf(MoreItem("Take out", Icons.Outlined.Remove, onTakeOut)))
-        }
+    val behind = !i.done && i.late && i.eta != null
+    ProgressCard(
+        g.name, i.pct, Lc.accent, fm(i.saved, state), fm(g.target, state),
+        if (i.done) "Reached. Well done." else if (behind) "Behind: at this pace you reach it on ${Dates.nice(i.eta, true)}"
+        else if (!g.targetDate.isNullOrEmpty()) "${fm(Math.ceil(i.perMonth ?: 0.0), state)}/month to reach it by ${Dates.nice(g.targetDate, true)}"
+        else if (i.eta != null) "At this pace: ${Dates.nice(i.eta, true)}" else "Add money to see when you will get there",
+        if (behind) Lc.warn else Lc.muted, onClick = onOpen,
+    ) {
+        GlassIconButton(Icons.Outlined.Add, "Add money", onAdd)
+        MoreMenu("More for ${g.name}", listOf(MoreItem("Take out", Icons.Outlined.Remove, onTakeOut), MoreItem("Edit", Icons.Outlined.Edit, onOpen)))
     }
 }
 
@@ -147,6 +128,8 @@ internal fun GoalForm(goal: SavingsGoal?, onClose: () -> Unit) {
             }
         },
     ) {
+        state.goals.find { it.savingsGoalId == g.id }?.let { Note("Part of ${it.name}") }
+        if (goal != null && goal.targetDate != null) Bills.goalInfo(goal).let { if (!it.done && it.late && it.eta != null) Note("${fm(Math.ceil(it.perMonth ?: 0.0), state)}/month to reach it by ${Dates.nice(goal.targetDate, true)}") }
         LTextField(g.name, { g = g.copy(name = it) }, label = "Saving for", placeholder = "e.g. Japan trip 2027, emergency fund, new bike")
         Grid2List(listOfNotNull<@Composable () -> Unit>(
             { AmountField(if (g.target == 0.0) null else g.target, { g = g.copy(target = it ?: 0.0) }, label = "Target", currency = cur) },

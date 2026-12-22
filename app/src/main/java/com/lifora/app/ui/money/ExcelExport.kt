@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.ExportData
 import com.lifora.app.domain.Finance
@@ -15,7 +14,7 @@ import com.lifora.app.domain.Sheet
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.add.Grid2
 import com.lifora.app.ui.add.Note
-import com.lifora.app.ui.components.ChoiceChips
+import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.shell.Ask
 import com.lifora.app.ui.shell.LocalApp
@@ -191,8 +190,8 @@ internal fun ExcelDialog(initial: String = "all", onClose: () -> Unit) {
             }
         },
     ) {
-        Note("Money sheets use the dates you choose. Other sheets always include everything.")
-        ChoiceChips(RANGES, k, { k = it })
+        Note("Other sheets always include everything.")
+        SelectField(RANGES, k, { k = it }, label = "Dates")
         if (k == "custom") Grid2(
             { DateField(from, { from = it }, label = "From") },
             { DateField(to, { to = it }, label = "To") },
