@@ -38,7 +38,7 @@ month, which habits are on track, and when the bike needs its next service.
 - **Home** shows today's list, what is overdue, the week's load and the month at a glance
 - **Tasks** have an inbox, waiting and someday lists, steps, repeats, life areas and templates
 - **Calendar** has Day, 3 days, Week, Month, Year and List views
-- **One tap finishes** a task, step, habit or bill, and Undo puts it back
+- **One tap finishes** a task, step, habit or bill, and Undo and puts it back
 
 ### Keep money in view
 
