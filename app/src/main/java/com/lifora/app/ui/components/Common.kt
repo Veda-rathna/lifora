@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -111,7 +112,7 @@ private fun LButton(text: String, onClick: () -> Unit, modifier: Modifier, enabl
         contentAlignment = Alignment.Center, propagateMinConstraints = true,
     ) {
         Row(
-            Modifier.swell(press).heightIn(min = 44.dp).graphicsLayer { alpha = if (enabled) 1f else .42f }
+            Modifier.swell(press).heightIn(min = 44.dp).widthIn(min = 68.dp).graphicsLayer { alpha = if (enabled) 1f else .42f }
                 .then(if (primary) Modifier.clip(CircleShape).background(c.accent) else Modifier.glass(c, CircleShape, if (quiet) c.field else c.glass))
                 .indication(press, androidx.compose.material3.ripple())
                 .padding(horizontal = 18.dp, vertical = 10.dp),

@@ -62,6 +62,9 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
 - The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
+- No squashed pills: `tabWidths` gives tabs equal widths (long labels take what they need, none under 44dp), text buttons are at least 68dp wide
+  and chips 60dp. A row whose labels are too tight moves its last ones under "More".
+- Nothing below a control may appear or go while a finger is dragging it; it follows once on release, with a short fade.
 - Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).

@@ -110,12 +110,13 @@ fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean
 
 /**
  * One glass track with a pill that travels to the chosen tab. Scrolls sideways when the labels do not fit; the ends fade so
- * it is clear there is more. In a page header it bends the page behind it. [stretch] spreads the tabs over the full width.
+ * it is clear there is more. In a page header it bends the page behind it. [stretch] shares the full width out (see [tabWidths]),
+ * so a short label like "15" gets as wide a pill as its neighbours.
  */
 @Composable
 fun <T> GlassTabs(
     items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier, counts: Map<T, Int> = emptyMap(),
-    stretch: Boolean = false, tabRole: Role = Role.Tab, equal: Boolean = false, description: (T) -> String? = { null },
+    stretch: Boolean = false, tabRole: Role = Role.Tab, description: (T) -> String? = { null },
 ) {
     val c = Lc
     val scroll = rememberScrollState()
@@ -144,17 +145,13 @@ fun <T> GlassTabs(
             }.then(if (stretch) Modifier.fillMaxWidth() else Modifier).horizontalScroll(scroll),
         ) {
             GlassTravel(value, { spots[value] }, 40.dp) {
-                Row(
-                    (if (stretch) Modifier.widthIn(min = with(androidx.compose.ui.platform.LocalDensity.current) { scroll.viewportSize.coerceIn(0, 10_000).toDp() }) else Modifier),
-                    horizontalArrangement = if (stretch) Arrangement.SpaceBetween else Arrangement.Start, verticalAlignment = Alignment.CenterVertically,
-                ) {
+                TabRow({ if (stretch) scroll.viewportSize else 0 }) {
                     for ((v, label) in items) {
                         val on = v == value
                         Row(
-                            (if (equal && scroll.viewportSize > 0) Modifier.width(with(androidx.compose.ui.platform.LocalDensity.current) { (scroll.viewportSize / items.size).toDp() }) else Modifier).onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(40.dp)
+                            Modifier.onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(40.dp)
                                 .clickable(role = tabRole, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(v) }
-                                .semantics { role = tabRole; selected = on; description(v)?.let { contentDescription = it } }
-                                .padding(horizontal = if (stretch && items.size > 4) 8.dp else if (stretch) 12.dp else 14.dp),
+                                .semantics { role = tabRole; selected = on; description(v)?.let { contentDescription = it } },
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                         ) {
                             Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.ink else c.muted, maxLines = 1, softWrap = false)
@@ -165,6 +162,52 @@ fun <T> GlassTabs(
                 }
             }
         }
+    }
+}
+
+/** The narrowest pill: clearly wider than its 40dp height, so it never looks cut off. */
+private val TabMin = 52.dp
+
+/**
+ * Widths of tabs whose labels are [labels] wide in a track of [track] pixels. All the same when the longest label allows it;
+ * otherwise long ones get what they need and the rest share what is left equally. The row scrolls only when even the
+ * smallest sizes do not fit.
+ */
+internal fun tabWidths(labels: List<Int>, track: Int, min: Int, padMin: Int, padMax: Int): List<Int> {
+    if (labels.isEmpty()) return labels
+    fun need(pad: Int, least: Int) = labels.map { maxOf(it + 2 * pad, least) }
+    var need = need(padMax, min)
+    if (track <= 0) return need
+    // too wide: first less room beside the words, then a little narrower short ones
+    var pad = padMax
+    while (need.sum() > track && pad > padMin) need = need(--pad, min)
+    var least = min
+    while (need.sum() > track && least > min * 5 / 6) need = need(padMin, --least)
+    if (need.sum() >= track) return need
+    // raise the short ones to one common width until the track is full
+    var level = 0
+    var wide = emptySet<Int>()
+    while (true) {
+        val rest = need.indices - wide
+        level = (track - wide.sumOf { need[it] }) / rest.size
+        val more = rest.filter { need[it] > level }
+        if (more.isEmpty()) break
+        wide = wide + more
+    }
+    val out = need.mapIndexed { i, w -> if (i in wide) w else level }.toMutableList()
+    var spare = track - out.sum()
+    for (i in out.indices) if (spare > 0 && i !in wide) { out[i]++; spare-- }
+    return out
+}
+
+/** Lays tabs side by side with [tabWidths]; [track] is read while measuring. */
+@Composable
+private fun TabRow(track: () -> Int, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content) { tabs, _ ->
+        val h = 40.dp.roundToPx()
+        val w = tabWidths(tabs.map { it.maxIntrinsicWidth(h) }, track(), TabMin.roundToPx(), 8.dp.roundToPx(), 14.dp.roundToPx())
+        val placed = tabs.mapIndexed { i, t -> t.measure(androidx.compose.ui.unit.Constraints.fixed(w[i], h)) }
+        layout(w.sum(), h) { var x = 0; for (p in placed) { p.place(x, 0); x += p.width } }
     }
 }
 
@@ -235,10 +278,9 @@ fun <T> OverflowTabs(
 fun <T> Segmented(options: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.ui.layout.SubcomposeLayout(modifier.fillMaxWidth()) { cs ->
         val loose = cs.copy(minWidth = 0, minHeight = 0)
-        val need = options.maxOf { (_, l) -> subcompose("m-$l") { TabLabel(l, null) }.first().measure(loose).width }
-        val each = (cs.maxWidth - 8.dp.roundToPx()) / options.size
+        val need = options.sumOf { (_, l) -> subcompose("m-$l") { TabLabel(l, null) }.first().measure(loose).width }
         val body = subcompose("body") {
-            if (need <= each) GlassTabs(options, value, onChange, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton, equal = true)
+            if (need <= cs.maxWidth - 8.dp.roundToPx()) GlassTabs(options, value, onChange, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
             else SelectField(options.mapIndexed { i, o -> "$i" to o.second }, "${options.indexOfFirst { it.first == value }}", { onChange(options[it.toInt()].first) })
         }.map { it.measure(loose) }
         layout(cs.maxWidth, body.maxOf { it.height }) { body.forEach { it.place(0, 0) } }

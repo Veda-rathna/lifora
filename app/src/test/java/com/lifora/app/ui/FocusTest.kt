@@ -19,6 +19,7 @@ import com.lifora.app.domain.Focus
 import com.lifora.app.domain.Sample
 import com.lifora.app.shots.Harness
 import com.lifora.app.ui.components.dialValue
+import com.lifora.app.ui.components.tabWidths
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.LiforaTheme
@@ -83,6 +84,31 @@ class FocusTest {
         ring.performTouchInput { down(on(.25f, .94f)); for (m in 31..43) moveTo(on(m / 120f, .94f)); up() }
         rule.runOnIdle { assertEquals("43:00", left()) }
         rule.onNodeWithText("Start session \u00b7 43 min").assertExists()
+    }
+
+    @Test fun nothingBelowTheRingFlickersWhileTheHandleMoves() {
+        open()
+        rule.runOnIdle { app.focus.setLength(10) }
+        val save = hasContentDescription("Save", substring = true) and hasClickAction()
+        val ring = rule.onNodeWithContentDescription("Focus, 10 min")
+        rule.onNode(save).assertExists()
+        ring.performTouchInput { down(on(10 / 120f, .94f)) }
+        val ringNow = rule.onNode(hasContentDescription("Focus, ", substring = true))
+        for (m in 11..46) { ringNow.performTouchInput { moveTo(on(m / 120f, .94f)) }; rule.onNode(save).assertExists() }
+        ringNow.performTouchInput { moveTo(on(45 / 120f, .94f)); up() }
+        rule.runOnIdle { assertEquals("45:00", left()) }
+        rule.onNode(save).assertDoesNotExist()
+    }
+
+    @Test fun tabsShareTheTrack() {
+        // 15 25 45 60 Custom: the short ones are equal and never narrower than they are tall
+        for (track in listOf(330, 284, 256)) {
+            val w = tabWidths(listOf(17, 18, 18, 18, 52), track, 52, 8, 14)
+            assertEquals(track, w.sum()); assertTrue("$w", w.all { it >= 44 } && w.take(4).max() - w.take(4).min() <= 1)
+        }
+        assertEquals(listOf(100, 100, 100), tabWidths(listOf(40, 70, 60), 300, 52, 8, 14))
+        // too long for the track: natural size, the row scrolls
+        assertEquals(listOf(116, 116, 116), tabWidths(listOf(100, 100, 100), 200, 52, 8, 14))
     }
 
     @Test fun aLengthCanBeSavedAndRemoved() {

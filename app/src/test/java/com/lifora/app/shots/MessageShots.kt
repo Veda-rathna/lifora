@@ -117,6 +117,8 @@ class MessageShots {
 
     private fun year(name: String) {
         open("calendar")
+        // narrow phones keep Year and List under "More"
+        rule.onAllNodes(hasContentDescription("More sections") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
         rule.onAllNodes(hasText("Year") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
         save(name)
     }

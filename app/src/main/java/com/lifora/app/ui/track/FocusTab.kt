@@ -1,6 +1,16 @@
 package com.lifora.app.ui.track
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -186,7 +196,7 @@ private fun FocusCard(state: State, app: AppController) {
                 if (!f.active) {
                     if (mode == Focus.FOCUS) GlassTabs(KINDS, t.kind, { f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
                     if (t.countsUp) Text("Counts up until you finish, then offers a break to match.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
-                    else Lengths(mode, drag ?: length, f) { picking = true }
+                    else Lengths(mode, length, drag != null, f) { picking = true }
                 }
                 val big = Modifier.fillMaxWidth().heightIn(min = 58.dp)
                 if (t.running) PrimaryButton("Pause", { f.pause() }, big, icon = Icons.Outlined.Pause)
@@ -292,8 +302,10 @@ private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // drawn to fit the ring, so it does not grow with the text size
-            val size = with(LocalDensity.current) { (box * (if (clock.length > 5) .165f else .22f)).toSp() }
-            Text(clock, style = MaterialTheme.typography.displaySmall.copy(fontSize = size, lineHeight = size * 1.2f, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+            val part by animateFloatAsState(if (clock.length > 5) .165f else .22f, tween(200), label = "clock")
+            val size = with(LocalDensity.current) { (box * part).toSp() }
+            val line = with(LocalDensity.current) { (box * .264f).toSp() }
+            Text(clock, style = MaterialTheme.typography.displaySmall.copy(fontSize = size, lineHeight = line, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
             val note = if (t.countsUp) (if (!f.active) "No end time" else if (t.running) "Counting up" else "Paused")
                 else if (f.active && !t.running) "Paused"
                 else "Ends at ${clockIn(if (t.running) t.endsAt ?: wall else wall + shown * 60_000L, h24)}"
@@ -305,22 +317,36 @@ private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (
     }
 }
 
-/** Ready lengths, "Custom" (the clock face, any minute) and the lengths the person saved. */
+/**
+ * Ready lengths, "Custom" (the clock face, any minute) and the lengths the person saved. [value] is the length that is set:
+ * while the ring's handle is [dragging] nothing here follows the finger, or it would flicker at every ready length passed.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Lengths(mode: String, value: Int, f: FocusController, onCustom: () -> Unit) {
+private fun Lengths(mode: String, value: Int, dragging: Boolean, f: FocusController, onCustom: () -> Unit) {
     val picks = if (mode == Focus.FOCUS) listOf(15, 25, 45, 60) else if (mode == Focus.SHORT) listOf(3, 5, 10) else listOf(10, 15, 20, 30)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         GlassTabs(
-            picks.map { it to "$it" } + (0 to "Custom"), if (value in picks) value else 0, { if (it == 0) onCustom() else f.setLength(it) },
+            picks.map { it to "$it" } + (0 to "Custom"), if (value in picks && !dragging) value else 0, { if (it == 0) onCustom() else f.setLength(it) },
             Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton, description = { if (it == 0) "Custom length" else "$it min" },
         )
         val saved = if (mode == Focus.FOCUS) f.saved.filter { it !in picks } else emptyList()
         val canSave = mode == Focus.FOCUS && value !in picks
-        if (saved.isNotEmpty() || canSave) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally)) {
-            for (m in saved) QuickChip(Focus.fmtDuration(m), Icons.Outlined.Bookmark, m == value, "Saved timer, ${Focus.fmtDuration(m)}") { f.setLength(m) }
-            if (canSave && value !in saved) QuickChip("Save timer", Icons.Outlined.BookmarkAdd, false, "Save ${Focus.fmtDuration(value)} timer") { f.saveLength(value) }
-            else if (canSave) QuickChip("Remove", Icons.Outlined.BookmarkRemove, false, "Remove saved timer, ${Focus.fmtDuration(value)}") { f.forgetLength(value) }
+        // what the last chip said, so its words do not change while it fades away
+        val isSaved = remember { booleanArrayOf(false) }
+        if (canSave) isSaved[0] = value in saved
+        AnimatedVisibility(saved.isNotEmpty() || canSave, enter = fadeIn(tween(220, 60)) + expandVertically(tween(260)), exit = fadeOut(tween(140)) + shrinkVertically(tween(240))) {
+            FlowRow(Modifier.fillMaxWidth().padding(top = Space.xs), horizontalArrangement = Arrangement.Center) {
+                for (m in saved) Box(Modifier.padding(horizontal = 4.dp)) {
+                    QuickChip(Focus.fmtDuration(m), Icons.Outlined.Bookmark, m == value && !dragging, "Saved timer, ${Focus.fmtDuration(m)}") { f.setLength(m) }
+                }
+                AnimatedVisibility(canSave, enter = fadeIn(tween(220, 60)) + expandHorizontally(tween(260)), exit = fadeOut(tween(140)) + shrinkHorizontally(tween(240))) {
+                    Crossfade(isSaved[0], Modifier.padding(horizontal = 4.dp), tween(180), label = "save") { kept ->
+                        if (kept) QuickChip("Remove", Icons.Outlined.BookmarkRemove, false, "Remove saved timer, ${Focus.fmtDuration(value)}") { f.forgetLength(value) }
+                        else QuickChip("Save timer", Icons.Outlined.BookmarkAdd, false, "Save ${Focus.fmtDuration(value)} timer") { f.saveLength(value) }
+                    }
+                }
+            }
         }
     }
 }
