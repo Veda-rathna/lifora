@@ -299,7 +299,7 @@ fun FocusPanel(modifier: Modifier = Modifier) {
     val f = app.focus
     val task = state.tasks.find { it.id == f.timer.taskId }
     Column(modifier.fillMaxWidth().padding(vertical = Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-        Box(Modifier.size(220.dp).semantics(mergeDescendants = true) { contentDescription = "${modeLabel(f.timer.mode)}, ${Focus.fmtClock(f.left)} left" }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(220.dp).semantics(mergeDescendants = true) { contentDescription = "${modeLabel(f.timer.mode)}, ${f.spoken}" }, contentAlignment = Alignment.Center) {
             val track = Lc.line2
             val ink = Lc.accent
             val pct = f.progress
@@ -309,7 +309,7 @@ fun FocusPanel(modifier: Modifier = Modifier) {
                 if (pct > 0f) drawArc(ink, -90f, 360f * pct, false, Offset(s / 2, s / 2), Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(Focus.fmtClock(f.left), fontSize = 44.sp, fontWeight = FontWeight.SemiBold)
+                Text(f.clock, fontSize = 44.sp, fontWeight = FontWeight.SemiBold)
                 Text(modeLabel(f.timer.mode), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
         }
@@ -342,7 +342,7 @@ fun NowBar(modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Outlined.Timer, null, tint = if (f.timer.running) Lc.ink else Lc.muted)
         Column(Modifier.weight(1f)) {
-            Text("${modeLabel(f.timer.mode)} ${Focus.fmtClock(f.left)}", style = MaterialTheme.typography.labelLarge)
+            Text("${modeLabel(f.timer.mode)} ${f.clock}", style = MaterialTheme.typography.labelLarge)
             Text(task?.title ?: if (f.timer.running) "Running" else "Paused", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         IconButton(onClick = { if (f.timer.running) f.pause() else f.start() }, Modifier.size(Space.tap)) {

@@ -164,25 +164,43 @@ fun TimeField(
         PickBox(shown, placeholder, Icons.Outlined.Schedule, label ?: "Time", { open = true }, if (optional) "Clear time" else null, { onChange(null) })
     }
     if (label != null) Field(label, modifier, hint, error, box) else Column(modifier) { box() }
-    if (open) {
-        val start = value?.takeIf { it.isNotEmpty() } ?: "09:00"
-        val state = rememberTimePickerState(InputsParse.hmToMin(start) / 60, InputsParse.hmToMin(start) % 60, h24)
-        GlassDialog({ open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Column(Modifier.widthIn(max = 360.dp).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                Text(label ?: "Choose time", style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
-                TimePicker(state, colors = TimePickerDefaults.colors(
-                    clockDialColor = Lc.panel2, clockDialSelectedContentColor = Lc.onAccent, clockDialUnselectedContentColor = Lc.ink, selectorColor = Lc.accent,
-                    containerColor = Color.Transparent, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
-                    periodSelectorSelectedContentColor = Lc.ink, periodSelectorUnselectedContentColor = Lc.muted,
-                    timeSelectorSelectedContainerColor = Lc.panel3, timeSelectorUnselectedContainerColor = Lc.panel2, timeSelectorSelectedContentColor = Lc.ink, timeSelectorUnselectedContentColor = Lc.ink,
-                ))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    if (optional) GhostButton("No time", { onChange(null); open = false })
-                    GhostButton("Cancel", { open = false })
-                    PrimaryButton("OK", { onChange(InputsParse.minToHm(state.hour * 60 + state.minute)); open = false })
-                }
+    if (open) TimeDialog(label ?: "Choose time", value?.takeIf { it.isNotEmpty() } ?: "09:00", h24, { open = false }, if (optional) ({ onChange(null) }) else null) { onChange(it) }
+}
+
+/** The app's clock face for a time of day. [fine] adds buttons for one minute less and more. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeDialog(title: String, start: String, h24: Boolean, onClose: () -> Unit, onNone: (() -> Unit)? = null, fine: Boolean = false, onPick: (String) -> Unit) {
+    val state = rememberTimePickerState(InputsParse.hmToMin(start) / 60, InputsParse.hmToMin(start) % 60, h24)
+    GlassDialog(onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.widthIn(max = 360.dp).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+            TimePicker(state, colors = TimePickerDefaults.colors(
+                clockDialColor = Lc.panel2, clockDialSelectedContentColor = Lc.onAccent, clockDialUnselectedContentColor = Lc.ink, selectorColor = Lc.accent,
+                containerColor = Color.Transparent, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
+                periodSelectorSelectedContentColor = Lc.ink, periodSelectorUnselectedContentColor = Lc.muted,
+                timeSelectorSelectedContainerColor = Lc.panel3, timeSelectorUnselectedContainerColor = Lc.panel2, timeSelectorSelectedContentColor = Lc.ink, timeSelectorUnselectedContentColor = Lc.ink,
+            ))
+            if (fine) {
+                val step = { d: Int -> val v = (state.hour * 60 + state.minute + d + 1440) % 1440; state.hour = v / 60; state.minute = v % 60 }
+                MinuteSteps(InputsParse.minToHm(state.hour * 60 + state.minute).let { if (h24) it else InputsParse.formatTime(it) }, { step(-1) }, { step(1) })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                if (onNone != null) GhostButton("No time", { onNone(); onClose() })
+                GhostButton("Cancel", onClose)
+                PrimaryButton("OK", { onPick(InputsParse.minToHm(state.hour * 60 + state.minute)); onClose() })
             }
         }
+    }
+}
+
+/** Minus, [text], plus: moves a clock face by exactly one minute. */
+@Composable
+internal fun MinuteSteps(text: String, onLess: () -> Unit, onMore: () -> Unit, canLess: Boolean = true, canMore: Boolean = true) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        StepButton(Icons.Outlined.Remove, "1 minute less", canLess, onLess)
+        Text(text, Modifier.widthIn(min = 96.dp), style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        StepButton(Icons.Outlined.Add, "1 minute more", canMore, onMore)
     }
 }
 

@@ -301,7 +301,7 @@ private fun ViewTabs(view: String, onChange: (String) -> Unit, modifier: Modifie
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
     val density = LocalDensity.current
-    val need = remember(density, style) { with(density) { VIEW_TABS.sumOf { measurer.measure(it.second, style).size.width }.toDp() } } + 16.dp * VIEW_TABS.size + 8.dp
+    val need = remember(density, style) { with(density) { VIEW_TABS.sumOf { measurer.measure(it.second, style).size.width }.toDp() } } + 24.dp * VIEW_TABS.size + 8.dp
     if (need <= maxWidth) GlassTabs(VIEW_TABS, view, onChange, m, stretch = true)
     // keyed: the calendar's back button leaves the page, it does not go back through the views
     else key(view) { OverflowTabs(VIEW_TABS, view, onChange, m, tabletCap = VIEW_TABS.size) }

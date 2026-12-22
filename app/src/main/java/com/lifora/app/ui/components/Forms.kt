@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -222,8 +223,9 @@ internal fun LChip(text: String, selected: Boolean, onClick: () -> Unit, modifie
         .semantics { this.selected = selected }, contentAlignment = Alignment.Center) {
         Text(
             text, style = MaterialTheme.typography.labelLarge, color = if (selected) Lc.onAccent else Lc.ink,
-            modifier = Modifier.heightIn(min = 40.dp).then(if (selected) Modifier.clip(CircleShape).background(Lc.accent) else Modifier.glass(Lc))
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.heightIn(min = 40.dp).widthIn(min = 60.dp).then(if (selected) Modifier.clip(CircleShape).background(Lc.accent) else Modifier.glass(Lc))
+                .padding(horizontal = 16.dp, vertical = 9.dp).wrapContentHeight(),
         )
     }
 }
