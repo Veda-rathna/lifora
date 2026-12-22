@@ -12,10 +12,10 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.State
 import com.lifora.app.model.TaskStatus
+import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
-import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import java.io.ByteArrayOutputStream

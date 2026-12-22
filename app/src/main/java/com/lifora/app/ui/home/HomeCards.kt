@@ -7,10 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,18 +17,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay
@@ -39,7 +36,6 @@ import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
@@ -63,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lifora.app.domain.Balance
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Brief
 import com.lifora.app.domain.Dates
@@ -74,53 +72,46 @@ import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.domain.Workload
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
-import com.lifora.app.ui.components.ProgressBar
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.SecondaryButton
+import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.sheets.SheetFrame
+import com.lifora.app.ui.sheets.TODAY_SEEN_KEY
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
-import com.lifora.app.ui.sheets.TODAY_SEEN_KEY
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** One compact block: planned against free time for the next 7 days, with a way to spread the load (WorkloadMeter.tsx). */
+/** Planned against free time for the next 7 days, with a way to spread the load (WorkloadMeter.tsx). */
 @Composable
-fun WorkloadMeter(asRow: Boolean = false, modifier: Modifier = Modifier) {
+fun WorkloadMeter(modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
     val w = remember(state, ref) { Workload.workload(state, ref, 7, minuteNow()) }
     if (w.plannedMin <= 0) return
-    val pct = minOf(100, Math.round(w.plannedMin.toDouble() / (w.plannedMin + w.freeMin) * 100).toInt())
     val over = w.overBy > 0
-    Column(
-        modifier.fillMaxWidth().then(if (asRow) Modifier else Modifier.border(1.dp, if (over) Lc.warn else Lc.line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Text(
-                if (over) "Next 7 days: ${Workload.hoursText(w.overBy)} more than your free time" else "Next 7 days: ${Workload.hoursText(w.plannedMin)} planned, ${Workload.hoursText(w.freeMin)} free",
-                Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (over) Lc.warn else Lc.ink,
-            )
-            SecondaryButton("Spread it", { app.modal = ShellModal.AutoPlan() }, icon = Icons.Outlined.AutoFixHigh)
-        }
-        ProgressBar(pct / 100f, color = if (over) Lc.warn else Lc.accent, height = 4.dp, description = "Planned share of planned plus free time, $pct percent")
-    }
+    ListRow(
+        if (over) "${Workload.hoursText(w.overBy)} over your free time" else "${Workload.hoursText(w.plannedMin)} planned, ${Workload.hoursText(w.freeMin)} free",
+        modifier, meta = "Next 7 days", metaColor = if (over) Lc.warn else Color.Unspecified,
+        trailing = { SecondaryButton("Spread it", { app.modal = ShellModal.AutoPlan() }, Modifier.padding(end = Space.sm)) },
+    )
 }
 
-/** The life-area nudge: "<Area>: nothing done in N days. Add one small step?" (Home.tsx bal-nudge). */
+/** The life-area nudge: an area with nothing done lately, and a way to add one small step (Home.tsx bal-nudge). */
 @Composable
-fun AreaNudge(text: String, onAdd: () -> Unit, onDismiss: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Lc.panel).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs),
-    ) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        GhostButton("Add a step", onAdd)
-        IconButton(onClick = onDismiss, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Dismiss for today", Modifier.size(18.dp)) }
-    }
+fun AreaNudge(nudge: Balance.NudgeArea, onAdd: () -> Unit, onDismiss: () -> Unit) {
+    ListRow(
+        nudge.name, meta = if (nudge.days > 0) "Quiet for ${nudge.days} day${if (nudge.days == 1) "" else "s"}" else "Nothing done yet",
+        trailing = {
+            SecondaryButton("Add a step", onAdd)
+            MoreMenu("More for ${nudge.name}", listOf(MoreItem("Dismiss for today", Icons.Outlined.Close, onDismiss)))
+        },
+    )
 }
 
 /* ---------- Schedule health ---------- */
@@ -166,7 +157,6 @@ fun HealthCard(modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf<String?>(null) }
     LCard(modifier.fillMaxWidth()) {
         Text("Schedule health", style = MaterialTheme.typography.titleSmall)
-        Text("How packed your plans are. The marker moves right as things overlap or pile up. Tap a row to see why.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(top = 2.dp, bottom = Space.sm))
         HealthMeter("Today", day) { open = "day" }
         HealthMeter("This week", week) { open = "week" }
     }
@@ -371,16 +361,7 @@ fun SidePanel(modifier: Modifier = Modifier) {
     Row(modifier.fillMaxSize().background(Lc.bg)) {
         Box(Modifier.width(1.dp).fillMaxSize().background(Lc.line))
         Column(Modifier.weight(1f).fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-            for ((v, label) in listOf("today" to "Today", "focus" to "Focus")) {
-                val on = view == v
-                Text(
-                    label, style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.muted,
-                    modifier = Modifier.clip(CircleShape).background(if (on) Lc.panel2 else androidx.compose.ui.graphics.Color.Transparent)
-                        .clickable(role = Role.Tab) { view = v }.heightIn(min = 40.dp).padding(horizontal = 16.dp).wrapContentHeight(Alignment.CenterVertically),
-                )
-            }
-        }
+        Segmented(listOf("today" to "Today", "focus" to "Focus"), view, { view = it }, Modifier.padding(horizontal = Space.lg, vertical = Space.sm))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.sm)) {
             if (view == "today") BriefCard(Modifier.fillMaxWidth()) else FocusPanel()
         }
