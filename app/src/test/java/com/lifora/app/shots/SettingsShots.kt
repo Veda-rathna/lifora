@@ -71,7 +71,7 @@ private fun AskReplica(title: String, body: String, ok: String, danger: Boolean 
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    GhostButton("Cancel", {})
+                    if (ok != "OK") GhostButton("Cancel", {})
                     GhostButton(ok, {}, danger = danger)
                 }
             }

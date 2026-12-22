@@ -73,42 +73,38 @@ internal fun StatusPill(status: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Up to three small dots. [neutral] (phones) uses one grey; overdue is red either way. */
+/** Up to three small dots: one grey, red when overdue. */
 @Composable
-internal fun Dots(list: List<CalEvent>, neutral: Boolean, size: Int = 5) {
+internal fun Dots(list: List<CalEvent>, size: Int = 5) {
     Row(Modifier.heightIn(min = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         for (ev in list.take(3)) {
-            val c = if (ev.status == "overdue" && !ev.done) Lc.bad else if (neutral) Lc.ink.copy(alpha = .55f) else hex(ev.color)
+            val c = if (ev.status == "overdue" && !ev.done) Lc.bad else Lc.ink.copy(alpha = .55f)
             Box(Modifier.size(size.dp).clip(CircleShape).background(c).alpha(if (ev.done) .4f else 1f))
         }
     }
 }
 
-/** One row of the day list / List view: coloured dot and time on the left, title, detail, "Overdue". */
+/** One row of the day list / List view (shaped like ListRow): category dot, title with the repeat mark, one line of time and detail. */
 @Composable
 internal fun AgendaRow(ev: CalEvent, onOpen: (CalEvent) -> Unit, modifier: Modifier = Modifier) {
     val timed = CalendarRules.isTimed(ev)
-    val c = hex(ev.color)
+    val late = ev.status == "overdue" && !ev.done
+    val time = if (timed) CalendarRules.labelTime(ev.start!!) else "All day"
+    val second = ev.detail ?: if (timed && ev.end!! > ev.start!!) CalLayout.lengthLabel(ev.end - ev.start) else null
+    val meta = if (late) "Overdue · $time" else listOfNotNull(time, second).joinToString(" · ")
     Row(
-        modifier.fillMaxWidth().alpha(if (ev.done) .5f else 1f).clip(RoundedCornerShape(12.dp)).background(Lc.panel)
-            .clickable(role = Role.Button, onClickLabel = "Open ${ev.title}") { onOpen(ev) }.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.fillMaxWidth().alpha(if (ev.done) .5f else 1f).clip(RoundedCornerShape(20.dp)).background(Lc.card)
+            .clickable(role = Role.Button, onClickLabel = "Open ${ev.title}") { onOpen(ev) }.heightIn(min = 60.dp).padding(horizontal = Space.lg, vertical = Space.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        Row(Modifier.width(88.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.padding(top = 6.dp, end = 8.dp).size(8.dp).clip(CircleShape).background(c))
-            Column {
-                Text(if (timed) CalendarRules.labelTime(ev.start!!) else "All day", style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, maxLines = 1, softWrap = false)
-                if (timed && ev.end!! > ev.start!!) Text(CalLayout.lengthLabel(ev.end - ev.start), style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp), color = Lc.faint, maxLines = 1)
-            }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(hex(ev.color)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ev.recurring) { RepeatMark(12); Spacer(Modifier.width(6.dp)) }
-                Text(ev.title, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, textDecoration = if (ev.done) TextDecoration.LineThrough else null), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(ev.title, style = MaterialTheme.typography.bodyLarge.copy(textDecoration = if (ev.done) TextDecoration.LineThrough else null), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (ev.recurring) { Spacer(Modifier.width(6.dp)); RepeatMark(12) }
             }
-            if (ev.detail != null) Text(ev.detail, style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = MaterialTheme.typography.bodySmall, color = if (late) Lc.bad else Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (ev.status == "overdue" && !ev.done) StatusPill("overdue")
     }
 }
 
@@ -127,8 +123,8 @@ internal fun DayHead(date: String, onPickDay: (String) -> Unit) {
 
 @Composable
 internal fun EmptyDay(date: String, onNew: (String) -> Unit) {
-    Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Nothing planned.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Text("Nothing planned", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         GhostButton("Plan something", { onNew(date) })
     }
 }
@@ -136,7 +132,7 @@ internal fun EmptyDay(date: String, onNew: (String) -> Unit) {
 /** The list of events for one day (used under Month and Phone week). */
 @Composable
 internal fun DayList(date: String, list: List<CalEvent>, onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         DayHead(date, onPickDay)
         if (list.isEmpty()) EmptyDay(date, onNew) else for (ev in list) AgendaRow(ev, onOpen)
     }
@@ -194,7 +190,7 @@ private fun CompactCell(d: String, list: List<CalEvent>, month: String, refDate:
             color = if (today) Lc.onAccent else if (out) Lc.faint else Lc.ink,
             modifier = (if (today) Modifier.clip(CircleShape).background(Lc.ink) else Modifier).widthIn(min = 26.dp).padding(horizontal = 4.dp, vertical = 2.dp), textAlign = TextAlign.Center,
         )
-        Box(Modifier.height(8.dp), contentAlignment = Alignment.Center) { Dots(list, neutral = phone, size = if (out) 4 else 5) }
+        Box(Modifier.height(8.dp), contentAlignment = Alignment.Center) { Dots(list, size = if (out) 4 else 5) }
     }
 }
 
@@ -244,7 +240,7 @@ internal fun PhoneWeek(
                     Box(Modifier.size(28.dp).clip(CircleShape).background(if (today) Lc.ink else Color.Transparent), contentAlignment = Alignment.Center) {
                         Text(CalLayout.dayNum(d).toString(), style = TextStyle(fontSize = 15.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Medium), color = if (today) Lc.onAccent else Lc.ink, maxLines = 1)
                     }
-                    Box(Modifier.height(6.dp), contentAlignment = Alignment.Center) { Dots(n, neutral = false) }
+                    Box(Modifier.height(6.dp), contentAlignment = Alignment.Center) { Dots(n) }
                 }
             }
         }
@@ -298,28 +294,25 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
             .padding(horizontal = if (wide) 12.dp else 8.dp, vertical = if (wide) 14.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(name.take(3), style = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.weight(1f))
-            Text(if (n > 0) "$n ${if (n == 1) "event" else "events"}" else "", style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp), color = Lc.faint, maxLines = 1, softWrap = false)
-        }
+        Text(name.take(3), style = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
         Row(Modifier.fillMaxWidth()) {
             for (h in listOf("M", "T", "W", "T", "F", "S", "S")) Box(Modifier.weight(1f).height(18.dp), contentAlignment = Alignment.Center) {
                 Text(h, style = TextStyle(fontSize = 11.sp, lineHeight = 14.sp), color = Lc.faint)
             }
         }
         for (r in 0 until 6) Row(Modifier.fillMaxWidth()) {
-            for (d in days.subList(r * 7, r * 7 + 7)) Box(Modifier.weight(1f).height(cell + 2.dp), contentAlignment = Alignment.Center) {
+            for (d in days.subList(r * 7, r * 7 + 7)) Box(Modifier.weight(1f).height(cell + 6.dp), contentAlignment = Alignment.TopCenter) {
                 if (d.take(7) == first.take(7)) {
-                    val c = counts[d] ?: 0
-                    val heat = CalLayout.heat(c)
+                    val busy = (counts[d] ?: 0) > 0
                     val today = d == refDate
-                    val bg = if (today) Lc.ink else when (heat) { 1 -> Lc.ink.copy(alpha = .14f); 2 -> Lc.ink.copy(alpha = .26f); 3 -> Lc.ink.copy(alpha = .42f); else -> Color.Transparent }
-                    Box(Modifier.size(cell).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
-                        Text(
-                            CalLayout.dayNum(d).toString(), style = TextStyle(fontSize = if (cell >= 24.dp) 13.sp else 12.sp, fontWeight = if (today || heat == 3) FontWeight.Bold else FontWeight.Medium, lineHeight = 16.sp),
-                            color = if (today) Lc.onAccent else if (heat > 0) Lc.ink else Lc.muted, maxLines = 1, softWrap = false,
-                        )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(cell).clip(CircleShape).background(if (today) Lc.ink else Color.Transparent), contentAlignment = Alignment.Center) {
+                            Text(
+                                CalLayout.dayNum(d).toString(), style = TextStyle(fontSize = if (cell >= 24.dp) 13.sp else 12.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Medium, lineHeight = 16.sp),
+                                color = if (today) Lc.onAccent else if (busy) Lc.ink else Lc.muted, maxLines = 1, softWrap = false,
+                            )
+                        }
+                        if (busy) Box(Modifier.padding(top = 1.dp).size(4.dp).clip(CircleShape).background(Lc.ink.copy(alpha = .55f)))
                     }
                 }
             }
@@ -332,12 +325,12 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
    ===================================================================== */
 
 @Composable
-internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, onOpen: (CalEvent) -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, onOpen: (CalEvent) -> Unit, onMore: () -> Unit, onNew: (String) -> Unit, modifier: Modifier = Modifier) {
     val withEv = days.filter { byDay[it]?.isNotEmpty() == true }
     val narrow = LocalConfiguration.current.screenWidthDp < 360
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.widthIn(max = 920.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (withEv.isEmpty()) Text("Nothing in the next 30 days.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            if (withEv.isEmpty()) EmptyDay(days.first(), onNew)
             for (d in withEv) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val today = d == refDate
                 Column(Modifier.width(if (narrow) 44.dp else 58.dp).padding(top = 12.dp)) {
@@ -345,7 +338,7 @@ internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refD
                     Text(CalLayout.wdName(d), style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Normal), color = if (today) Lc.ink else Lc.muted, maxLines = 1)
                     if (!narrow) Text(Dates.nice(d, true).replace(Regex("^\\d+ "), "").replace(Regex(" \\d{4}$"), ""), style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp), color = Lc.muted, maxLines = 1)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) { for (ev in byDay[d].orEmpty()) AgendaRow(ev, onOpen) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) { for (ev in byDay[d].orEmpty()) AgendaRow(ev, onOpen) }
             }
             GhostButton("Next 30 days", onMore)
         }

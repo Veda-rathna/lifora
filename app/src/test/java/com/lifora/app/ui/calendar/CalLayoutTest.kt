@@ -39,7 +39,7 @@ class CalLayoutTest {
         assertEquals("14–20 Dec 2026", CalLayout.title("week", "2026-12-18", days, false, 2026))
         assertEquals("Fri 18", CalLayout.title("day", "2026-12-18", listOf("2026-12-18"), true, 2026))
         assertEquals("Fri, 18 Dec 2026", CalLayout.title("day", "2026-12-18", listOf("2026-12-18"), false, 2026))
-        assertEquals("Dec", CalLayout.title("month", "2026-12-18", emptyList(), true, 2026)); assertEquals("Jan 2027", CalLayout.title("month", "2027-01-05", emptyList(), true, 2026))
+        assertEquals("Dec 2026", CalLayout.title("month", "2026-12-18", emptyList(), true, 2026)); assertEquals("Jan 2027", CalLayout.title("month", "2027-01-05", emptyList(), true, 2026))
     }
     @Test fun habitsCollapse() {
         val m = CalLayout.collapseHabits(mapOf("2026-12-18" to listOf(ev("t", 600, 660, "Gym"), ev("h1", 360, 400, "gym", "habit"), ev("h2", 400, 420, "Read", "habit"))))
