@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "2.3.1"
+        versionCode = 9
+        versionName = "2.4.0"
         // the Lifora server (accounts, sync, Google Calendar); the same one the web app uses
         buildConfigField("String", "API_BASE", "\"https://remember-life-app.vercel.app\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -79,6 +79,7 @@ kotlin {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.remoteviews)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

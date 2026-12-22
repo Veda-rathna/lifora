@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the widget's panel: painted glass, lit from the top left, with a thin rim (Modifier.glass in Theme.kt) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><corners android:radius="@dimen/w_radius" /><gradient android:angle="315" android:startColor="#66FFFFFF" android:centerColor="#1FFFFFFF" android:endColor="#3DFFFFFF" /></shape></item>
+    <item android:bottom="1dp" android:left="1dp" android:right="1dp" android:top="1dp"><shape android:shape="rectangle"><corners android:radius="@dimen/w_radius" /><gradient android:angle="270" android:startColor="#F22A2A2F" android:endColor="#F2181819" /></shape></item>
+</layer-list>

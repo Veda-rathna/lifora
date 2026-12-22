@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- one thing to do: tick or icon, name with one line under it, and an amount or Undo -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingBottom="6dp">
+    <LinearLayout android:id="@+id/w_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/w_card" android:gravity="center_vertical" android:minHeight="52dp" android:orientation="horizontal" android:paddingEnd="14dp">
+        <FrameLayout android:id="@+id/w_lead" android:layout_width="48dp" android:layout_height="52dp">
+            <ImageView android:id="@+id/w_ring" android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/w_icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/w_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:textColor="@color/w_ink" android:textSize="11dp" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingTop="7dp" android:paddingBottom="7dp">
+            <TextView android:id="@+id/w_title" style="@style/W.Row" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/w_meta" style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_week" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:orientation="horizontal">
+            <ImageView android:id="@+id/w_d0" style="@style/W.Dot" />
+            <ImageView android:id="@+id/w_d1" style="@style/W.Dot" />
+            <ImageView android:id="@+id/w_d2" style="@style/W.Dot" />
+            <ImageView android:id="@+id/w_d3" style="@style/W.Dot" />
+            <ImageView android:id="@+id/w_d4" style="@style/W.Dot" />
+            <ImageView android:id="@+id/w_d5" style="@style/W.Dot" />
+            <ImageView android:id="@+id/w_d6" style="@style/W.Dot" />
+        </LinearLayout>
+        <TextView android:id="@+id/w_amount" style="@style/W.Row" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- home screen widgets: the app's Charcoal colours (ui/theme/Theme.kt) and what the widget picker says -->
+<resources>
+    <dimen name="w_radius">24dp</dimen>
+    <color name="w_ink">#F2F2F3</color>
+    <color name="w_muted">#A1A1A8</color>
+    <color name="w_faint">#8A8A92</color>
+    <color name="w_dark">#111113</color>
+    <string name="w_today">Today</string>
+    <string name="w_today_about">Tick off what is due today and what is late</string>
+    <string name="w_quick">Quick add</string>
+    <string name="w_quick_about">Type or say anything, or add an expense or task</string>
+    <string name="w_day">My day</string>
+    <string name="w_day_about">How much of today is done and what is next</string>
+    <string name="w_focus">Focus</string>
+    <string name="w_focus_about">Start or pause the focus timer</string>
+    <string name="w_habits">Habits</string>
+    <string name="w_habits_about">Check in to today\'s habits</string>
+    <string name="w_money">Money</string>
+    <string name="w_money_about">Spent, income and budget this month</string>
+    <string name="w_bills">Bills</string>
+    <string name="w_bills_about">Bills and renewals of the next 30 days</string>
+    <string name="w_agenda">Coming up</string>
+    <string name="w_agenda_about">Your next 2 weeks, day by day</string>
+    <string name="w_month">Calendar</string>
+    <string name="w_month_about">This month at a glance</string>
+    <style name="W" />
+    <style name="W.Title"><item name="android:textSize">16sp</item><item name="android:textColor">@color/w_ink</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item></style>
+    <style name="W.Row"><item name="android:textSize">14sp</item><item name="android:textColor">@color/w_ink</item><item name="android:maxLines">2</item><item name="android:ellipsize">end</item></style>
+    <style name="W.Small"><item name="android:textSize">12sp</item><item name="android:textColor">@color/w_muted</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item></style>
+    <style name="W.Big"><item name="android:textSize">28sp</item><item name="android:textColor">@color/w_ink</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:maxLines">1</item><item name="android:includeFontPadding">false</item></style>
+    <style name="W.Dot"><item name="android:layout_width">6dp</item><item name="android:layout_height">6dp</item><item name="android:layout_marginStart">3dp</item><item name="android:src">@drawable/w_disc</item><item name="android:importantForAccessibility">no</item></style>
+    <style name="W.Button"><item name="android:layout_width">48dp</item><item name="android:layout_height">48dp</item><item name="android:background">@drawable/w_button</item><item name="android:scaleType">center</item></style>
+</resources>

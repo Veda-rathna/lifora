@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingBottom="6dp">
+    <LinearLayout android:id="@+id/w_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/w_card" android:gravity="center_vertical" android:minHeight="48dp" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="6dp" android:paddingEnd="14dp" android:paddingBottom="6dp">
+        <ImageView android:id="@+id/w_bar" android:layout_width="4dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/w_line" />
+        <TextView android:id="@+id/w_title" style="@style/W.Row" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" />
+        <TextView android:id="@+id/w_time" style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" />
+    </LinearLayout>
+</FrameLayout>

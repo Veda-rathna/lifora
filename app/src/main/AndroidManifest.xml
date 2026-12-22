@@ -65,5 +65,47 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- home screen widgets (widget/, docs/ARCHITECTURE.md "Home screen widgets") -->
+        <receiver android:name=".widget.TodayWidget" android:exported="false" android:label="@string/w_today">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_today" />
+        </receiver>
+        <receiver android:name=".widget.QuickWidget" android:exported="false" android:label="@string/w_quick">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_quick" />
+        </receiver>
+        <receiver android:name=".widget.DayWidget" android:exported="false" android:label="@string/w_day">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_day" />
+        </receiver>
+        <receiver android:name=".widget.FocusWidget" android:exported="false" android:label="@string/w_focus">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_focus" />
+        </receiver>
+        <receiver android:name=".widget.HabitsWidget" android:exported="false" android:label="@string/w_habits">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_habits" />
+        </receiver>
+        <receiver android:name=".widget.MoneyWidget" android:exported="false" android:label="@string/w_money">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_money" />
+        </receiver>
+        <receiver android:name=".widget.BillsWidget" android:exported="false" android:label="@string/w_bills">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_bills" />
+        </receiver>
+        <receiver android:name=".widget.AgendaWidget" android:exported="false" android:label="@string/w_agenda">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_agenda" />
+        </receiver>
+        <receiver android:name=".widget.MonthWidget" android:exported="false" android:label="@string/w_month">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_month" />
+        </receiver>
+        <receiver android:name=".widget.WidgetReceiver" android:exported="false" />
+        <!-- taps on list rows pass through here; it never shows -->
+        <activity android:name=".widget.WidgetClickActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
+            android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>

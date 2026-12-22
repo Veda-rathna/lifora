@@ -11,7 +11,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 /**
  * The global focus timer (src/focusTimer.tsx `FocusProvider`), held by [AppController] so it keeps running while the
@@ -20,7 +19,7 @@ import org.json.JSONObject
  */
 @Stable
 class FocusController(private val app: AppController, private val prefs: UiPrefs) {
-    private val key = "remember.focus.${app.user.id}"
+    private val key = FocusStore.key(app.user.id)
     private val settings: Settings get() = app.state.settings
 
     /** Called when a period finishes by itself: (title, body). The reminders package can hook a system notification here. */
@@ -62,33 +61,9 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
 
     init { if (timer.running) ensureTicking() }
 
-    private fun load(): Focus.Timer {
-        val raw = prefs.get(key) ?: return Focus.newTimer(app.state.settings)
-        return try {
-            val o = JSONObject(raw)
-            Focus.Timer(
-                mode = o.getString("mode"), running = o.getBoolean("running"),
-                endsAt = if (o.has("endsAt") && !o.isNull("endsAt")) o.getLong("endsAt") else null,
-                leftMs = o.getLong("leftMs"), ranMs = o.getLong("ranMs"),
-                startedAt = if (o.has("startedAt") && !o.isNull("startedAt")) o.getLong("startedAt") else null,
-                round = o.getInt("round"), taskId = if (o.has("taskId") && !o.isNull("taskId")) o.getString("taskId") else null,
-                kind = o.optString("kind", Focus.POMODORO), timerMin = o.optInt("timerMin").takeIf { it > 0 }, breakMin = o.optInt("breakMin").takeIf { it > 0 },
-                areaId = o.optString("areaId").ifEmpty { null },
-            )
-        } catch (_: Exception) { Focus.newTimer(app.state.settings) }
-    }
+    private fun load(): Focus.Timer = FocusStore.load(prefs, app.user.id, app.state.settings)
 
-    private fun set(t: Focus.Timer) {
-        timer = t
-        val o = JSONObject().put("mode", t.mode).put("running", t.running).put("leftMs", t.leftMs).put("ranMs", t.ranMs).put("round", t.round).put("kind", t.kind)
-        t.endsAt?.let { o.put("endsAt", it) }
-        t.startedAt?.let { o.put("startedAt", it) }
-        t.taskId?.let { o.put("taskId", it) }
-        t.timerMin?.let { o.put("timerMin", it) }
-        t.breakMin?.let { o.put("breakMin", it) }
-        t.areaId?.let { o.put("areaId", it) }
-        prefs.set(key, o.toString())
-    }
+    private fun set(t: Focus.Timer) { timer = t; FocusStore.save(prefs, app.user.id, t) }
 
     private fun ensureTicking() {
         if (job?.isActive == true) return

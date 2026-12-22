@@ -15,6 +15,7 @@ the same data on the phone and on the web.
 | `ui/theme`, `ui/components` | Colours (Charcoal), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
 | `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
+| `widget/` | Home screen widgets (see below). |
 | `notify/` | Reminders as Android notifications (WorkManager + alarms), computed on the device. |
 
 ## How data flows
@@ -24,6 +25,20 @@ the same data on the phone and on the web.
 - `update` is immediate on screen; saving happens a moment later. Offline edits are kept and sent later.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`, as in the web data. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain), same format as the web `uid()`.
+
+## Home screen widgets
+
+Nine widgets in `widget/` (Today, Quick add, My day, Focus, Habits, Money, Bills, Coming up, Calendar). A launcher draws them, so they are
+RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launchers refuse an app's fonts), no real blur, only painted glass (`w_bg`).
+
+- `WidgetData`: what each one says. No Android, uses the rules in `domain/`, tested. `WidgetViews`: draws it, by the size the launcher gives.
+- `Widgets`: redraws after every data change, at midnight and when something timed ends; loads the server's copy hourly while a widget is placed.
+- `WidgetTicks`: ticks go straight to `StateStore`; the row stays struck out with Undo for 6 seconds. A tap carries what the row showed (`Act.was`), so
+  a tap on an outdated row changes nothing. Offline ticks are sent by `RefreshWorker` when the connection is back.
+- `WidgetClickActivity`: a list allows one target for all taps, so it passes them on (tick or open). It never shows.
+- `FocusRemote`: start and pause without the app. The open app's timer does it when there is one, else the timer kept by `FocusStore`.
+- Give a shape a fill, or use a vector: a shape with only an outline is painted solid once it gets a colour filter.
+- Pictures for the picker (`drawable-nodpi/w_preview_*.webp`) come from `HomeWidgetShots`, folder `home-widgets/preview`, at 75%.
 
 ## Porting rules (for everyone working on this)
 
