@@ -209,7 +209,7 @@ fun StatPanel(items: List<StatItem>, modifier: Modifier = Modifier) {
             if (r > 0) Box(Modifier.fillMaxWidth().padding(horizontal = Space.lg).height(1.dp).background(line))
             Row(Modifier.fillMaxWidth()) {
                 for (it in row) Column(Modifier.weight(1f).padding(horizontal = Space.lg, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(it.label, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it.label, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(it.value, style = MaterialTheme.typography.titleLarge, color = if (it.color == Color.Unspecified) Lc.ink else it.color, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (it.sub != null) Text(it.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

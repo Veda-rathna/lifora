@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,7 +52,7 @@ internal fun RepeatMark(size: Int = 11, modifier: Modifier = Modifier) {
     Icon(Icons.Outlined.Repeat, null, Modifier.size(size.dp).then(modifier), tint = Lc.muted)
 }
 
-/** An event as one line: coloured edge, optional time, title. Used in the all-day row and in month cells. */
+/** An event as one line: optional time, title, on a tint of its colour. Used in the all-day row and in month cells. */
 @Composable
 internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolean = false, modifier: Modifier = Modifier) {
     val c = hex(ev.color)
@@ -67,8 +66,7 @@ internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolea
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 4.dp),
     ) {
         if (compact) Box(Modifier.padding(start = 4.dp).size(6.dp).clip(CircleShape).background(c))
-        else Box(Modifier.width(2.dp).fillMaxHeight().heightIn(min = 24.dp).background(c))
-        Row(Modifier.weight(1f, fill = false).padding(end = 6.dp).alpha(if (ev.done) .5f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.weight(1f, fill = false).padding(start = if (compact) 0.dp else 6.dp, end = 6.dp).alpha(if (ev.done) .5f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (timed) Text(if (compact) CalLayout.shortTime(ev.start!!) else CalendarRules.labelTime(ev.start!!).replace(":00", ""), style = small, color = Lc.muted, maxLines = 1)
             if (ev.status == "overdue" && !ev.done) OverdueDot(5)
             Text(ev.title, style = small.copy(textDecoration = if (ev.done) TextDecoration.LineThrough else null), color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

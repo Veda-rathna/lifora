@@ -1,33 +1,37 @@
 package com.lifora.app.ui.notifications
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Notifications
+import com.lifora.app.ui.Tips
+import com.lifora.app.ui.components.EmptyState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import com.lifora.app.ui.home.fmtMoney
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,7 +48,6 @@ import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
-import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
@@ -65,6 +68,7 @@ fun NotificationsScreen(focus: String?) {
     val list = Engine.visibleNotifications(state.notifications, nowIsoString())
         .sortedWith(compareBy<AppNotification> { it.read }.thenByDescending { it.createdAt })
     val unread = list.count { !it.read }
+    val currency = state.settings.currency
     val shown = list.take(60)
     val entries = buildList {
         val fresh = shown.filter { !it.read }
@@ -90,17 +94,16 @@ fun NotificationsScreen(focus: String?) {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                if (unread > 0) item("tools") {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("$unread unread", style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.weight(1f))
-                        GhostButton("Mark all read", { app.update { s -> s.copy(notifications = s.notifications.map { it.copy(read = true) }) } })
-                    }
+                if (list.isEmpty()) item("empty") {
+                    val tip = Tips.TIPS.getValue("notifications")
+                    EmptyState(tip.title, tip.text, icon = Icons.Outlined.Notifications)
                 }
-                if (list.isEmpty()) item("empty") { TipEmpty("notifications") }
                 items(entries, key = { when (it) { is Entry.Head -> "h-" + it.title; is Entry.Row -> it.n.id } }) { e ->
                     when (e) {
-                        is Entry.Head -> SectionHeader(e.title)
-                        is Entry.Row -> NotifRow(e.n, onOpen = { open(e.n) }, onSnooze = { snooze(e.n.id, it) }, onRead = { markRead(e.n.id) })
+                        is Entry.Head -> SectionHeader(e.title) {
+                            if (unread > 0 && e == entries.first()) GhostButton("Mark all read", { app.update { s -> s.copy(notifications = s.notifications.map { it.copy(read = true) }) } })
+                        }
+                        is Entry.Row -> NotifRow(e.n, currency, onOpen = { open(e.n) }, onSnooze = { snooze(e.n.id, it) }, onRead = { markRead(e.n.id) })
                     }
                 }
             }
@@ -110,22 +113,30 @@ fun NotificationsScreen(focus: String?) {
 
 private fun snoozeIso(hours: Long): String = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC).format(Instant.now().plusSeconds(hours * 3600))
 
+/** The stored sentence with money in the person's currency and dates written out (the stored text stays as it is). */
+private fun readable(body: String, currency: String): String {
+    fun money(v: String) = v.toDoubleOrNull()?.let { fmtMoney(it, currency) } ?: v
+    return body
+        .replace(Regex("""^(\d+(?:\.\d+)?)(?= due on | left for | will be charged)""")) { money(it.value) }
+        .replace(Regex("""(?<=^Spent |spend )(\d+) of (\d+)$""")) { "${money(it.groupValues[1])} of ${money(it.groupValues[2])}" }
+        .replace(Regex("""\d{4}-\d{2}-\d{2}""")) { Dates.nice(it.value) }
+}
+
 @Composable
-private fun NotifRow(n: AppNotification, onOpen: () -> Unit, onSnooze: (Long) -> Unit, onRead: () -> Unit) {
+private fun NotifRow(n: AppNotification, currency: String, onOpen: () -> Unit, onSnooze: (Long) -> Unit, onRead: () -> Unit) {
     val day = n.createdAt.take(10)
-    val sub = n.body + if (day != Dates.today()) " \u00b7 ${Dates.relative(day)}" else ""
+    val body = readable(n.body, currency)
+    // shaped like ListRow, but the message may take two lines: it is the content and is shown nowhere else
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Lc.panel).clickable(role = Role.Button, onClick = onOpen)
-            .heightIn(min = Space.row).padding(start = Space.md, top = Space.xs, bottom = Space.xs),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 60.dp).padding(start = Space.lg, end = Space.xs, top = Space.sm, bottom = Space.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Lc.accent).semantics { contentDescription = "Unread" })
-                Text(n.title, style = MaterialTheme.typography.bodyLarge, color = if (n.read) Lc.muted else Lc.ink, modifier = Modifier.weight(1f))
-            }
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(n.title, style = MaterialTheme.typography.bodyLarge, color = if (n.read) Lc.muted else Lc.ink)
+            Text(if (day != Dates.today()) "${Dates.relative(day).replaceFirstChar { it.uppercase() }} \u00b7 $body" else body, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
+        if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Lc.accent).semantics { contentDescription = "Unread" })
         MoreMenu("More for ${n.title}", listOf(
             MoreItem("Snooze 1 hour", Icons.Outlined.Schedule, { onSnooze(1) }),
             MoreItem("Snooze until tomorrow", Icons.Outlined.CalendarToday, { onSnooze(24) }),

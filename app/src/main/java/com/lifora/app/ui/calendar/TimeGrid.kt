@@ -1,7 +1,6 @@
 package com.lifora.app.ui.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
 import com.lifora.app.domain.Dates
+import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.theme.Lc
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -63,7 +63,7 @@ internal fun TimeGrid(
     val density = LocalDensity.current
     val fs = density.fontScale
     // the hour labels ("10 AM", "10:40") grow with the font size, so the gutter does too
-    val gut = (if (phone) 40.dp else 52.dp) * fs.coerceAtLeast(1f)
+    val gut = (if (phone) 48.dp else 52.dp) * fs.coerceAtLeast(1f)
     val week = days.size > 3
     val single = days.size == 1
     BoxWithConstraints(modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Lc.panel)) {
@@ -83,10 +83,13 @@ internal fun TimeGrid(
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
                 Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                     Box(
-                        Modifier.heightIn(min = 36.dp).widthIn(min = 36.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Lc.line2, RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button, onClickLabel = if (full) "Fit the day to the screen" else "Show all 24 hours") { onFull(!full) }.padding(horizontal = 4.dp),
+                        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = if (full) "Fit the day to the screen" else "Show all 24 hours") { onFull(!full) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(if (full) "Fit" else "24h", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Lc.ink, maxLines = 1) }
+                    ) {
+                        Box(Modifier.size(40.dp).liquidGlass(), contentAlignment = Alignment.Center) {
+                            Text(if (full) "Fit" else "24h", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Lc.ink, maxLines = 1)
+                        }
+                    }
                 }
                 for (d in days) DayHeader(d, d == refDate, single, narrow, onPickDay, Modifier.weight(1f))
             }
@@ -194,7 +197,7 @@ private fun DayColumn(
 ) {
     val density = LocalDensity.current
     val cap = CalLayout.cap(colW.value)
-    val shown = CalLayout.placeDay(events, cap)
+    val shown = CalLayout.placeDay(events, cap, kotlin.math.ceil(minH.value / ppm).toInt())
     val wk = CalLayout.isWeekend(d)
     val tint = if (today) Color(0x0AF2F2F3) else if (wk) Color(0x04FFFFFF) else Color.Transparent
     BoxWithConstraints(
@@ -203,6 +206,8 @@ private fun DayColumn(
             .semantics { contentDescription = "Add an event on ${Dates.nice(d)}" },
     ) {
         val lw = maxWidth - 4.dp
+        val nowY = ((nowMin - lo * 60) * ppm).dp
+        if (showNow) Box(Modifier.offset(y = nowY).fillMaxWidth().height(2.dp).background(Lc.ink)) // behind the blocks
         for (s in shown) {
             val ev = s.ev
             val bt = CalLayout.blockText(ev, ppm, minH.value, colW.value, s.cols, tight, fontScale)
@@ -213,15 +218,11 @@ private fun DayColumn(
                 EventBlock(ev, bt, s.extra, week, tight, onClick = { if (s.extra > 0 && multi) onPickDay(d) else onOpen(ev) })
             }
         }
-        if (showNow) {
-            val y = ((nowMin - lo * 60) * ppm).dp
-            Box(Modifier.offset(y = y).fillMaxWidth().height(2.dp).background(Lc.ink))
-            Box(Modifier.offset(x = (-4).dp, y = y - 4.dp).size(10.dp).clip(CircleShape).background(Lc.ink))
-        }
+        if (showNow) Box(Modifier.offset(x = (-4).dp, y = nowY - 4.dp).size(10.dp).clip(CircleShape).background(Lc.ink))
     }
 }
 
-/** One timed block: coloured left edge, title, time, and "+n" when more events share its time. */
+/** One timed block on a tint of its colour: title, time, and "+n" when more events share its time. */
 @Composable
 private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: Boolean, tight: Boolean, onClick: () -> Unit) {
     val c = hex(ev.color)
@@ -232,7 +233,6 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
         Modifier.fillMaxSize().clip(shape).background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)).alpha(if (ev.done) .5f else 1f)
             .clickable(role = Role.Button, onClickLabel = "Open") { onClick() }.semantics { contentDescription = label },
     ) {
-        Box(Modifier.width(2.dp).fillMaxHeight().background(c))
         val titleStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, textDecoration = if (ev.done) TextDecoration.LineThrough else null)
         val timeStyle = TextStyle(fontSize = 12.sp, lineHeight = 15.sp)
         val endPad = if (extra > 0) 26.dp else 6.dp

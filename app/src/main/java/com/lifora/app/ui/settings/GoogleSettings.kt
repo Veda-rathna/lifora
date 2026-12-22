@@ -2,12 +2,19 @@ package com.lifora.app.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.ui.Alignment
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassForm
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.shell.Ask
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Undo
@@ -45,23 +52,25 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
 
-/** One settings row: a label, a small line under it, and optional buttons. */
+/** One settings row: a label, one small line under it, and "..." or the main button. */
 @Composable
-private fun GRow(label: String, desc: androidx.compose.ui.text.AnnotatedString? = null, content: @Composable () -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        content()
+private fun GRow(label: String, desc: String? = null, warn: Boolean = false, menu: List<MoreItem> = emptyList(), content: (@Composable () -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = if (warn) Lc.warn else Lc.muted)
+            }
+            MoreMenu("More Google Calendar actions", menu)
+        }
+        content?.invoke()
     }
 }
 
-private fun plain(s: String) = androidx.compose.ui.text.AnnotatedString(s)
-
 /**
- * Settings, Google Calendar (SettingsMore.tsx GoogleSettings, inventory 8.8 and 13.4): status, connect, check and start,
- * sync now, pause, undo, remove from Google, disconnect. Draws only the section body; the Settings page gives it its card.
+ * Settings, Google Calendar (SettingsMore.tsx GoogleSettings, inventory 8.8 and 13.4): one status line and one main button (connect,
+ * check and start, sync now); pause, undo, details, disconnect and remove from Google are in "...". Draws only the section body.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GoogleSettingsBody() {
     val app = LocalApp.current
@@ -86,34 +95,28 @@ fun GoogleSettingsBody() {
             }
         }
     }
+    fun sync() = act {
+        val r = app.api.googleSyncTyped()
+        if (r.changed) app.store.refresh()
+        GoogleText.syncToast(r.paused, r.pulled, r.pushed, r.removed)
+    }
 
     Column(Modifier.fillMaxWidth()) {
         when {
-            g == null -> GRow("Google Calendar", plain("Checking\u2026"))
-            !g.configured -> GRow("Not available yet", plain("Google Calendar is not set up for this website"))
+            g == null -> GRow("Checking\u2026")
+            !g.configured -> GRow("Google Calendar is not set up in this app yet.")
             g.connected -> {
                 val mode = g.effectiveMode
-                val line = GoogleText.statusLine(mode, g.lastError, g.lastSync)
-                GRow("Connected" + if (g.email.isNotEmpty()) " as ${g.email}" else "", buildAnnotatedString {
-                    withStyle(SpanStyle(color = if (g.lastError != null) Lc.warn else Lc.muted)) { append(line) }
-                    append(" " + GoogleText.calendarLine(g.calendar))
-                })
-                if (g.needsReconnect == true) GRow("One more permission needed", plain("Connect again to use a separate calendar")) {
-                    PrimaryButton("Connect again", { connect() })
-                }
+                val reconnect = g.needsReconnect == true
                 val last = g.last?.takeIf { !it.undone }
-                FlowRow(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    if (mode == "on") {
-                        SecondaryButton(if (busy) "Working\u2026" else "Sync now", {
-                            act {
-                                val r = app.api.googleSyncTyped()
-                                if (r.changed) app.store.refresh()
-                                GoogleText.syncToast(r.paused, r.pulled, r.pushed, r.removed)
-                            }
-                        }, enabled = !busy, icon = Icons.Outlined.Sync)
-                        SecondaryButton("Pause", { act { app.api.googlePause(); "Google sync paused" } }, enabled = !busy, icon = Icons.Outlined.Pause)
-                    } else PrimaryButton(if (mode == "review") "Check and start sync" else "Check and resume", { dialog = "preview" }, enabled = !busy && g.needsReconnect != true)
-                    if (last != null) SecondaryButton("Undo last sync", {
+                val details = listOfNotNull(
+                    GoogleText.calendarLine(g.calendar),
+                    last?.let { GoogleText.lastLine(it.at, it.summary.pushed, it.summary.removed, it.summary.pulled) },
+                ).joinToString("\n\n")
+                val menu = listOf(
+                    MoreItem("Sync now", Icons.Outlined.Sync, { sync() }, hidden = !(reconnect && mode == "on")),
+                    MoreItem("Pause", Icons.Outlined.Pause, { act { app.api.googlePause(); "Google sync paused" } }, hidden = mode != "on"),
+                    MoreItem("Undo last sync", Icons.Outlined.Undo, {
                         app.scope.launch {
                             if (!app.ask("Undo the last sync?", "Its changes are taken back in Google and in Lifora, and sync is paused so you can check things.", ok = "Undo sync")) return@launch
                             act {
@@ -122,23 +125,31 @@ fun GoogleSettingsBody() {
                                 GoogleText.undoToast(r.google, r.local)
                             }
                         }
-                    }, enabled = !busy, icon = Icons.Outlined.Undo)
-                    SecondaryButton("Remove from Google", { dialog = "remove" }, enabled = !busy, icon = Icons.Outlined.Close)
-                    SecondaryButton("Disconnect", {
+                    }, hidden = last == null),
+                    MoreItem("Sync details", Icons.Outlined.Info, { app.scope.launch { app.ask(Ask("Sync details", details, ok = "OK", cancel = null)) } }),
+                    MoreItem("Disconnect", Icons.Outlined.LinkOff, {
                         app.scope.launch {
                             if (!app.ask("Disconnect Google Calendar?", "Events already in Google stay there. To delete them, use Remove from Google first.", ok = "Disconnect", danger = true)) return@launch
                             runCatching { app.api.googleDisconnect() }
                             app.google.reload()
                             app.toast("Google Calendar disconnected")
                         }
-                    }, enabled = !busy)
-                }
-                if (last != null) Text(
-                    GoogleText.lastLine(last.at, last.summary.pushed, last.summary.removed, last.summary.pulled),
-                    style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(top = Space.sm),
+                    }),
+                    MoreItem("Remove from Google", Icons.Outlined.Delete, { dialog = "remove" }, danger = true),
                 )
+                GRow(
+                    "Connected" + if (g.email.isNotEmpty()) " as ${g.email}" else "",
+                    if (reconnect) "Connect again to use a separate calendar." else GoogleText.statusLine(mode, g.lastError, g.lastSync),
+                    warn = reconnect || g.lastError != null, menu = if (busy) emptyList() else menu,
+                ) {
+                    when {
+                        reconnect -> PrimaryButton("Connect again", { connect() }, enabled = !busy)
+                        mode == "on" -> SecondaryButton(if (busy) "Working\u2026" else "Sync now", { sync() }, enabled = !busy, icon = Icons.Outlined.Sync)
+                        else -> PrimaryButton(if (mode == "review") "Check and start sync" else "Check and resume", { dialog = "preview" }, enabled = !busy)
+                    }
+                }
             }
-            else -> GRow("Not connected", plain("See Google events here and your timed tasks there")) {
+            else -> GRow("Not connected", "See Google events here and your timed tasks there") {
                 PrimaryButton("Connect", {
                     app.scope.launch { if (app.ask(GoogleText.CONNECT_TITLE, GoogleText.CONNECT_BODY, ok = "Go to Google")) connect() }
                 })
@@ -224,10 +235,9 @@ fun GoogleRemoveDialog(onClose: () -> Unit, onDone: () -> Unit) {
     val copied = appState().tasks.count { it.source == "google" }
     var tasks by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    FormSheet(
-        title = "Remove from Google Calendar", onDismiss = onClose, cancelLabel = "Cancel",
-        primaryLabel = if (busy) "Removing\u2026" else "Remove", primaryEnabled = !busy,
-        onPrimary = {
+    GlassForm("Remove from Google Calendar", onClose, footer = {
+        GhostButton("Cancel", onClose)
+        SecondaryButton(if (busy) "Removing\u2026" else "Remove", {
             app.scope.launch {
                 busy = true
                 try {
@@ -237,8 +247,8 @@ fun GoogleRemoveDialog(onClose: () -> Unit, onDone: () -> Unit) {
                     onDone()
                 } catch (e: ApiError) { app.toast(e.message ?: "Error") } finally { busy = false }
             }
-        },
-    ) {
+        }, enabled = !busy, danger = true)
+    }) {
         Text("This deletes every event Lifora added to your Google Calendar: the separate \u201CLifora\u201D calendar, and anything it put in your main calendar before. Your own Google events are not touched.")
         Text("Sync stops afterwards. Your tasks stay in Lifora, and you can start syncing again any time.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         if (copied > 0) CheckRow(GoogleText.removeCopied(copied), tasks, { tasks = it })

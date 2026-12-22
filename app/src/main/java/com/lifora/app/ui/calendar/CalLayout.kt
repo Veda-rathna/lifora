@@ -70,7 +70,7 @@ internal object CalLayout {
         val (y, m, _) = Dates.parse(cursor)
         fun mon(d: String) = MONTHS[Dates.parse(d).second - 1].take(3)
         if (view == CalendarRules.CalView.YEAR) return y.toString()
-        if (view == CalendarRules.CalView.MONTH) return if (short) "${MONTHS[m - 1].take(3)}${if (y == thisYear) "" else " $y"}" else "${MONTHS[m - 1]} $y"
+        if (view == CalendarRules.CalView.MONTH) return if (short) "${MONTHS[m - 1].take(3)} $y" else "${MONTHS[m - 1]} $y"
         if (view == CalendarRules.CalView.DAY) return if (short) "${wdName(cursor)} ${dayNum(cursor)}" else "${wdName(cursor)}, ${Dates.nice(cursor, true)}"
         if (view == CalendarRules.CalView.AGENDA) return if (short) "${dayNum(cursor)} ${mon(cursor)}" else "From ${Dates.nice(cursor)}"
         val a = days.firstOrNull() ?: return ""
@@ -89,7 +89,14 @@ internal object CalLayout {
      * takes the full width; with cap 2 or 3 at most that many sit side by side. Events without a block are counted on
      * the block they overlap as "+n".
      */
-    fun placeDay(list: List<CalEvent>, cap: Int): List<Shown> {
+    fun placeDay(list: List<CalEvent>, cap: Int, minMin: Int = 0): List<Shown> {
+        // a block is never shorter than [minMin] on screen, so short events that would cover each other are placed as overlapping
+        val original = java.util.IdentityHashMap<CalEvent, CalEvent>()
+        val padded = list.map { e -> (if (CalendarRules.isTimed(e) && e.end!! - e.start!! < minMin) e.copy(end = e.start + minMin) else e).also { original[it] = e } }
+        return place(padded, cap).map { it.copy(ev = original.getValue(it.ev)) }
+    }
+
+    private fun place(list: List<CalEvent>, cap: Int): List<Shown> {
         class Slot(val ev: CalEvent, val col: Int, val cols: Int, var extra: Int)
         val shown = ArrayList<Slot>()
         if (cap == 1) {
@@ -151,7 +158,4 @@ internal object CalLayout {
     fun orderedMonth(list: List<CalEvent>): List<CalEvent> = list.sortedWith(
         compareBy<CalEvent> { if (it.recurring) 1 else 0 }.thenBy { if (CalendarRules.isTimed(it)) 1 else 0 }.thenBy { it.start ?: -1 },
     )
-
-    /** Year view: the 3 heat levels. */
-    fun heat(count: Int): Int = minOf(3, count)
 }

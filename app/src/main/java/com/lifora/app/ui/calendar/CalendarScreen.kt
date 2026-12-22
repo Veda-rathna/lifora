@@ -58,7 +58,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +68,6 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Habits
 import com.lifora.app.model.Task
-import com.lifora.app.ui.Tips
 import com.lifora.app.ui.add.TaskForm
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.MoreItem
@@ -79,6 +77,9 @@ import com.lifora.app.ui.components.LocalBottomBar
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.theme.glassRim
 import com.lifora.app.ui.components.PageHeader
+import com.lifora.app.ui.components.GlassIconButton
+import com.lifora.app.ui.components.liquidGlass
+import androidx.compose.material.icons.outlined.Today
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
@@ -178,7 +179,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     val closeSearch = { query = ""; searchOpen = false }
     val titleText = if (searching) "Search" else CalLayout.title(view, cursor, range.days, phone)
 
-    Column(Modifier.fillMaxSize().ambient(Lc).statusBarsPadding().padding(horizontal = if (phone) 8.dp else Space.pageX).padding(bottom = LocalBottomBar.current)) {
+    Column(Modifier.fillMaxSize().ambient(Lc).statusBarsPadding().padding(horizontal = if (phone) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
         if (!phone && !short) Box(Modifier.padding(horizontal = 0.dp)) { PageHeader("Calendar") }
         if (phone || short) Spacer(Modifier.size(Space.sm))
 
@@ -187,13 +188,18 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             val fs = LocalDensity.current.fontScale
             val barW = maxWidth
             val tabsInline = !phone && barW >= 980.dp
-            val foldToday = phone && (barW < 380.dp || fs > 1.15f)
+            val foldToday = phone && (barW < 320.dp || fs > 1.15f)
+            val todayShown = when (view) {
+                CalendarRules.CalView.MONTH -> cursor.take(7) == ref.take(7)
+                CalendarRules.CalView.YEAR -> cursor.take(4) == ref.take(4)
+                else -> ref in range.days
+            }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 4.dp)) {
                     if (!(phone && searchOpen)) {
-                        IconTap(Icons.Outlined.ChevronLeft, "Previous", { step(-1) }, width = if (phone) 40.dp else 48.dp)
-                        if (!phone) GhostButton("Today", ::goToday)
-                        IconTap(Icons.Outlined.ChevronRight, "Next", { step(1) }, width = if (phone) 40.dp else 48.dp)
+                        GlassIconButton(Icons.Outlined.ChevronLeft, "Previous", { step(-1) })
+                        if (!phone && !todayShown) GhostButton("Today", ::goToday)
+                        GlassIconButton(Icons.Outlined.ChevronRight, "Next", { step(1) })
                         Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 titleText, style = TextStyle(fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -208,12 +214,12 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                     if (!phone && !foldSearch) {
                         if (searchOpen || query.isNotEmpty()) CalField(query, { query = it }, "Search events", "Search events", Modifier.width(220.dp), leading = Icons.Outlined.Search, focus = searchFocus,
                             trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
-                        else IconTap(Icons.Outlined.Search, "Search events", { searchOpen = true })
+                        else GlassIconButton(Icons.Outlined.Search, "Search events", { searchOpen = true })
                     }
                     if (!phone) Box {
                         val badge = hidden.size + (if (showDone) 1 else 0) + (if (foldSearch && searching) 1 else 0)
                         Box {
-                            IconTap(Icons.Outlined.FilterList, if (foldSearch) "Search and show or hide calendars" else "Show or hide calendars", { popOpen = !popOpen }, background = if (popOpen) Lc.panel3 else Color0)
+                            GlassIconButton(Icons.Outlined.FilterList, if (foldSearch) "Search and show or hide calendars" else "Show or hide calendars", { popOpen = !popOpen })
                             if (badge > 0) Text(
                                 "$badge", style = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold), color = Lc.onAccent, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp).heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 4.dp),
@@ -229,36 +235,23 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         }
                     }
                     if (phone && !searchOpen) {
-                        if (!foldToday) GhostButton("Today", ::goToday, Modifier.widthIn(min = 48.dp))
-                        MoreMenu("More calendar options", listOfNotNull(
-                            if (foldToday) MoreItem("Today", null, ::goToday) else null,
-                            MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
-                            MoreItem("Tasks and calendars", Icons.Outlined.ViewSidebar, { drawer = true }),
-                            MoreItem("Show or hide calendars", Icons.Outlined.FilterList, { drawer = true; filtersOpen = true }),
-                        ))
+                        if (!foldToday && !todayShown) GlassIconButton(Icons.Outlined.Today, "Today", ::goToday)
+                        Box(Modifier.size(Space.tap), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(42.dp).liquidGlass())
+                            MoreMenu("More calendar options", listOfNotNull(
+                                if (foldToday && !todayShown) MoreItem("Today", Icons.Outlined.Today, ::goToday) else null,
+                                MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
+                                MoreItem("Tasks and calendars", Icons.Outlined.ViewSidebar, { drawer = true }),
+                                MoreItem("Show or hide calendars", Icons.Outlined.FilterList, { drawer = true; filtersOpen = true }),
+                            ))
+                        }
                     }
-                    NewButton(phone, { quickOpen = true })
+                    GlassIconButton(Icons.Outlined.Add, "New event", { quickOpen = true }, primary = true)
                 }
                 if (!tabsInline && !(phone && searchOpen)) ViewTabs(view, { setView(it); query = "" }, Modifier.fillMaxWidth())
             }
         }
         if (!phone && !short || true) Spacer(Modifier.size(4.dp))
-
-        // ---------- notice when nothing is planned ----------
-        if (events.isEmpty() && !searching) {
-            val tip = Tips.TIPS.getValue("calendar")
-            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(Lc.panel).padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append("${tip.title}.") }
-                        append(" ${tip.text} ")
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = Lc.muted)) { append("For example: ${tip.example}.") }
-                    },
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(vertical = 6.dp),
-                )
-                GhostButton(tip.actionLabel ?: "New task", { quickOpen = true })
-            }
-        }
 
         // ---------- body ----------
         val swipe = Modifier.pointerInput(view, cursor) {
@@ -277,7 +270,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                     }
                     YearView(year, ref, counts, ::pickDay)
                 }
-                view == CalendarRules.CalView.AGENDA -> Agenda(range.days, byDay, ref, ::openEv, onMore = { cursor = Dates.addDays(cursor, 30) })
+                view == CalendarRules.CalView.AGENDA -> Agenda(range.days, byDay, ref, ::openEv, onMore = { cursor = Dates.addDays(cursor, 30) }, onNew = { openNew(presetTask(reminders(), date = it)) })
                 phone && view == CalendarRules.CalView.WEEK -> PhoneWeek(range.days, byDay, ref, selDay, { selDay = it }, ::pickDay, ::openEv, onNew = { openNew(presetTask(reminders(), date = it)) })
                 else -> TimeGrid(phone, range.days, byDay, ref, nowM, full, setFull, ::pickDay, ::openEv, onCreate = { d, start -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = 60)) })
             }
@@ -304,28 +297,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     form?.let { f -> TaskForm(f.task, onClose = { form = null }, prefill = f.prefill) }
 }
 
-private val Color0 = androidx.compose.ui.graphics.Color.Transparent
-
-private fun Modifier.wrapCenter(): Modifier = this.then(Modifier.padding(horizontal = 4.dp)).then(Modifier)
-
-@Composable
-private fun NewButton(phone: Boolean, onClick: () -> Unit) {
-    if (phone) {
-        Box(
-            Modifier.padding(start = 4.dp).size(48.dp).clip(CircleShape).background(Lc.accent).clickable(role = Role.Button, onClickLabel = "New event", onClick = onClick).semantics { contentDescription = "New event" },
-            contentAlignment = Alignment.Center,
-        ) { androidx.compose.material3.Icon(Icons.Outlined.Add, null, tint = Lc.onAccent) }
-    } else {
-        Row(
-            Modifier.padding(start = 4.dp).heightIn(min = 48.dp).clip(CircleShape).background(Lc.accent).clickable(role = Role.Button, onClickLabel = "New event", onClick = onClick)
-                .semantics { contentDescription = "New event" }.padding(start = 12.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            androidx.compose.material3.Icon(Icons.Outlined.Add, null, Modifier.size(18.dp), tint = Lc.onAccent)
-            Text("New", style = MaterialTheme.typography.labelLarge, color = Lc.onAccent, maxLines = 1)
-        }
-    }
-}
+private fun Modifier.wrapCenter(): Modifier = this.then(Modifier.padding(horizontal = 4.dp))
 
 /** The six view tabs. They share the width evenly and scroll sideways only when the labels do not fit (large text). */
 @Composable
