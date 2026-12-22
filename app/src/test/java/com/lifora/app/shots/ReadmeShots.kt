@@ -1,33 +1,128 @@
 package com.lifora.app.shots
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Focus
 import com.lifora.app.domain.Sample
+import com.lifora.app.ui.calendar.CalPrefs
+import com.lifora.app.ui.calendar.nowMinOverride
+import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.theme.LiforaTheme
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.util.TimeZone
+import kotlin.math.abs
+
+private const val PHONE = "w412dp-h880dp-port-420dpi"
+private const val TABLET = "w1100dp-h760dp-land-xhdpi"
 
 /**
- * Whole-app pictures (with the tab bar) of the main tabs for the README, on a phone and a tablet.
- * Run with LIFORA_CLEAN_SHOTS=1 (see docs/BUILD.md) so no sync chip or offline bar shows.
+ * The README pictures: the whole running app (tab bar included) with the sample data, reached by tapping like a person does.
+ * Run with LIFORA_CLEAN_SHOTS=1, then frame them with tools/readme-images (see docs/BUILD.md).
  */
+@OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = PHONE)
 class ReadmeShots {
-    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun unpin() { Dates.clock = { LocalDate.now() } }
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val zone = TimeZone.getDefault()
+    /** Always 10:40 in the morning: the greeting and "Ends at" read the real clock, so the time zone is moved to match. */
+    @Before fun pin() {
+        Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40
+        val utc = LocalTime.now(ZoneOffset.UTC)
+        val ahead = Math.floorMod(10 * 60 + 40 - (utc.hour * 60 + utc.minute), 1440).let { if (it > 14 * 60) it - 1440 else it }
+        TimeZone.setDefault(TimeZone.getTimeZone("GMT%s%02d:%02d".format(if (ahead < 0) "-" else "+", abs(ahead) / 60, abs(ahead) % 60)))
+    }
+    @After fun unpin() { Dates.clock = { LocalDate.now() }; nowMinOverride = null; TimeZone.setDefault(zone) }
 
-    private fun app(route: String) {
-        for (d in listOf(Device.PIXEL_412, Device.TABLET_800)) Harness.shootApp(d, "readme_$route", Sample.sampleState(), route)
+    private val sample by lazy { Sample.sampleState() }
+    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+
+    private fun tap(m: SemanticsMatcher) { rule.onAllNodes(m).onFirst().performClick(); rule.waitForIdle() }
+
+    private fun open(route: String, section: String? = null) {
+        val store = Harness.store(sample)
+        val session = Harness.session()
+        Harness.online()
+        rule.setContent { LiforaTheme { AppShell(session, Harness.user, store, startRoute = route) } }
+        rule.waitForIdle()
+        if (section == null) return
+        val direct = isTab and hasText(section)
+        if (rule.onAllNodes(direct).fetchSemanticsNodes().isNotEmpty()) tap(direct)
+        else {
+            tap(hasContentDescription("More sections") and hasClickAction())
+            tap(hasText(section, substring = true) and hasClickAction() and hasAnyAncestor(isDialog()))
+        }
+        rule.mainClock.advanceTimeBy(3000) // the tab name in the bar folds away, sheets are gone
+        rule.waitForIdle()
     }
 
-    @Test fun tasks() = app("tasks")
-    @Test fun money() = app("money")
-    @Test fun track() = app("track")
-    @Test fun assets() = app("assets")
+    private fun save(name: String) = rule.onAllNodes(isRoot()).onFirst().captureRoboImage("build/outputs/roborazzi/readme/$name.png")
+
+    /** With the pop-up that is open: it is a window of its own. */
+    private fun saveScreen(name: String) = captureScreenRoboImage("build/outputs/roborazzi/readme/$name.png")
+
+    private fun page(name: String, route: String, section: String? = null) { open(route, section); save(name) }
+
+    private fun calendar(name: String, view: String) {
+        CalPrefs(rule.activity).apply { setView(view); setFull(false); setDone(false); setHidden(emptyList()) }
+        page(name, "calendar")
+    }
+
+    @Test fun home() = page("home", "home")
+    @Test fun tasks() = page("tasks", "tasks")
+    @Test fun threeDays() = calendar("calendar-3-days", "3day")
+    @Test fun month() = calendar("calendar-month", "month")
+
+    @Test fun money() = page("money", "money")
+    @Test fun bills() = page("bills", "money", "Bills")
+    @Test fun budgets() = page("budgets", "money", "Budgets")
+    @Test fun netWorth() = page("net-worth", "money", "Net worth")
+
+    @Test fun habits() = page("habits", "track")
+    @Test fun goals() = page("goals", "track", "Goals")
+    @Test fun focus() = page("focus", "track", "Focus")
+    @Test fun focusRunning() {
+        val task = sample.tasks.first { it.title == "Finish structural drawings" }
+        val t = JSONObject().put("mode", Focus.FOCUS).put("kind", Focus.TIMER).put("timerMin", 50).put("running", true).put("round", 0).put("taskId", task.id)
+            .put("leftMs", 50 * 60_000L).put("ranMs", 0L).put("startedAt", System.currentTimeMillis() - 18 * 60_000L).put("endsAt", System.currentTimeMillis() + 32 * 60_000L)
+        UiPrefs(rule.activity).set("remember.focus.${Harness.user.id}", t.toString())
+        page("focus-running", "track", "Focus")
+    }
+    @Test fun insights() = page("insights", "track", "Insights")
+
+    @Test fun asset() { open("assets"); tap(hasText("Splendor bike") and hasClickAction()); save("asset") }
+    @Test fun renewals() = page("renewals", "assets", "Renewals")
+
+    @Test fun addMenu() { open("home"); tap(hasContentDescription("Add") and hasClickAction()); saveScreen("add-menu") }
+
+    @Test @Config(qualifiers = TABLET) fun tabletCalendar() = calendar("tablet-calendar", "week")
+    @Test @Config(qualifiers = TABLET) fun tabletMoney() = page("tablet-money", "money")
 }

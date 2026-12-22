@@ -39,6 +39,10 @@ Dependencies come from Google's Maven and Google's mirror of Maven Central (see 
 avoids Maven Central's rate limits on busy networks.
 
 ## README pictures
-`LIFORA_CLEAN_SHOTS=1 ./gradlew --no-daemon recordRoborazziDebug --tests '*ReadmeShots*' --tests '*HomeShots*' --tests '*CalendarShots*' --tests '*MoneyShots*' --tests '*TrackShots*' --tests '*FormShots*'`
-draws the screens as if just synced (no "Loading" chip, no offline note; the test rig has no server). The README
-pictures in `docs/screenshots/` are made from `pixel_412` and `tablet_800`, resized to 540 px and 800 px wide.
+```
+LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'   # the screens, about a minute
+node tools/readme-images/compose.cjs                                          # frames them, writes docs/screenshots/*.webp
+```
+`ReadmeShots` opens the running app with the sample data, as if just synced (no "Loading" chip, no offline note; the test
+rig has no server). The second step needs Node with Playwright and Chromium. The clock, signal and battery at the top of
+each phone are added there. To change which screens are shown, edit `panels` in `compose.cjs`.
