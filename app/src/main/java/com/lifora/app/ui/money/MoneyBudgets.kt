@@ -92,7 +92,7 @@ private fun BudgetCard(b: Budget, state: State, onOpen: (Budget) -> Unit) {
                 Text(
                     androidx.compose.ui.text.buildAnnotatedString {
                         append(b.name)
-                        if (Finance.paceOver(info)) withStyle(androidx.compose.ui.text.SpanStyle(color = Lc.muted, fontSize = 12.sp, fontWeight = FontWeight.Normal)) { append("   Spending too fast") }
+                        // "Spending too fast" is said by the amber "At this pace" line below, so the title stays one line
                     }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 )
                 Text("${PERIOD_LABEL[b.period] ?: b.period} \u00B7 ${Dates.nice(info.range.from)} to ${Dates.nice(info.range.to)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)

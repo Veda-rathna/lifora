@@ -120,14 +120,12 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
     val planned = Habits.plannedOn(h, ref)
     val done = Habits.doneOn(h, ref)
     val area = com.lifora.app.domain.Areas.areaById(state, h.areaId)
-    val goal = state.goals.find { it.id == h.goalId }
-    val parts = buildList<@Composable () -> Unit> {
-        if (area != null) add { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { Dot(parseHexColor(area.color), 8.dp); SubText(area.name) } }
-        add { SubText(if (planned) (if (h.target > 1) "$c of ${h.target} today" else if (done) "Done today" else "Not yet today") else "Rest day") }
-        if (!h.time.isNullOrEmpty()) add { SubText(CalendarRules.labelTime(ScheduleRules.toMin(h.time))) }
-        if (!h.days.isNullOrEmpty()) add { SubText(h.days.joinToString(" ") { DAY_NAMES_SHORT[it] }) }
-        if (goal != null) add { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { Dot(parseHexColor(goal.color), 8.dp); SubText(goal.name) } }
-    }
+    // one calm line: today's state, time, area (the part that may be cut is last). Days and goal live in the week strip and the habit's own page.
+    val meta = listOfNotNull(
+        if (planned) (if (h.target > 1) "$c of ${h.target} today" else if (done) "Done today" else "Not yet today") else "Rest day",
+        h.time?.takeIf { it.isNotEmpty() }?.let { CalendarRules.labelTime(ScheduleRules.toMin(it)) },
+        area?.name,
+    ).joinToString(" \u00b7 ")
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Lc.panel).padding(start = Space.sm, end = Space.xs, top = Space.xs, bottom = Space.sm),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -136,8 +134,9 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
             HabitCheck(h, c, done, planned || c > 0) { tap(app, h, ref) }
             Column(Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { onEdit(h.id) }.padding(horizontal = Space.sm, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
                 Text(h.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(0.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    parts.forEachIndexed { i, p -> if (i > 0) SubText("\u00b7"); p() }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (area != null) Dot(parseHexColor(area.color), 8.dp)
+                    Text(meta, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
             Row(
@@ -158,9 +157,6 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
         WeekStrip(h, week) { d -> tap(app, h, d) }
     }
 }
-
-@Composable
-private fun SubText(t: String) = Text(t, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
 
 /** Box with a tick (one a day) or a ring with the count (several a day). */
 @Composable

@@ -1,5 +1,9 @@
 package com.lifora.app.ui.settings
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -64,18 +68,18 @@ fun NotifySettingsSection() {
             }
         }
         ToggleRow("Morning brief", morning.isNotEmpty(), { on -> set { it.copy(briefMorning = if (on) "07:30" else "") } }, sub = "Your day at a glance")
-        if (morning.isNotEmpty()) SettingRow("Brief time", null, indent = true, wide = true) {
+        if (morning.isNotEmpty()) SettingRow("Brief time", null) {
             TimeField(morning, { v -> if (v != null) set { it.copy(briefMorning = v) } })
         }
         ToggleRow("Include money", s.briefMoney != false, { on -> set { it.copy(briefMoney = on) } }, sub = "Spending and upcoming bills in the morning brief")
         ToggleRow("Evening nudge", evening.isNotEmpty(), { on -> set { it.copy(briefEvening = if (on) "20:30" else "") } }, sub = "What is still left for today")
-        if (evening.isNotEmpty()) SettingRow("Nudge time", null, indent = true, wide = true) {
+        if (evening.isNotEmpty()) SettingRow("Nudge time", null) {
             TimeField(evening, { v -> if (v != null) set { it.copy(briefEvening = v) } })
         }
-        SettingRow("Finish early", "Days before a deadline to aim for", wide = true) {
+        SettingRow("Finish early", "Days before a deadline to aim for") {
             NumberField(s.bufferDays ?: 2, { v -> set { it.copy(bufferDays = v ?: 2) } }, label = null, min = 0, max = 30, unit = "days")
         }
-        SettingRow("Alert before timed tasks", "How early the alert comes", wide = true) {
+        SettingRow("Alert before timed tasks", "How early the alert comes") {
             NumberField(s.leadMin ?: 15, { v -> set { it.copy(leadMin = v ?: 15) } }, label = null, min = 0, max = 240, step = 5, unit = "min")
         }
         Text(
@@ -89,18 +93,20 @@ fun NotifySettingsSection() {
 /** Label and one-line description on the left, the control on the right; a [wide] control drops below the text on narrow phones. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingRow(label: String, desc: String?, indent: Boolean = false, wide: Boolean = false, stacked: Boolean = false, control: @Composable () -> Unit) {
-    val narrow = LocalConfiguration.current.screenWidthDp < 400
-    val text: @Composable (Modifier) -> Unit = { m ->
-        Column(m) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+private fun SettingRow(label: String, desc: String?, stacked: Boolean = false, control: @Composable () -> Unit) {
+    // same layout as the other Settings rows (SRow): control on the right when there is room, under the text on phones
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val below = stacked || maxWidth < 368.dp
+        val text: @Composable (Modifier) -> Unit = { m ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
         }
-    }
-    val pad = Modifier.fillMaxWidth().heightIn(min = Space.row).padding(start = if (indent) Space.lg else Space.xs * 0, top = Space.xs, bottom = Space.xs)
-    if (stacked || (wide && narrow)) Column(pad, verticalArrangement = Arrangement.spacedBy(Space.xs)) { text(Modifier.fillMaxWidth()); control() }
-    else Row(pad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        text(Modifier.weight(1f))
-        if (wide) Column(Modifier.weight(1f)) { control() } else control()
+        val pad = Modifier.fillMaxWidth().heightIn(min = Space.row).padding(vertical = Space.xs)
+        if (below) Column(pad, verticalArrangement = Arrangement.spacedBy(Space.sm)) { text(Modifier.fillMaxWidth()); Box(if (stacked) Modifier else Modifier.widthIn(max = CONTROL_W).fillMaxWidth()) { control() } }
+        else Row(pad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            text(Modifier.weight(1f)); Box(Modifier.width(CONTROL_W)) { control() }
+        }
     }
 }

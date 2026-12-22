@@ -50,24 +50,21 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
     val state = appState()
     val status by app.store.status.collectAsState()
     val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= java.time.LocalDate.now().toString()) }
-    Row(Modifier.fillMaxWidth().padding(start = Space.pageX, end = Space.sm, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = Space.pageX, end = Space.md, top = Space.md, bottom = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         val chip = when (status) { SyncStatus.LOADING -> "Loading"; SyncStatus.SAVING -> "Saving"; SyncStatus.OFFLINE -> "Offline"; SyncStatus.ERROR -> "Not saved"; SyncStatus.SAVED -> null }
         // like the web: the chip is hidden while the offline bar under the header shows
         val offline = com.lifora.app.ui.shell.isOffline(app)
         if (chip != null && !offline) Pill(chip, color = if (status == SyncStatus.OFFLINE || status == SyncStatus.ERROR) Lc.warn else Lc.muted)
-        IconButton(onClick = { app.modal = ShellModal.Search }) { Icon(Icons.Outlined.Search, contentDescription = "Search everything") }
-        if (showBell) IconButton(onClick = { app.go(Tab.NOTIFICATIONS) }) {
-            BadgedBox(badge = { if (unread > 0) Badge(containerColor = Lc.ink, contentColor = Lc.onAccent) {
+        GlassIconButton(Icons.Outlined.Search, "Search everything", { app.modal = ShellModal.Search })
+        if (showBell) GlassIconButton(Icons.Outlined.Notifications, "Notifications, $unread unread", { app.go(Tab.NOTIFICATIONS) }, badge = if (unread > 0) { {
+            Badge(containerColor = Lc.ink, contentColor = Lc.onAccent) {
                 // the badge is a fixed 16dp pill, so its number does not grow with the font size (it spilled out at 1.3x)
                 val fsz = with(androidx.compose.ui.platform.LocalDensity.current) { 11.dp.toSp() }
                 Text(if (unread > 99) "99+" else "$unread", fontSize = fsz, lineHeight = fsz)
-            } }) {
-                Icon(Icons.Outlined.Notifications, contentDescription = "Notifications, $unread unread")
             }
-        }
-        if (addLabel != null && onAdd != null) FilledIconButton(onClick = onAdd, shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Lc.accent, contentColor = Lc.onAccent)) { Icon(Icons.Outlined.Add, contentDescription = addLabel) }
+        } } else null)
+        if (addLabel != null && onAdd != null) GlassIconButton(Icons.Outlined.Add, addLabel, onAdd, primary = true)
     }
 }
 
@@ -79,8 +76,8 @@ fun Page(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, t
         if (top != null) Column(Modifier.padding(horizontal = Space.pageX)) { top() }
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.sm, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(Space.sm),
+            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.sm, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             content = content,
         )
     }

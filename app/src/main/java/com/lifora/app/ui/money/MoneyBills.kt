@@ -89,7 +89,7 @@ private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, o
         onClick = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) },
         accent = if (late) Lc.bad else null, showIcon = screenWidthDp() >= 400,
         meta = {
-            MetaLine(state, b.categoryId, cycleText(b.cycle) + (if (b.next != null) " \u00B7 ${if (late) "was due" else "next"} ${Dates.nice(b.next)} (${Dates.relative(b.next, ref)})" else ""), color = if (late) Lc.bad else Lc.muted)
+            MetaLine(state, b.categoryId, (if (b.next != null) "${if (late) "Was due" else "Next"} ${Dates.nice(b.next)} (${Dates.relative(b.next, ref)}) \u00B7 " else "") + cycleText(b.cycle), color = if (late) Lc.bad else Lc.muted)
             Row(
                 Modifier.heightIn(min = 40.dp).clickable(role = Role.Switch) { setAutopay(app, b, !b.autopay) }
                     .semantics(mergeDescendants = true) { stateDescription = if (b.autopay) "On" else "Off" },

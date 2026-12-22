@@ -221,7 +221,7 @@ private fun SubRow(s: Subscription, state: State, ref: String, onEdit: (Subscrip
                 else -> "Renews ${Dates.nice(due)} (${Dates.relative(due ?: ref, ref)})"
             } + (if (!s.paymentLabel.isNullOrEmpty()) " \u00B7 ${s.paymentLabel}" else "")
             MetaLine(state, s.categoryId, line)
-            if (!wide || s.status != SubStatus.ACTIVE) SubPill(s, st, Modifier.padding(top = 4.dp))
+            if (!wide && (s.status != SubStatus.ACTIVE || st != "ok") || (wide && s.status != SubStatus.ACTIVE)) SubPill(s, st, Modifier.padding(top = 4.dp))
         },
         trailing = {
             if (wide && s.status == SubStatus.ACTIVE) SubPill(s, st, Modifier)

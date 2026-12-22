@@ -80,6 +80,7 @@ import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.theme.Space
 
 /** Width in dp from which Home shows the right panel (Today / Focus) beside its content, like the web's wide layout. */
@@ -182,7 +183,7 @@ private fun HomeBody() {
             )
             Text(
                 "Today's summary", style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(top = 10.dp).heightIn(min = 40.dp).clip(CircleShape).background(Lc.panel2).clickable(role = Role.Button) { app.modal = ShellModal.Today }.padding(horizontal = 16.dp).wrapContentHeight(Alignment.CenterVertically),
+                modifier = Modifier.padding(top = 10.dp).heightIn(min = 40.dp).glass(Lc).clickable(role = Role.Button) { app.modal = ShellModal.Today }.padding(horizontal = 16.dp).wrapContentHeight(Alignment.CenterVertically),
             )
         }
 

@@ -20,13 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
+import androidx.compose.ui.semantics.contentDescription
 
 /** A grey rounded card (the web app's .card). */
 @Composable
@@ -93,28 +91,54 @@ fun EmptyState(title: String, body: String? = null, example: String? = null, act
     }
 }
 
+/**
+ * The web's .btn: a 48dp pill, Inter 15 medium, 18dp side padding. Primary is solid white; the others are glass.
+ * The whole pill is the touch target, with a ripple clipped to its shape.
+ */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null) {
-    Button(onClick, modifier.heightIn(min = Space.tap), enabled = enabled, shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = Lc.accent, contentColor = Lc.onAccent, disabledContainerColor = Lc.accent.copy(alpha = .38f), disabledContentColor = Lc.onAccent)) {
-        if (icon != null) { Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, maxLines = 1)
+private fun LButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, icon: ImageVector?, primary: Boolean, fg: Color, flat: Boolean = false) {
+    val c = Lc
+    Row(
+        modifier.heightIn(min = Space.tap)
+            .then(when {
+                primary -> Modifier.clip(CircleShape).background(c.accent.copy(alpha = if (enabled) 1f else .38f))
+                flat -> Modifier.clip(CircleShape)
+                else -> Modifier.glass(c)
+            })
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        val col = if (primary) c.onAccent else fg.copy(alpha = if (enabled) 1f else .4f)
+        if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = col); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = col, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, danger: Boolean = false) {
-    OutlinedButton(onClick, modifier.heightIn(min = Space.tap), enabled = enabled, shape = CircleShape,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danger) Lc.bad else Lc.ink),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Lc.line2)) {
-        if (icon != null) { Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, maxLines = 1)
-    }
-}
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null) =
+    LButton(text, onClick, modifier, enabled, icon, primary = true, fg = Lc.onAccent)
 
 @Composable
-fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false) {
-    TextButton(onClick, modifier.heightIn(min = Space.tap), enabled = enabled, colors = ButtonDefaults.textButtonColors(contentColor = if (danger) Lc.bad else Lc.ink)) { Text(text, maxLines = 1) }
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, danger: Boolean = false) =
+    LButton(text, onClick, modifier, enabled, icon, primary = false, fg = if (danger) Lc.bad else Lc.ink)
+
+/** A quiet text button (dialog and row actions): no fill, so a row of them does not look busy. */
+@Composable
+fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false) =
+    LButton(text, onClick, modifier, enabled, null, primary = false, fg = if (danger) Lc.bad else Lc.ink, flat = true)
+
+/** A round 40dp glass icon button in a 48dp touch area (the web's .icon-btn in the header). */
+@Composable
+fun GlassIconButton(icon: ImageVector, description: String?, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, badge: (@Composable () -> Unit)? = null) {
+    val c = Lc
+    Box(modifier.size(Space.tap).clickable(role = Role.Button, onClick = onClick, interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null)
+        .semantics { if (description != null) this.contentDescription = description }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).then(if (primary) Modifier.clip(CircleShape).background(c.accent) else Modifier.glass(c)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = if (primary) c.onAccent else c.ink)
+        }
+        if (badge != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp)) { badge() }
+    }
 }
 
 /** A small rounded label (status, kind, tag). */
@@ -152,16 +176,15 @@ fun <T> SubNav(items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, mo
         }
         scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
     }
-    Row(modifier.fillMaxWidth().horizontalScroll(scroll).padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+    Row(modifier.fillMaxWidth().horizontalScroll(scroll).padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         for ((v, label) in items) {
             val on = v == value
             Row(
                 Modifier.onPlaced { spots[v] = it.positionInParent().x.toInt() to it.size.width }
-                    .clip(CircleShape)
-                    .background(if (on) Lc.panel3 else Color.Transparent)
+                    .then(if (on) Modifier.glass(Lc) else Modifier.clip(CircleShape))
                     .clickable { onChange(v) }
                     .semantics { role = Role.Tab; selected = on }
-                    .heightIn(min = Space.tap).padding(horizontal = 14.dp),
+                    .heightIn(min = Space.tap).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.muted, maxLines = 1)

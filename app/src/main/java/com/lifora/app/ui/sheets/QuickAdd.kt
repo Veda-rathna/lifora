@@ -232,7 +232,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
         val mic = rememberMic(onText = { text = it; forced = null }, onFallback = { runCatching { focus.requestFocus() } }, autoStart = voice)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             LTextField(
-                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it",
+                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "e.g. Pay rent 15k on 5th every month", description = "Type it", pill = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (parsed?.let(::quickValid) == true) save() }),
             )
             MicButton(mic)

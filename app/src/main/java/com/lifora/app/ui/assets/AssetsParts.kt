@@ -147,7 +147,8 @@ internal fun RowTitle(text: String) = Text(text, style = MaterialTheme.typograph
 
 @Composable
 internal fun RowSub(text: String, color: Color = Lc.muted, strong: Boolean = false) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = color, fontWeight = if (strong) androidx.compose.ui.text.font.FontWeight.Medium else null)
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color, fontWeight = if (strong) androidx.compose.ui.text.font.FontWeight.Medium else null,
+        maxLines = if (strong) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 
 /** A quiet button with a plus in front ("+ Task", "Add renewal"). */
 @Composable
