@@ -155,7 +155,7 @@ object Finance {
 
     /** Mark a repeating income (salary) as received and move to the next pay date. Returns the updated income. */
     fun receiveIncome(i: IncomeSource, on: String = Dates.today(), amount: Double = i.amount): IncomeSource {
-        val receipts = listOf(Payment(Ids.uid(), on, amount)) + i.receipts
+        val receipts = listOf(Payment(Ids.uid(), on, amount, i.accountId)) + i.receipts
         val every = i.every
         val unit = i.unit
         val nextDate = i.nextDate

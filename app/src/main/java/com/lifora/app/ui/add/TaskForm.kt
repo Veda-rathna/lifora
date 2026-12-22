@@ -228,6 +228,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             }
             Section(5, "Bill") {
                 AmountField(t.amount, { t = t.copy(amount = it) }, label = "Bill amount (optional)", currency = s.currency, placeholder = "e.g. 1,200")
+                if ((t.amount ?: 0.0) != 0.0) AccountField(state, t.accountId, { t = t.copy(accountId = it) }, "Paid from", com.lifora.app.domain.Accounts.payable(state))
                 if ((t.amount ?: 0.0) != 0.0) ToggleRow("Autopay", t.autopay == true, { t = t.copy(autopay = if (it) true else null) }, sub = "Marked paid on the due date")
             }
             val spent = state.focusSessions.filter { it.taskId == t.id }.sumOf { it.minutes }

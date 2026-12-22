@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.lifora.app.domain.Accounts
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
@@ -48,7 +49,7 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
     val app = LocalApp.current
     val state = appState()
     val cur = state.settings.currency
-    var e by remember { mutableStateOf(expense ?: initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ManualExpense(Ids.uid(), today(), 0.0, "food")) }
+    var e by remember { mutableStateOf(expense ?: (initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ManualExpense(Ids.uid(), today(), 0.0, "food")).let { it.copy(accountId = it.accountId ?: Accounts.defaultFrom(state)) }) }
     val hint = if (expense == null && e.amount > 0) Finance.budgetHint(state, e.categoryId ?: "", e.amount) else null
     val catName = state.categories.find { it.id == e.categoryId }?.name ?: hint?.name
 
@@ -84,6 +85,7 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
         }
         // nothing to choose from (every category deleted): no empty field
         if (cats.isNotEmpty()) SelectField(cats.map { it.id to it.name }, e.categoryId ?: "", { e = e.copy(categoryId = it) }, label = "Category", placeholder = "Choose a category")
+        AccountField(state, e.accountId, { e = e.copy(accountId = it) }, "Paid from", Accounts.payable(state), date = e.date)
         if (hint != null) {
             if (hint.over) Note("This puts $catName ${money(-hint.after, cur)} over budget", bad = true)
             else Note("${hint.name} budget: ${money(hint.left, cur)} left, ${hint.daysLeft} ${if (hint.daysLeft == 1) "day" else "days"} to go")
@@ -114,12 +116,12 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
         )
         // as the web { ...defaults, ...initial }: the draft's fields over the defaults (repeat, next date, createdAt stay filled in)
         mutableStateOf(
-            income ?: initial?.let { p ->
+            (income ?: initial?.let { p ->
                 p.copy(
                     id = p.id.ifBlank { base.id }, every = p.every ?: base.every, unit = p.unit ?: base.unit,
                     nextDate = p.nextDate ?: base.nextDate, createdAt = p.createdAt.ifBlank { base.createdAt },
                 )
-            } ?: base,
+            } ?: base).let { if (income == null && it.accountId == null) it.copy(accountId = Accounts.defaultInto(state)) else it },
         )
     }
     var repeat by remember { mutableStateOf(if (income != null) (income.every ?: 0) != 0 else initial == null) }
@@ -133,7 +135,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
         onSave = {
             var out = if (repeat) i.copy(name = i.name.trim(), anchorDay = i.nextDate?.takeIf { it.isNotEmpty() }?.let { Engine.anchorDayOf(it) })
             else i.copy(name = i.name.trim(), every = null, unit = null, nextDate = null, active = false)
-            if (receivedNow) out = out.copy(receipts = listOf(Payment(Ids.uid(), recvDate, out.amount)) + out.receipts)
+            if (receivedNow) out = out.copy(receipts = listOf(Payment(Ids.uid(), recvDate, out.amount, out.accountId)) + out.receipts)
             app.update { st -> st.copy(incomes = st.incomes.replaceOrAddFirst({ it.id == out.id }, out)) }
             app.toast(if (income != null) "Income saved" else "Income added"); onClose()
         },
@@ -153,6 +155,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
             { LTextField(i.name, { i = i.copy(name = it) }, label = "Name") },
             { AmountField(if (i.amount == 0.0) null else i.amount, { i = i.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur, placeholder = "e.g. 45,000") },
         )
+        AccountField(state, i.accountId, { i = i.copy(accountId = it) }, "Into", Accounts.receivable(state), "Not into an account", if (income == null && receivedNow) recvDate else null)
         ToggleRow("Repeats", repeat, { repeat = it })
         if (repeat) {
             IntervalField(i.every ?: 1, { i = i.copy(every = it) }, i.unit ?: TimeUnit.MONTH, { i = i.copy(unit = it) },
@@ -191,7 +194,7 @@ private val RECEIVED_FROM_HINT = mapOf(
 fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMoney? = null) {
     val app = LocalApp.current
     val state = appState()
-    var r by remember { mutableStateOf(item ?: initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ReceivedMoney(Ids.uid(), today(), 0.0, "onetime", createdAt = today())) }
+    var r by remember { mutableStateOf(item ?: (initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ReceivedMoney(Ids.uid(), today(), 0.0, "onetime", createdAt = today())).let { it.copy(accountId = it.accountId ?: Accounts.defaultInto(state)) }) }
     AddSheet(
         title = if (item != null) "Edit received money" else "Add received money", onClose = onClose, saveEnabled = r.amount > 0,
         onSave = {
@@ -213,6 +216,7 @@ fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMon
             { LTextField(r.from ?: "", { r = r.copy(from = it) }, label = "From", placeholder = RECEIVED_FROM_HINT[r.kind] ?: "") },
             { DateField(r.date, { v -> if (v != null) r = r.copy(date = v) }, label = "Date") },
         )
+        AccountField(state, r.accountId, { r = r.copy(accountId = it) }, "Into", Accounts.receivable(state), "Not into an account", r.date)
         LTextField(r.note ?: "", { r = r.copy(note = it) }, label = "Note", placeholder = "e.g. For college fees, sold old bike")
     }
 }
@@ -229,7 +233,7 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
         mutableStateOf(
             sub ?: Subscription(
                 id = Ids.uid(), name = "", amount = 0.0, cycleEvery = 1, cycleUnit = TimeUnit.MONTH, nextRenewal = Dates.addMonths(today(), 1), status = SubStatus.ACTIVE,
-                reminders = state.settings.subReminders, payments = emptyList(), createdAt = today(), categoryId = "entertainment",
+                reminders = state.settings.subReminders, payments = emptyList(), createdAt = today(), categoryId = "entertainment", accountId = Accounts.defaultFrom(state),
             ),
         )
     }
@@ -267,6 +271,7 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
             { DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v) }, label = "Next renewal date") },
             if (s.status == SubStatus.TRIAL) ({ DateField(s.trialEnds, { v -> s = s.copy(trialEnds = v, nextRenewal = v?.ifEmpty { null } ?: s.nextRenewal) }, label = "Trial ends", optional = true) }) else null,
         )
+        AccountField(state, s.accountId, { s = s.copy(accountId = it) }, "Paid from", Accounts.payable(state))
         ToggleRow("Autopay", s.autopay == true, { s = s.copy(autopay = it) }, sub = "Recorded as paid on the renewal date")
         MoreDetails(more, { more = it }) {
             CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) })

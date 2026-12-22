@@ -24,6 +24,13 @@ fun AddHost() {
             onQuick = { text -> app.add = null; app.modal = ShellModal.Quick(text) },
             onClose = close,
         )
+        AddKind.MONEY_MENU -> AddMenu(
+            onPick = { app.add = it },
+            onQuick = { text -> app.add = null; app.modal = ShellModal.Quick(text) },
+            onClose = close, money = true,
+        )
+        AddKind.TRANSFER -> com.lifora.app.ui.money.more.TransferForm(null, close)
+        AddKind.ACCOUNT -> com.lifora.app.ui.money.more.AccountForm(null, onClose = close)
         AddKind.TASK -> TaskForm(null, close, prefill = prefill as? Task)
         AddKind.ASSET -> AssetForm(null, close, onSaved = { id -> app.go(Tab.ASSETS, id) })
         AddKind.SUB -> SubscriptionForm(null, close)

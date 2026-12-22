@@ -21,7 +21,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -76,25 +78,32 @@ private val ITEMS = listOf(
     AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
 )
 
+/** The Money overview's "+": what moves money, each one tap away. */
+private val MONEY_ITEMS = ITEMS.take(3) + listOf(
+    AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz),
+    AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions),
+    AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance),
+)
+
 /**
- * The "Add new" sheet: a box to type it in plain words, then the 8 things you can add. [onPick] opens one;
+ * The "Add new" sheet: a box to type it in plain words, then the 8 things you can add. [money] shows only the money ones. [onPick] opens one;
  * [onQuick] gets the typed text.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddMenu(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit) {
+fun AddMenu(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit, money: Boolean = false) {
     val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
     when {
         LocalInlineSheets.current -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
-            GlassPanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) { AddMenuBody(onPick, onQuick, onClose) }
+            GlassPanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) { AddMenuBody(onPick, onQuick, onClose, money) }
         }
-        wide -> GlassDialog(onClose, Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp)) { AddMenuBody(onPick, onQuick, onClose) }
-        else -> GlassSheet(onClose, dragHandle = null, fullHeight = true) { AddMenuBody(onPick, onQuick, onClose) }
+        wide -> GlassDialog(onClose, Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp)) { AddMenuBody(onPick, onQuick, onClose, money) }
+        else -> GlassSheet(onClose, dragHandle = null, fullHeight = true) { AddMenuBody(onPick, onQuick, onClose, money) }
     }
 }
 
 @Composable
-internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit) {
+internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit, money: Boolean = false) {
     var text by remember { mutableStateOf("") }
     fun submit() { val v = text.trim(); if (v.isNotEmpty()) onQuick(v) }
     // ?action=quick&voice=1 starts the mic by itself, once
@@ -106,11 +115,11 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
     }
     val mic = rememberMic(onText = { text = it }, autoStart = autoVoice)
     Column(Modifier.fillMaxWidth()) {
-        SheetHeader("Add new", onClose)
+        SheetHeader(if (money) "Add to Money" else "Add new", onClose)
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = Space.sm)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 LTextField(
-                    text, { text = it }, Modifier.weight(1f), placeholder = "Pay rent 15k on 5th", description = "Type it", pill = true,
+                    text, { text = it }, Modifier.weight(1f), placeholder = if (money) "Petrol 500" else "Pay rent 15k on 5th", description = "Type it", pill = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
                 MicButton(mic)
@@ -119,7 +128,7 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
             MicStatus(mic, Modifier.padding(horizontal = Space.lg))
             // one tile per row on very small screens and with large text, so no name breaks inside a word
             val cfg = LocalConfiguration.current
-            for (pair in ITEMS.chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (pair in (if (money) MONEY_ITEMS else ITEMS).chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (it in pair) AddTile(it, Modifier.weight(1f)) { onPick(it.kind) }
             }
         }

@@ -110,6 +110,8 @@ object Engine {
     fun completeTask(t: Task, doneDate: String = Dates.today(), extra: (Completion) -> Completion = { it }): Task {
         val due = t.dueDate ?: doneDate
         var c = extra(Completion(id = uid(), dueDate = due, doneDate = doneDate))
+        // a bill paid from an account takes its cost out of it
+        if ((c.cost ?: 0.0) != 0.0 && c.accountId == null) c = c.copy(accountId = t.accountId)
         val r = t.recurrence
         if (r == null) {
             return t.copy(status = TaskStatus.DONE, snoozedUntil = null, history = listOf(c) + t.history)
@@ -244,7 +246,7 @@ object Engine {
             trialEnds = null,
             nextRenewal = next,
             snoozedUntil = null,
-            payments = listOf(Payment(uid(), on, s.amount)) + s.payments,
+            payments = listOf(Payment(uid(), on, s.amount, s.accountId)) + s.payments,
         )
     }
 

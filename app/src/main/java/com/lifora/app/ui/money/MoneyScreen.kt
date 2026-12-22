@@ -61,6 +61,7 @@ import com.lifora.app.ui.add.SubscriptionForm
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.PageHeader
+import com.lifora.app.ui.money.more.AccountsView
 import com.lifora.app.ui.money.more.GroupsView
 import com.lifora.app.ui.money.more.NetWorthView
 import com.lifora.app.ui.money.more.OwedView
@@ -74,12 +75,12 @@ import com.lifora.app.ui.theme.Space
 
 /** Sub-tab ids and labels, in the web's order (Money.tsx VIEWS). */
 internal val MONEY_VIEWS = listOf(
-    "overview" to "Overview", "expenses" to "Expenses", "budgets" to "Budgets", "bills" to "Bills", "subs" to "Subscriptions",
+    "overview" to "Overview", "expenses" to "Expenses", "accounts" to "Accounts", "budgets" to "Budgets", "bills" to "Bills", "subs" to "Subscriptions",
     "income" to "Income", "received" to "Received", "goals" to "Savings", "networth" to "Net worth", "report" to "Report",
     "owed" to "Owed", "groups" to "Groups", "trading" to "Trading",
 )
 
-private val FOCUS_TABS = setOf("bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received")
+private val FOCUS_TABS = setOf("accounts", "bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received")
 private const val MORE_TAB = "__more"
 private val NARROW = 760.dp
 private val WIDE = 1100.dp
@@ -110,6 +111,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     var addingGoal by rememberSaveable { mutableStateOf(false) }
     var goalId by rememberSaveable { mutableStateOf<String?>(null) }
     var groupId by rememberSaveable { mutableStateOf<String?>(null) }
+    var accountId by rememberSaveable { mutableStateOf<String?>(null) }
     var personId by rememberSaveable { mutableStateOf<String?>(null) }
     val range = Range(from, to)
     var exporting by remember { mutableStateOf(false) }
@@ -131,7 +133,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 view = "groups"; groupId = st.groups.first { it.id == f || it.expenses.any { x -> x.id == f } }.id
             }
             st.trades.any { it.id == f } -> view = "trading"
-            st.accounts.any { it.id == f } -> view = "networth"
+            st.accounts.any { it.id == f } -> { view = "accounts"; accountId = f }
             f in FOCUS_TABS -> view = f
         }
     }
@@ -142,6 +144,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
         "subs" -> "New subscription"; "bills" -> "New bill"; "owed" -> "Add money owed"
         "groups" -> if (groupId != null && state.groups.any { it.id == groupId }) null else "New group"
         "trading" -> "New trade"; "networth" -> "New account"
+        "accounts" -> if (accountId != null && state.accounts.any { it.id == accountId }) "Add to Money" else "New account"
+        "overview" -> "Add to Money"
         else -> "Add expense"
     }
     val onAdd: () -> Unit = {
@@ -155,6 +159,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             "groups" -> com.lifora.app.ui.money.more.MoneyMoreAdd.group()
             "trading" -> com.lifora.app.ui.money.more.MoneyMoreAdd.trade()
             "networth" -> com.lifora.app.ui.money.more.MoneyMoreAdd.account()
+            "accounts" -> app.add = if (accountId != null && state.accounts.any { it.id == accountId }) AddKind.MONEY_MENU else AddKind.ACCOUNT
+            "overview" -> app.add = AddKind.MONEY_MENU
             else -> app.add = AddKind.EXPENSE
         }
     }
@@ -164,7 +170,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     GlassPage(header = {
         PageHeader("Money", addLabel, onAdd)
         // the tabs share the list's width and left edge on a tablet
-        Box(Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; view = it }) }
+        Box(Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; if (it == "accounts") accountId = null; view = it }) }
     }) { pad ->
         LazyColumn(
             Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
@@ -179,7 +185,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             val setRange = { r: Range -> from = r.from; to = r.to }
             fun LazyListScope.picker(more: List<MoreItem> = emptyList()) { item("period") { PeriodPicker(period, setPeriod, range, setRange, more) } }
             when (view) {
-                "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }) }
+                "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
+                "accounts" -> item("accounts") { AccountsView(accountId, { accountId = it }) }
                 "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }) }
                 "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, budCols)
                 "bills" -> billsItems(state, ref, { id -> state.subscriptions.find { it.id == id }?.let { editing = Editing.Sub(it) } }, { app.add = AddKind.SUB })

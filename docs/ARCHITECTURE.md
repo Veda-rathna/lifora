@@ -46,6 +46,15 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 - Give a shape a fill, or use a vector: a shape with only an outline is painted solid once it gets a colour filter.
 - Pictures for the picker (`drawable-nodpi/w_preview_*.webp`) come from `HomeWidgetShots`, folder `home-widgets/preview`, at 75%.
 
+## Accounts (cash, banks, cards)
+
+`domain/Accounts.kt`. Android only: the web app was left as it is on purpose. It keeps the new fields and `transfers` when it syncs, and
+shows the figure typed in. A balance is worked out, never written when something is added:
+the figure typed in (`Account.balance`, true for the day `asOf`) plus everything linked since. `accountId` links an expense, a receipt,
+received money, a subscription payment and a paid bill; `State.transfers` moves money between two accounts and is neither spending nor
+income. Always show `Accounts.balance(...)`, never `account.balance`; to type in a new figure use `Accounts.withBalance`.
+Not linked: service costs, Owed, Groups and savings deposits.
+
 ## Porting rules (for everyone working on this)
 
 1. **The web app is the spec.** Port behaviour, wording and numbers exactly from `src/` of
