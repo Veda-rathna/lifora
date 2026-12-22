@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -90,7 +91,6 @@ fun EmptyState(title: String, body: String? = null, example: String? = null, act
             if (icon != null) Icon(icon, null, tint = Lc.muted, modifier = Modifier.size(28.dp))
             Text(title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
             if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.Center)
-            if (example != null) Text("For example: $example", style = MaterialTheme.typography.bodySmall, color = Lc.faint, textAlign = TextAlign.Center)
             if (actionLabel != null && onAction != null) { Spacer(Modifier.size(Space.xs)); PrimaryButton(actionLabel, onAction) }
         }
     }
@@ -173,23 +173,53 @@ fun <T> SubNav(items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, mo
     GlassTabs(items, value, onChange, modifier, counts)
 }
 
-/** A list row: optional leading, title, meta line, trailing. 56dp minimum height. */
+/**
+ * The one list row of the app: optional leading, title, ONE meta line, then an [amount] and/or one trailing control.
+ * 56dp minimum height. [below] adds a line under the text (a bar, seven day dots). [accent] marks a row found by a link.
+ */
 @Composable
 fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, metaColor: Color = Color.Unspecified, onClick: (() -> Unit)? = null,
-            leading: (@Composable () -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null, accent: Color? = null) {
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Lc.card)
-            .then(if (accent != null) Modifier.border(width = 0.dp, color = Color.Transparent, shape = RoundedCornerShape(14.dp)) else Modifier)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .heightIn(min = Space.row).padding(horizontal = Space.md, vertical = Space.sm),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+            leading: (@Composable () -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null, accent: Color? = null,
+            amount: String? = null, amountColor: Color = Color.Unspecified, done: Boolean = false, below: (@Composable ColumnScope.() -> Unit)? = null) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (accent != null) Lc.panel3 else Lc.card)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
-        if (accent != null) Box(Modifier.width(3.dp).heightIn(min = 32.dp).clip(CircleShape).background(accent))
-        leading?.invoke()
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = if (metaColor == Color.Unspecified) Lc.muted else metaColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = if (leading != null) Space.md else Space.lg, end = if (trailing != null) Space.xs else Space.lg, top = Space.sm, bottom = Space.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            leading?.invoke()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (done) Lc.muted else Lc.ink,
+                    textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = if (metaColor == Color.Unspecified) Lc.muted else metaColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (amount != null) Text(amount, style = MaterialTheme.typography.titleSmall, color = if (amountColor == Color.Unspecified) Lc.ink else amountColor, maxLines = 1, softWrap = false)
+            if (trailing != null) Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
         }
-        trailing?.invoke(this)
+        if (below != null) Column(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg, bottom = Space.md), content = below)
+    }
+}
+
+/** One number of a [StatPanel]. */
+data class StatItem(val label: String, val value: String, val sub: String? = null, val color: Color = Color.Unspecified)
+
+/** Up to four numbers in one calm panel: two columns, four from 600dp. A lone last number takes the whole row. */
+@Composable
+fun StatPanel(items: List<StatItem>, modifier: Modifier = Modifier) {
+    val line = Lc.line
+    Column(modifier.fillMaxWidth().clip(CardShape).background(Lc.card)) {
+        val rows = items.chunked(if (isWide()) 4 else 2)
+        for ((r, row) in rows.withIndex()) {
+            if (r > 0) Box(Modifier.fillMaxWidth().padding(horizontal = Space.lg).height(1.dp).background(line))
+            Row(Modifier.fillMaxWidth()) {
+                for (it in row) Column(Modifier.weight(1f).padding(horizontal = Space.lg, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(it.label, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it.value, style = MaterialTheme.typography.titleLarge, color = if (it.color == Color.Unspecified) Lc.ink else it.color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (it.sub != null) Text(it.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
 }

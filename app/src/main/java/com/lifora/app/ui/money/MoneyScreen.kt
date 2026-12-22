@@ -208,47 +208,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
  * "More" tab. The open section always has a visible tab. Track uses it too (show: tablet 6, wide 6). Back returns to the section the page opened on.
  */
 @Composable
-/** Section tabs: what does not fit goes behind "More". */
-internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7) {
-    val start = rememberSaveable { mutableListOf<Any?>(value) }
-    BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) { onChange(start[0] as String) }
-    val w = screenWidthDp()
-    val cap = if (w >= 1200) wideCap else if (w >= 600) tabletCap else items.size
-    var more by remember { mutableStateOf(false) }
-    SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val gap = 0
-        val widths = items.mapIndexed { i, _ -> subcompose("m$i") { Tab(items[i].second, false) {} }.first().measure(loose).width }
-        val moreW = subcompose("mm") { Tab("More", false) {} }.first().measure(loose).width
-        val avail = constraints.maxWidth - 8.dp.roundToPx()
-        val all = items.size
-        val activeIdx = items.indexOfFirst { it.first == value }
-        fun fits(n: Int, withMore: Boolean): Boolean {
-            val ws = widths.take(n).toMutableList()
-            if (activeIdx >= n && n > 0) ws[n - 1] = widths[activeIdx]
-            if (withMore) ws += moreW
-            return ws.sum() + gap * (ws.size - 1) <= avail
-        }
-        var n = if (cap >= all && fits(all, false)) all else {
-            var k = minOf(cap, all - 1)
-            while (k > 1 && !fits(k, true)) k--
-            maxOf(1, k)
-        }
-        n = minOf(n, all)
-        val shown = items.take(n).toMutableList()
-        if (activeIdx >= n) shown[n - 1] = items[activeIdx]
-        val hidden = items.filter { it !in shown }
-        val placeables = subcompose("row") {
-            GlassTabs(shown + (if (hidden.isNotEmpty()) listOf(MORE_TAB to "More") else emptyList()), value, { if (it == MORE_TAB) more = true else onChange(it) }, Modifier.fillMaxWidth(), stretch = true,
-                description = { if (it == MORE_TAB) "More sections" else null })
-        }.map { it.measure(constraints.copy(minHeight = 0)) }
-        val h = placeables.maxOfOrNull { it.height } ?: 0
-        layout(constraints.maxWidth, h) { placeables.forEach { it.placeRelative(0, 0) } }
-    }
-    if (more) {
-        OptionSheet("More sections", items, value, { more = false }) { more = false; onChange(it) }
-    }
-}
+internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7) =
+    com.lifora.app.ui.components.OverflowTabs(items, value, onChange, tabletCap = tabletCap, wideCap = wideCap)
 
 @Composable
 private fun Tab(label: String, on: Boolean, description: String? = null, onClick: () -> Unit) {

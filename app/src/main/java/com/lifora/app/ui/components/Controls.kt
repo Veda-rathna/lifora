@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -98,7 +100,7 @@ fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean
 @Composable
 fun <T> GlassTabs(
     items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier, counts: Map<T, Int> = emptyMap(),
-    stretch: Boolean = false, tabRole: Role = Role.Tab, description: (T) -> String? = { null },
+    stretch: Boolean = false, tabRole: Role = Role.Tab, equal: Boolean = false, description: (T) -> String? = { null },
 ) {
     val c = Lc
     val scroll = rememberScrollState()
@@ -134,11 +136,11 @@ fun <T> GlassTabs(
                     for ((v, label) in items) {
                         val on = v == value
                         Row(
-                            Modifier.onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(40.dp)
+                            (if (equal && scroll.viewportSize > 0) Modifier.width(with(androidx.compose.ui.platform.LocalDensity.current) { (scroll.viewportSize / items.size).toDp() }) else Modifier).onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(40.dp)
                                 .clickable(role = tabRole, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(v) }
                                 .semantics { role = tabRole; selected = on; description(v)?.let { contentDescription = it } }
                                 .padding(horizontal = if (stretch && items.size > 5) 8.dp else if (stretch) 12.dp else 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                         ) {
                             Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.ink else c.muted, maxLines = 1, softWrap = false)
                             val n = counts[v]
@@ -148,5 +150,82 @@ fun <T> GlassTabs(
                 }
             }
         }
+    }
+}
+
+private const val MORE_TAB = "__more"
+
+/** Measures one tab of [GlassTabs] (same text and padding). */
+@Composable
+private fun TabLabel(label: String, count: Int?) {
+    Row(Modifier.padding(horizontal = 12.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        if (count != null && count > 0) Text(" $count", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+/**
+ * Section tabs that never cut a label: as many as fit, then "More", which opens a list of all of them. The phone's back
+ * button returns to the section the page opened on before leaving the page.
+ */
+@Composable
+fun <T> OverflowTabs(
+    items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier, counts: Map<T, Int> = emptyMap(),
+    tabletCap: Int = 5, wideCap: Int = 7,
+) {
+    val start = androidx.compose.runtime.saveable.rememberSaveable { mutableListOf<Any?>(value) }
+    androidx.activity.compose.BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) { @Suppress("UNCHECKED_CAST") onChange(start[0] as T) }
+    val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val cap = if (w >= 1200) wideCap else if (w >= 600) tabletCap else items.size
+    var more by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.ui.layout.SubcomposeLayout(modifier.fillMaxWidth()) { constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val gap = 0
+        val widths = items.map { (v, label) -> subcompose("m-$label") { TabLabel(label, counts[v]) }.first().measure(loose).width }
+        val moreW = subcompose("mm") { TabLabel("More", null) }.first().measure(loose).width
+        val avail = constraints.maxWidth - 8.dp.roundToPx()
+        val all = items.size
+        val activeIdx = items.indexOfFirst { it.first == value }
+        fun fits(n: Int, withMore: Boolean): Boolean {
+            val ws = widths.take(n).toMutableList()
+            if (activeIdx >= n && n > 0) ws[n - 1] = widths[activeIdx]
+            if (withMore) ws += moreW
+            return ws.sum() + gap * (ws.size - 1) <= avail
+        }
+        var n = if (cap >= all && fits(all, false)) all else {
+            var k = minOf(cap, all - 1)
+            while (k > 1 && !fits(k, true)) k--
+            maxOf(1, k)
+        }
+        n = minOf(n, all)
+        val shown = items.take(n).toMutableList()
+        if (activeIdx >= n) shown[n - 1] = items[activeIdx]
+        val hidden = items.filter { it !in shown }
+        val placeables = subcompose("row") {
+            GlassTabs<Any?>(shown.map { it.first as Any? to it.second } + (if (hidden.isNotEmpty()) listOf(MORE_TAB to "More") else emptyList()), value,
+                { @Suppress("UNCHECKED_CAST") if (it == MORE_TAB) more = true else onChange(it as T) }, Modifier.fillMaxWidth(), counts = counts.mapKeys { it.key as Any? }, stretch = true,
+                description = { if (it == MORE_TAB) "More sections" else null })
+        }.map { it.measure(constraints.copy(minHeight = 0)) }
+        val h = placeables.maxOfOrNull { it.height } ?: 0
+        layout(constraints.maxWidth, h) { placeables.forEach { it.placeRelative(0, 0) } }
+    }
+    if (more) {
+        val at = items.indexOfFirst { it.first == value }
+        OptionSheet("More sections", items.mapIndexed { i, (v, label) -> "$i" to (if ((counts[v] ?: 0) > 0) "$label  ${counts[v]}" else label) }, "$at", { more = false }) { more = false; onChange(items[it.toInt()].first) }
+    }
+}
+
+/** Two or three choices side by side in one glass track. When the labels do not fit (large text) it becomes a [SelectField]. */
+@Composable
+fun <T> Segmented(options: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.ui.layout.SubcomposeLayout(modifier.fillMaxWidth()) { cs ->
+        val loose = cs.copy(minWidth = 0, minHeight = 0)
+        val need = options.maxOf { (_, l) -> subcompose("m-$l") { TabLabel(l, null) }.first().measure(loose).width }
+        val each = (cs.maxWidth - 8.dp.roundToPx()) / options.size
+        val body = subcompose("body") {
+            if (need <= each) GlassTabs(options, value, onChange, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton, equal = true)
+            else SelectField(options.mapIndexed { i, o -> "$i" to o.second }, "${options.indexOfFirst { it.first == value }}", { onChange(options[it.toInt()].first) })
+        }.map { it.measure(loose) }
+        layout(cs.maxWidth, body.maxOf { it.height }) { body.forEach { it.place(0, 0) } }
     }
 }

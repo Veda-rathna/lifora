@@ -361,3 +361,26 @@ fun WeekdaysField(value: List<Int>, onChange: (List<Int>) -> Unit, modifier: Mod
     }
     if (label != null) Field(label, modifier, hint, null, content) else Column(modifier) { content() }
 }
+
+/** "Every 3 months" on one line: minus, number, plus and the unit. The unit drops to a second line on tiny phones and with large text. */
+@Composable
+fun IntervalField(
+    every: Int, onEvery: (Int) -> Unit, unit: String, onUnit: (String) -> Unit, units: List<Pair<String, String>>, label: String,
+    modifier: Modifier = Modifier, hint: String? = null,
+) {
+    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 340 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+    Field(label, modifier, hint) {
+        val number: @Composable (Modifier) -> Unit = { m ->
+            Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                StepButton(Icons.Outlined.Remove, "Decrease $label", enabled = every > 1) { onEvery(every - 1) }
+                var text by remember(every) { mutableStateOf("$every") }
+                LTextField(text, { t -> text = t.filter { it.isDigit() }.take(4); text.toIntOrNull()?.let { if (it >= 1) onEvery(it) } }, Modifier.weight(1f), description = label,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                StepButton(Icons.Outlined.Add, "Increase $label", enabled = every < 9999) { onEvery(every + 1) }
+            }
+        }
+        val pick: @Composable (Modifier) -> Unit = { m -> SelectField(units, unit, onUnit, m, sheetTitle = label) }
+        if (tight) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) { number(Modifier.fillMaxWidth()); pick(Modifier.fillMaxWidth()) }
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) { number(Modifier.weight(1.25f)); pick(Modifier.weight(1f)) }
+    }
+}
