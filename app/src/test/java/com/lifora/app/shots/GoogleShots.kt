@@ -26,7 +26,7 @@ import com.lifora.app.ui.login.LoginScreen
 import com.lifora.app.ui.settings.GoogleSettings
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
-import com.lifora.app.ui.shell.OfflineBarStrip
+import com.lifora.app.ui.shell.SyncPill
 import com.lifora.app.ui.theme.Lc
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -100,7 +100,7 @@ class GoogleShots {
 
     @Test fun offlineBar() = shoot("offline_bar") {
         Column(Modifier.fillMaxSize().background(Lc.bg)) {
-            OfflineBarStrip(Offline.Bar.OFFLINE, 3); OfflineBarStrip(Offline.Bar.OFFLINE, 0); OfflineBarStrip(Offline.Bar.SAVED, 0)
+            SyncPill(Offline.Bar.OFFLINE, 3); SyncPill(Offline.Bar.OFFLINE, 0); SyncPill(Offline.Bar.SAVED, 0)
         }
     }
 }

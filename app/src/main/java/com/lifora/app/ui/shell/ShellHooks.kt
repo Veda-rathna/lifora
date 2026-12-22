@@ -44,6 +44,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Offline
 import com.lifora.app.launchInbox
+import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -58,52 +59,47 @@ fun isOffline(app: AppController): Boolean {
     return status == SyncStatus.OFFLINE || !online
 }
 
-/** The bar's state: [Offline.Bar.OFFLINE] while offline, "All changes saved" for 3 seconds after coming back. */
-@Composable
-fun offlineBar(app: AppController): Offline.Bar {
-    val status by app.store.status.collectAsState()
-    val offline = isOffline(app)
-    var bar by remember { mutableStateOf(Offline.Bar.NONE) }
-    val next = Offline.nextBar(bar, offline, status == SyncStatus.SAVED)
-    if (next != bar) bar = next
-    LaunchedEffect(bar) { if (bar == Offline.Bar.SAVED) { delay(3000); bar = Offline.Bar.NONE } }
-    return bar
-}
-
-/** The strip under the header (App.tsx `off-bar`). Phones get the short wording. */
-@Composable
-fun OfflineBarStrip(bar: Offline.Bar, pending: Int) {
-    if (bar == Offline.Bar.NONE) return
-    val short = LocalConfiguration.current.screenWidthDp < 600
-    val text = when (bar) {
-        Offline.Bar.OFFLINE -> if (short) Offline.offlineShort(pending) else Offline.offlineText(pending)
-        else -> Offline.SAVED_TEXT
-    }
-    val off = bar == Offline.Bar.OFFLINE
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Space.pageX, vertical = Space.xs).glass(Lc, RoundedCornerShape(20.dp)).heightIn(min = 40.dp).padding(horizontal = Space.lg, vertical = Space.sm)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
-    ) {
-        Icon(if (off) Icons.Outlined.CloudOff else Icons.Outlined.CloudDone, null, Modifier.size(18.dp), tint = if (off) Lc.warn else Lc.muted)
-        Text(text, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 /**
- * The strip above a screen. It sits under the status bar and the screen below gives up its own status bar gap,
- * so a page header is not pushed down twice.
+ * What the floating note says right now: "Offline" for a few seconds when the connection is really gone (short gaps say nothing),
+ * and "All changes saved" for 3 seconds when changes made offline have reached the server. The cloud in the page header stays for as long as the phone is offline.
  */
 @Composable
-fun WithOfflineBar(app: AppController, content: @Composable () -> Unit) {
-    val bar = offlineBar(app)
+fun syncNote(app: AppController): Offline.Bar {
+    val status by app.store.status.collectAsState()
     val pending by app.store.pending.collectAsState()
-    Column(Modifier.fillMaxSize()) {
-        if (bar != Offline.Bar.NONE) {
-            Box(Modifier.background(Lc.bg).statusBarsPadding()) { OfflineBarStrip(bar, pending) }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth().let { if (bar != Offline.Bar.NONE) it.consumeWindowInsets(WindowInsets.statusBars) else it }) { content() }
+    val offline = isOffline(app)
+    val saved = !offline && status == SyncStatus.SAVED
+    var note by remember { mutableStateOf(Offline.Bar.NONE) }
+    var waiting by remember { mutableStateOf(false) }
+    LaunchedEffect(offline, pending > 0) { if (offline && pending > 0) waiting = true }
+    LaunchedEffect(offline, saved) {
+        if (offline) { delay(1500); note = Offline.Bar.OFFLINE }
+        else if (saved && waiting) { waiting = false; note = Offline.Bar.SAVED }
+        else if (note == Offline.Bar.OFFLINE) note = Offline.Bar.NONE
     }
+    LaunchedEffect(note) { if (note != Offline.Bar.NONE) { delay(if (note == Offline.Bar.SAVED) 3000 else 5000); note = Offline.Bar.NONE } }
+    return note
+}
+
+/** The sync note: a small glass pill that floats over the page. The page under it never moves. */
+@Composable
+fun SyncPill(bar: Offline.Bar, pending: Int) {
+    if (bar == Offline.Bar.NONE) return
+    val off = bar == Offline.Bar.OFFLINE
+    val text = if (!off) Offline.SAVED_TEXT else if (LocalConfiguration.current.screenWidthDp < 600) Offline.offlineShort(pending) else Offline.offlineText(pending)
+    MessageGlass(wrap = true) {
+        Icon(if (off) Icons.Outlined.CloudOff else Icons.Outlined.CloudDone, null, Modifier.size(18.dp), tint = if (off) Lc.warn else Lc.muted)
+        Text(text, Modifier.weight(1f, fill = false).padding(start = 10.dp, top = 10.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = Lc.ink)
+    }
+}
+
+/** The small cloud in a page header while the phone is offline; a tap says what that means. */
+@Composable
+fun OfflineCloud() {
+    val app = LocalApp.current
+    if (!isOffline(app)) return
+    val pending by app.store.pending.collectAsState()
+    GlassIconButton(Icons.Outlined.CloudOff, "Offline", { app.toast(Offline.offlineText(pending)) })
 }
 
 /**

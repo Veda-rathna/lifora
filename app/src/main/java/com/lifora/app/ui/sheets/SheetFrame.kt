@@ -14,7 +14,7 @@ import com.lifora.app.ui.add.LocalInlineSheets
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SheetFrame(
-    title: String, onClose: () -> Unit, subtitle: String? = null, maxWidth: Int = 560,
+    title: String, onClose: () -> Unit, subtitle: String? = null, maxWidth: Int = 560, messages: Boolean = false,
     footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
-) = com.lifora.app.ui.components.GlassForm(title, onClose, inline = LocalInlineSheets.current, subtitle = subtitle, maxWidth = maxWidth, footer = footer, content = content)
+) = com.lifora.app.ui.components.GlassForm(title, onClose, inline = LocalInlineSheets.current, subtitle = subtitle, maxWidth = maxWidth, footer = footer, messages = messages, content = content)
 

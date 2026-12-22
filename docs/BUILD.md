@@ -40,5 +40,5 @@ avoids Maven Central's rate limits on busy networks.
 
 ## README pictures
 `LIFORA_CLEAN_SHOTS=1 ./gradlew --no-daemon recordRoborazziDebug --tests '*ReadmeShots*' --tests '*HomeShots*' --tests '*CalendarShots*' --tests '*MoneyShots*' --tests '*TrackShots*' --tests '*FormShots*'`
-draws the screens as if just synced (no "Loading" chip, no offline bar; the test rig has no server). The README
+draws the screens as if just synced (no "Loading" chip, no offline note; the test rig has no server). The README
 pictures in `docs/screenshots/` are made from `pixel_412` and `tablet_800`, resized to 540 px and 800 px wide.

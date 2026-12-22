@@ -81,7 +81,12 @@ import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.sheets.SheetFrame
 import com.lifora.app.ui.sheets.TODAY_SEEN_KEY
+import com.lifora.app.ui.components.GlassCheck
+import com.lifora.app.ui.components.StrikeText
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.checkHabit
+import com.lifora.app.ui.shell.finishTask
+import com.lifora.app.ui.shell.habitKey
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
@@ -190,14 +195,14 @@ private fun BriefSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BriefRow(lead: @Composable () -> Unit, title: String, sub: String? = null, titleColor: androidx.compose.ui.graphics.Color = Lc.ink, dim: Boolean = false, onClick: (() -> Unit)? = null, trail: @Composable () -> Unit = {}) {
+private fun BriefRow(lead: @Composable () -> Unit, title: String, sub: String? = null, titleColor: androidx.compose.ui.graphics.Color = Lc.ink, dim: Boolean = false, done: Boolean = false, onClick: (() -> Unit)? = null, trail: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Box(Modifier.width(52.dp), contentAlignment = Alignment.CenterStart) { lead() }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = if (dim) Lc.faint else titleColor)
+            StrikeText(title, done, style = MaterialTheme.typography.bodyMedium, color = if (dim) Lc.faint else titleColor)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
         trail()
@@ -224,12 +229,6 @@ fun BriefCard(modifier: Modifier = Modifier) {
     val showMoney = state.settings.briefMoney != false && m.hasIncome
     val left = timed.count { it.done != true } + due.size + b.overdue.size
     val nothing = timed.isEmpty() && due.isEmpty() && b.overdue.isEmpty() && b.habitsLeft.isEmpty()
-    fun finish(id: String) {
-        val before = state.tasks
-        app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) Engine.completeTask(it, ref) else it }) }
-        app.toast("Marked done")
-        Blocking.notifyDone(before, id, { msg, u -> app.toast(msg, u) })
-    }
     if (seen && !evening) {
         LCard(modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -254,8 +253,8 @@ fun BriefCard(modifier: Modifier = Modifier) {
                 val shown = if (more) timed else timed.take(4)
                 for (t in shown) BriefRow(
                     { Text(ScheduleRules.niceTime(t.time), style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, t.title,
-                    dim = t.done == true || (t.end ?: 0) <= nowMin,
-                    trail = { if (t.done != true) IconButton(onClick = { finish(t.id) }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Check, contentDescription = "Mark ${t.title} done") } },
+                    dim = (t.end ?: 0) <= nowMin, done = t.done == true || t.id in app.finishing,
+                    trail = { if (t.done != true) GlassCheck(t.id in app.finishing, Modifier.semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishTask(t.id) }) },
                 )
                 if (timed.size > 4) GhostButton(if (more) "Show less" else "${timed.size - 4} more", { more = !more })
             }
@@ -269,11 +268,8 @@ fun BriefCard(modifier: Modifier = Modifier) {
             if (b.habitsLeft.isNotEmpty()) BriefSection("Habits left") {
                 for (h in b.habitsLeft.take(3)) BriefRow(
                     { Icon(Icons.Outlined.LocalFireDepartment, null, Modifier.size(16.dp), tint = Lc.muted) }, h.name,
-                    trail = {
-                        IconButton(onClick = { app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) Habits.checkIn(it, ref) else it }) } }, Modifier.size(Space.tap)) {
-                            Icon(Icons.Outlined.Check, contentDescription = "Check in ${h.name}")
-                        }
-                    },
+                    done = habitKey(h.id) in app.finishing,
+                    trail = { GlassCheck(habitKey(h.id) in app.finishing, Modifier.semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) }) },
                 )
                 if (b.habitsLeft.size > 3) GhostButton("${b.habitsLeft.size - 3} more", { app.go(Tab.TRACK) })
             }

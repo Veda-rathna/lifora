@@ -256,8 +256,8 @@ internal fun PhoneWeek(
 @Composable
 internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, onPickDay: (String) -> Unit, modifier: Modifier = Modifier) {
     val cfg = LocalConfiguration.current
-    // one month per row where seven numbers side by side would run together
-    val cols = if (cfg.screenWidthDp >= 1000) 4 else if (cfg.screenWidthDp >= 600) 3 else if (cfg.screenWidthDp < 340 || (cfg.fontScale > 1.15f && cfg.screenWidthDp < 480)) 1 else 2
+    // phones: one full-width month per row
+    val cols = if (cfg.screenWidthDp >= 1000) 4 else if (cfg.screenWidthDp >= 600) 3 else 1
     val perMonth = IntArray(12).also { t -> for ((d, n) in counts) t[d.substring(5, 7).toInt() - 1] += n }
     val scroll = rememberScrollState()
     val density = LocalDensity.current
@@ -270,10 +270,10 @@ internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, o
     }
     val gap = if (cfg.screenWidthDp >= 600) 12.dp else 10.dp
     BoxWithConstraints(modifier.fillMaxSize()) {
-        // whole months only: the rows share the height, so no month is cut at the top or the bottom
+        // wide screens show whole months only: the rows share the height, so no month is cut at the top or the bottom
         val least = (yearCell(cfg.screenWidthDp) + 10.dp) * 6 + 72.dp * density.fontScale.coerceAtLeast(1f)
         val n = ((maxHeight + gap) / (least + gap)).toInt().coerceIn(1, 12 / cols)
-        val rowH = maxOf(least, (maxHeight - gap * (n - 1)) / n)
+        val rowH = if (cols == 1) least + 12.dp else maxOf(least, (maxHeight - gap * (n - 1)) / n)
         Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (rowStart in 0 until 12 step cols) Row(
                 Modifier.fillMaxWidth().height(rowH).then(if (curIndex in rowStart until rowStart + cols) Modifier.onPlaced { curTop = it.positionInParent().y.toInt() } else Modifier),
@@ -290,7 +290,7 @@ internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, o
 }
 
 /** The circle a day number of the year view sits in. */
-private fun yearCell(width: Int) = if (width >= 600) 28.dp else if (width >= 380) 24.dp else 22.dp
+private fun yearCell(width: Int) = if (width >= 600) 28.dp else 30.dp
 
 @Composable
 private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Boolean, refDate: String, counts: Map<String, Int>, onPickDay: (String) -> Unit, modifier: Modifier) {
@@ -302,13 +302,16 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
         modifier.clip(shape).background(Lc.card).then(if (cur) Modifier.border(1.dp, Lc.line2, shape) else Modifier)
             .clickable(role = Role.Button) { onPickDay(first) }
             .semantics { contentDescription = "$name $year, $n events" }
-            .padding(horizontal = if (wide) 12.dp else 8.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = if (wide) 12.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(name.take(3), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
+        Row(Modifier.fillMaxWidth().padding(start = if (wide) 4.dp else 8.dp, end = 8.dp, bottom = if (wide) 0.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name.take(3), Modifier.weight(1f), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+            if (!wide && n > 0) Text("$n event${if (n == 1) "" else "s"}", style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, maxLines = 1)
+        }
         Row(Modifier.fillMaxWidth()) {
             for (h in listOf("M", "T", "W", "T", "F", "S", "S")) Box(Modifier.weight(1f).height(18.dp), contentAlignment = Alignment.Center) {
-                Text(h, style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 14.sp), color = Lc.faint)
+                Text(h, style = TextStyle(fontFamily = Inter, fontSize = if (wide) 11.sp else 13.sp, lineHeight = 16.sp), color = Lc.faint)
             }
         }
         for (r in 0 until 6) Row(Modifier.fillMaxWidth().weight(1f)) {
@@ -319,7 +322,7 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(cell).clip(CircleShape).background(if (today) Lc.ink else Color.Transparent), contentAlignment = Alignment.Center) {
                             Text(
-                                CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (cell >= 24.dp) 13.sp else 12.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Medium, lineHeight = 16.sp),
+                                CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (wide) 13.sp else 15.sp, fontWeight = if (today || (busy && !wide)) FontWeight.Bold else FontWeight.Medium, lineHeight = 18.sp),
                                 color = if (today) Lc.onAccent else if (busy) Lc.ink else Lc.muted, maxLines = 1, softWrap = false,
                             )
                         }

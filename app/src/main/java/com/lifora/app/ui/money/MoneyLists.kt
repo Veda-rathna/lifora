@@ -57,6 +57,8 @@ import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.paySub
+import com.lifora.app.ui.shell.receiveIncome
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -122,13 +124,10 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
                     (if (next!! < ref) "Was due " else "Next ") + Dates.nice(next),
                     if (roomy && every != null && every != 0 && unit != null) cycleText("every ${Dates.unitLabel(every, unit)}") else null,
                 ).joinToString(" \u00B7 ") else "One-time",
-                onClick = { onEdit(i) }, amount = fm(i.amount, state),
+                onClick = { onEdit(i) }, amount = fm(i.amount, state), done = "income:${i.id}" in app.finishing,
                 leading = if (screenWidthDp() >= 400) ({ Icon(INCOME_ICON[i.type] ?: Icons.Outlined.Add, null, Modifier.size(20.dp), tint = Lc.muted) }) else null,
                 trailing = if (due) ({
-                    RowCheck("Mark ${i.name} received") {
-                        app.update { st -> st.copy(incomes = st.incomes.map { if (it.id == i.id) Finance.receiveIncome(it, ref) else it }) }
-                        app.toast("${i.name} received")
-                    }
+                    RowCheck("Mark ${i.name} received", "income:${i.id}" in app.finishing) { app.receiveIncome(i.id, "income:${i.id}") }
                 }) else if (anyDue) ({ CheckGap() }) else null,
             )
         }
@@ -229,17 +228,15 @@ private fun SubRow(s: Subscription, state: State, ref: String, keepGap: Boolean,
     val live = s.status == SubStatus.ACTIVE || s.status == SubStatus.TRIAL
     ListRow(
         s.name, meta = meta, metaColor = if (live && st == "overdue") Lc.bad else if (s.status == SubStatus.TRIAL || (live && st != "ok")) Lc.warn else Lc.muted,
-        onClick = { onEdit(s) }, amount = fm(s.amount, state),
+        onClick = { onEdit(s) }, amount = fm(s.amount, state), done = "pay:${s.id}" in app.finishing,
         trailing = {
-            if (s.status == SubStatus.ACTIVE) RowCheck("Mark ${s.name} paid") {
-                app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) Engine.renewSub(it, ref) else it }) }
-                app.toast("Payment recorded, next renewal moved")
-            } else if (keepGap) CheckGap()
+            if (s.status == SubStatus.ACTIVE) RowCheck("Mark ${s.name} paid", "pay:${s.id}" in app.finishing) { app.paySub(s.id, "pay:${s.id}") }
+            else if (keepGap) CheckGap()
             MoreMenu("More for ${s.name}", listOf(
                 MoreItem("Edit", Icons.Outlined.Edit, { onEdit(s) }),
                 MoreItem("Mark cancelled", Icons.Outlined.Close, {
                     app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) it.copy(status = SubStatus.CANCELLED, cancelledAt = ref) else it }) }
-                    app.toast("Marked cancelled")
+                    app.toast("Marked cancelled") { app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) s else it }) } }
                 }, danger = true, hidden = s.status == SubStatus.CANCELLED),
             ))
         },

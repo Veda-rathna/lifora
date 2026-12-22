@@ -24,6 +24,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.indication
@@ -182,6 +187,31 @@ private fun Modifier.leave(leaving: Boolean): Modifier {
     }
 }
 
+/** A name that is struck out when it is [done]: the line runs through it from left to right, line by line. */
+@Composable
+fun StrikeText(text: String, done: Boolean, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge, maxLines: Int = Int.MAX_VALUE, color: Color = Lc.ink) {
+    val p = androidx.compose.animation.core.animateFloatAsState(if (done) 1f else 0f, androidx.compose.animation.core.tween(if (done) 260 else 140), label = "strike")
+    val ink = androidx.compose.animation.animateColorAsState(if (done) Lc.muted else color, label = "strikeInk")
+    var lines by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    Text(
+        text, modifier.semantics { if (done) stateDescription = "Done" }.drawWithContent {
+            drawContent()
+            val l = lines ?: return@drawWithContent
+            if (p.value <= 0f) return@drawWithContent
+            var left = p.value * (0 until l.lineCount).sumOf { (l.getLineRight(it) - l.getLineLeft(it)).toDouble() }.toFloat()
+            for (i in 0 until l.lineCount) {
+                val from = l.getLineLeft(i)
+                val w = minOf(left, l.getLineRight(i) - from)
+                if (w <= 0f) break
+                val y = l.getLineBaseline(i) - style.fontSize.toPx() * .3f
+                drawLine(ink.value, androidx.compose.ui.geometry.Offset(from, y), androidx.compose.ui.geometry.Offset(from + w, y), 1.5.dp.toPx())
+                left -= w
+            }
+        },
+        style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, color = ink.value, onTextLayout = { lines = it },
+    )
+}
+
 /**
  * The one list row of the app: optional leading, title, ONE meta line, then an [amount] and/or one trailing control.
  * 56dp minimum height. [below] adds a line under the text (a bar, seven day dots). [accent] marks a row found by a link.
@@ -201,8 +231,7 @@ fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, 
         ) {
             leading?.invoke()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (done) Lc.muted else Lc.ink,
-                    textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                StrikeText(title, done, maxLines = 2)
                 if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = if (metaColor == Color.Unspecified) Lc.muted else metaColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (amount != null) Text(amount, style = MaterialTheme.typography.titleSmall, color = if (amountColor == Color.Unspecified) Lc.ink else amountColor, maxLines = 1, softWrap = false)

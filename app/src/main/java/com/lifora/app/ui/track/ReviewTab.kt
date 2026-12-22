@@ -60,6 +60,7 @@ import com.lifora.app.ui.home.StuckSection
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppController
+import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.tasks.TSheet
 import com.lifora.app.ui.tasks.TipEmpty
@@ -84,7 +85,7 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
         app.offerAfterPush(n)
     }
     fun someday(id: String) { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) it.copy(someday = true) else it }) }; app.toast("Moved to Someday") }
-    fun done(id: String) { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) Engine.completeTask(it, ref) else it }) }; app.toast("Marked done") }
+    fun done(id: String) { app.finishTask(id) }
 
     // nothing anywhere yet: only the empty state
     if (state.tasks.isEmpty() && state.habits.isEmpty() && state.focusSessions.isEmpty() && state.reviews.isEmpty() && state.manualExpenses.isEmpty()) {
@@ -183,7 +184,7 @@ private fun MissedList(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         SectionHeader("Missed", count = r.missed.size) { GhostButton("Auto-plan all", { app.modal = ShellModal.AutoPlan(r.missed.map { it.taskId }, 7) }) }
         for (m in r.missed) ListRow(
-            m.title, meta = "was due ${Dates.nice(m.date)}", metaColor = Lc.bad,
+            m.title, leaving = m.taskId in app.finishing, meta = "was due ${Dates.nice(m.date)}", metaColor = Lc.bad,
             trailing = {
                 GhostButton("Today", { move(m.taskId, ref); app.toast("Moved to today") })
                 MoreMenu("More actions for ${m.title}", listOf(

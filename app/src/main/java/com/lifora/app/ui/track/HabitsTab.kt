@@ -58,6 +58,7 @@ import com.lifora.app.ui.components.RingProgress
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.AppController
+import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
@@ -101,7 +102,7 @@ internal fun LazyListScope.habitsItems(
 internal const val NEW = "+"
 
 private fun tap(app: AppController, h: Habit, d: String, step: Int = 1) =
-    app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) Habits.checkIn(it, d, step) else it }) }
+    app.checkHabit(h.id, d, step)
 
 @Composable
 private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?) -> Unit) {
@@ -117,7 +118,7 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
         h.time?.takeIf { it.isNotEmpty() }?.let { CalendarRules.labelTime(ScheduleRules.toMin(it)) },
     ).joinToString(" \u00b7 ")
     ListRow(
-        h.name, meta = meta, onClick = { onEdit(h.id) },
+        h.name, meta = meta, onClick = { onEdit(h.id) }, done = done,
         leading = { HabitCheck(h, c, done, planned || c > 0) { tap(app, h, ref) } },
         trailing = {
             MoreMenu("More actions for ${h.name}", listOf(
@@ -136,8 +137,9 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
 @Composable
 private fun HabitCheck(h: Habit, c: Int, done: Boolean, enabled: Boolean, onTap: () -> Unit) {
     val col = parseHexColor(h.color)
+    val touch = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onTap)
+        Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled) { if (!done) touch.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); onTap() }
             .clearAndSetSemantics { role = Role.Button; contentDescription = if (done) "Undo ${h.name} today" else "Mark ${h.name} done today" },
         contentAlignment = Alignment.Center,
     ) {

@@ -8,6 +8,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -16,6 +19,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +58,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +72,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Dialog
@@ -266,7 +275,17 @@ fun Modifier.popupGlass(c: LiforaColors, shape: Shape): Modifier =
     drawBehind { drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .06f), Color.Transparent), endY = minOf(size.height, 160.dp.toPx()))) }
         .border(1.dp, Brush.verticalGradient(listOf(c.rimHi, c.rimLo, Color.Transparent)), shape)
 
-/** The app's bottom sheet: glass over a blurred page. Same use as Material's ModalBottomSheet. */
+/** Keeps an upward scroll or flick that a list did not use away from the sheet: the sheet only follows a finger going down. */
+private val StayPut = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = if (available.y < 0) Offset(0f, available.y) else Offset.Zero
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = if (available.y < 0) Velocity(0f, available.y) else Velocity.Zero
+}
+
+/**
+ * The app's bottom sheet: glass over a blurred page. Same use as Material's ModalBottomSheet, which bounces when a sheet is
+ * nearly as tall as the screen: its gap for the status bar depends on where it stands, and where it stands on its height.
+ * So this one always ends under the status bar, has no such gap, and does not take flicks from the list inside it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassSheet(
@@ -276,10 +295,17 @@ fun GlassSheet(
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = popupColor(), contentColor = Lc.ink, shape = shape,
-        scrimColor = Color.Black.copy(alpha = .45f), dragHandle = null, contentWindowInsets = { if (fullHeight) WindowInsets(0, 0, 0, 0) else BottomSheetDefaults.windowInsets },
+        scrimColor = Color.Black.copy(alpha = .45f), dragHandle = null, contentWindowInsets = { if (fullHeight) WindowInsets(0, 0, 0, 0) else BottomSheetDefaults.windowInsets.only(WindowInsetsSides.Bottom) },
     ) {
         BlurBehind()
-        Column(Modifier.fillMaxWidth().popupGlass(Lc, shape)) {
+        val statusBar = WindowInsets.statusBars
+        val roof = Modifier.layout { m, c ->
+            val p = m.measure(c.copy(minHeight = 0, maxHeight = (c.maxHeight - statusBar.getTop(this) - 12.dp.roundToPx()).coerceAtLeast(0)))
+            layout(p.width, p.height) { p.place(0, 0) }
+        }
+        // a drag on the title counts as a scroll of nothing, so it passes StayPut too
+        val still = rememberScrollableState { 0f }
+        Column(roof.fillMaxWidth().nestedScroll(StayPut).scrollable(still, Orientation.Vertical).popupGlass(Lc, shape)) {
             if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
             content()
         }

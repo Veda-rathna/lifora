@@ -69,6 +69,7 @@ import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.home.overdueText
 import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.finishAsking
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -259,12 +260,9 @@ internal fun TaskPanel(onOpenTask: (Task) -> Unit) {
                     if (t.recurrence != null) "repeats" else "",
                 ).filter { it.isNotEmpty() }.take(2).joinToString(" · ").replaceFirstChar { it.uppercase() }
                 ListRow(
-                    t.title, meta = sub.ifEmpty { null }, metaColor = if (g == "Overdue") Lc.bad else Color.Unspecified, onClick = { onOpenTask(t) },
+                    t.title, meta = sub.ifEmpty { null }, metaColor = if (g == "Overdue") Lc.bad else Color.Unspecified, onClick = { onOpenTask(t) }, leaving = t.id in app.finishing,
                     leading = {
-                        GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Mark ${t.title} done" }, onChange = {
-                            app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) Engine.completeTask(it, ref) else it }) }
-                            app.toast("${t.title} done")
-                        })
+                        GlassCheck(t.id in app.finishing, Modifier.rowCheck().semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishAsking(t) })
                     },
                     trailing = if (cat != null) ({ Box(Modifier.padding(end = Space.md).size(8.dp).clip(CircleShape).background(hex(cat.color))) }) else null,
                 )

@@ -55,7 +55,13 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - The chosen tab is always `glassPill` (tab bar, section tabs), never solid white. The tab bar places everything from two
   animated numbers (`tabEdges`), so pill, icons and name cannot drift apart. Dim an icon with `ModulateAlpha`: a plain
   layer alpha drops it for one frame when it leaves 1.
-- Ticking a task goes through `app.finish(id) { save }`: the row shows the tick, folds away (`ListRow(leaving=)`), then the data changes.
+- Everything that can be ticked goes through `ui/shell/Ticks.kt` (`finishTask`, `tickStep`, `checkHabit`, `paySub`, `receiveIncome`): the row
+  strikes its name out (`StrikeText`, `ListRow(done=)`, or `leaving=` when the row goes away), then the data changes, then a message offers
+  Undo, which puts the old object back. Never change the data from a tick directly. "Done with details" (cost, notes, date) is in the "..." menu.
+- Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
+- `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
+  the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
+- The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
 - Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).

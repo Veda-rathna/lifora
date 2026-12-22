@@ -109,12 +109,10 @@ internal fun Dot(hex: String?, size: Int = 8) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(parseHexColor(hex)))
 }
 
-/** The trailing check of a row ("Mark Rent paid"). */
+/** The trailing check of a row ("Mark Rent paid"). [on]: it was ticked a moment ago. */
 @Composable
-internal fun RowCheck(description: String, onCheck: () -> Unit) {
-    val app = com.lifora.app.ui.shell.LocalApp.current
-    GlassCheck(description in app.finishing, Modifier.semantics { contentDescription = description }, onChange = { app.finish(description, onCheck) })
-}
+internal fun RowCheck(description: String, on: Boolean, onCheck: () -> Unit) =
+    GlassCheck(on, Modifier.semantics { contentDescription = description }, onChange = { onCheck() })
 
 /** The width of [RowCheck], for rows without one, so the amounts stay in one column. */
 @Composable

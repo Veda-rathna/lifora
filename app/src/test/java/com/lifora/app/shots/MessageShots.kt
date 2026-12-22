@@ -80,4 +80,45 @@ class MessageShots {
         open("money")
         for (i in 0 until 4) { rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipe(center, center.copy(y = center.y - 200f), 400) }; rule.waitForIdle(); save("scrolled_$i") }
     }
+
+    /** Offline and back: the note floats over the page, the cloud stays in the header. */
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun syncNote() {
+        Harness.online()
+        val store = Harness.store(Sample.sampleState(), synced = false)
+        fun <T> set(name: String, v: T) { @Suppress("UNCHECKED_CAST") (com.lifora.app.data.StateStore::class.java.getDeclaredField(name).apply { isAccessible = true }.get(store) as kotlinx.coroutines.flow.MutableStateFlow<T>).value = v }
+        fun status(s: com.lifora.app.data.SyncStatus, n: Int) = rule.runOnUiThread { set("_pending", n); set("_status", s) }
+        val session = Harness.session()
+        rule.setContent { LiforaTheme { AppShell(session, Harness.user, store, startRoute = "home") } }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        status(com.lifora.app.data.SyncStatus.OFFLINE, 2); rule.mainClock.advanceTimeBy(2500); save("sync_offline")
+        status(com.lifora.app.data.SyncStatus.SAVED, 0); rule.mainClock.advanceTimeBy(800); save("sync_saved")
+    }
+
+    private fun tickOn(route: String, what: String, name: String, section: String? = null) {
+        open(route)
+        if (section != null) { rule.onAllNodes(hasContentDescription("More sections") and hasClickAction()).onFirst().performClick(); rule.waitForIdle(); rule.onAllNodes(hasText(section, substring = true) and hasClickAction()).onLast().performClick(); rule.waitForIdle() }
+        rule.mainClock.autoAdvance = false
+        rule.onAllNodes(hasContentDescription(what, substring = true) and hasClickAction()).onFirst().performClick()
+        rule.mainClock.advanceTimeBy(130); save("${name}_0"); rule.mainClock.advanceTimeBy(250); save("${name}_1"); rule.mainClock.advanceTimeBy(1200); save("${name}_2")
+    }
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickABill() = tickOn("money", " paid", "tick_bill", "Bills")
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickAHabit() = tickOn("track", "Mark No sugar done", "tick_habit")
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickATask() = tickOn("tasks", "Mark ", "tick_task")
+    /** The day summary is a window of its own: its message has to float inside it. */
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickInTheDaySummary() {
+        open("home")
+        rule.onAllNodes(hasContentDescription("summary", substring = true) and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onAllNodes(hasContentDescription("Mark ", substring = true) and hasClickAction()).onLast().performClick()
+        rule.mainClock.advanceTimeBy(1600)
+        rule.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/tick_summary.png")
+    }
+
+    private fun year(name: String) {
+        open("calendar")
+        rule.onAllNodes(hasText("Year") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
+        save(name)
+    }
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun yearOnAPhone() = year("year_phone")
 }

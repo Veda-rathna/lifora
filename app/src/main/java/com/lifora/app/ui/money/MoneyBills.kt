@@ -45,6 +45,8 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.ui.graphics.Color
 import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.finishTask
+import com.lifora.app.ui.shell.paySub
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
@@ -88,18 +90,15 @@ private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != 
 private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit) {
     val app = LocalApp.current
     val late = b.next != null && b.next < ref
+    val key = "pay:${b.id}"
     val open = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) }
     ListRow(
         b.name,
         meta = listOfNotNull(b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),
-        metaColor = if (late) Lc.bad else Lc.muted, onClick = open, amount = fm(b.amount, state),
+        metaColor = if (late) Lc.bad else Lc.muted, onClick = open, amount = fm(b.amount, state), done = key in app.finishing,
         trailing = {
-            if (checkable(b, weekEnd)) RowCheck("Mark ${b.name} paid") {
-                app.update { d ->
-                    if (b.kind == "sub") d.copy(subscriptions = d.subscriptions.map { if (it.id == b.id) Engine.renewSub(it, ref) else it })
-                    else d.copy(tasks = d.tasks.map { if (it.id == b.id) Engine.completeTask(it, ref) { c -> c.copy(cost = it.amount) } else it })
-                }
-                app.toast("Payment recorded")
+            if (checkable(b, weekEnd)) RowCheck("Mark ${b.name} paid", key in app.finishing) {
+                if (b.kind == "sub") app.paySub(b.id, key) else app.finishTask(b.id, key = key) { it.copy(cost = b.amount) }
             } else if (keepGap) CheckGap()
             MoreMenu("More for ${b.name}", listOf(
                 MoreItem(if (b.autopay) "Turn off autopay" else "Turn on autopay", Icons.Outlined.CreditCard, { setAutopay(app, b, !b.autopay) }),

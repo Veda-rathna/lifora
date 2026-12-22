@@ -59,8 +59,8 @@ class TapThroughTest {
     @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40 }
     @After fun unpin() { Dates.clock = oldClock; nowMinOverride = null }
 
-    private fun start() {
-        store = Harness.store(Sample.sampleState())
+    private fun start(synced: Boolean? = null) {
+        store = if (synced == null) Harness.store(Sample.sampleState()) else Harness.store(Sample.sampleState(), synced)
         val session = Harness.session()
         rule.setContent { LiforaTheme { AppShell(session, Harness.user, store) } }
         rule.waitForIdle()
@@ -236,6 +236,76 @@ class TapThroughTest {
         report()
     }
 
+    /**
+     * Ticks the first [upTo] things on the page whose tick is named like [name]. Each must be struck out at once, change the data,
+     * and offer an Undo that puts everything back exactly.
+     */
+    private fun tickAndUndo(page: String, name: Regex, upTo: Int = 3) {
+        val tick = SemanticsMatcher("a tick $name") { n -> n.descriptions.any { name.matches(it) } } and hasClickAction()
+        val names = rule.onAllNodes(tick).fetchSemanticsNodes().map { n -> n.descriptions.first { name.matches(it) } }.distinct().take(upTo)
+        assertTrue("$page has nothing to tick like $name", names.isNotEmpty())
+        for (n in names) {
+            val before = state
+            val struck = struckOut()
+            rule.mainClock.autoAdvance = false
+            rule.onAllNodes(cd(n)).onFirst().performClick()
+            rule.mainClock.advanceTimeBy(200)
+            assertTrue("$page: \"$n\" is not struck out", struckOut() > struck)
+            rule.mainClock.autoAdvance = true
+            rule.mainClock.advanceTimeBy(900); rule.waitForIdle()
+            assertTrue("$page: \"$n\" changed nothing", state != before)
+            val undo = if (dialogs() > 0) inDialog(button("Undo")) else button("Undo")
+            assertTrue("$page: no Undo after \"$n\"", exists(undo))
+            tap(undo)
+            assertEquals("$page: Undo after \"$n\" did not put it back", before, state)
+        }
+    }
+    private fun struckOut() = rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Done") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().size
+
+    @Test fun `ticks on Home and in the day summary`() {
+        start(); tickAndUndo("Home", Regex("Mark .* done"), 4)
+        if (exists(button("Full summary"))) {
+            tap(button("Full summary"))
+            tickAndUndo("Day summary", Regex("Mark .* done"))
+            tickAndUndo("Day summary", Regex("Check in (Read|No sugar|Meditate).*"))
+        }
+    }
+
+    @Test fun `ticks on Tasks and Goals`() {
+        start(); goTab("Tasks"); tickAndUndo("Tasks", Regex("Mark .* done"), 4)
+        goTab("Track"); goSection("Goals"); tickAndUndo("Goals", Regex("Mark .* done"))
+    }
+
+    @Test fun `ticks on Habits`() {
+        start(); goTab("Track"); goSection("Habits"); tickAndUndo("Habits", Regex("Mark (?!Drink).* done today"))
+    }
+
+    @Test fun `ticks on Money`() {
+        start(); goTab("Money")
+        goSection("Bills"); tickAndUndo("Bills", Regex("Mark .* paid"))
+        goSection("Subscriptions"); tickAndUndo("Subscriptions", Regex("Mark .* paid"))
+        goSection("Income"); tickAndUndo("Income", Regex("Mark .* received"))
+    }
+
+    @Test fun `the page stays put when the connection goes and comes back`() {
+        Harness.online(); start(synced = false)
+        fun status(s: com.lifora.app.data.SyncStatus, waiting: Int) {
+            fun <T> set(name: String, v: T) { @Suppress("UNCHECKED_CAST") (com.lifora.app.data.StateStore::class.java.getDeclaredField(name).apply { isAccessible = true }.get(store) as kotlinx.coroutines.flow.MutableStateFlow<T>).value = v }
+            rule.runOnUiThread { set("_pending", waiting); set("_status", s) }
+        }
+        fun title() = rule.onAllNodes(hasText("Home")).fetchSemanticsNodes().minOf { it.positionInRoot.y }
+        val y = title()
+        rule.mainClock.autoAdvance = false
+        for ((s, n, text) in listOf(Triple(com.lifora.app.data.SyncStatus.OFFLINE, 2, "Offline"), Triple(com.lifora.app.data.SyncStatus.SAVED, 0, "All changes saved"))) {
+            status(s, n)
+            var seen = false
+            repeat(40) { rule.mainClock.advanceTimeBy(100); assertEquals("the page moved ($s)", y, title(), 0.5f); seen = seen || exists(hasText(text, substring = true)) }
+            assertTrue("no note says \"$text\"", seen)
+        }
+        rule.mainClock.advanceTimeBy(6000)
+        assertTrue("the note stays for ever", !exists(hasText("All changes saved")))
+    }
+
     @Test fun `add a task, complete it, undo`() {
         start(); goTab("Tasks")
         tap(cd("New task"))
@@ -248,7 +318,6 @@ class TapThroughTest {
         assertTrue(added[0].history.isEmpty())
 
         tap(cd("Mark Tap test task done"))
-        tap(inDialog(button("Mark done")))
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle() // the row shows its tick and leaves first
         fun task() = state.tasks.first { it.title == "Tap test task" }
         assertEquals("task not completed", 1, task().history.size)

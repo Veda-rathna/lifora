@@ -128,6 +128,7 @@ fun RecordServiceModal(scheduleId: String, onClose: () -> Unit) {
     var notes by remember { mutableStateOf("") }
     fun save() {
         val r = reading
+        val was = app.state
         app.update { st ->
             val rec = ServiceRecord(Ids.uid(), date, r, cost, provider.ifEmpty { null }, notes.ifEmpty { null })
             st.copy(
@@ -138,7 +139,14 @@ fun RecordServiceModal(scheduleId: String, onClose: () -> Unit) {
                 },
             )
         }
-        app.toast("Service recorded. Next due recalculated.")
+        app.toast("Service recorded. Next due recalculated.") {
+            app.update { st ->
+                st.copy(
+                    schedules = st.schedules.map { x -> if (x.id == s.id) was.schedules.find { it.id == s.id } ?: x else x },
+                    assets = st.assets.map { x -> if (x.id == s.assetId) was.assets.find { it.id == x.id } ?: x else x },
+                )
+            }
+        }
         onClose()
     }
     AddSheet(title = "Record service: ${s.title}", onClose = onClose, onSave = { save() }) {

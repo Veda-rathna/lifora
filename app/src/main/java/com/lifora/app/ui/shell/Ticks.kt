@@ -1,0 +1,115 @@
+package com.lifora.app.ui.shell
+
+import com.lifora.app.domain.Blocking
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Engine
+import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Habits
+import com.lifora.app.domain.Steps
+import com.lifora.app.domain.TaskFlow
+import com.lifora.app.model.Completion
+import com.lifora.app.model.Habit
+import com.lifora.app.model.SubStatus
+import com.lifora.app.model.Subscription
+import com.lifora.app.model.Task
+import com.lifora.app.model.TaskStatus
+import kotlinx.coroutines.launch
+
+/*
+ * Everything that can be ticked goes through here, so it always looks the same: the tick fills and a line runs through the
+ * name (rows show this while their key is in [AppController.finishing]), then the change is saved and a message offers Undo.
+ * Undo puts the thing back exactly as it was.
+ */
+
+private fun AppController.putTask(t: Task) = update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) t else it }) }
+
+private fun nextOn(date: String?) = if (date.isNullOrEmpty()) "" else ". Next on ${Dates.nice(date)}"
+
+/** Finishes a task. [key] is what its row looks for in finishing. [now] skips the wait where no row shows it (a pop-up that closed). */
+internal fun AppController.finishTask(id: String, date: String = Dates.today(), key: String = id, now: Boolean = false, extra: (Completion) -> Completion = { it }) {
+    val save = save@{
+        val before = state.tasks
+        val old = before.find { it.id == id } ?: return@save
+        val new = Engine.completeTask(old, date, extra)
+        putTask(new)
+        told(before, old, new, "Marked done")
+    }
+    if (now) save() else finish(key, save)
+}
+
+/** The message after [old] became [new], and which tasks that sets free. */
+private fun AppController.told(before: List<Task>, old: Task, new: Task, msg: String) {
+    val undo = { putTask(old) }
+    toast(if (new.status == TaskStatus.ACTIVE) "Done${nextOn(new.dueDate)}" else msg, undo)
+    Blocking.notifyDone(before, old.id, { m, u -> toast(m, u) }, undo)
+}
+
+/** Finishes a task from a list, after asking when it still waits on another one. */
+internal fun AppController.finishAsking(t: Task) = whenFree(t) { finishTask(t.id) }
+
+/** Runs [go] unless [t] waits on an open task and the person says no. */
+internal fun AppController.whenFree(t: Task, go: () -> Unit) {
+    val w = TaskFlow.openBlockers(t, state.tasks).firstOrNull()
+    if (w == null) go()
+    else scope.launch { if (ask("Still waiting", "This task is still waiting on ${w.title}. Mark done anyway?", ok = "Mark done")) go() }
+}
+
+/** Skips one date of a repeating task. */
+internal fun AppController.skipTask(id: String) {
+    val old = state.tasks.find { it.id == id } ?: return
+    val new = Engine.completeTask(old, Dates.today()) { it.copy(skipped = true) }
+    putTask(new)
+    toast("Skipped${nextOn(new.dueDate)}") { putTask(old) }
+}
+
+/** Ticks or unticks a step. The last one may finish the whole task: then the task's row is struck out too. */
+internal fun AppController.tickStep(taskId: String, stepId: String) {
+    val old = state.tasks.find { it.id == taskId } ?: return
+    val step = old.steps?.find { it.id == stepId } ?: return
+    val finishes = Steps.toggleStep(old, stepId).history.size > old.history.size
+    if (finishes) finish(taskId) {
+        val before = state.tasks
+        val cur = before.find { it.id == taskId } ?: return@finish
+        val new = Steps.toggleStep(cur, stepId)
+        putTask(new)
+        told(before, cur, new, "All steps done, task finished")
+    } else {
+        putTask(Steps.toggleStep(old, stepId))
+        if (!step.done) toast("Step done") { putTask(old) }
+    }
+}
+
+/** One check-in of a habit (a second tap on a finished one takes it back). [leaves]: its row goes away once it is done. */
+internal fun AppController.checkHabit(id: String, date: String = Dates.today(), step: Int = 1, leaves: Boolean = false) {
+    fun put(h: Habit) = update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) h else it }) }
+    val old = state.habits.find { it.id == id } ?: return
+    val new = Habits.checkIn(old, date, step)
+    val n = Habits.countOn(new, date)
+    fun save() {
+        put(new)
+        if (n <= Habits.countOn(old, date)) return
+        val day = if (date == Dates.today()) "" else " on ${Dates.nice(date)}"
+        toast(if (Habits.doneOn(new, date)) "${old.name} done$day" else "${old.name}: $n of ${old.target}$day") { put(old) }
+    }
+    if (leaves && Habits.doneOn(new, date)) finish(habitKey(id)) { save() } else save()
+}
+
+internal fun habitKey(id: String) = "habit:$id"
+
+/** A subscription was paid, or kept when its trial ends. */
+internal fun AppController.paySub(id: String, key: String) = finish(key) {
+    fun put(s: Subscription) = update { st -> st.copy(subscriptions = st.subscriptions.map { if (it.id == s.id) s else it }) }
+    val old = state.subscriptions.find { it.id == id } ?: return@finish
+    val trial = old.status == SubStatus.TRIAL
+    val new = if (trial) old.copy(status = SubStatus.ACTIVE, nextRenewal = old.trialEnds ?: old.nextRenewal, trialEnds = null) else Engine.renewSub(old, Dates.today())
+    put(new)
+    toast("${old.name} ${if (trial) "kept" else "paid"}${nextOn(new.nextRenewal)}") { put(old) }
+}
+
+/** Income arrived. */
+internal fun AppController.receiveIncome(id: String, key: String) = finish(key) {
+    val old = state.incomes.find { it.id == id } ?: return@finish
+    val new = Finance.receiveIncome(old, Dates.today())
+    update { st -> st.copy(incomes = st.incomes.map { if (it.id == id) new else it }) }
+    toast("${old.name} received${nextOn(new.nextDate)}") { update { st -> st.copy(incomes = st.incomes.map { if (it.id == id) old else it }) } }
+}

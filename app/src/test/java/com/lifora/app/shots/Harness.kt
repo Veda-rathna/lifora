@@ -30,11 +30,11 @@ object Harness {
     val user = User("shot-user", "asha@example.com", "Asha")
 
     /** A store that never reaches a server (an address that refuses at once) holding [state]. */
-    fun store(state: State): StateStore {
+    fun store(state: State, synced: Boolean = CLEAN): StateStore {
         val s = StateStore(Api("http://127.0.0.1:9", PrefsCookieJar(ctx)), File.createTempFile("shot", ".json").apply { delete() },
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), saveDelayMs = Long.MAX_VALUE / 4)
         s.replace(state)
-        if (CLEAN) showAsSynced(s)
+        if (synced) showAsSynced(s)
         return s
     }
 
@@ -45,7 +45,7 @@ object Harness {
     private val CLEAN = System.getenv("LIFORA_CLEAN_SHOTS") == "1"
 
     /** Robolectric's phone has no network by default, which shows the offline bar. */
-    private fun online() {
+    fun online() {
         val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
         val caps = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
         org.robolectric.Shadows.shadowOf(caps).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)

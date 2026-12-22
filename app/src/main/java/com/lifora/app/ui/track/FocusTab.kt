@@ -73,6 +73,7 @@ import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.FocusController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
@@ -163,7 +164,7 @@ private fun FocusCard(state: State, app: AppController) {
                 f.timer.taskId ?: "", { f.setTask(it.ifEmpty { null }) }, label = "Working on", placeholder = "No task (just focus)", sheetTitle = "Working on",
             )
             if (task != null && mode != Focus.FOCUS) SecondaryButton("Mark \u201c${task.title}\u201d done", {
-                app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == task.id) Engine.completeTask(it, ref) else it }) }
+                app.finishTask(task.id, now = true)
                 f.setTask(null)
             }, icon = Icons.Outlined.Check)
         }

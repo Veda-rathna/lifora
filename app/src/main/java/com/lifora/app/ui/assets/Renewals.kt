@@ -132,18 +132,27 @@ fun RenewDialog(renewal: Renewal, onClose: () -> Unit) {
     fun save() {
         if (expires.isEmpty()) return
         val next = Renewals.renew(renewal, date, cost, expires)
+        val was = app.state
+        val paid = Ids.uid()
         app.update { st ->
             var d = st.copy(renewals = st.renewals.map { if (it.id == renewal.id) next else it })
             val c = cost
             if (c != null && c != 0.0) {
                 d = d.copy(manualExpenses = d.manualExpenses + ManualExpense(
-                    Ids.uid(), date, c, if (renewal.kind == "insurance" || renewal.kind == "health") "insurance" else "bills", "Renewed: ${renewal.title}",
+                    paid, date, c, if (renewal.kind == "insurance" || renewal.kind == "health") "insurance" else "bills", "Renewed: ${renewal.title}",
                 ))
             }
             if (renewal.id.startsWith("warranty-")) d = d.copy(assets = d.assets.map { if (it.id == renewal.assetId) it.copy(warrantyUntil = expires) else it })
             d
         }
-        app.toast("Renewed till ${Dates.nice(expires, true)}")
+        app.toast("Renewed till ${Dates.nice(expires, true)}") {
+            app.update { st ->
+                st.copy(
+                    renewals = st.renewals.map { if (it.id == renewal.id) renewal else it }, manualExpenses = st.manualExpenses.filter { it.id != paid },
+                    assets = st.assets.map { x -> if (renewal.id == "warranty-${x.id}") x.copy(warrantyUntil = was.assets.find { it.id == x.id }?.warrantyUntil) else x },
+                )
+            }
+        }
         onClose()
     }
     AddSheet(title = "Renew: ${renewal.title}", onClose = onClose, onSave = { save() }, saveEnabled = expires.isNotEmpty(), saveLabel = "Renew") {

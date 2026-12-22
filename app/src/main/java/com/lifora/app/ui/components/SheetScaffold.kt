@@ -52,7 +52,7 @@ import com.lifora.app.ui.theme.Space
 @Composable
 fun GlassForm(
     title: String, onClose: () -> Unit, inline: Boolean = false, subtitle: String? = null, maxWidth: Int = 560,
-    footer: (@Composable FlowRowScope.() -> Unit)? = null, actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable FlowRowScope.() -> Unit)? = null, actions: (@Composable () -> Unit)? = null, messages: Boolean = false, content: @Composable ColumnScope.() -> Unit,
 ) {
     val wide = isWide()
     val h = LocalConfiguration.current.screenHeightDp
@@ -61,12 +61,22 @@ fun GlassForm(
             GlassPanel(Modifier.widthIn(max = if (wide) maxWidth.dp else 10_000.dp).fillMaxWidth().heightIn(max = (h * (if (wide) .9f else .96f)).dp)) { GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content) }
         }
         wide -> GlassDialog(onClose, Modifier.widthIn(max = maxWidth.dp).fillMaxWidth(0.92f).heightIn(max = (h * 0.9f).dp).imePadding()) {
-            GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content)
+            WithMessages(messages) { GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content) }
         }
         else -> GlassSheet(onClose, dragHandle = null, fullHeight = true) {
-            GlassFormBody(title, subtitle, onClose, footer, Modifier.heightIn(max = (h * .94f).dp), actions, content)
+            WithMessages(messages) { GlassFormBody(title, subtitle, onClose, footer, Modifier.heightIn(max = (h * .94f).dp), actions, content) }
         }
     }
+}
+
+/** Draws the app's messages (the ones with Undo); set by the shell. A pop-up is a window of its own, so it has to show them itself. */
+val LocalMessages = androidx.compose.runtime.staticCompositionLocalOf<@Composable () -> Unit> { {} }
+
+/** Things can be ticked inside this pop-up, so the message with Undo floats over it, not behind it. */
+@Composable
+private fun WithMessages(on: Boolean, content: @Composable () -> Unit) = Box {
+    content()
+    if (on) Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp)) { LocalMessages.current() }
 }
 
 /** Title, optional [actions] and round close button of a pop-up. */

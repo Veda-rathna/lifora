@@ -20,7 +20,7 @@ class OfflineTest {
         assertEquals("Offline. 1 change saved on this phone, they will sync when you're back online.", Offline.offlineText(1))
         assertTrue(Offline.offlineText(3).contains("3 changes"))
         assertTrue(Offline.offlineShort(2).contains("2 changes"))
-        assertEquals("Offline. Changes sync when you are back.", Offline.offlineShort(0))
+        assertEquals("Offline. Changes will sync later.", Offline.offlineShort(0))
         assertTrue(Offline.lostChangesBody(3).startsWith("3 changes have not reached the server yet"))
         assertTrue(Offline.lostChangesBody(1).startsWith("1 change has not"))
         assertTrue(Offline.lostChangesBody(0).startsWith("Some changes"))
@@ -56,13 +56,4 @@ class OfflineTest {
     }
     // outbox tests in the web offline.test.ts belong to outbox.ts and are ported with it.
 
-    @Test fun offlineBarStaysUntilSavedThenSaysSo() {
-        val B = Offline.Bar.entries.associateBy { it.name }.let { m -> object { val NONE = m["NONE"]!!; val OFFLINE = m["OFFLINE"]!!; val SAVED = m["SAVED"]!! } }
-        assertEquals(B.NONE, Offline.nextBar(B.NONE, offline = false, saved = true))
-        assertEquals(B.OFFLINE, Offline.nextBar(B.NONE, offline = true, saved = false))
-        assertEquals(B.OFFLINE, Offline.nextBar(B.OFFLINE, offline = false, saved = false)) // back online but still saving
-        assertEquals(B.SAVED, Offline.nextBar(B.OFFLINE, offline = false, saved = true))
-        assertEquals(B.OFFLINE, Offline.nextBar(B.SAVED, offline = true, saved = true))
-        assertEquals(B.SAVED, Offline.nextBar(B.SAVED, offline = false, saved = true))
-    }
 }

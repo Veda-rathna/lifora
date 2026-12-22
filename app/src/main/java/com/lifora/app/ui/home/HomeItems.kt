@@ -49,6 +49,9 @@ import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.Pill
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.finishTask
+import com.lifora.app.ui.shell.paySub
+import com.lifora.app.ui.shell.receiveIncome
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
@@ -111,42 +114,20 @@ internal fun snoozeItem(app: AppController, item: Item, until: String) {
 
 /** The main action of an item: finish a task, record a service, renew a subscription, receive income... */
 internal fun doneItem(app: AppController, item: Item, onRecord: (String) -> Unit = { app.go(Tab.ASSETS, app.state.schedules.find { s -> s.id == it }?.assetId) }) {
-    val ref = Dates.today()
-    val st = app.state
     if (item.key.startsWith("waiting:")) {
-        val prev = st.tasks.find { it.id == item.id }?.waiting
-        app.update { s -> s.copy(tasks = s.tasks.map { if (it.id == item.id) it.copy(waiting = null) else it }) }
-        app.toast("Got it, back on your lists") { app.update { s -> s.copy(tasks = s.tasks.map { if (it.id == item.id) it.copy(waiting = prev) else it }) } }
+        app.finish(item.key) { app.state.tasks.find { it.id == item.id }?.let { com.lifora.app.ui.tasks.gotIt(app, it) } }
         return
     }
     when (item.kind) {
-        "task" -> app.finish(item.id) {
-            val before = app.state.tasks
-            val t = before.find { it.id == item.id } ?: return@finish
-            app.update { s -> s.copy(tasks = s.tasks.map { if (it.id == item.id) Engine.completeTask(it, ref) else it }) }
-            val undo = { app.update { s -> s.copy(tasks = s.tasks.map { if (it.id == item.id) Engine.undoComplete(it) else it }) } }
-            app.toast(if (t.recurrence != null) "Done. Next occurrence scheduled." else "Marked done", undo)
-            Blocking.notifyDone(before, item.id, { m, u -> app.toast(m, u) }, undo)
-        }
+        "task" -> app.finishTask(item.id)
         "maintenance" -> onRecord(item.id)
-        "subscription" -> {
-            app.update { s ->
-                s.copy(subscriptions = s.subscriptions.map {
-                    if (it.id != item.id) it
-                    else if (it.status == SubStatus.TRIAL) it.copy(status = SubStatus.ACTIVE, nextRenewal = it.trialEnds ?: it.nextRenewal, trialEnds = null)
-                    else Engine.renewSub(it, ref)
-                })
-            }
-            app.toast("Subscription updated")
-        }
-        "income" -> {
-            app.update { s -> s.copy(incomes = s.incomes.map { if (it.id == item.id) Finance.receiveIncome(it, ref) else it }) }
-            app.toast("Income received")
-        }
+        "subscription" -> app.paySub(item.id, item.key)
+        "income" -> app.receiveIncome(item.id, item.key)
         "budget" -> app.go(Tab.MONEY, item.id)
-        "warranty" -> {
-            app.update { s -> s.copy(settings = s.settings.copy(dismissedWarranty = s.settings.dismissedWarranty + item.id)) }
-            app.toast("Warranty reminder dismissed")
+        "warranty" -> app.finish(item.key) {
+            fun dismissed(fn: (List<String>) -> List<String>) = app.update { s -> s.copy(settings = s.settings.copy(dismissedWarranty = fn(s.settings.dismissedWarranty))) }
+            dismissed { it + item.id }
+            app.toast("Warranty reminder dismissed") { dismissed { it - item.id } }
         }
     }
 }
@@ -184,12 +165,13 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compos
         crit?.reasons?.firstOrNull()?.takeIf { it != "High" },
         (if (item.date == null) item.detail else item.detail.substringBefore(" \u00b7 ")).takeIf { it.isNotEmpty() && !overdue && (task == null || isFollow) },
     ).take(2).joinToString(" \u00b7 ")
+    val leaving = (if (task != null && !isFollow) item.id else item.key) in app.finishing
     var recordId by rememberSaveable { mutableStateOf<String?>(null) }
     ListRow(
-        item.title, modifier, gapBelow = gapBelow, leaving = task != null && !isFollow && item.id in app.finishing, meta = meta.ifEmpty { null }, metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { openItem(app, item) },
+        item.title, modifier, gapBelow = gapBelow, leaving = leaving, meta = meta.ifEmpty { null }, metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { openItem(app, item) },
         leading = {
-            if (task != null && !isFollow) GlassCheck(item.id in app.finishing, Modifier.rowCheck().semantics { contentDescription = "Mark ${item.title} done" }, onChange = { doneItem(app, item) })
-            else Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = Lc.muted) }
+            if (task != null && !isFollow) GlassCheck(leaving, Modifier.rowCheck().semantics { contentDescription = "Mark ${item.title} done" }, onChange = { doneItem(app, item) })
+            else Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { if (leaving) GlassCheck(true) else Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = Lc.muted) }
         },
         amount = item.amount?.let { fmtMoney(it, state.settings.currency) }, amountColor = if (item.kind == "income") Lc.ok else Color.Unspecified,
         trailing = {

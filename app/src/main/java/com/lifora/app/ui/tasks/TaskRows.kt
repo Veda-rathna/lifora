@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -45,7 +46,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Buffer
@@ -69,12 +69,15 @@ import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.Pill
 import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.components.StrikeText
 import com.lifora.app.ui.home.overdueText
 import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.home.shortCategory
 import com.lifora.app.ui.home.whenText
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.skipTask
+import com.lifora.app.ui.shell.tickStep
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
@@ -100,7 +103,7 @@ internal fun gotIt(app: AppController, t: Task) {
 @Composable
 internal fun TaskRow(
     t: Task, tab: String, state: State, ref: String, paused: Boolean, critReason: String?, isCrit: Boolean, areaLabel: String,
-    stepsOpen: Boolean, onToggleSteps: () -> Unit, onOpen: () -> Unit, onDone: () -> Unit, onWait: () -> Unit,
+    stepsOpen: Boolean, onToggleSteps: () -> Unit, onOpen: () -> Unit, onDone: () -> Unit, onDetails: () -> Unit, onWait: () -> Unit,
 ) {
     val app = LocalApp.current
     val inbox = tab == Inbox.TAB_INBOX
@@ -140,22 +143,22 @@ internal fun TaskRow(
             if (t.recurrence != null) Icon(Icons.Outlined.Repeat, "Repeats", Modifier.padding(end = Space.xs).size(14.dp), tint = Lc.muted)
             if (high && !inbox) Pill("High")
             val steps = MoreItem(if (stepsOpen) "Hide steps" else "Show steps", Icons.Outlined.Checklist, onToggleSteps, hidden = prog.total == 0)
-            if (inbox) InboxTools(t, steps)
+            val details = MoreItem("Done with details", Icons.Outlined.TaskAlt, onDetails, hidden = !active)
+            if (inbox) InboxTools(t, steps, details)
             else MoreMenu("More actions for ${t.title}", listOf(
-                steps,
+                details, steps,
                 MoreItem("Skip to next", Icons.Outlined.SkipNext, {
-                    patchTask(app, t.id) { x -> Engine.completeTask(x, ref) { it.copy(skipped = true) } }
-                    app.toast("Skipped to next occurrence")
+                    app.skipTask(t.id)
                 }, hidden = !(active && t.recurrence != null)),
                 MoreItem(if (w != null) "Got it" else "Waiting for\u2026", Icons.Outlined.Schedule, { if (w != null) gotIt(app, t) else onWait() }, hidden = !canWait(t)),
-                MoreItem("Bring back", Icons.Outlined.Undo, { patchTask(app, t.id) { Inbox.bringBack(it) } }, hidden = tab != Inbox.TAB_SOMEDAY),
+                MoreItem("Bring back", Icons.Outlined.Undo, { patchTask(app, t.id) { Inbox.bringBack(it) }; app.toast("Back on your lists") { patchTask(app, t.id) { t } } }, hidden = tab != Inbox.TAB_SOMEDAY),
                 MoreItem("Reopen", Icons.Outlined.Undo, { reopen() }, hidden = !done),
                 MoreItem("Archive", Icons.Outlined.Inventory2, {
                     val prev = t.status
                     patchTask(app, t.id) { it.copy(status = TaskStatus.ARCHIVED) }
                     app.toast("Archived") { patchTask(app, t.id) { it.copy(status = prev) } }
                 }, hidden = t.status == TaskStatus.ARCHIVED),
-                MoreItem("Restore", Icons.Outlined.Undo, { patchTask(app, t.id) { it.copy(status = TaskStatus.ACTIVE) } }, hidden = t.status != TaskStatus.ARCHIVED),
+                MoreItem("Restore", Icons.Outlined.Undo, { patchTask(app, t.id) { it.copy(status = TaskStatus.ACTIVE) }; app.toast("Restored") { patchTask(app, t.id) { t } } }, hidden = t.status != TaskStatus.ARCHIVED),
             ))
         },
         below = if (prog.total > 0 && stepsOpen) ({ CardSteps(t) }) else null,
@@ -169,21 +172,19 @@ internal fun CardSteps(t: Task) {
     Column(Modifier.fillMaxWidth()) {
         for (s in t.steps.orEmpty()) Row(
             Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(10.dp))
-                .clickable(role = Role.Checkbox) { patchTask(app, t.id) { Steps.toggleStep(it, s.id) } }.semantics(mergeDescendants = true) {},
+                .clickable(role = Role.Checkbox) { app.tickStep(t.id, s.id) }.semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassCheck(s.done, Modifier.padding(end = Space.sm))
-            Text(
-                s.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (s.done) Lc.muted else Lc.ink,
-                textDecoration = if (s.done) TextDecoration.LineThrough else null,
-            )
+            val done = s.done || t.id in app.finishing
+            GlassCheck(done, Modifier.padding(end = Space.sm))
+            StrikeText(s.title, done, Modifier.weight(1f), MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
-/** Sorts one inbox item (Inbox.tsx InboxTools), "Today" first. [steps] is the row's own menu item. */
+/** Sorts one inbox item (Inbox.tsx InboxTools), "Today" first. [steps] and [details] are the row's own menu items. */
 @Composable
-internal fun InboxTools(task: Task, steps: MoreItem) {
+internal fun InboxTools(task: Task, steps: MoreItem, details: MoreItem) {
     val app = LocalApp.current
     val state = com.lifora.app.ui.shell.appState()
     var picking by remember { mutableStateOf(false) }
@@ -196,7 +197,7 @@ internal fun InboxTools(task: Task, steps: MoreItem) {
         MoreItem("Set area", Icons.Outlined.Category, { areaOpen = true }),
         MoreItem("Someday", Icons.Outlined.Bedtime, { patchTask(app, task.id) { Inbox.sortToSomeday(it) }; app.toast("Moved to Someday", restore) }),
         MoreItem("Done sorting", Icons.Outlined.Check, { patchTask(app, task.id) { Inbox.doneSorting(it) }; app.toast("Sorted", restore) }, hidden = task.areaId.isNullOrEmpty()),
-        steps,
+        details, steps,
         MoreItem("Delete", Icons.Outlined.Delete, {
             app.scope.launch {
                 if (app.ask("Delete this task?", ok = "Delete", danger = true)) {

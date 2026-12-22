@@ -49,7 +49,10 @@ import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.RingProgress
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.home.fmtMoney
+import com.lifora.app.ui.components.GlassCheck
+import com.lifora.app.ui.components.StrikeText
 import com.lifora.app.ui.shell.AppController
+import com.lifora.app.ui.shell.finishAsking
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.TipEmpty
@@ -136,7 +139,7 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
         if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.sm).semantics { contentDescription = "Next steps" }) {
             val more = next.size - 1
             (if (all) next else next.take(1)).forEachIndexed { k, t ->
-                NextStep(app, t, ref, if (k > 0 || more == 0) null else ({
+                NextStep(app, t, if (k > 0 || more == 0) null else ({
                     IconButton({ all = !all }) {
                         Icon(if (all) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (all) "Hide steps" else "Show $more more step${if (more == 1) "" else "s"}", tint = Lc.muted)
                     }
@@ -147,16 +150,12 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun NextStep(app: AppController, t: Task, ref: String, trailing: (@Composable () -> Unit)? = null) {
+private fun NextStep(app: AppController, t: Task, trailing: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) {
-                app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) Engine.completeTask(it, ref) else it }) }
-            }.clearAndSetSemantics { role = Role.Button; contentDescription = "Mark ${t.title} done" },
-            contentAlignment = Alignment.Center,
-        ) { Box(Modifier.size(20.dp).border(2.dp, Lc.muted, CircleShape)) }
+        val going = t.id in app.finishing
+        GlassCheck(going, Modifier.padding(end = Space.sm).semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishAsking(t) })
         Column(Modifier.weight(1f)) {
-            Text(t.title, style = MaterialTheme.typography.bodyMedium)
+            StrikeText(t.title, going, style = MaterialTheme.typography.bodyMedium)
             if (!t.dueDate.isNullOrEmpty()) Cap(Dates.nice(t.dueDate))
         }
         trailing?.invoke()

@@ -38,6 +38,8 @@ import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.finishAsking
+import com.lifora.app.ui.shell.whenFree
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
@@ -80,12 +82,8 @@ fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingVal
             TaskRow(
                 t, tab, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id), areaLabel = "",
                 stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) }, onOpen = { editId = t.id },
-                onDone = {
-                    app.scope.launch {
-                        val w = TaskFlow.openBlockers(t, app.state.tasks).firstOrNull()
-                        if (w == null || app.ask("Still waiting", "This task is still waiting on ${w.title}. Mark done anyway?", ok = "Mark done")) completeId = t.id
-                    }
-                },
+                onDone = { app.finishAsking(t) },
+                onDetails = { app.whenFree(t) { completeId = t.id } },
                 onWait = { waitId = t.id },
             )
         }

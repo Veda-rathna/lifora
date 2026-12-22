@@ -70,7 +70,14 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import com.lifora.app.domain.Offline
+import com.lifora.app.ui.components.LocalMessages
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -142,7 +149,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
         else { armed = System.currentTimeMillis() + 2000; app.toast("Press back again to close Lifora") }
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalApp provides app) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides null) { MessagePill(d) } } }) {
         // the page fills the whole screen and the glass bar floats over it, bending the rows that pass underneath
         val page = rememberLayerBackdrop(onDraw = remember { { drawRect(LiforaColors().bg); drawContent() } })
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -153,18 +160,22 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                 if (wide) SideRail(tab, short, onGo = { app.go(it) }, onMore = { moreOpen = true })
                 Box(Modifier.weight(1f)) {
                     CompositionLocalProvider(LocalBottomBar provides if (showBar) navInset + TAB_BAR else navInset, LocalOwnLight provides !wide) {
-                        WithOfflineBar(app) {
-                            NavHost(nav, startDestination = "$startRoute?focus={focus}") {
+                        NavHost(nav, startDestination = "$startRoute?focus={focus}") {
                                 for (t in Tab.entries) composable(
                                     route = "${t.route}?focus={focus}",
                                     arguments = listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }),
                                 ) { e -> ScreenRegistry.Screen(t, e.arguments?.getString("focus")) }
                             }
-                        }
                     }
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                val pending by app.store.pending.collectAsState()
+                val note = syncNote(app)
+                // one note at a time: a message with Undo goes first
+                AnimatedContent(if (snackbar.currentSnackbarData != null) Offline.Bar.NONE else note, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentAlignment = Alignment.BottomCenter, label = "sync") { n ->
+                    CompositionLocalProvider(LocalGlassBackdrop provides if (wide) null else page) { SyncPill(n, pending) }
+                }
                 SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides if (wide) null else page) { MessagePill(d) } }
                 if (showBar) CompositionLocalProvider(LocalGlassBackdrop provides page) { TabPill(tab, onGo = { app.go(it) }, onMore = { moreOpen = true }) }
                 else Spacer(Modifier.navigationBarsPadding().height(8.dp))
@@ -199,18 +210,24 @@ private val MORE_HINT = mapOf(Tab.TRACK to "Habits, goals, focus timer and week 
 @Composable
 internal fun MessagePill(d: SnackbarData) {
     val action = d.visuals.actionLabel
+    MessageGlass(end = if (action != null) 6.dp else 22.dp) {
+        Text(d.visuals.message, Modifier.weight(1f).padding(vertical = 12.dp), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = Lc.ink)
+        if (action != null) Box(
+            Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button) { d.performAction() }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center,
+        ) { Text(action, style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = Lc.ink, maxLines = 1) }
+    }
+}
+
+/** The glass pill of every message at the bottom. [wrap]: only as wide as its text. */
+@Composable
+internal fun MessageGlass(wrap: Boolean = false, end: androidx.compose.ui.unit.Dp = 22.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     // on tablets there is no page to blur, so the pill is solid and the rows under it never show through
     val look = if (LocalGlassBackdrop.current != null) Modifier.liquidGlass(MessageShape, blur = 14.dp, tint = Lc.glassMessage) else Modifier.glass(Lc, MessageShape, Lc.glassBar)
     Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.widthIn(max = 400.dp).fillMaxWidth().then(look).heightIn(min = 52.dp).padding(start = 22.dp, end = if (action != null) 6.dp else 22.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(d.visuals.message, Modifier.weight(1f).padding(vertical = 12.dp), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = Lc.ink)
-            if (action != null) Box(
-                Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button) { d.performAction() }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center,
-            ) { Text(action, style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = Lc.ink, maxLines = 1) }
-        }
+            Modifier.widthIn(max = 400.dp).then(if (wrap) Modifier else Modifier.fillMaxWidth()).then(look).heightIn(min = if (wrap) 44.dp else 52.dp).padding(start = if (wrap) 16.dp else 22.dp, end = end),
+            verticalAlignment = Alignment.CenterVertically, content = content,
+        )
     }
 }
 private val MessageShape = RoundedCornerShape(26.dp)

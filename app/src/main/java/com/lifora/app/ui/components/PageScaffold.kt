@@ -42,8 +42,9 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
         if (onBack != null) GlassIconButton(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack, Modifier.padding(end = 6.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         val chip = when (status) { SyncStatus.LOADING -> "Loading"; SyncStatus.SAVING -> "Saving"; SyncStatus.OFFLINE -> "Offline"; SyncStatus.ERROR -> "Not saved"; SyncStatus.SAVED -> null }
-        // like the web: the chip is hidden while the offline bar under the header shows
+        // offline shows as a cloud instead of the chip
         val offline = com.lifora.app.ui.shell.isOffline(app)
+        com.lifora.app.ui.shell.OfflineCloud()
         if (chip != null && !offline) Pill(chip, color = if (status == SyncStatus.OFFLINE || status == SyncStatus.ERROR) Lc.warn else Lc.muted)
         // a page opened from another one keeps to Back, its name and its own action
         if (onBack == null) GlassIconButton(Icons.Outlined.Search, "Search everything", { app.modal = ShellModal.Search })

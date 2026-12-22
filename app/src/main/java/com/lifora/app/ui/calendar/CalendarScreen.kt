@@ -78,6 +78,8 @@ import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.pageLight
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.checkHabit
+import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
@@ -164,12 +166,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     fun openEv(e: CalEvent) { if (CalLayout.isHabitGroup(e)) pickDay(e.date) else detail = e }
     fun goToday() { cursor = ref; selDay = ref }
     fun step(dir: Int) { cursor = CalendarRules.stepView(view, cursor, dir) }
-    fun complete(e: CalEvent) {
-        val before = state.tasks.find { it.id == e.refId } ?: return
-        app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == e.refId) Engine.completeTask(it, ref) else it }) }
-        app.toast("Marked done") { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == before.id) before else it }) } }
-    }
-    fun tapHabit(e: CalEvent, stepBy: Int) = app.update { st -> st.copy(habits = st.habits.map { if (it.id == e.refId) Habits.checkIn(it, e.date, stepBy) else it }) }
+    fun complete(e: CalEvent) = app.finishTask(e.refId, now = true)
+    fun tapHabit(e: CalEvent, stepBy: Int) = app.checkHabit(e.refId, e.date, stepBy)
 
     val searchFocus = remember { FocusRequester() }
     LaunchedEffect(searchOpen) { if (searchOpen) runCatching { searchFocus.requestFocus() } }
@@ -233,6 +231,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         }
                     }
                     if (phone && !searchOpen) {
+                        com.lifora.app.ui.shell.OfflineCloud()
                         if (!foldToday && !todayShown) GlassIconButton(Icons.Outlined.Today, "Today", ::goToday)
                         MoreMenu("More calendar options", listOf(
                             MoreItem("Today", Icons.Outlined.Today, ::goToday, hidden = !foldToday || todayShown),

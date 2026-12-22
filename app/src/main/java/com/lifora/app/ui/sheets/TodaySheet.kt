@@ -48,6 +48,9 @@ import com.lifora.app.ui.home.greeting
 import com.lifora.app.ui.home.hourNow
 import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.checkHabit
+import com.lifora.app.ui.shell.finishTask
+import com.lifora.app.ui.shell.habitKey
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
@@ -67,18 +70,11 @@ fun TodaySheet(onClose: () -> Unit) {
     val cur = state.settings.currency
     val m = b.money
     val tasksById = state.tasks.associateBy { it.id }
-    val toast: (String, (() -> Unit)?) -> Unit = { msg, undo -> app.toast(msg, undo) }
-    fun finish(id: String) = app.finish(id) {
-        val before = app.state.tasks
-        app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) Engine.completeTask(it, ref) else it }) }
-        app.toast("Marked done")
-        Blocking.notifyDone(before, id, toast)
-    }
     fun tomorrow(id: String) {
         val cur0 = tasksById[id] ?: return
         val n = TaskFlow.moveTask(cur0, Dates.addDays(ref, 1), "tomorrow")
         app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) n else it }) }
-        app.toast("Moved to tomorrow")
+        app.toast("Moved to tomorrow") { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) cur0 else it }) } }
         app.offerAfterPush(n)
     }
     fun canMove(id: String) = tasksById[id]?.let { it.recurrence == null } == true
@@ -96,7 +92,7 @@ fun TodaySheet(onClose: () -> Unit) {
     @Composable
     fun row(id: String, title: String, meta: String, metaColor: Color = Color.Unspecified) = ListRow(
         title, leaving = id in app.finishing, meta = meta.ifEmpty { null }, metaColor = metaColor, onClick = { go2(Tab.TASKS, id) },
-        leading = { GlassCheck(id in app.finishing, Modifier.rowCheck().semantics { contentDescription = "Mark $title done" }, onChange = { finish(id) }) },
+        leading = { GlassCheck(id in app.finishing, Modifier.rowCheck().semantics { contentDescription = "Mark $title done" }, onChange = { app.finishTask(id) }) },
         amount = tasksById[id]?.amount?.takeIf { it != 0.0 }?.let { fmtMoney(it, cur) },
         trailing = {
             MoreMenu("More actions for $title", listOf(
@@ -106,7 +102,7 @@ fun TodaySheet(onClose: () -> Unit) {
         },
     )
 
-    SheetFrame(greeting(hourNow()), onClose, subtitle = Dates.nice(ref, true), maxWidth = 720) {
+    SheetFrame(greeting(hourNow()), onClose, subtitle = Dates.nice(ref, true), maxWidth = 720, messages = true) {
         if (nothing) EmptyState("Nothing planned", "A good day to get ahead.", icon = Icons.Outlined.WbSunny)
         if (timed.isNotEmpty()) Block("Scheduled") { for (t in timed) row(t.id, t.title, ScheduleRules.niceTime(t.time)) }
         if (due.isNotEmpty() || b.overdue.isNotEmpty()) Block("Due and overdue") {
@@ -124,9 +120,12 @@ fun TodaySheet(onClose: () -> Unit) {
             )
         }
         if (habits.isNotEmpty()) Block("Habits") {
-            for (h in habits) ListRow(h.name, leading = {
-                GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) Habits.checkIn(it, ref) else it }) } })
-            })
+            for (h in habits) {
+                val going = habitKey(h.id) in app.finishing
+                ListRow(h.name, meta = if (h.target > 1) "${Habits.countOn(h, ref)} of ${h.target}" else null, leaving = going, leading = {
+                    GlassCheck(going, Modifier.rowCheck().semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) })
+                })
+            }
         }
         if (showMoney) Block("Money this month") {
             StatPanel(listOfNotNull(
