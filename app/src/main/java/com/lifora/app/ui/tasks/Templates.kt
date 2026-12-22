@@ -2,37 +2,29 @@ package com.lifora.app.ui.tasks
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Templates
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskTemplate
 import com.lifora.app.ui.add.TaskForm
 import com.lifora.app.ui.components.EmptyState
-import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
-import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** "Task from template": pick one to fill in the task form, or add it to the Inbox as it is. */
+/** "Task from template": a tap adds it to the Inbox as it is; the menu opens it in the task form first. */
 @Composable
 fun TemplatePicker(onClose: () -> Unit) {
     val app = LocalApp.current
@@ -44,22 +36,22 @@ fun TemplatePicker(onClose: () -> Unit) {
     fun useAsIs(tpl: TaskTemplate) {
         val t = make(tpl).copy(inbox = true)
         app.update { it.copy(tasks = listOf(t) + it.tasks) }
-        app.toast("Added to Inbox")
+        app.toast("Added to Inbox") { app.update { st -> st.copy(tasks = st.tasks.filter { it.id != t.id }) } }
         onClose()
     }
-    TSheet("Task from template", onClose, footer = { GhostButton("Cancel", onClose) }) {
-        if (list.isEmpty()) EmptyState("No templates yet", "Open any task and choose Save as template.")
+    TSheet("Task from template", onClose) {
+        if (list.isEmpty()) EmptyState("No templates yet", "Open any task and choose Save as template.", icon = Icons.Outlined.ContentCopy)
         else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            for (tpl in list) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Column(
-                    Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(Lc.panel2).clickable(role = Role.Button) { preset = make(tpl).let { it.copy(dueDate = it.dueDate ?: com.lifora.app.domain.Dates.today()) } }.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(tpl.name, style = MaterialTheme.typography.labelLarge)
-                    Text("${tpl.steps.size} ${if (tpl.steps.size == 1) "step" else "steps"}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                }
-                GhostButton("Use as is", { useAsIs(tpl) })
-            }
+            for (tpl in list) ListRow(
+                tpl.name, onClick = { useAsIs(tpl) },
+                meta = listOfNotNull("${tpl.steps.size} ${if (tpl.steps.size == 1) "step" else "steps"}", state.lifeAreas.find { it.id == tpl.areaId }?.name).joinToString(" \u00b7 "),
+                trailing = {
+                    MoreMenu("More actions for ${tpl.name}", listOf(
+                        MoreItem("Edit first", Icons.Outlined.Edit, { preset = make(tpl).let { it.copy(dueDate = it.dueDate ?: Dates.today()) } }),
+                        MoreItem("Use as is", Icons.Outlined.Inbox, { useAsIs(tpl) }),
+                    ))
+                },
+            )
         }
     }
 }
