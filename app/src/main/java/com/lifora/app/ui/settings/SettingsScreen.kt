@@ -20,9 +20,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.runtime.key
-import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.SecondaryButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -175,17 +173,15 @@ private fun CategorySettings() {
     var colouring by remember { mutableStateOf<String?>(null) }
     fun change(id: String, f: (Category) -> Category) = app.update { s -> s.copy(categories = s.categories.map { if (it.id == id) f(it) else it }) }
     SHead("Categories")
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+    SCard {
         for (c in state.categories) key(c.id) {
-            ListRow(c.name, onClick = { renaming = c.id }, leading = { NameDot(c.color) }, trailing = {
-                MoreMenu("More for ${c.name}", listOf(
+            SItem(c.name, c.color, onClick = { renaming = c.id }, menu = listOf(
                     MoreItem("Rename", Icons.Outlined.Edit, { renaming = c.id }),
                     MoreItem("Colour", Icons.Outlined.Palette, { colouring = c.id }),
                     MoreItem("Delete", Icons.Outlined.Delete, { app.update { s -> s.copy(categories = s.categories.filter { it.id != c.id }) } }, danger = true),
                 ))
-            })
         }
-        SecondaryButton("Add category", { adding = true }, icon = Icons.Outlined.Add)
+        SBlock { SecondaryButton("Add category", { adding = true }, icon = Icons.Outlined.Add) }
     }
     if (adding) NameDialog("New category", "", { n -> app.update { it.copy(categories = it.categories + Category(Ids.uid(), n, "#4c78a8")) } }, { adding = false })
     state.categories.find { it.id == renaming }?.let { c -> NameDialog("Category name", c.name, { n -> change(c.id) { it.copy(name = n) } }, { renaming = null }) }

@@ -105,9 +105,10 @@ internal fun LazyListScope.focusItems(state: State, app: AppController) {
             Text("Today's sessions", style = MaterialTheme.typography.titleSmall)
             Column(Modifier.padding(top = Space.xs)) {
                 for (x in today) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Text(startTime(x.start), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    Text(x.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Text(Focus.fmtDuration(x.minutes) + if (x.completed) "" else " (stopped)", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    Column(Modifier.weight(1f)) {
+                        Text(x.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(startTime(x.start) + " \u00b7 " + Focus.fmtDuration(x.minutes) + if (x.completed) "" else " (stopped)", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    }
                 }
             }
         }

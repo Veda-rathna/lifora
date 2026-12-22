@@ -163,7 +163,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     val budCols = if (screenWidthDp() >= 700) 2 else 1
     GlassPage(header = {
         PageHeader("Money", addLabel, onAdd)
-        Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; view = it }) }
+        // the tabs share the list's width and left edge on a tablet
+        Box(Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; view = it }) }
     }) { pad ->
         LazyColumn(
             Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
@@ -186,7 +187,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 "income" -> incomeItems(state, ref, range, { editing = Editing.Income(it) }, { app.add = AddKind.INCOME })
                 "received" -> { if (state.received.isNotEmpty()) picker(); receivedItems(state, range, { editing = Editing.Received(it) }, { app.add = AddKind.RECEIVED }) }
                 "goals" -> goalsItems(state, goalId, { goalId = it }, addingGoal, { addingGoal = it })
-                "report" -> reportItems(state)
+                "report" -> reportItems(state) { app.add = AddKind.EXPENSE }
                 "owed" -> item("owed") { OwedView(personId, { personId = it }) }
                 "groups" -> item("groups") { GroupsView(groupId, { groupId = it }) }
                 "trading" -> item("trading") { TradingView() }

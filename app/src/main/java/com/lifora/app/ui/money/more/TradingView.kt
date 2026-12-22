@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.ui.graphics.Color
@@ -43,7 +44,6 @@ import com.lifora.app.domain.MonthPnl
 import com.lifora.app.model.Trade
 import com.lifora.app.ui.Tips
 import com.lifora.app.ui.components.EmptyState
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.tipIcon
@@ -122,11 +122,11 @@ private fun TradeRow(t: Trade, cur: String, onEdit: () -> Unit, onPrice: () -> U
         onClick = onEdit, amount = if (pnl == null) fmtMoney(Ledger.invested(t), cur) else signed(pnl, cur), amountColor = if (pnl == null) Lc.ink else tone(pnl),
         trailing = {
             MoreMenu("More for ${t.symbol}", listOf(
+                MoreItem("Close", Icons.Outlined.Check, onClose, hidden = !open),
                 MoreItem("Price", Icons.Outlined.Sell, onPrice, hidden = !open),
                 MoreItem("Edit", Icons.Outlined.Edit, onEdit),
             ))
         },
-        below = if (open) ({ SecondaryButton("Close", onClose, Modifier.align(Alignment.End)) }) else null,
     )
 }
 

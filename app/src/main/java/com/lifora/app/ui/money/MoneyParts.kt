@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,8 +73,8 @@ internal fun TwoCol(items: List<@Composable () -> Unit>, modifier: Modifier = Mo
 @Composable
 internal fun BarRow(label: String, pct: Double, value: String, top: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Text(label, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = Modifier.weight(1f), height = 6.dp)
+        Text(label, Modifier.weight(1.7f), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = Modifier.weight(0.6f), height = 6.dp)
         Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
     }
 }
@@ -88,6 +90,10 @@ internal fun Dot(hex: String?, size: Int = 8) {
 internal fun RowCheck(description: String, onCheck: () -> Unit) {
     GlassCheck(false, Modifier.semantics { contentDescription = description }, onChange = { onCheck() })
 }
+
+/** The width of [RowCheck], for rows without one, so the amounts stay in one column. */
+@Composable
+internal fun CheckGap() = Spacer(Modifier.width(36.dp))
 
 /** Budget and goal card: name and percent (then [actions]), a bar, "x of y" and one status line. */
 @Composable

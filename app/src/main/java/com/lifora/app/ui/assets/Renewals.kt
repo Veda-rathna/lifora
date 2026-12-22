@@ -1,5 +1,7 @@
 package com.lifora.app.ui.assets
 
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
 import com.lifora.app.ui.components.IntervalField
 import com.lifora.app.ui.components.ListRow
 import androidx.compose.ui.graphics.Color
@@ -101,7 +103,7 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
             { SelectField(Renewals.RENEWAL_KIND_LIST.map { it to Renewals.RENEWAL_KINDS.getValue(it).label }, r.kind, { pickKind(it) }, label = "Kind") },
             { SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, r.assetId ?: "", { pickAsset(it) }, label = "Linked asset", placeholder = "None") },
         )
-        LTextField(r.title, { titled = true; r = r.copy(title = it) }, label = "Title", placeholder = "e.g. Activa insurance")
+        LTextField(r.title, { titled = true; r = r.copy(title = it.replace("\n", " ")) }, label = "Title", placeholder = "e.g. Activa insurance", singleLine = false)
         Grid2(
             { LTextField(r.provider ?: "", { r = r.copy(provider = it.ifEmpty { null }) }, label = "Provider", placeholder = "Company or office") },
             { LTextField(r.number ?: "", { r = r.copy(number = it.ifEmpty { null }) }, label = "Policy or document number") },
@@ -185,13 +187,13 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
         val rel = if (n in 14..59) "in $n days" else if (n < 14) Dates.relative(r.expires, ref) else ""
         // "Expires in 6 days" / "Expired 9 days ago"; the full date, kind and provider are in the form
         "${if (n < 0) "Expired" else "Expires"} ${rel.ifEmpty { Dates.nice(r.expires, true) }}"
-    }
+    }.let { if ((r.cost ?: 0.0) != 0.0) "$it \u00b7 ${fmtMoney(r.cost, cur)}" else it }
     val req = remember { BringIntoViewRequester() }
     if (hl) LaunchedEffect(Unit) { req.bringIntoView() }
     ListRow(
         r.title, Modifier.bringIntoViewRequester(req), meta = meta, metaColor = if (expired) Lc.bad else Color.Unspecified, onClick = onEdit,
         leading = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(renewalIcon(kind.icon), null, Modifier.size(20.dp), tint = Lc.muted) } },
-        accent = if (hl) Lc.accent else null, amount = if ((r.cost ?: 0.0) != 0.0) fmtMoney(r.cost, cur) else null,
+        accent = if (hl) Lc.accent else null,
         trailing = {
             MoreMenu("More for ${r.title}", listOf(
                 MoreItem("Renew", Icons.Outlined.Refresh, onRenew),
@@ -228,9 +230,11 @@ internal fun RenewalList(list: List<Renewal>, ui: RenewalUi, hlId: String? = nul
         section("Next 30 days", g.soon)
         section("Later", g.later)
         if (g.notRenewing.isNotEmpty()) {
-            Row(Modifier.padding(top = Space.sm).semantics { stateDescription = if (showOff) "Open" else "Closed" }) {
-                GhostButton("${if (showOff) "Hide" else "Show"} not renewing (${g.notRenewing.size})", { showOff = !showOff })
-            }
+            ListRow(
+                "${if (showOff) "Hide" else "Show"} not renewing (${g.notRenewing.size})",
+                Modifier.padding(top = Space.sm).semantics { stateDescription = if (showOff) "Open" else "Closed" }, onClick = { showOff = !showOff },
+                trailing = { Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(if (showOff) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Lc.muted) } },
+            )
             if (showOff) section("Not renewing", g.notRenewing)
         }
     }
@@ -246,14 +250,14 @@ internal fun RenewalsTab(ui: RenewalUi, hlId: String?) {
 
 /** Renewals of one asset, shown on its detail page (AssetRenewals). [bare]: no services either, so one section says both. */
 @Composable
-internal fun AssetRenewals(assetId: String, bare: Boolean = false) {
+internal fun AssetRenewals(assetId: String, bare: Boolean = false, quiet: Boolean = false) {
     val state = appState()
     val ui = remember { RenewalUi() }
     val list = state.renewals.filter { it.assetId == assetId }
     SectionHeader("Renewals") {
         GhostButton("Add renewal", { ui.creating = true })
     }
-    if (list.isEmpty()) Text(if (bare) "No renewals or services recorded yet." else "No insurance, PUC or warranty added yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    if (list.isEmpty()) { if (!quiet) Text(if (bare) "No renewals or services recorded yet." else "No insurance, PUC or warranty added yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
     else RenewalList(list, ui)
     RenewalDialogs(ui, assetId)
 }

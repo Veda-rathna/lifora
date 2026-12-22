@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoveDown
@@ -213,14 +216,21 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                         Text(fmtMoney(t.amount, cur), style = MaterialTheme.typography.titleSmall)
                         GhostButton("Paid", { record(t) })
                     }
-                    SubTitle("Each person")
-                    Row(Modifier.fillMaxWidth()) {
+                    var each by rememberSaveable { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = if (each) "Hide" else "Show") { each = !each },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SubTitle("Each person", Modifier.weight(1f))
+                        Icon(if (each) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Lc.muted)
+                    }
+                    if (each) Row(Modifier.fillMaxWidth()) {
                         for ((i, h) in listOf("Person", "Paid", "Share", "Balance").withIndex()) Text(h, Modifier.weight(if (i == 0) 1.1f else 1f), style = MaterialTheme.typography.labelSmall, color = Lc.muted, textAlign = if (i == 0) null else androidx.compose.ui.text.style.TextAlign.End)
                     }
-                    for (m in group.members) {
+                    if (each) for (m in group.members) {
                         val b = net[m.id] ?: 0.0
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
-                            Text(memberName(group, m.id), Modifier.weight(1.1f), style = MaterialTheme.typography.bodySmall)
+                            Text(memberName(group, m.id), Modifier.weight(1.1f), style = MaterialTheme.typography.bodyMedium)
                             Text(fmtMoney(sum.paid[m.id] ?: 0.0, cur), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                             Text(fmtMoney(sum.share[m.id] ?: 0.0, cur), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                             Text((if (b > 0) "+" else if (b < 0) MINUS else "") + fmtMoney(Math.abs(b), cur), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = if (b > 0) Lc.ok else if (b < 0) Lc.bad else Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)

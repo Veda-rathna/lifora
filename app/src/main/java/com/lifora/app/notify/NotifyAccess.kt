@@ -23,8 +23,7 @@ import com.lifora.app.ui.shell.LocalApp
 /** Wording shared by the Settings section, the first-run guide and screenshots (web: NotifySettings, lib/device.ts). */
 object NotifyTexts {
     const val EXPLAIN_TITLE = "Turn on alerts for this device?"
-    const val EXPLAIN_BODY = "Lifora sends reminders, the morning brief and bill alerts, even when the app is closed.\n\n" +
-        "Next, your phone shows its own small box asking to allow notifications from Lifora. Choose Allow. This is asked only once."
+    const val EXPLAIN_BODY = "Reminders, the morning brief and bill alerts, even when Lifora is closed. Your phone asks once next: choose Allow."
     const val BLOCKED = "Notifications are blocked. Allow them for Lifora in your phone's settings."
     const val HOW_TITLE = "Allow notifications"
     const val HOW_BODY = "Open Lifora's notification settings on your phone, turn notifications on, then come back and turn alerts on."

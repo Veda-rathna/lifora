@@ -130,7 +130,7 @@ internal fun GoalForm(goal: SavingsGoal?, onClose: () -> Unit) {
     ) {
         state.goals.find { it.savingsGoalId == g.id }?.let { Note("Part of ${it.name}") }
         if (goal != null && goal.targetDate != null) Bills.goalInfo(goal).let { if (!it.done && it.late && it.eta != null) Note("${fm(Math.ceil(it.perMonth ?: 0.0), state)}/month to reach it by ${Dates.nice(goal.targetDate, true)}") }
-        LTextField(g.name, { g = g.copy(name = it) }, label = "Saving for", placeholder = "e.g. Japan trip 2027, emergency fund, new bike")
+        LTextField(g.name, { g = g.copy(name = it) }, label = "Saving for", placeholder = "e.g. emergency fund")
         Grid2List(listOfNotNull<@Composable () -> Unit>(
             { AmountField(if (g.target == 0.0) null else g.target, { g = g.copy(target = it ?: 0.0) }, label = "Target", currency = cur) },
             { DateField(g.targetDate, { g = g.copy(targetDate = it?.ifEmpty { null }) }, label = "By (optional)", optional = true) },

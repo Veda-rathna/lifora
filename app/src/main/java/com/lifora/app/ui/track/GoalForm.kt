@@ -125,16 +125,16 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
         LTextField(g.name, { g = g.copy(name = it) }, label = "Goal", placeholder = "e.g. Japan 2027")
         Grid2(
             { DateField(g.targetDate, { g = g.copy(targetDate = it) }, label = "Target date (optional)", optional = true) },
-            { ColorField(g.color, { g = g.copy(color = it) }, label = "Colour") },
+            { ColorField(g.color, { g = g.copy(color = it) }, label = "Colour", inline = true) },
         )
         if (goal != null) {
+            for (line in progressLines(state, live ?: goal)) Cap(line)
             ToggleRow("Done", live?.done == true, { on ->
                 if (on) markDone() else {
                     app.update { st -> st.copy(goals = st.goals.map { if (it.id == g.id) it.copy(done = false, doneAt = null) else it }) }
                     onClose()
                 }
             })
-            for (line in progressLines(state, live ?: goal)) Cap(line)
         }
         AreaSelectField(state, g.areaId, { g = g.copy(areaId = it) })
         SelectField(
