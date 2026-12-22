@@ -1,0 +1,79 @@
+// Puts the screens drawn by ReadmeShots into phone and tablet frames and writes the README pictures.
+//   node tools/readme-images/compose.cjs        (needs Playwright with Chromium, see docs/BUILD.md)
+const fs = require('fs'), path = require('path')
+const { chromium } = require('playwright')
+
+const root = path.resolve(__dirname, '../..')
+const shots = path.join(root, 'app/build/outputs/roborazzi/readme')
+const out = path.join(root, 'docs/screenshots')
+const data = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`
+const font = data(path.join(root, 'app/src/main/res/font/inter.ttf'), 'font/ttf')
+const icon = data(path.join(out, 'icon.png'), 'image/png')
+
+/** Pictures: glow colour, then screens from left to right. `down` moves a phone lower. */
+const panels = {
+  plan: { glow: '#3b5bdb', phones: ['home', 'tasks', 'calendar-3-days', 'calendar-month'] },
+  money: { glow: '#1f9d63', phones: ['money', 'bills', 'budgets', 'net-worth'] },
+  habits: { glow: '#7c4dff', phones: ['habits', 'focus', 'goals', 'insights'] },
+  assets: { glow: '#d9822b', phones: ['asset', 'renewals', 'add-menu'] },
+}
+
+// the status bar carries on the colours of the first line of pixels under it
+const statusBar = img => `<div class="status" style="background:url(${img}) 0 0 / 100% 30000%"><span>10:40</span><svg viewBox="0 0 62 18" width="62" height="18" fill="#fff">
+  <path d="M2 16 18 16 18 1Z"/><rect x="28" y="2" width="28" height="13" rx="4" fill="none" stroke="#fff" stroke-width="2"/><rect x="31" y="5" width="18" height="7" rx="1.5"/><rect x="58" y="6" width="3" height="5" rx="1"/></svg></div>`
+const phone = (name, w, down = 0) => {
+  const img = data(path.join(shots, name + '.png'), 'image/png')
+  return `<div class="phone" style="--w:${w}px;margin-top:${down}px"><div class="glass">${statusBar(img)}<img src="${img}"></div></div>`
+}
+const tablet = (name, w) => `<div class="tablet" style="--w:${w}px"><img src="${data(path.join(shots, name + '.png'), 'image/png')}"></div>`
+
+const css = `
+@font-face { font-family: Inter; src: url(${font}); font-weight: 100 900 }
+* { box-sizing: border-box; margin: 0 }
+body { background: transparent; font-family: Inter; color: #f4f4f6; width: 1800px }
+.panel { position: relative; width: 1800px; border-radius: 44px; overflow: hidden; display: flex; align-items: flex-start; justify-content: center;
+  background: radial-gradient(1100px 760px at 50% 108%, color-mix(in srgb, var(--glow) 46%, transparent), transparent 72%),
+    radial-gradient(900px 520px at 12% -12%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 70%), #101014 }
+.phone { --b: calc(var(--w) * .026); width: var(--w); flex: none; padding: var(--b); border-radius: calc(var(--w) * .145);
+  background: linear-gradient(145deg, #5b5b64, #26262b 28%, #1b1b1f 70%, #45454d); box-shadow: 0 40px 70px -18px #000c, 0 0 0 1px #0008 }
+.glass { border-radius: calc(var(--w) * .12); overflow: hidden; background: #1c1d26; position: relative }
+.glass img { width: 100%; display: block }
+.status { height: calc(var(--w) * .088); display: flex; align-items: center; justify-content: space-between; padding: calc(var(--w) * .012) calc(var(--w) * .075) 0; font-weight: 600; font-size: calc(var(--w) * .038) }
+.status svg { width: calc(var(--w) * .125); height: auto }
+.tablet { width: var(--w); flex: none; padding: 15px; border-radius: 42px; background: linear-gradient(145deg, #5b5b64, #26262b 28%, #1b1b1f 70%, #45454d); box-shadow: 0 40px 70px -18px #000c, 0 0 0 1px #0008 }
+.tablet img { width: 100%; display: block; border-radius: 28px }
+.hero { height: 900px; justify-content: flex-start }
+.words { width: 700px; padding: 0 0 0 100px; align-self: center }
+.words img { width: 132px; display: block; margin-bottom: 40px }
+h1 { font-size: 124px; font-weight: 700; letter-spacing: -.045em; line-height: 1 }
+.words p { font-size: 39px; line-height: 1.35; color: #c3c3cc; margin-top: 30px; letter-spacing: -.01em }
+`
+const page = body => `<!doctype html><meta charset="utf-8"><style>${css}</style>${body}`
+
+async function main() {
+  const html = {
+    hero: `<div class="panel hero" style="--glow:#4a55c9"><div class="words"><img src="${icon}"><h1>Lifora</h1><p>Tasks, bills, habits, money<br>and reminders in one place.</p></div>
+      <div style="display:flex;align-items:flex-start;gap:30px;position:absolute;left:716px;top:0">${phone('home', 318, 120)}${phone('money', 318, 56)}${phone('focus-running', 318, 120)}</div></div>`,
+    tablet: `<div class="panel" style="--glow:#3b5bdb;gap:40px;padding:70px 0 80px">${tablet('tablet-calendar', 830)}${tablet('tablet-money', 830)}</div>`,
+  }
+  for (const [name, p] of Object.entries(panels)) {
+    const w = p.phones.length === 4 ? 384 : 400
+    html[name] = `<div class="panel" style="--glow:${p.glow};gap:${p.phones.length === 4 ? 40 : 90}px;padding:70px 0 80px">${p.phones.map((s, i) => phone(s, w, i % 2 ? 44 : 0)).join('')}</div>`
+  }
+  const browser = await chromium.launch()
+  const tab = await browser.newPage({ viewport: { width: 1800, height: 1100 } })
+  for (const [name, body] of Object.entries(html)) {
+    await tab.setContent(page(body))
+    await tab.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]))
+    const png = await tab.locator('.panel').screenshot({ omitBackground: true })
+    const webp = await tab.evaluate(async src => { // a fifth of the size of the PNG
+      const img = new Image(); img.src = src; await img.decode()
+      const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+      c.getContext('2d').drawImage(img, 0, 0)
+      return c.toDataURL('image/webp', 0.93)
+    }, 'data:image/png;base64,' + png.toString('base64'))
+    fs.writeFileSync(path.join(out, name + '.webp'), Buffer.from(webp.split(',')[1], 'base64'))
+  }
+  await browser.close()
+}
+main().catch(e => { console.error(e); process.exit(1) })
