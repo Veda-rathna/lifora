@@ -68,8 +68,8 @@ fun TodaySheet(onClose: () -> Unit) {
     val m = b.money
     val tasksById = state.tasks.associateBy { it.id }
     val toast: (String, (() -> Unit)?) -> Unit = { msg, undo -> app.toast(msg, undo) }
-    fun finish(id: String) {
-        val before = state.tasks
+    fun finish(id: String) = app.finish(id) {
+        val before = app.state.tasks
         app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) Engine.completeTask(it, ref) else it }) }
         app.toast("Marked done")
         Blocking.notifyDone(before, id, toast)
@@ -95,8 +95,8 @@ fun TodaySheet(onClose: () -> Unit) {
 
     @Composable
     fun row(id: String, title: String, meta: String, metaColor: Color = Color.Unspecified) = ListRow(
-        title, meta = meta.ifEmpty { null }, metaColor = metaColor, onClick = { go2(Tab.TASKS, id) },
-        leading = { GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Mark $title done" }, onChange = { finish(id) }) },
+        title, leaving = id in app.finishing, meta = meta.ifEmpty { null }, metaColor = metaColor, onClick = { go2(Tab.TASKS, id) },
+        leading = { GlassCheck(id in app.finishing, Modifier.rowCheck().semantics { contentDescription = "Mark $title done" }, onChange = { finish(id) }) },
         amount = tasksById[id]?.amount?.takeIf { it != 0.0 }?.let { fmtMoney(it, cur) },
         trailing = {
             MoreMenu("More actions for $title", listOf(

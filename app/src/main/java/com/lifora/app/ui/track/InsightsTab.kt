@@ -240,7 +240,7 @@ private fun LegendLine(color: Color, h: androidx.compose.ui.unit.Dp, text: Strin
 @Composable
 private fun TrendChart(points: List<Insights.TrendPoint>) {
     val measurer = rememberTextMeasurer()
-    val axis = TextStyle(color = Lc.muted, fontSize = 12.sp)
+    val axis = TextStyle(fontFamily = com.lifora.app.ui.theme.Inter, color = Lc.muted, fontSize = 12.sp)
     val accent = Lc.accent
     val faint = Lc.faint
     val grid = Lc.line

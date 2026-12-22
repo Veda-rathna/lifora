@@ -1,14 +1,15 @@
 package com.lifora.app.ui.shell
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
+import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import com.lifora.app.ui.components.glassPill
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,27 +27,21 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.lifora.app.ui.components.GlassAsk
 import com.lifora.app.ui.components.GlassSheet
-import com.lifora.app.ui.components.GlassTravel
 import com.lifora.app.ui.components.LocalBottomBar
 import com.lifora.app.ui.components.LocalGlassBackdrop
 import com.lifora.app.ui.components.LocalOwnLight
-import com.lifora.app.ui.components.TabSpot
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.theme.LiforaColors
-import com.lifora.app.ui.theme.glassRim
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -170,9 +165,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                SnackbarHost(snackbar) { d ->
-                    Snackbar(d, Modifier.padding(horizontal = 14.dp).widthIn(max = 480.dp).border(1.dp, glassRim(Lc), RoundedCornerShape(24.dp)), shape = RoundedCornerShape(24.dp), containerColor = Lc.sheet, contentColor = Lc.ink, actionColor = Lc.ink)
-                }
+                SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides if (wide) null else page) { MessagePill(d) } }
                 if (showBar) CompositionLocalProvider(LocalGlassBackdrop provides page) { TabPill(tab, onGo = { app.go(it) }, onMore = { moreOpen = true }) }
                 else Spacer(Modifier.navigationBarsPadding().height(8.dp))
             }
@@ -202,6 +195,26 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
 private val MORE_HINT = mapOf(Tab.TRACK to "Habits, goals, focus timer and week review", Tab.ASSETS to "Bike, car, appliances and renewals", Tab.SETTINGS to "Account, alerts, categories and backups")
 
+/** A short message, with Undo when there is one: one pill of the same glass, width and side gaps as the tab bar under it. */
+@Composable
+internal fun MessagePill(d: SnackbarData) {
+    val action = d.visuals.actionLabel
+    // on tablets there is no page to blur, so the pill is solid and the rows under it never show through
+    val look = if (LocalGlassBackdrop.current != null) Modifier.liquidGlass(MessageShape, blur = 14.dp, tint = Lc.glassMessage) else Modifier.glass(Lc, MessageShape, Lc.glassBar)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.widthIn(max = 400.dp).fillMaxWidth().then(look).heightIn(min = 52.dp).padding(start = 22.dp, end = if (action != null) 6.dp else 22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(d.visuals.message, Modifier.weight(1f).padding(vertical = 12.dp), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = Lc.ink)
+            if (action != null) Box(
+                Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button) { d.performAction() }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center,
+            ) { Text(action, style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = Lc.ink, maxLines = 1) }
+        }
+    }
+}
+private val MessageShape = RoundedCornerShape(26.dp)
+
 /** Height of the floating tab bar with the gaps around it. */
 private val TAB_BAR = 82.dp
 
@@ -220,9 +233,9 @@ private fun SideRail(tab: Tab, short: Boolean, onGo: (Tab) -> Unit, onMore: () -
 @Composable
 private fun RailItem(icon: ImageVector, label: String, on: Boolean, showLabel: Boolean, onClick: () -> Unit) {
     val c = Lc
-    val fg = if (on) c.onAccent else c.muted
+    val fg = if (on) c.ink else c.muted
     Column(
-        Modifier.width(if (showLabel) 84.dp else 56.dp).heightIn(min = if (showLabel) 64.dp else 52.dp).clip(RoundedCornerShape(28.dp)).background(if (on) c.accent else androidx.compose.ui.graphics.Color.Transparent)
+        Modifier.width(if (showLabel) 84.dp else 56.dp).heightIn(min = if (showLabel) 64.dp else 52.dp).clip(RoundedCornerShape(28.dp)).then(if (on) Modifier.glass(c, RoundedCornerShape(28.dp), c.pill) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { selected = on; contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
@@ -239,48 +252,81 @@ private fun NavLabel(text: String, color: androidx.compose.ui.graphics.Color) {
     Text(text, color = color, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp))
 }
 
+/** How much wider than the others the open tab is while it shows its name. */
+private const val OPEN_TAB = 1.4f
+
+/** Left edges of [n] tabs over [width]; the tabs near [pos] are wider by [open]. The last value is the right end. */
+internal fun tabEdges(n: Int, width: Float, pos: Float, open: Float): FloatArray {
+    val w = FloatArray(n) { 1f + OPEN_TAB * open * (1f - kotlin.math.abs(it - pos)).coerceAtLeast(0f) }
+    val unit = width / w.sum()
+    val x = FloatArray(n + 1)
+    for (i in 0 until n) x[i + 1] = x[i] + w[i] * unit
+    return x
+}
+
 /**
- * The phone tab bar: a floating pill of clear glass over the page. The current tab sits under a white pill that travels
- * like the reference tabs (it becomes a lens on the way); right after a tap it widens to show the tab's name for a moment.
+ * The phone tab bar: a floating pill of clear glass over the page. A glass pill glides to the current tab and, right after a
+ * tap, opens for a moment to show its name. Two numbers ([pos] of the pill, how far it is [open]) place everything in one
+ * go, so the pill, the icons and the name can never run apart.
  */
 @Composable
 private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
     val c = Lc
     val inMore = tab in Tab.MORE
-    var say by remember { mutableStateOf<Tab?>(null) }
+    val items = Tab.PHONE_MAIN.map { Triple(it, it.icon, it.label) } + Triple(if (inMore) tab else null, if (inMore) tab.icon else Icons.Outlined.Menu, if (inMore) tab.label else "More")
+    val n = items.size
+    val current = if (inMore) items.lastIndex else Tab.PHONE_MAIN.indexOf(tab)
+    var saying by remember { mutableStateOf(false) }
     var first by remember { mutableStateOf(true) }
     LaunchedEffect(tab) {
         if (first) { first = false; return@LaunchedEffect }
-        say = tab; kotlinx.coroutines.delay(1700); say = null
+        saying = true; kotlinx.coroutines.delay(1700); saying = false
     }
-    val items = Tab.PHONE_MAIN.map { Triple(it, it.icon, it.label) } + Triple(if (inMore) tab else null, if (inMore) tab.icon else Icons.Outlined.Menu, if (inMore) tab.label else "More")
-    val spots = remember { mutableStateMapOf<Int, TabSpot>() }
-    val current = if (inMore) items.lastIndex else Tab.PHONE_MAIN.indexOf(tab)
+    val pos = animateFloatAsState(current.toFloat(), spring(dampingRatio = .9f, stiffness = 380f), label = "pos")
+    val open = animateFloatAsState(if (saying) 1f else 0f, spring(dampingRatio = 1f, stiffness = 300f), label = "open")
+    fun near(i: Int) = (1f - kotlin.math.abs(i - pos.value)).coerceIn(0f, 1f)
+    fun edges(width: Float) = tabEdges(n, width, pos.value.coerceIn(0f, n - 1f), open.value.coerceIn(0f, 1f))
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.widthIn(max = 400.dp).fillMaxWidth().liquidGlass(CircleShape, blur = 7.dp, bend = 22.dp).padding(6.dp)) {
-            GlassTravel(current, { spots[current] }, 52.dp, pill = c.accent) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    for ((i, item) in items.withIndex()) {
-                        val (t, icon, label) = item
-                        val isMore = i == items.lastIndex
-                        val on = i == current
-                        val saying = on && say != null && say == tab
-                        val weight by animateFloatAsState(if (saying) 2.4f else 1f, spring(dampingRatio = .8f, stiffness = 300f), label = "w")
-                        val fg by animateColorAsState(if (on) c.onAccent else c.ink.copy(alpha = .78f), label = "fg")
-                        val press = remember { MutableInteractionSource() }
-                        Row(
-                            Modifier.weight(weight).height(52.dp).onPlaced { spots[i] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.swell(press, .08f)
-                                .clickable(role = Role.Tab, interactionSource = press, indication = null) { if (isMore) onMore() else onGo(t!!) }
-                                .semantics(mergeDescendants = true) { contentDescription = label; selected = on },
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
-                            AnimatedVisibility(saying, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-                                val fsz = with(LocalDensity.current) { 14.dp.toSp() }
-                                Text(label, color = fg, fontSize = fsz, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
-                            }
-                        }
-                    }
+        Layout(
+            modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().liquidGlass(CircleShape, bend = 12.dp).padding(6.dp).drawBehind {
+                val x = edges(size.width)
+                val p = pos.value.coerceIn(0f, n - 1f)
+                val i = p.toInt().coerceAtMost(n - 2)
+                val left = x[i] + (x[i + 1] - x[i]) * (p - i)
+                val right = x[i + 1] + (x[i + 2] - x[i + 1]) * (p - i)
+                glassPill(c, left, right - left, size.height)
+            },
+            content = {
+                val textSize = with(LocalDensity.current) { 14.dp.toSp() }
+                for ((i, item) in items.withIndex()) {
+                    val (t, icon, label) = item
+                    val press = remember(i) { MutableInteractionSource() }
+                    Box(
+                        Modifier.fillMaxSize().clickable(role = Role.Tab, interactionSource = press, indication = null) { if (i == n - 1) onMore() else onGo(t!!) }
+                            .semantics { contentDescription = label; selected = i == current },
+                    )
+                    Icon(icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f).graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = .66f + .34f * near(i) })
+                    Text(
+                        label, color = c.ink, fontSize = textSize, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                        modifier = Modifier.clearAndSetSemantics {}.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; val o = (open.value * near(i)).coerceIn(0f, 1f); alpha = ((o - .6f) / .4f).coerceIn(0f, 1f) },
+                    )
+                }
+            },
+        ) { parts, cs ->
+            val h = 52.dp.roundToPx()
+            val x = edges(cs.maxWidth.toFloat())
+            val loose = Constraints()
+            val hit = List(n) { parts[it * 3].measure(Constraints.fixed((x[it + 1] - x[it]).toInt(), h)) }
+            val icon = List(n) { parts[it * 3 + 1].measure(loose) }
+            val name = List(n) { parts[it * 3 + 2].measure(loose) }
+            layout(cs.maxWidth, h) {
+                for (i in 0 until n) {
+                    val o = (open.value * near(i)).coerceIn(0f, 1f)
+                    val extra = o * (8.dp.toPx() + name[i].width)
+                    val start = x[i] + (x[i + 1] - x[i] - icon[i].width - extra) / 2
+                    hit[i].place(x[i].toInt(), 0)
+                    icon[i].place(start.roundToInt(), (h - icon[i].height) / 2)
+                    name[i].place((start + icon[i].width + 8.dp.toPx()).roundToInt(), (h - name[i].height) / 2)
                 }
             }
         }

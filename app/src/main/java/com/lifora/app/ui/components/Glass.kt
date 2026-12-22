@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import android.graphics.RuntimeShader
 import android.os.Build
 import android.view.WindowManager
@@ -53,7 +54,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -128,7 +128,7 @@ fun Modifier.pageLight(): Modifier = if (LocalOwnLight.current) ambient(Lc) else
 
 /** Clear glass over [LocalGlassBackdrop]. Falls back to painted glass where there is nothing to bend or no blur. */
 @Composable
-fun Modifier.liquidGlass(shape: CornerBasedShape = CircleShape, tint: Color = Lc.glassClear, blur: Dp = 5.dp, bend: Dp = 16.dp): Modifier {
+fun Modifier.liquidGlass(shape: CornerBasedShape = CircleShape, tint: Color = Lc.glassClear, blur: Dp = 10.dp, bend: Dp = 8.dp): Modifier {
     val backdrop = LocalGlassBackdrop.current
     val c = Lc
     if (backdrop == null || !CAN_BLUR) return this.glass(c, shape, if (backdrop == null) c.glass else c.glassBar)
@@ -137,7 +137,7 @@ fun Modifier.liquidGlass(shape: CornerBasedShape = CircleShape, tint: Color = Lc
         effects = {
             vibrancy()
             blur(blur.toPx())
-            if (CAN_BEND) lens(minOf(bend.toPx(), size.minDimension / 2.2f), minOf(bend.toPx() * 1.8f, size.minDimension))
+            if (CAN_BEND) lens(minOf(bend.toPx(), size.minDimension / 2.2f), minOf(bend.toPx() * 1.2f, size.minDimension))
         },
         highlight = { RIM.copy(alpha = .75f) },
         shadow = { Shadow(radius = 16.dp, color = Color.Black.copy(alpha = .28f)) },
@@ -159,59 +159,43 @@ private class Holder<T>(var value: T)
 /** Where a tab sits inside its track, in pixels. */
 data class TabSpot(val x: Int, val width: Int)
 
-/**
- * The travelling pill of the reference tabs. [content] draws the labels. At rest the pill is a flat light shape under the
- * chosen label; while it moves it swells into a clear lens that bends the labels it passes, then settles again.
- */
+/** The chosen tab's pill, the same everywhere: a clear light shape with the glass rim. Draws at [x], centred in height. */
+fun DrawScope.glassPill(c: LiforaColors, x: Float, width: Float, height: Float) {
+    if (width <= 0f) return
+    val r = CornerRadius(height / 2)
+    val line = .8.dp.toPx()
+    translate(x, (size.height - height) / 2) {
+        drawRoundRect(c.pill, Offset.Zero, Size(width, height), r)
+        drawRoundRect(glassRim(c), Offset(line / 2, line / 2), Size(width - line, height - line), r, style = Stroke(line))
+    }
+}
+
+/** The travelling pill of the reference tabs: it glides from the old tab to the chosen one. [content] draws the labels. */
 @Composable
-fun GlassTravel(at: Any?, spot: () -> TabSpot?, height: Dp, modifier: Modifier = Modifier, pill: Color = Lc.pill, content: @Composable BoxScope.() -> Unit) {
+fun GlassTravel(at: Any?, spot: () -> TabSpot?, height: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val c = Lc
-    // [spot] may move by itself (a tab that widens to show its name): the pill then sticks to it. Only a new [at] travels.
     val go = remember { Animatable(1f) }
     val from = remember { mutableStateOf<TabSpot?>(null) }
     val shown = remember { mutableStateOf(at) }
     val now = rememberUpdatedState(at)
     val lastDrawn = remember { Holder<TabSpot?>(null) }
-    // read while drawing, so the pill follows its tab in the same frame and nothing recomposes on the way
-    val place: () -> TabSpot? = {
-        spot()?.let { live ->
-            val start = from.value ?: live
-            if (shown.value != now.value) return@let lastDrawn.value ?: live
-            val t = go.value
-            TabSpot(lerp(start.x.toFloat(), live.x.toFloat(), t).toInt(), lerp(start.width.toFloat(), live.width.toFloat(), t).toInt().coerceAtLeast(0))
-        }
-    }
     LaunchedEffect(at) {
         if (shown.value == at) return@LaunchedEffect
         // where the pill is right now: still the old tab, or on its way there
         from.value = lastDrawn.value; go.snapTo(0f); shown.value = at
-        go.animateTo(1f, spring(dampingRatio = .76f, stiffness = 380f))
+        go.animateTo(1f, spring(dampingRatio = .86f, stiffness = 420f))
     }
-    val lensOn by animateFloatAsState(if (go.isRunning) 1f else 0f, spring(dampingRatio = .7f, stiffness = 500f), label = "lens")
-    val labels = rememberLayerBackdrop(onDraw = remember(c) { { drawRect(c.glassBar); drawContent() } })
-    val lens = CAN_BEND && lensOn > .01f
-    Box(modifier) {
-        Box((if (lens) Modifier.layerBackdrop(labels) else Modifier).drawBehind {
-            val p = place() ?: return@drawBehind
-            lastDrawn.value = p
-            val h = height.toPx()
-            val top = Offset(p.x.toFloat(), (size.height - h) / 2)
-            val r = CornerRadius(h / 2)
-            drawRoundRect(pill, top, Size(p.width.toFloat(), h), r)
-            val line = .8.dp.toPx()
-            translate(top.x, top.y) { drawRoundRect(glassRim(c), Offset(line / 2, line / 2), Size(p.width - line, h - line), r, style = Stroke(line)) }
-        }) { content() }
-        if (lens) Box(
-            Modifier.align(Alignment.CenterStart).layout { m, _ ->
-                val p = place() ?: TabSpot(0, 0)
-                val o = m.measure(Constraints.fixed(p.width, height.roundToPx()))
-                layout(0, height.roundToPx()) { o.place(p.x, 0) }
-            }.graphicsLayer { alpha = lensOn.coerceIn(0f, 1f); scaleX = lerp(1f, 1.1f, lensOn); scaleY = lerp(1f, 1.16f, lensOn) }
-                .drawBackdrop(labels, { CircleShape }, effects = { lens(12.dp.toPx(), 24.dp.toPx(), chromaticAberration = true) }, highlight = { RIM }, shadow = { Shadow(radius = 12.dp) }),
-        )
-    }
+    Box(modifier.drawBehind {
+        // read while drawing, so the pill follows its tab in the same frame. A tab that has only just come up from "More"
+        // has no place yet: the pill waits where it was instead of blinking
+        val live = spot()
+        val p = if (live == null || shown.value != now.value) lastDrawn.value ?: live else {
+            val start = from.value ?: live
+            TabSpot(lerp(start.x.toFloat(), live.x.toFloat(), go.value).toInt(), lerp(start.width.toFloat(), live.width.toFloat(), go.value).toInt().coerceAtLeast(0))
+        }
+        if (p != null) { lastDrawn.value = p; glassPill(c, p.x.toFloat(), p.width.toFloat(), height.toPx()) }
+    }, content = content)
 }
-
 
 /**
  * A page with a floating glass [header]. The content scrolls underneath, so the header's buttons and tabs bend it.
@@ -231,15 +215,15 @@ fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() 
             }
         }.map { it.measure(loose) }
         val top = (head.maxOfOrNull { it.height } ?: 0)
-        // nothing shows behind the title; from there down to the end of the header the rows come through, for the glass tabs to bend
+        // nothing shows behind the title and only a hint behind the tabs, so a bright row or chart never fights with their labels
         val titleEnd = statusTop.roundToPx() + 54.dp.toPx()
-        val end = top + 8.dp.toPx()
+        val end = top + 8.dp.toPx() // where the content starts at rest, so nothing there is dimmed
         val body = subcompose("body") {
             Box(Modifier.fillMaxSize().layerBackdrop(page).pageLight()) {
                 // rows fade out as they slide under the header, so its title stays easy to read
                 Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent()
-                    drawRect(Brush.verticalGradient(0f to Color.Transparent, (titleEnd / end).coerceIn(0f, .98f) to Color.Transparent, 1f to Color.Black, startY = 0f, endY = end), blendMode = BlendMode.DstIn)
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, (titleEnd / end).coerceIn(0f, .9f) to Color.Transparent, ((top - 6.dp.toPx()) / end).coerceIn(.91f, .98f) to Color.Black.copy(alpha = .4f), 1f to Color.Black, startY = 0f, endY = end), blendMode = BlendMode.DstIn)
                 }) { content(PaddingValues(top = top.toDp(), bottom = bottom)) }
             }
         }.map { it.measure(cs) }

@@ -182,7 +182,8 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                     if (narrowed) EmptyState("Nothing matches", "Try another word or fewer filters.", actionLabel = "Clear", onAction = { q = ""; cat = null; plan = ""; area = null; tag = null }, icon = Icons.Outlined.Search)
                     else TabEmpty(tab) { app.add = AddKind.TASK }
                 } else items(list, key = { it.id }) { t ->
-                    TaskRow(
+                    // rows below one that left slide up; nothing fades, the row does that itself
+                    Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { TaskRow(
                         t, tab, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
                         areaLabel = areaLabel(t), stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) },
                         onOpen = { editId = t.id },
@@ -193,7 +194,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                             }
                         },
                         onWait = { waitId = t.id },
-                    )
+                    ) }
                 }
             }
         }

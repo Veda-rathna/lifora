@@ -120,12 +120,13 @@ internal fun doneItem(app: AppController, item: Item, onRecord: (String) -> Unit
         return
     }
     when (item.kind) {
-        "task" -> {
-            val t = st.tasks.find { it.id == item.id } ?: return
+        "task" -> app.finish(item.id) {
+            val before = app.state.tasks
+            val t = before.find { it.id == item.id } ?: return@finish
             app.update { s -> s.copy(tasks = s.tasks.map { if (it.id == item.id) Engine.completeTask(it, ref) else it }) }
             val undo = { app.update { s -> s.copy(tasks = s.tasks.map { if (it.id == item.id) Engine.undoComplete(it) else it }) } }
             app.toast(if (t.recurrence != null) "Done. Next occurrence scheduled." else "Marked done", undo)
-            Blocking.notifyDone(st.tasks, item.id, { m, u -> app.toast(m, u) }, undo)
+            Blocking.notifyDone(before, item.id, { m, u -> app.toast(m, u) }, undo)
         }
         "maintenance" -> onRecord(item.id)
         "subscription" -> {
@@ -163,7 +164,7 @@ internal fun Modifier.rowCheck(): Modifier = layout { m, c ->
 
 /** One thing to do on Home (Home.tsx ItemRow): a tick for tasks (else a small icon), title, when it is due, and a menu of actions. */
 @Composable
-fun ItemRow(item: Item, modifier: Modifier = Modifier) {
+fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compose.ui.unit.Dp = 0.dp) {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
@@ -185,9 +186,9 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier) {
     ).take(2).joinToString(" \u00b7 ")
     var recordId by rememberSaveable { mutableStateOf<String?>(null) }
     ListRow(
-        item.title, modifier, meta = meta.ifEmpty { null }, metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { openItem(app, item) },
+        item.title, modifier, gapBelow = gapBelow, leaving = task != null && !isFollow && item.id in app.finishing, meta = meta.ifEmpty { null }, metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { openItem(app, item) },
         leading = {
-            if (task != null && !isFollow) GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Mark ${item.title} done" }, onChange = { doneItem(app, item) })
+            if (task != null && !isFollow) GlassCheck(item.id in app.finishing, Modifier.rowCheck().semantics { contentDescription = "Mark ${item.title} done" }, onChange = { doneItem(app, item) })
             else Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = Lc.muted) }
         },
         amount = item.amount?.let { fmtMoney(it, state.settings.currency) }, amountColor = if (item.kind == "income") Lc.ok else Color.Unspecified,

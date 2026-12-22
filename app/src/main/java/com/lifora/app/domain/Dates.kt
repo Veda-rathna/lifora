@@ -51,6 +51,9 @@ object Dates {
         return "$d ${MONTHS[m - 1]}" + if (withYear || y != clock().year) " $y" else ""
     }
 
+    /** "5 Jan", never with the year: for narrow date columns whose title already says which days they cover. */
+    fun short(s: String): String { val (_, m, d) = parse(s); return "$d ${MONTHS[m - 1]}" }
+
     fun relative(s: String, ref: String = today()): String {
         val n = diffDays(ref, s)
         return when {

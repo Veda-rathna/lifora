@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -198,10 +199,10 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         GlassIconButton(Icons.Outlined.ChevronRight, "Next", { step(1) })
                         Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                titleText, style = TextStyle(fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = (if (phone) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier.weight(1f, fill = false)),
                             )
-                            if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(range.from)}", style = TextStyle(fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
+                            if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(range.from)}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
                         }
                     }
                     if (tabsInline) ViewTabs(view, { setView(it); query = "" }, Modifier.widthIn(max = 460.dp))
@@ -217,7 +218,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         Box {
                             GlassIconButton(Icons.Outlined.FilterList, if (foldSearch) "Search and show or hide calendars" else "Show or hide calendars", { popOpen = !popOpen })
                             if (badge > 0) Text(
-                                "$badge", style = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold), color = Lc.onAccent, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                "$badge", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold), color = Lc.onAccent, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp).heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 4.dp),
                             )
                         }

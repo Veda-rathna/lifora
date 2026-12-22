@@ -181,11 +181,13 @@ private fun HomeBody() {
                 if (maxWidth >= 560.dp) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                         for (pair in rows.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                            for (i in pair) ItemRow(i, Modifier.weight(1f))
+                            for (i in pair) androidx.compose.runtime.key(i.key) { ItemRow(i, Modifier.weight(1f)) }
                             if (pair.size == 1) Box(Modifier.weight(1f))
                         }
                     }
-                } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { for (i in rows) ItemRow(i) }
+                } else Column(Modifier.fillMaxWidth()) { // each row carries its own gap, so the gap goes with it when the row leaves
+                    for ((n, i) in rows.withIndex()) androidx.compose.runtime.key(i.key) { ItemRow(i, gapBelow = if (n < rows.lastIndex) Space.sm else 0.dp) }
+                }
             }
         }
 
@@ -223,7 +225,7 @@ private fun HomeBody() {
             })
             if (later.isNotEmpty()) add("later" to {
                 ShelfHeader("Due this week", later.size) { if (later.size > 6) GhostButton("See all", { app.go(Tab.TASKS) }) }
-                for (i in later.take(6)) ItemRow(i)
+                for (i in later.take(6)) androidx.compose.runtime.key(i.key) { ItemRow(i) }
             })
             if (plans.isNotEmpty()) add("plans" to {
                 ShelfHeader("Active plans", plans.size) { GhostButton("Manage", { app.go(Tab.TASKS, "plans") }) }

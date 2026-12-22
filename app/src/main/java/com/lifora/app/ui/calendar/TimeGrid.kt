@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -60,7 +61,7 @@ internal fun TimeGrid(
     val density = LocalDensity.current
     val fs = density.fontScale
     // the hour labels ("10 AM", "10:40") grow with the font size, so the gutter does too
-    val gut = (if (phone) 48.dp else 52.dp) * fs.coerceAtLeast(1f)
+    val gut = (if (phone) 54.dp else 58.dp) * fs.coerceAtLeast(1f)
     val week = days.size > 3
     val single = days.size == 1
     BoxWithConstraints(modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Lc.panel)) {
@@ -83,8 +84,8 @@ internal fun TimeGrid(
             }
             // all-day row
             if (maxAD > 0) Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
-                Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
-                    Text("All day", style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp), color = Lc.muted, textAlign = TextAlign.Center)
+                Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 30.dp).padding(end = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                    Text("All day", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 13.sp), color = Lc.muted, maxLines = 1, softWrap = false)
                 }
                 for (d in days) {
                     val list = allDay(d)
@@ -94,13 +95,13 @@ internal fun TimeGrid(
                     Column(Modifier.weight(1f).heightIn(min = 30.dp).padding(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         for (ev in list.take(nShow)) EventChip(ev, onOpen, modifier = Modifier.fillMaxWidth(), lines = if (tight && !week) 2 else 1)
                         if (nMore > 0) Text(
-                            "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontSize = 12.sp), color = Lc.muted, maxLines = 1,
+                            "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp), color = Lc.muted, maxLines = 1,
                             modifier = Modifier.heightIn(min = 24.dp).clickable(onClickLabel = "Open the day") { onPickDay(d) }.semantics { contentDescription = "$nMore more all-day, open the day" }.padding(horizontal = 6.dp, vertical = 3.dp),
                         )
                     }
                 }
             }
-            if (single && dayEvents.isEmpty()) Text("Tap a time to plan something", style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, modifier = Modifier.padding(start = gut + 8.dp, top = 8.dp, bottom = 8.dp))
+            if (single && dayEvents.isEmpty()) Text("Tap a time to plan something", style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, modifier = Modifier.padding(start = gut + 8.dp, top = 8.dp, bottom = 8.dp))
             // hours
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val ppm = CalLayout.pixelsPerMinute(maxHeight.value, lo, hi, full)
@@ -139,13 +140,13 @@ internal fun TimeGrid(
                             for (h in lo until hi) {
                                 val hide = h == lo || (sparse && (h - lo) % 2 == 1) || (showNow && abs(h * 60 - nowMin) * ppm < 20)
                                 if (!hide) Text(
-                                    CalendarRules.labelHour(h), style = TextStyle(fontSize = 12.sp, lineHeight = 14.sp), color = Lc.muted, maxLines = 1, softWrap = false,
-                                    modifier = Modifier.align(Alignment.TopEnd).offset(y = ((h - lo) * 60 * ppm).dp - 8.dp).padding(end = if (phone) 4.dp else 8.dp),
+                                    CalendarRules.labelHour(h), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 14.sp), color = Lc.muted, maxLines = 1, softWrap = false,
+                                    modifier = Modifier.align(Alignment.TopEnd).offset(y = ((h - lo) * 60 * ppm).dp - 8.dp).padding(end = 8.dp),
                                 )
                             }
                             if (showNow) Text(
-                                CalendarRules.labelTime(nowMin).replace(Regex("""\s?[AP]M$""", RegexOption.IGNORE_CASE), ""), style = TextStyle(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold), color = Lc.ink, maxLines = 1, softWrap = false,
-                                modifier = Modifier.align(Alignment.TopEnd).offset(y = ((nowMin - lo * 60) * ppm).dp - 8.dp).padding(end = if (phone) 4.dp else 8.dp).background(Lc.panel2).padding(horizontal = 2.dp),
+                                CalendarRules.labelTime(nowMin).replace(Regex("""\s?[AP]M$""", RegexOption.IGNORE_CASE), ""), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold), color = Lc.onAccent, maxLines = 1, softWrap = false,
+                                modifier = Modifier.align(Alignment.TopEnd).offset(y = ((nowMin - lo * 60) * ppm).dp - 8.dp).padding(end = 3.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 6.dp, vertical = 1.dp),
                             )
                         }
                         for (d in days) DayColumn(
@@ -170,9 +171,9 @@ private fun DayHeader(d: String, today: Boolean, single: Boolean, narrow: Boolea
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(if (single) CalLayout.WD_LONG[(CalLayout.dow(d) + 6) % 7] else CalLayout.wdName(d), style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp), color = if (today) Lc.ink else Lc.muted, maxLines = 1)
+        Text(if (single) CalLayout.WD_LONG[(CalLayout.dow(d) + 6) % 7] else CalLayout.wdName(d), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp), color = if (today) Lc.ink else Lc.muted, maxLines = 1)
         Text(
-            CalLayout.dayNum(d).toString(), style = TextStyle(fontSize = if (narrow) 16.sp else 19.sp, lineHeight = 24.sp, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Medium),
+            CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (narrow) 16.sp else 19.sp, lineHeight = 24.sp, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Medium),
             color = if (today) Lc.onAccent else Lc.ink, maxLines = 1,
             modifier = if (today) Modifier.clip(RoundedCornerShape(8.dp)).background(Lc.accent).padding(horizontal = 7.dp) else Modifier,
         )
@@ -210,8 +211,7 @@ private fun DayColumn(
                 EventBlock(ev, bt, s.extra, week, tight, tight && colW / s.cols < 110.dp, onClick = { if (s.extra > 0 && multi) onPickDay(d) else onOpen(ev) })
             }
         }
-        if (showNow) Box(Modifier.offset(y = nowY + .5.dp).width(nowW).height(1.dp).background(Lc.ink.copy(alpha = .55f)))
-        if (showNow) Box(Modifier.offset(x = (-4).dp, y = nowY - 4.dp).size(10.dp).clip(CircleShape).background(Lc.ink))
+        if (showNow) Box(Modifier.offset(x = (-3).dp, y = nowY - .5.dp).width(maxOf(nowW, 6.dp)).height(1.5.dp).background(Lc.accent))
     }
 }
 
@@ -226,8 +226,8 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
         Modifier.fillMaxSize().clip(shape).background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)).alpha(if (ev.done) .5f else 1f)
             .clickable(role = Role.Button, onClickLabel = "Open") { onClick() }.semantics { contentDescription = label },
     ) {
-        val titleStyle = TextStyle(fontSize = if (tight) 12.sp else 13.sp, lineHeight = if (tight) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold, textDecoration = if (ev.done) TextDecoration.LineThrough else null)
-        val timeStyle = TextStyle(fontSize = 12.sp, lineHeight = 15.sp)
+        val titleStyle = TextStyle(fontFamily = Inter, fontSize = if (tight) 12.sp else 13.sp, lineHeight = if (tight) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold, textDecoration = if (ev.done) TextDecoration.LineThrough else null)
+        val timeStyle = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp)
         val endPad = if (extra > 0) 26.dp else 6.dp
         if (bt.short) {
             Row(Modifier.fillMaxSize().padding(start = if (narrow) 6.dp else 8.dp, end = if (narrow && extra == 0) 3.dp else endPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -249,7 +249,7 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
             }
         }
         if (extra > 0) Text(
-            "+$extra", style = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold), color = Lc.ink,
+            "+$extra", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold), color = Lc.ink,
             modifier = Modifier.align(if (bt.short) Alignment.CenterEnd else Alignment.TopEnd).padding(horizontal = 3.dp, vertical = 3.dp).clip(CircleShape).background(Color(0x40000000)).padding(horizontal = 5.dp),
         )
     }

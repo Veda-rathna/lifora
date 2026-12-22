@@ -52,6 +52,11 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 
 - `Modifier.liquidGlass()` (`ui/components/Glass.kt`): real glass for what floats over a moving page (header buttons, section tabs, the
   tab bar). Blurs and bends the page (library `io.github.kyant0:backdrop`): bends on Android 13+ if the phone can compile the shader (checked once, `CAN_BEND`), blurs on 12, painted below that.
+- The chosen tab is always `glassPill` (tab bar, section tabs), never solid white. The tab bar places everything from two
+  animated numbers (`tabEdges`), so pill, icons and name cannot drift apart. Dim an icon with `ModulateAlpha`: a plain
+  layer alpha drops it for one frame when it leaves 1.
+- Ticking a task goes through `app.finish(id) { save }`: the row shows the tick, folds away (`ListRow(leaving=)`), then the data changes.
+- Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
 - `GlassPage`: a page whose content scrolls under its header. Add its padding to the scrolling content.

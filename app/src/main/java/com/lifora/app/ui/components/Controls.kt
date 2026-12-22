@@ -1,5 +1,7 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -81,8 +83,16 @@ fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolea
 fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: ((Boolean) -> Unit)? = null) {
     val c = Lc
     val on by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = .55f, stiffness = 520f), label = "check")
+    // a ring runs out from the tick the moment it is set
+    val ring = remember { androidx.compose.animation.core.Animatable(1f) }
+    var was by remember { androidx.compose.runtime.mutableStateOf(checked) }
+    LaunchedEffect(checked) { if (checked && !was) { was = true; ring.snapTo(0f); ring.animateTo(1f, androidx.compose.animation.core.tween(420)) } else was = checked }
+    val touch = androidx.compose.ui.platform.LocalHapticFeedback.current
     val cap: @Composable (Modifier) -> Unit = { m ->
-        Box(m.size(24.dp).alpha(if (enabled) 1f else .4f).glass(c, CircleShape, lerp(c.field, c.accent, on.coerceIn(0f, 1f))).border(1.2.dp, c.line2, CircleShape), contentAlignment = Alignment.Center) {
+        Box(m.size(24.dp).drawBehind {
+            val r = ring.value
+            if (r < 1f) drawCircle(c.accent.copy(alpha = .7f * (1f - r)), size.minDimension / 2 * (1f + .75f * r), style = Stroke(2.dp.toPx() * (1f - .5f * r)))
+        }.alpha(if (enabled) 1f else .4f).glass(c, CircleShape, lerp(c.field, c.accent, on.coerceIn(0f, 1f))).border(1.2.dp, c.line2, CircleShape), contentAlignment = Alignment.Center) {
             if (on > .01f) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp).graphicsLayer { scaleX = on; scaleY = on }, tint = c.onAccent)
         }
     }
@@ -92,7 +102,7 @@ fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean
             val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(48.dp.roundToPx(), 48.dp.roundToPx()))
             val w = 36.dp.roundToPx()
             layout(w, p.height) { p.place((w - p.width) / 2, 0) }
-        }.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Checkbox) { onChange(!checked) }
+        }.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Checkbox) { if (!checked) touch.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); onChange(!checked) }
             .semantics { toggleableState = if (checked) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off },
         contentAlignment = Alignment.Center,
     ) { cap(Modifier) }

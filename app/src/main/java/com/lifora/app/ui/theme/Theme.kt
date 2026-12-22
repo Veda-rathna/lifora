@@ -60,6 +60,8 @@ data class LiforaColors(
     val glassClear: Color = Color(0x9E2A2A31),
     /** Solid stand-in for clear glass where the phone cannot blur. */
     val glassBar: Color = Color(0xFF2B2B31),
+    /** The message pill: a little less clear than the bars, so its words stay easy to read over a list. */
+    val glassMessage: Color = Color(0xD12B2B31),
     val rimHi: Color = Color(0x52FFFFFF),
     val rimLo: Color = Color(0x14FFFFFF),
     /** The chosen tab's pill. */

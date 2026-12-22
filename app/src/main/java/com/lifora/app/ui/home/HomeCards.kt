@@ -280,7 +280,7 @@ fun BriefCard(modifier: Modifier = Modifier) {
         }
         if (!evening && b.bills.isNotEmpty()) BriefSection("Bills this week") {
             for (x in b.bills.take(3)) BriefRow(
-                { Text(if (x.date == ref) "Today" else Dates.nice(x.date), style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, x.label, if (x.autopay) "Autopay" else null,
+                { Text(if (x.date == ref) "Today" else Dates.short(x.date), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, x.label, if (x.autopay) "Autopay" else null,
                 trail = { Text(fmtMoney(x.amount, cur), style = MaterialTheme.typography.bodyMedium) },
             )
             if (b.bills.size > 3) GhostButton("${b.bills.size - 3} more", { app.go(Tab.MONEY, "bills") })

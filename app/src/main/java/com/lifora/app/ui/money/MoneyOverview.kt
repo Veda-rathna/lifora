@@ -66,7 +66,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
     val maxCat = maxOf(1.0, byCat.maxOfOrNull { it.second } ?: 0.0)
     val flow = remember(state, ref) {
         Finance.monthsBack(6, ref).map { r ->
-            Triple(Dates.nice(r.from).replace(Regex("^1 "), ""), Finance.incomeIn(state, r).sumOf { it.amount }, Finance.spentIn(state, r).sumOf { it.amount })
+            Triple(Dates.short(r.from).substringAfter(' '), Finance.incomeIn(state, r).sumOf { it.amount }, Finance.spentIn(state, r).sumOf { it.amount })
         }
     }
     val maxFlow = maxOf(1.0, flow.maxOf { maxOf(it.second, it.third) })
@@ -107,7 +107,8 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     SubTitle("Where the money went")
                     if (byCat.isEmpty()) Text("No spending in this period.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        byCat.forEachIndexed { k, r -> BarRow(r.first, r.second / maxCat, fm(r.second, state), top = k == 0) }
+                        val w = columnWidth(byCat.map { fm(it.second, state) }, MaterialTheme.typography.bodyMedium)
+                        byCat.forEachIndexed { k, r -> BarRow(r.first, r.second / maxCat, fm(r.second, state), w, top = k == 0) }
                     }
                 }
             },
@@ -116,22 +117,16 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     SubTitle("Next 30 days")
                     val rows = (expected.map { Triple(it.date, it.name, it.amount) to true } + upcoming.map { Triple(it.date, it.label, it.amount) to false })
                         .sortedBy { it.first.first }.take(10)
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        for ((r, isIn) in rows) Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                        ) {
-                            Text(Dates.nice(r.first), Modifier.width(56.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                            Text(r.second, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text((if (isIn) "+" else MINUS) + fm(r.third, state), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val w = columnWidth(rows.map { Dates.short(it.first.first) }, MaterialTheme.typography.bodySmall)
+                        for ((r, isIn) in rows) DatedLine(Dates.short(r.first), w, r.second, (if (isIn) "+" else MINUS) + fm(r.third, state), bold = true)
                         if (rows.isEmpty()) Text("No bills or income due in the next 30 days.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     }
                 }
             },
             {
-                LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.lg, vertical = Space.md)) {
-                    SubTitle("Beyond spending")
+                LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(start = Space.lg, end = Space.lg, top = Space.lg, bottom = Space.xs)) {
+                    SubTitle("Beyond spending", gap = 0.dp)
                     LinkRow("Net worth", fm(worth, state)) { goTo("networth") }
                     LinkRow("Received, not income", (if (totalGot != 0.0) "+" else "") + fm(totalGot, state)) { goTo("received") }
                     LinkRow("People owe you", fm(totals.owedToMe, state)) { goTo("owed") }
@@ -150,9 +145,9 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                         for (b in state.budgets.take(5)) {
                             val bi = Finance.budgetInfo(state, b)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(b.name, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), Modifier.weight(1f), height = 6.dp)
-                                Text("${Math.round(bi.pct * 100)}%", Modifier.width(44.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                                Text(b.name, Modifier.weight(1.5f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), Modifier.weight(0.8f), height = 6.dp)
+                                Text("${Math.round(bi.pct * 100)}%", Modifier.width(columnWidth(state.budgets.take(5).map { x -> "${Math.round(Finance.budgetInfo(state, x).pct * 100)}%" }, MaterialTheme.typography.bodySmall)), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                             }
                         }
                     }

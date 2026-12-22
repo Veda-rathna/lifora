@@ -249,6 +249,7 @@ class TapThroughTest {
 
         tap(cd("Mark Tap test task done"))
         tap(inDialog(button("Mark done")))
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle() // the row shows its tick and leaves first
         fun task() = state.tasks.first { it.title == "Tap test task" }
         assertEquals("task not completed", 1, task().history.size)
         assertTrue("no Undo after completing", exists(button("Undo")))
@@ -280,6 +281,7 @@ class TapThroughTest {
         assertTrue("no bill can be marked paid", exists(paid))
         val before = state.tasks to state.subscriptions
         tap(paid)
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         closeAll()
         assertNotEquals("Mark paid changed nothing", before, state.tasks to state.subscriptions)
     }

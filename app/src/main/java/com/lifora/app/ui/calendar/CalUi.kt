@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +57,7 @@ internal fun RepeatMark(size: Int = 11, modifier: Modifier = Modifier) {
 internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolean = false, modifier: Modifier = Modifier, lines: Int = 1) {
     val c = hex(ev.color)
     val timed = CalendarRules.isTimed(ev)
-    val small = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+    val small = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp)
     Row(
         modifier.clip(RoundedCornerShape(8.dp))
             .then(if (compact) Modifier else Modifier.background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)))

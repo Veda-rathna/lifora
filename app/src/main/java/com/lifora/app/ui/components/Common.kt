@@ -1,5 +1,7 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -167,6 +169,19 @@ fun <T> SubNav(items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, mo
     GlassTabs(items, value, onChange, modifier, counts)
 }
 
+/** A ticked row: it waits until its tick has been seen, then shrinks, fades and closes the gap it leaves. */
+@Composable
+private fun Modifier.leave(leaving: Boolean): Modifier {
+    val out by androidx.compose.animation.core.animateFloatAsState(
+        if (leaving) 1f else 0f,
+        if (leaving) androidx.compose.animation.core.tween(280, delayMillis = 320) else androidx.compose.animation.core.tween(180), label = "leave",
+    )
+    return if (out == 0f) this else this.layout { m, c ->
+        val p = m.measure(c)
+        layout(p.width, (p.height * (1f - out)).toInt()) { p.placeWithLayer(0, 0) { alpha = (1f - out * 1.4f).coerceIn(0f, 1f); scaleX = 1f - .08f * out; scaleY = 1f - .08f * out } }
+    }
+}
+
 /**
  * The one list row of the app: optional leading, title, ONE meta line, then an [amount] and/or one trailing control.
  * 56dp minimum height. [below] adds a line under the text (a bar, seven day dots). [accent] marks a row found by a link.
@@ -174,9 +189,10 @@ fun <T> SubNav(items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, mo
 @Composable
 fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, metaColor: Color = Color.Unspecified, onClick: (() -> Unit)? = null,
             leading: (@Composable () -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null, accent: Color? = null,
-            amount: String? = null, amountColor: Color = Color.Unspecified, done: Boolean = false, below: (@Composable ColumnScope.() -> Unit)? = null) {
+            amount: String? = null, amountColor: Color = Color.Unspecified, done: Boolean = false, leaving: Boolean = false, gapBelow: androidx.compose.ui.unit.Dp = 0.dp, below: (@Composable ColumnScope.() -> Unit)? = null) {
+    @Suppress("NAME_SHADOWING") val done = done || leaving
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (accent != null) Lc.panel3 else Lc.card)
+        modifier.leave(leaving).padding(bottom = gapBelow).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (accent != null) Lc.panel3 else Lc.card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         Row(

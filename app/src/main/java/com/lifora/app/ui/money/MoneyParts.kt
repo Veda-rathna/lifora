@@ -15,6 +15,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,10 +56,10 @@ internal const val MINUS = "\u2212"
 @Composable
 internal fun screenWidthDp(): Int = LocalConfiguration.current.screenWidthDp
 
-/** A card title (the web's .sub-title). */
+/** A card title (the web's .sub-title). Pass a smaller [gap] over rows that bring their own height, so every card looks equally spaced. */
 @Composable
-internal fun SubTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(bottom = Space.sm), style = MaterialTheme.typography.titleSmall)
+internal fun SubTitle(text: String, modifier: Modifier = Modifier, gap: Dp = Space.md) {
+    Text(text, modifier.padding(bottom = gap), style = MaterialTheme.typography.titleSmall)
 }
 
 /** Cards side by side from 820dp, stacked below it (web .two-col). */
@@ -69,13 +75,31 @@ internal fun TwoCol(items: List<@Composable () -> Unit>, modifier: Modifier = Mo
     } else Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) { for (it in items) it() }
 }
 
-/** label, bar, value (web .bar-row). */
+/** Width of the widest of [texts], so a column of dates or amounts lines up at any text size. */
 @Composable
-internal fun BarRow(label: String, pct: Double, value: String, top: Boolean = false) {
+internal fun columnWidth(texts: List<String>, style: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(texts, style, density) { with(density) { ((texts.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0) + 1).toDp() } }
+}
+
+/** One line of a dated list: date, name, amount. [dateWidth] comes from [columnWidth]. */
+@Composable
+internal fun DatedLine(date: String, dateWidth: Dp, name: String, amount: String, bold: Boolean = false) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        Text(date, Modifier.width(dateWidth).alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, softWrap = false)
+        Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(amount, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.SemiBold else null, maxLines = 1)
+    }
+}
+
+/** label, bar, value (web .bar-row). [valueWidth] comes from [columnWidth], so all bars of a card start and end in line. */
+@Composable
+internal fun BarRow(label: String, pct: Double, value: String, valueWidth: Dp, top: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Text(label, Modifier.weight(1.7f), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = Modifier.weight(0.6f), height = 6.dp)
-        Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+        Text(label, Modifier.weight(1.5f), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = Modifier.weight(0.8f), height = 6.dp)
+        Text(value, Modifier.width(valueWidth), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }
 
@@ -88,7 +112,8 @@ internal fun Dot(hex: String?, size: Int = 8) {
 /** The trailing check of a row ("Mark Rent paid"). */
 @Composable
 internal fun RowCheck(description: String, onCheck: () -> Unit) {
-    GlassCheck(false, Modifier.semantics { contentDescription = description }, onChange = { onCheck() })
+    val app = com.lifora.app.ui.shell.LocalApp.current
+    GlassCheck(description in app.finishing, Modifier.semantics { contentDescription = description }, onChange = { app.finish(description, onCheck) })
 }
 
 /** The width of [RowCheck], for rows without one, so the amounts stay in one column. */

@@ -185,7 +185,8 @@ private fun ByKind(by: List<Pair<String, Double>>, state: State) {
             Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Lc.muted)
         }
         if (open) Column(Modifier.padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for ((k, v) in by) BarRow(RECEIVED_LABEL.getValue(k), v / max, fm(v, state))
+            val w = columnWidth(by.map { fm(it.second, state) }, MaterialTheme.typography.bodyMedium)
+            for ((k, v) in by) BarRow(RECEIVED_LABEL.getValue(k), v / max, fm(v, state), w)
         }
     }
 }

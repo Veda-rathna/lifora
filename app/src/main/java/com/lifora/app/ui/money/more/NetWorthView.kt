@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.theme.Inter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
@@ -168,7 +169,7 @@ private fun NwChart(points: List<NetWorth.SeriesPoint>, cur: String) {
     val desc = "Net worth by month, from ${fmtMoney(points[0].total, cur)} in ${points[0].month} to ${fmtMoney(points[last].total, cur)} now"
     val every = Math.ceil(points.size / 8.0).toInt()
     val chartH = if (MoreWide) 180.dp else 140.dp
-    val lblStyle = TextStyle(fontSize = 12.sp)
+    val lblStyle = TextStyle(fontFamily = Inter, fontSize = 12.sp)
     Canvas(Modifier.fillMaxWidth().height(chartH).padding(top = 8.dp).semantics { contentDescription = desc }) {
         val l = 8.dp.toPx(); val r = 28.dp.toPx(); val t = 14.dp.toPx(); val b = 26.dp.toPx()
         var lo = points.minOf { it.total }; var hi = points.maxOf { it.total }

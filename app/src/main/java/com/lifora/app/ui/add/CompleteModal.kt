@@ -26,6 +26,9 @@ fun CompleteModal(task: Task, onClose: () -> Unit) {
     var notes by remember { mutableStateOf("") }
     var actual by remember { mutableStateOf(Estimates.focusMinutesFor(state, task.id).takeIf { it != 0 }) }
     AddSheet(title = "Complete: ${task.title}", onClose = onClose, saveLabel = "Mark done", onSave = {
+        // the sheet closes first, so the row behind it is seen being ticked off
+        onClose()
+        app.finish(task.id) {
         val before = app.state.tasks
         app.update { st ->
             st.copy(tasks = st.tasks.map { x ->
@@ -37,7 +40,7 @@ fun CompleteModal(task: Task, onClose: () -> Unit) {
         val undo = { app.update { st -> st.copy(tasks = st.tasks.map { x -> if (x.id == task.id) Engine.undoComplete(x) else x }) } }
         app.toast("Marked done", undo)
         Blocking.notifyDone(before, task.id, { m, u -> app.toast(m, u) }, undo)
-        onClose()
+        }
     }) {
         Grid2(
             { DateField(date, { v -> if (v != null) date = v }, label = "Done on", max = today()) },

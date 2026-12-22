@@ -3,6 +3,7 @@ package com.lifora.app.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,7 +51,7 @@ fun ProgressBar(value: Float, color: Color = Lc.accent, modifier: Modifier = Mod
     Box(
         modifier.fillMaxWidth().height(height).clip(CircleShape).background(Lc.panel3)
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f); if (description != null) contentDescription = description },
-    ) { if (v > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(v).clip(CircleShape).background(color)) }
+    ) { if (v > 0f) Box(Modifier.fillMaxHeight().widthIn(min = height).fillMaxWidth(v).clip(CircleShape).background(color)) }
 }
 
 /** Ring (savings rate, budgets). [value] 0..1; [label] shows in the middle and is read by TalkBack. */

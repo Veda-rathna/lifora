@@ -135,6 +135,7 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
     val i = months.indexOf(m)
     fun f(n: Double) = fm(Math.round(n).toDouble(), state)
     fun pct(a: Double, b: Double) = if (b != 0.0) Math.round((a - b) / b * 100).toInt() else 0
+    fun change(now: Double, prev: Double) = if (prev != 0.0) "${if (pct(now, prev) > 0) "+" else ""}${pct(now, prev)}%" else "new"
     val maxCat = maxOf(1.0, r.byCat.maxOfOrNull { maxOf(it.amount, it.prev) } ?: 0.0)
     val up = r.prevSpent != 0.0 && r.spent > r.prevSpent
     if (months.size == 1 && r.income == 0.0 && r.spent == 0.0) {
@@ -171,18 +172,19 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
                     }
                     if (r.byCat.isEmpty()) Text("No spending recorded this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val amountWidth = maxOf(columnWidth(r.byCat.map { f(it.amount) }, MaterialTheme.typography.bodyMedium), columnWidth(r.byCat.map { change(it.amount, it.prev) }, MaterialTheme.typography.bodySmall))
                         r.byCat.forEachIndexed { k, c ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(c.name, Modifier.weight(1.7f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Column(Modifier.weight(0.6f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(c.name, Modifier.weight(1.5f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Column(Modifier.weight(0.8f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     ProgressBar((c.amount / maxCat).toFloat(), if (k == 0) Lc.accent else barTone(), height = 6.dp)
                                     // last month: a lighter bar that still shows on the track
                                     ProgressBar((c.prev / maxCat).toFloat(), Lc.faint.copy(alpha = 0.55f), height = 4.dp)
                                 }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(f(c.amount), style = MaterialTheme.typography.bodyMedium)
+                                Column(Modifier.width(amountWidth), horizontalAlignment = Alignment.End) {
+                                    Text(f(c.amount), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium)
                                     Text(
-                                        if (c.prev != 0.0) "${if (pct(c.amount, c.prev) > 0) "+" else ""}${pct(c.amount, c.prev)}%" else "new",
+                                        change(c.amount, c.prev), maxLines = 1, softWrap = false,
                                         style = MaterialTheme.typography.bodySmall, color = if (c.prev != 0.0 && c.amount > c.prev) Lc.bad else Lc.muted,
                                     )
                                 }
@@ -193,12 +195,15 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
             },
             {
                 LCard(Modifier.fillMaxWidth()) {
-                    SubTitle("By type")
+                    SubTitle("By type", gap = Space.xs)
                     if (r.spent == 0.0) Text("Nothing spent this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     else {
-                        for ((k, v) in r.bySource.entries.filter { it.value != 0.0 }.sortedByDescending { it.value }) MiniLine(SOURCE[k] ?: k, f(v), "${Math.round(v / r.spent * 100)}%", boldFirst = true)
+                        for ((k, v) in r.bySource.entries.filter { it.value != 0.0 }.sortedByDescending { it.value }) MiniLine(SOURCE[k] ?: k, f(v), "${Math.round(v / r.spent * 100)}%")
                         SubTitle("Biggest expenses", Modifier.padding(top = Space.md))
-                        for (e in r.top) MiniLine(Dates.nice(e.date), f(e.amount), null, title = e.label)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val w = columnWidth(r.top.map { Dates.short(it.date) }, MaterialTheme.typography.bodySmall)
+                            for (e in r.top) DatedLine(Dates.short(e.date), w, e.label, f(e.amount))
+                        }
                     }
                 }
             },
@@ -206,16 +211,12 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
     }
 }
 
-/** One line of a mini list: [first] (muted, or bold), optional [title], amount, optional share. */
+/** One line of a mini list: name, amount, share of the total. */
 @Composable
-private fun MiniLine(first: String, amount: String, share: String?, boldFirst: Boolean = false, title: String? = null) {
+private fun MiniLine(name: String, amount: String, share: String) {
     Row(Modifier.fillMaxWidth().heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        if (boldFirst) Text(first, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-        else {
-            Text(first, Modifier.width(56.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            Text(title ?: "", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
+        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(amount, style = MaterialTheme.typography.bodyMedium)
-        if (share != null) Text(share, Modifier.width(40.dp), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End)
+        Text(share, Modifier.width(columnWidth(listOf("100%"), MaterialTheme.typography.bodySmall)), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }
