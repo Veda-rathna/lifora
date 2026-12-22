@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="10dp" android:paddingEnd="8dp">
+    <LinearLayout android:id="@+id/w_field" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/w_field" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="12dp">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:src="@drawable/w_ic_add" />
+        <TextView android:id="@+id/w_title" style="@style/W.Row" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="@color/w_muted" />
+    </LinearLayout>
+    <ImageView android:id="@+id/w_mic" style="@style/W.Button" android:layout_marginStart="2dp" android:contentDescription="Say it" android:src="@drawable/w_ic_mic" />
+    <ImageView android:id="@+id/w_expense" style="@style/W.Button" android:layout_marginStart="2dp" android:contentDescription="Add expense" android:src="@drawable/w_ic_receipt" />
+    <ImageView android:id="@+id/w_task" style="@style/W.Button" android:layout_marginStart="2dp" android:contentDescription="Add a task" android:src="@drawable/w_ic_task" />
+</LinearLayout>

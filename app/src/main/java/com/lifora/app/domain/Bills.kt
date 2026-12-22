@@ -3,6 +3,7 @@ package com.lifora.app.domain
 import com.lifora.app.model.SavingsGoal
 import com.lifora.app.model.State
 import com.lifora.app.model.SubStatus
+import com.lifora.app.model.Subscription
 import com.lifora.app.model.TaskStatus
 import kotlin.math.ceil
 import kotlin.math.max
@@ -45,6 +46,10 @@ object Bills {
         }
         return out.sortedWith { a, b -> JsCompat.localeCompare(a.next ?: "9999", b.next ?: "9999") }
     }
+
+    /** [s] after "Paid" on [on]; for a trial, after "Keep": it becomes a normal subscription. */
+    fun paidOrKept(s: Subscription, on: String = Dates.today()): Subscription =
+        if (s.status == SubStatus.TRIAL) s.copy(status = SubStatus.ACTIVE, nextRenewal = s.trialEnds ?: s.nextRenewal, trialEnds = null) else Engine.renewSub(s, on)
 
     data class Paid(val name: String, val amount: Double, val date: String)
     data class AutopayResult(val state: State, val paid: List<Paid>)

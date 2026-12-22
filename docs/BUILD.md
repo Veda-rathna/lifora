@@ -46,3 +46,9 @@ node tools/readme-images/compose.cjs                                          # 
 `ReadmeShots` opens the running app with the sample data, as if just synced (no "Loading" chip, no offline note; the test
 rig has no server). The second step needs Node with Playwright and Chromium. The clock, signal and battery at the top of
 each phone are added there. To change which screens are shown, edit `panels` in `compose.cjs`.
+
+## Widget pictures
+```
+./gradlew recordRoborazziDebug --tests '*HomeWidgetShots*'   # every widget: usual, small, large text, empty, signed out
+python3 tools/widget-pictures/make.py                        # the widget picker's pictures and docs/screenshots/widgets.webp
+```

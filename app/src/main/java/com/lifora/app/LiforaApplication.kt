@@ -22,6 +22,8 @@ class LiforaApplication : Application() {
         inbox = LaunchInbox(this)
         // reminder alarms follow the data, also when the process was started by the phone (boot, alarm)
         com.lifora.app.notify.NotifyRuntime.start(this, session)
+        // and so do the home screen widgets
+        com.lifora.app.widget.Widgets.start(this, session)
     }
 }
 

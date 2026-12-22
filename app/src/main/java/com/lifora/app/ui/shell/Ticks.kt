@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
@@ -101,7 +102,7 @@ internal fun AppController.paySub(id: String, key: String) = finish(key) {
     fun put(s: Subscription) = update { st -> st.copy(subscriptions = st.subscriptions.map { if (it.id == s.id) s else it }) }
     val old = state.subscriptions.find { it.id == id } ?: return@finish
     val trial = old.status == SubStatus.TRIAL
-    val new = if (trial) old.copy(status = SubStatus.ACTIVE, nextRenewal = old.trialEnds ?: old.nextRenewal, trialEnds = null) else Engine.renewSub(old, Dates.today())
+    val new = Bills.paidOrKept(old)
     put(new)
     toast("${old.name} ${if (trial) "kept" else "paid"}${nextOn(new.nextRenewal)}") { put(old) }
 }

@@ -10,6 +10,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.lifora.app.data.Session
 import com.lifora.app.session
+import com.lifora.app.widget.Widgets
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,6 +35,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             Session.Auth.SignedOut -> scheduler.cancelAll()
             else -> {}
         }
+        Widgets.refresh(applicationContext)
         return Result.success()
     }
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:orientation="vertical" android:padding="16dp">
+    <TextView android:id="@+id/w_title" style="@style/W.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/w_muted" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp">
+        <Chronometer android:id="@+id/w_chrono" style="@style/W.Big" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="30sp" />
+        <TextView android:id="@+id/w_clock" style="@style/W.Big" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="30sp" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="bottom" android:orientation="horizontal">
+        <TextView android:id="@+id/w_sub" style="@style/W.Small" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp" android:maxLines="2" />
+        <ImageView android:id="@+id/w_go" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/w_white" android:scaleType="center" />
+    </LinearLayout>
+</LinearLayout>

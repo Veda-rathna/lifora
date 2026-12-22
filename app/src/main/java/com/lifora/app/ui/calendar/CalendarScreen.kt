@@ -117,8 +117,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
 
     var view by remember { mutableStateOf(prefs.view() ?: if (phone) CalendarRules.CalView.DAY else CalendarRules.CalView.WEEK) }
     val focusDate = focus?.takeIf { Regex("""\d{4}-\d{2}-\d{2}""").matches(it) }
-    var cursor by rememberSaveable { mutableStateOf(focusDate ?: ref) }
-    var selDay by rememberSaveable { mutableStateOf(focusDate ?: ref) }
+    var cursor by rememberSaveable(focusDate) { mutableStateOf(focusDate ?: ref) }
+    var selDay by rememberSaveable(focusDate) { mutableStateOf(focusDate ?: ref) }
     var full by remember { mutableStateOf(prefs.full()) }
     var hidden by remember { mutableStateOf(prefs.hidden()) }
     var showDone by remember { mutableStateOf(prefs.done()) }

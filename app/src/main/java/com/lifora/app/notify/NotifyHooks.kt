@@ -15,6 +15,8 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.NetWorth
 import com.lifora.app.ui.shell.AppController
+import com.lifora.app.widget.FocusRemote
+import com.lifora.app.widget.Widgets
 import kotlinx.coroutines.delay
 import java.time.ZoneId
 
@@ -36,12 +38,14 @@ fun NotifyHooks(app: AppController) {
 
     val st by rememberUpdatedState(app.state)
     DisposableEffect(app) {
+        FocusRemote.live = app.focus
         app.focus.onNotify = { title, body -> FocusAlarm.notifyFinished(ctx, FocusAlarm.armedKey, title, body) }
-        onDispose { app.focus.onNotify = null }
+        onDispose { app.focus.onNotify = null; if (FocusRemote.live === app.focus) FocusRemote.live = null }
     }
     LaunchedEffect(app) {
         snapshotFlow { app.focus.timer }.collect { t ->
             FocusAlarm.sync(ctx, t, st.settings, st.tasks.find { it.id == t.taskId })
+            Widgets.refreshSoon(ctx)
         }
     }
 

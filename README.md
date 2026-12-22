@@ -7,7 +7,7 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 Fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-2.3.1-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-2.4.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](https://developer.android.com/compose)
@@ -68,6 +68,14 @@ month, which habits are on track, and when the bike needs its next service.
 - **Renewals** for insurance, licence, PUC, passport, warranty and more
 - **Reminders** as Android notifications, with a morning brief
 
+### On the home screen
+
+<img src="docs/screenshots/widgets.webp" alt="The nine Lifora widgets on a home screen" width="100%">
+
+- **Nine widgets** in the same look: Today, Quick add, My day, Focus, Habits, Money, Bills, Coming up and Calendar
+- **Tick, check in, or start the timer** without opening the app, with Undo for tasks and bills
+- Place them from **Settings > Home screen widgets**
+
 ### On a bigger screen
 
 <img src="docs/screenshots/tablet.webp" alt="Calendar and Money on a tablet" width="100%">
@@ -96,8 +104,8 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `Lifora-2.3.1.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
-| `Lifora-2.3.1.aab` | Upload to the Google Play Console |
+| `Lifora-2.4.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `Lifora-2.4.0.aab` | Upload to the Google Play Console |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -107,7 +115,8 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**2.3.1**](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.3.1) | Even, full-size buttons on every page and a smoother Focus ring |
+| [**2.4.0**](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.4.0) | Nine home screen widgets: Today, Quick add, My day, Focus, Habits, Money, Bills, Coming up and Calendar |
+| [2.3.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.3.1) | Even, full-size buttons on every page and a smoother Focus ring |
 | [2.3.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.3.0) | New Focus page: Timer, Pomodoro and Flowtime, any length to the minute |
 | [2.2.2](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.2.2) | Steady pop-ups, a floating sync note, Undo on everything you tick |
 | [2.2.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.2.1) | Polish after the redesign |
@@ -187,6 +196,7 @@ flowchart LR
 | `data/` | Server calls, cookie sign-in, `StateStore` (data, offline copy, saving, merge) |
 | `domain/` | The app's rules: dates, repeats, bills, finance, calendar, quick add and more. No Android imports |
 | `ui/` | Theme, shared widgets, the app shell, and one package per tab |
+| `widget/` | Home screen widgets, drawn with RemoteViews |
 | `notify/` | Reminders worked out on the phone (WorkManager and exact alarms) |
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules every change follows, and

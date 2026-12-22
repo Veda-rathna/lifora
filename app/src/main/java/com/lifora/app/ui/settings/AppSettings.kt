@@ -1,6 +1,10 @@
 package com.lifora.app.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.lifora.app.model.Settings
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SelectField
@@ -16,8 +20,11 @@ fun AppSettings() {
     val app = LocalApp.current
     val s = appState().settings
     fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
+    var widgets by remember { mutableStateOf(false) }
+    if (widgets) WidgetsSheet { widgets = false }
     SHead("App")
     SCard {
+        ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more", line = false)
         SRow("Quick guide") {
             SecondaryButton("Show guide", {
                 set { it.copy(guideDone = false, guideStep = 0) }
