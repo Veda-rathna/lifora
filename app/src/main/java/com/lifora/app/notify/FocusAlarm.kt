@@ -25,9 +25,7 @@ object FocusAlarm {
     /** Title and body shown when [t] finishes by itself at [endsAt] (the same words as the toast in FocusController). */
     fun finishedText(t: Focus.Timer, settings: Settings, task: Task?, endsAt: Long): Pair<String, String> {
         val adv = Focus.advance(t, settings, endsAt, true, task)
-        return if (t.mode == Focus.FOCUS) {
-            "Focus session done" to "Focus done${adv.session?.let { ": ${Focus.fmtDuration(it.minutes)}" } ?: ""}. Time for a ${if (adv.timer.mode == Focus.LONG) "long " else ""}break."
-        } else "Break over" to "Break over. Ready to focus?"
+        return (if (t.mode == Focus.FOCUS) "Focus session done" else "Break over") to Focus.doneText(t, adv)
     }
 
     /** Sets (running timer) or removes (paused, stopped, finished) the end alarm. Call whenever the timer changes. */

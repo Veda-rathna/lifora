@@ -1,40 +1,59 @@
 package com.lifora.app.ui.track
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,44 +61,71 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.lifora.app.domain.Areas
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Focus
+import com.lifora.app.domain.InputsParse
 import com.lifora.app.domain.JsCompat
 import com.lifora.app.domain.LocalDay
 import com.lifora.app.model.State
 import com.lifora.app.model.TaskStatus
-import com.lifora.app.ui.components.Field
+import com.lifora.app.ui.components.BarChart
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassForm
+import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.components.LCard
-import com.lifora.app.ui.components.NumberField
+import com.lifora.app.ui.components.LengthDialog
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
-import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
+import com.lifora.app.ui.components.TimeDialog
+import com.lifora.app.ui.components.parseHexColor
+import com.lifora.app.ui.components.turnAt
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.FocusController
-import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private fun startTime(iso: String): String = try {
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(java.time.OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()))
@@ -87,134 +133,336 @@ private fun startTime(iso: String): String = try {
     try { DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(Instant.parse(iso).atZone(ZoneId.systemDefault())) } catch (_: Exception) { "" }
 }
 
-/** Focus sub-tab (Track.tsx FocusView), driven by the app's [FocusController]. */
+/** The moment [ms] as the phone shows times ("12:23 PM" or "12:23"). */
+private fun clockIn(ms: Long, h24: Boolean): String {
+    val hm = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT).format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+    return if (h24) hm else InputsParse.formatTime(hm)
+}
+
+/** Focus sub-tab, driven by the app's [FocusController]: the timer, what it is for, then what was done. */
 internal fun LazyListScope.focusItems(state: State, app: AppController) {
     item("focus-card") { FocusCard(state, app) }
+    item("focus-on") { FocusingOn(state, app) }
     // nothing to count before the first session
     if (state.focusSessions.isNotEmpty()) item("focus-stats") {
-        val ref = Dates.today()
-        val weekFrom = CalendarRules.weekStart(ref)
-        val weekMin = state.focusSessions.filter { LocalDay.of(it.start) >= weekFrom }.sumOf { it.minutes }
         StatPanel(listOf(
-            StatItem("Focused today", Focus.fmtDuration(Focus.focusToday(state.focusSessions, ref))),
-            StatItem("This week", Focus.fmtDuration(weekMin)),
+            StatItem("Focused today", Focus.fmtDuration(Focus.focusToday(state.focusSessions, Dates.today()))),
+            StatItem("This week", Focus.fmtDuration(weekMinutes(state))),
         ))
     }
-    val today = state.focusSessions.filter { LocalDay.of(it.start) == Dates.today() }
-    if (today.isNotEmpty()) item("focus-today") {
-        LCard(Modifier.fillMaxWidth()) {
-            Text("Today's sessions", style = MaterialTheme.typography.titleSmall)
-            Column(Modifier.padding(top = Space.xs)) {
-                for (x in today) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(x.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        Text(startTime(x.start) + " \u00b7 " + Focus.fmtDuration(x.minutes) + if (x.completed) "" else " (stopped)", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    }
-                }
-            }
-        }
-    }
-    item("focus-lengths") { TimerLengths(state, app) }
+    if (app.focus.timer.kind == Focus.POMODORO) item("focus-lengths") { TimerLengths(state, app) }
 }
+
+private fun weekMinutes(state: State): Int {
+    val from = CalendarRules.weekStart(Dates.today())
+    return state.focusSessions.filter { LocalDay.of(it.start) >= from }.sumOf { it.minutes }
+}
+
+private val KINDS = listOf(Focus.TIMER to "Timer", Focus.POMODORO to "Pomodoro", Focus.FLOW to "Flowtime")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FocusCard(state: State, app: AppController) {
     val f = app.focus
-    val s = state.settings
+    val t = f.timer
+    val mode = t.mode
+    val small = LocalConfiguration.current.screenWidthDp < 360
+    val tone = if (mode == Focus.FOCUS) Lc.accent else Lc.ok
+    val length = (f.length / 60_000).toInt()
+    // the length under the finger while the handle is dragged; written once on release
+    var drag by remember { mutableStateOf<Int?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var ending by rememberSaveable { mutableStateOf(false) }
+    var sheet by rememberSaveable { mutableStateOf("") }
+    val h24 = DateFormat.is24HourFormat(LocalContext.current)
+    LCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = if (small) 12.dp else 18.dp, vertical = 18.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (mode != Focus.FOCUS) Text(if (mode == Focus.SHORT) "Short break" else "Long break", style = MaterialTheme.typography.titleSmall, color = tone)
+                Ring(f, drag, { drag = it }, { f.setLength(it); drag = null }, if (small) 196.dp else 232.dp, tone, h24) { ending = true }
+                if (t.kind == Focus.POMODORO) Row(Modifier.semantics { contentDescription = "Round ${(t.round % Focus.ROUNDS) + 1} of ${Focus.ROUNDS}" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (i in 0 until Focus.ROUNDS) Box(Modifier.size(22.dp, 4.dp).clip(CircleShape).background(if (i < t.round % Focus.ROUNDS) tone else Lc.muted.copy(alpha = .4f)))
+                }
+                if (!f.active) {
+                    if (mode == Focus.FOCUS) GlassTabs(KINDS, t.kind, { f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
+                    if (t.countsUp) Text("Counts up until you finish, then offers a break to match.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
+                    else Lengths(mode, drag ?: length, f) { picking = true }
+                }
+                val big = Modifier.fillMaxWidth().heightIn(min = 58.dp)
+                if (t.running) PrimaryButton("Pause", { f.pause() }, big, icon = Icons.Outlined.Pause)
+                else PrimaryButton(
+                    if (f.active) "Resume" else if (t.countsUp) "Start session" else "Start ${if (mode == Focus.FOCUS) "session" else "break"} \u00b7 ${Focus.fmtDuration(drag ?: length)}",
+                    { f.start() }, big, icon = Icons.Outlined.PlayArrow,
+                )
+                if (f.active || mode != Focus.FOCUS) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    if (mode == Focus.FOCUS) SecondaryButton(if (t.countsUp) "Finish" else "Stop and save", { f.stop() }, icon = Icons.Outlined.Stop)
+                    else SecondaryButton("Skip break", { f.skip() }, icon = Icons.Outlined.SkipNext)
+                    if (f.active) SecondaryButton("Reset", { f.reset() })
+                }
+            }
+            // the corners beside the ring are free
+            if (state.focusSessions.isNotEmpty()) {
+                GlassIconButton(Icons.Outlined.BarChart, "Focus stats", { sheet = "stats" }, Modifier.align(Alignment.TopStart))
+                GlassIconButton(Icons.Outlined.History, "Focus history", { sheet = "history" }, Modifier.align(Alignment.TopEnd))
+            }
+        }
+    }
+    if (picking) LengthDialog(if (mode == Focus.FOCUS) "Focus length" else "Break length", length, { picking = false }, { m -> if (m > 0) "Ends at ${clockIn(System.currentTimeMillis() + m * 60_000L, h24)}" else null }) { f.setLength(it) }
+    if (ending) TimeDialog("End at", InputsParse.minToHm(nowMinutes() + length), h24, { ending = false }, fine = true) { hm ->
+        val m = Focus.minutesUntil(nowMinutes(), InputsParse.hmToMin(hm))
+        if (m <= Focus.MAX_MIN) f.setLength(m) else app.toast("Pick a time within the next 12 hours")
+    }
+    if (sheet == "stats") GlassForm("Focus stats", { sheet = "" }) { FocusStats(state) }
+    if (sheet == "history") GlassForm("Focus history", { sheet = "" }, messages = true) { FocusHistory(state, app) }
+}
+
+private fun nowMinutes(): Int = LocalTime.now().let { it.hour * 60 + it.minute }
+
+/** The ring. Before the start its handle can be dragged to any minute up to two hours; afterwards it shows the time passed. */
+@Composable
+private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (Int) -> Unit, box: Dp, tone: Color, h24: Boolean, onEndTime: () -> Unit) {
+    val t = f.timer
+    val c = Lc
+    val touch = LocalHapticFeedback.current
+    val settable = !f.active && !t.countsUp
+    val length = (f.length / 60_000).toInt()
+    val shown = drag ?: length
+    val turn = if (settable) (shown.toFloat() / Focus.RING_MIN).coerceAtMost(1f) else f.progress
+    val clock = if (settable) Focus.fmtClock(shown * 60_000L) else f.clock
+    val label = if (t.mode == Focus.FOCUS) "Focus" else if (t.mode == Focus.SHORT) "Short break" else "Long break"
+    val lengthNow by rememberUpdatedState(length)
+    val dragTo by rememberUpdatedState(onDrag)
+    val dropAt by rememberUpdatedState(onSet)
+    // "Ends at" moves on while nothing runs
+    var wall by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(t.running) { while (true) { wall = System.currentTimeMillis(); delay(1000L * (60 - LocalTime.now().second)) } }
+    Box(
+        Modifier.size(box).semantics {
+            contentDescription = if (settable) "$label, ${Focus.fmtDuration(shown)}" else "$label, ${f.spoken}"
+            if (settable) {
+                progressBarRangeInfo = ProgressBarRangeInfo(shown.coerceAtMost(Focus.RING_MIN).toFloat(), 1f..Focus.RING_MIN.toFloat(), Focus.RING_MIN - 2)
+                setProgress { dropAt(it.roundToInt().coerceIn(1, Focus.RING_MIN)); true }
+            }
+        }.pointerInput(settable) {
+            if (settable) awaitEachGesture {
+                val down = awaitFirstDown()
+                // only the handle takes the finger, so the page still scrolls from anywhere else on the ring
+                val r = size.width / 2f - 7.dp.toPx()
+                val a = 2 * PI * (lengthNow.toFloat() / Focus.RING_MIN).coerceAtMost(1f)
+                val knob = Offset(size.width / 2f + r * sin(a).toFloat(), size.height / 2f - r * cos(a).toFloat())
+                if ((down.position - knob).getDistance() > 30.dp.toPx()) return@awaitEachGesture
+                down.consume()
+                var at = lengthNow
+                var moved = false
+                while (true) {
+                    val e = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (!moved && (e.position - down.position).getDistance() > viewConfiguration.touchSlop / 2) moved = true
+                    if (moved && e.pressed) {
+                        val n = Focus.ringMinutes(at, turnAt(e.position, size.width, size.height))
+                        if (n != at) { at = n; touch.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick); dragTo(n) }
+                    }
+                    e.consume()
+                    if (!e.pressed) break
+                }
+                if (at != lengthNow) dropAt(at)
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val st = 10.dp.toPx(); val pad = 7.dp.toPx(); val r = size.minDimension / 2 - pad
+            val arc = Size(r * 2, r * 2)
+            drawArc(c.line2, 0f, 360f, false, Offset(pad, pad), arc, style = Stroke(st))
+            for (i in 0 until 24) {
+                val a = i * PI / 12
+                val long = i % 6 == 0
+                val far = r - 15.dp.toPx(); val near = far - (if (long) 8.dp else 5.dp).toPx()
+                val dir = Offset(sin(a).toFloat(), -cos(a).toFloat())
+                drawLine(c.muted.copy(alpha = if (long) .7f else .4f), center + dir * near, center + dir * far, (if (long) 2.dp else 1.5.dp).toPx(), StrokeCap.Round)
+            }
+            if (turn > 0f) drawArc(tone, -90f, 360f * turn, false, Offset(pad, pad), arc, style = Stroke(st, cap = StrokeCap.Round))
+            if (settable) {
+                val a = 2 * PI * turn
+                val knob = Offset(center.x + r * sin(a).toFloat(), center.y - r * cos(a).toFloat())
+                if (drag != null) drawCircle(tone.copy(alpha = .22f), 20.dp.toPx(), knob)
+                drawCircle(c.panel, 14.dp.toPx(), knob)
+                drawCircle(tone, 12.dp.toPx(), knob)
+                drawCircle(c.panel, 4.5.dp.toPx(), knob)
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // drawn to fit the ring, so it does not grow with the text size
+            val size = with(LocalDensity.current) { (box * (if (clock.length > 5) .165f else .22f)).toSp() }
+            Text(clock, style = MaterialTheme.typography.displaySmall.copy(fontSize = size, lineHeight = size * 1.2f, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+            val note = if (t.countsUp) (if (!f.active) "No end time" else if (t.running) "Counting up" else "Paused")
+                else if (f.active && !t.running) "Paused"
+                else "Ends at ${clockIn(if (t.running) t.endsAt ?: wall else wall + shown * 60_000L, h24)}"
+            Box(
+                Modifier.heightIn(min = 40.dp).then(if (settable) Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Choose the end time", onClick = onEndTime) else Modifier).padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(note, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, maxLines = 1) }
+        }
+    }
+}
+
+/** Ready lengths, "Custom" (the clock face, any minute) and the lengths the person saved. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Lengths(mode: String, value: Int, f: FocusController, onCustom: () -> Unit) {
+    val picks = if (mode == Focus.FOCUS) listOf(15, 25, 45, 60) else if (mode == Focus.SHORT) listOf(3, 5, 10) else listOf(10, 15, 20, 30)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        GlassTabs(
+            picks.map { it to "$it" } + (0 to "Custom"), if (value in picks) value else 0, { if (it == 0) onCustom() else f.setLength(it) },
+            Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton, description = { if (it == 0) "Custom length" else "$it min" },
+        )
+        val saved = if (mode == Focus.FOCUS) f.saved.filter { it !in picks } else emptyList()
+        val canSave = mode == Focus.FOCUS && value !in picks
+        if (saved.isNotEmpty() || canSave) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally)) {
+            for (m in saved) QuickChip(Focus.fmtDuration(m), Icons.Outlined.Bookmark, m == value, "Saved timer, ${Focus.fmtDuration(m)}") { f.setLength(m) }
+            if (canSave && value !in saved) QuickChip("Save timer", Icons.Outlined.BookmarkAdd, false, "Save ${Focus.fmtDuration(value)} timer") { f.saveLength(value) }
+            else if (canSave) QuickChip("Remove", Icons.Outlined.BookmarkRemove, false, "Remove saved timer, ${Focus.fmtDuration(value)}") { f.forgetLength(value) }
+        }
+    }
+}
+
+/** A small glass chip with an icon; a long name ends in dots. */
+@Composable
+private fun QuickChip(text: String, icon: ImageVector, on: Boolean, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = Space.tap).clickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description; selected = on },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(Modifier.heightIn(min = 38.dp).glass(Lc, CircleShape, if (on) Lc.pill else Lc.field).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(icon, null, Modifier.size(16.dp), tint = if (on) Lc.ink else Lc.muted)
+            Text(text, Modifier.widthIn(max = 200.dp), style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** What the session is for: a task or a free session, one tap for what is due, and the life area it counts for. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FocusingOn(state: State, app: AppController) {
+    val f = app.focus
     val ref = Dates.today()
-    val mode = f.timer.mode
-    val total = Focus.lengthMs(mode, s)
     val tasks = state.tasks.filter { it.status == TaskStatus.ACTIVE }.sortedWith { a, b -> JsCompat.localeCompare(a.dueDate ?: "9999", b.dueDate ?: "9999") }.take(80)
     val task = state.tasks.find { it.id == f.timer.taskId }
     val byTask = Focus.minutesByTask(state.focusSessions)
-    val small = LocalConfiguration.current.screenWidthDp < 360
-    val ringSize = if (small) 190.dp else 232.dp
-    val label = if (mode == Focus.FOCUS) "Focus" else if (mode == Focus.SHORT) "Short break" else "Long break"
-    val tone = if (mode == Focus.FOCUS) Lc.accent else Lc.ok
-    LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (small) 12.dp else 18.dp, vertical = if (small) 14.dp else 22.dp)) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (small) 10.dp else 14.dp)) {
-            if (mode != Focus.FOCUS) Text(label, style = MaterialTheme.typography.titleSmall, color = tone)
-            Box(Modifier.size(ringSize).semantics(mergeDescendants = true) { contentDescription = "$label, ${Focus.fmtClock(f.left)} left" }, contentAlignment = Alignment.Center) {
-                val track = Lc.line2
-                val pct = f.progress
-                Canvas(Modifier.fillMaxSize()) {
-                    val st = 6.dp.toPx(); val d = size.minDimension - st
-                    drawArc(track, 0f, 360f, false, Offset(st / 2, st / 2), Size(d, d), style = Stroke(st))
-                    if (pct > 0f) drawArc(tone, -90f, 360f * pct, false, Offset(st / 2, st / 2), Size(d, d), style = Stroke(st, cap = StrokeCap.Round))
-                }
-                Column(Modifier.widthIn(max = 170.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(Focus.fmtClock(f.left), fontSize = if (small) 44.sp else 56.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                    Text(task?.title ?: if (mode == Focus.FOCUS) "No task picked" else "Stand up, stretch, drink water", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
+    var pickTask by rememberSaveable { mutableStateOf(false) }
+    var pickArea by rememberSaveable { mutableStateOf(false) }
+    LCard(Modifier.fillMaxWidth()) {
+        Text("What are you focusing on?", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Choose a task") { pickTask = true },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Lc.panel3), contentAlignment = Alignment.Center) {
+                Icon(if (task == null) Icons.Outlined.Timer else Icons.Outlined.TaskAlt, null, Modifier.size(22.dp), tint = Lc.ink)
             }
-            if (!f.active) LengthPicker(mode, Math.round(total / 60_000.0).toInt(), f)
-            Row(Modifier.semantics { contentDescription = "Round ${(f.timer.round % Focus.ROUNDS) + 1} of ${Focus.ROUNDS}" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (i in 0 until Focus.ROUNDS) Box(Modifier.width(22.dp).heightIn(min = 4.dp).background(if (i < f.timer.round % Focus.ROUNDS) tone else Lc.muted.copy(alpha = .4f)))
+            Column(Modifier.weight(1f)) {
+                Text(task?.title ?: "Free session", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val spent = task?.let { byTask[it.id] } ?: 0
+                Text(if (task == null) "No task" else if (spent > 0) "${Focus.fmtDuration(spent)} so far" else "No focus time yet", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
-                if (f.timer.running) PrimaryButton("Pause", { f.pause() }, icon = Icons.Outlined.Pause, modifier = Modifier.heightIn(min = 54.dp))
-                else PrimaryButton(if (f.active) "Resume" else "Start", { f.start() }, icon = Icons.Outlined.PlayArrow, modifier = Modifier.heightIn(min = 54.dp))
-                if (mode == Focus.FOCUS && f.active) SecondaryButton("Stop and save", { f.stop() }, icon = Icons.Outlined.Stop)
-                if (mode != Focus.FOCUS) SecondaryButton("Skip break", { f.skip() }, icon = Icons.Outlined.SkipNext)
-                if (f.active) SecondaryButton("Reset", { f.reset() })
-            }
-            SelectField(
-                listOf("" to "No task (just focus)") + tasks.map { t -> t.id to (t.title + (byTask[t.id]?.takeIf { it > 0 }?.let { " (${Focus.fmtDuration(it)})" } ?: "")) },
-                f.timer.taskId ?: "", { f.setTask(it.ifEmpty { null }) }, label = "Working on", placeholder = "No task (just focus)", sheetTitle = "Working on",
-            )
-            if (task != null && mode != Focus.FOCUS) SecondaryButton("Mark \u201c${task.title}\u201d done", {
-                app.finishTask(task.id, now = true)
-                f.setTask(null)
-            }, icon = Icons.Outlined.Check)
+            Icon(Icons.Outlined.UnfoldMore, null, tint = Lc.muted)
         }
+        // due today or late: the likely ones, without opening the list
+        val quick = if (f.timer.running) emptyList() else tasks.filter { val d = it.dueDate; d != null && d <= ref && it.id != task?.id }.take(2)
+        if (quick.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            for (q in quick) QuickChip(q.title, Icons.Outlined.Add, false, "Focus on ${q.title}") { f.setTask(q.id) }
+        }
+        if (task != null && f.timer.mode != Focus.FOCUS) SecondaryButton("Mark \u201c${task.title}\u201d done", {
+            app.finishTask(task.id, now = true)
+            f.setTask(null)
+        }, icon = Icons.Outlined.Check)
+        Box(Modifier.padding(top = Space.sm).fillMaxWidth().height(1.dp).background(Lc.line))
+        val own = Areas.areaById(state, task?.areaId)
+        val area = own ?: Areas.areaById(state, f.timer.areaId)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Space.tap).then(if (own == null) Modifier.clickable(role = Role.Button) { pickArea = true } else Modifier).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            Icon(Icons.AutoMirrored.Outlined.Label, null, Modifier.size(20.dp), tint = Lc.muted)
+            Text("Life area", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            if (area != null) Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(area.color)))
+            Text(area?.name ?: "No area", style = MaterialTheme.typography.bodyMedium)
+            if (own == null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Lc.muted)
+        }
+    }
+    if (pickTask) OptionSheet("What are you focusing on?", listOf("" to "Free session (no task)") + tasks.map { t -> t.id to (t.title + (byTask[t.id]?.takeIf { it > 0 }?.let { " (${Focus.fmtDuration(it)})" } ?: "")) }, f.timer.taskId ?: "", { pickTask = false }) {
+        f.setTask(it.ifEmpty { null }); pickTask = false
+    }
+    if (pickArea) OptionSheet("Life area", listOf("" to "No area") + Areas.visibleAreas(state).map { it.id to it.name }, f.timer.areaId ?: "", { pickArea = false }) {
+        f.setArea(it.ifEmpty { null }); pickArea = false
     }
 }
 
-/** Timer length before you start: quick picks, and "Custom" for -/+ in 5 minute steps. */
+/** The last seven days, and what the time went to. */
 @Composable
-private fun LengthPicker(mode: String, value: Int, f: FocusController) {
-    val picks = if (mode == Focus.FOCUS) listOf(15, 25, 45) else if (mode == Focus.SHORT) listOf(3, 5, 10) else listOf(10, 15, 20, 30)
-    var custom by rememberSaveable(mode) { mutableStateOf(value !in picks) }
-    fun step(d: Int) = f.setLength(if (d > 0) value / 5 * 5 + 5 else maxOf(1, (value + 4) / 5 * 5 - 5))
-    Column(Modifier.fillMaxWidth().semantics { contentDescription = "Timer length" }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        GlassTabs(
-            picks.map { it to "$it" } + (0 to "Custom"), if (custom || value !in picks) 0 else value,
-            { if (it == 0) custom = true else { custom = false; f.setLength(it) } }, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton,
-            description = { if (it == 0) null else "$it min" },
-        )
-        if (custom || value !in picks) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            IconButton({ step(-1) }, Modifier.size(48.dp), enabled = value > 1) { Icon(Icons.Outlined.Remove, "5 minutes less") }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("$value", style = MaterialTheme.typography.titleMedium)
-                Text(" min", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            }
-            IconButton({ step(1) }, Modifier.size(48.dp), enabled = value < 240) { Icon(Icons.Outlined.Add, "5 minutes more") }
+internal fun FocusStats(state: State) {
+    val ref = Dates.today()
+    val days = (6 downTo 0).map { Dates.addDays(ref, -it) }
+    val byDay = state.focusSessions.groupBy { LocalDay.of(it.start) }
+    val mins = days.map { d -> byDay[d].orEmpty().sumOf { it.minutes } }
+    StatPanel(listOf(
+        StatItem("Today", Focus.fmtDuration(mins.last())), StatItem("This week", Focus.fmtDuration(weekMinutes(state))),
+        StatItem("Last 7 days", Focus.fmtDuration(mins.sum())), StatItem("A day on average", Focus.fmtDuration(Math.round(mins.sum() / 7.0).toInt())),
+    ))
+    BarChart(mins.map { it.toFloat() }, labels = days.map { Dates.toLocal(it).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()) }, color = Lc.accent,
+        description = "Focus minutes, last 7 days: " + days.zip(mins).joinToString { (d, m) -> "${Dates.short(d)} $m" })
+    val top = days.flatMap { byDay[it].orEmpty() }.groupBy { it.title }.map { (k, v) -> k to v.sumOf { it.minutes } }.sortedByDescending { it.second }.take(5)
+    if (top.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Text("Most time in the last 7 days", style = MaterialTheme.typography.titleSmall)
+        for ((title, m) in top) Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(Focus.fmtDuration(m), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         }
     }
 }
 
+/** Past sessions by day, newest first. A wrong one can be deleted (with Undo). */
+@Composable
+internal fun FocusHistory(state: State, app: AppController) {
+    var shown by rememberSaveable { mutableStateOf(30) }
+    val all = state.focusSessions.sortedByDescending { LocalDay.of(it.start) + startKey(it.start) }
+    if (all.isEmpty()) Text("No sessions yet", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    for ((day, list) in all.take(shown).groupBy { LocalDay.of(it.start) }) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Text((if (day == Dates.today()) "Today" else Dates.nice(day)), style = MaterialTheme.typography.titleSmall)
+        for (x in list) ListRow(x.title, meta = startTime(x.start) + if (x.completed) "" else " \u00b7 stopped early", amount = Focus.fmtDuration(x.minutes), trailing = {
+            MoreMenu("More actions for ${x.title}", listOf(MoreItem("Delete session", Icons.Outlined.Delete, {
+                val at = app.state.focusSessions.indexOfFirst { it.id == x.id }
+                app.update { st -> st.copy(focusSessions = st.focusSessions.filter { it.id != x.id }) }
+                app.toast("Session deleted") {
+                    app.update { st -> if (st.focusSessions.any { it.id == x.id }) st else st.copy(focusSessions = st.focusSessions.toMutableList().apply { add(at.coerceIn(0, size), x) }) }
+                }
+            }, danger = true)))
+        })
+    }
+    if (all.size > shown) GhostButton("Show more", { shown += 30 }, Modifier.fillMaxWidth())
+}
+
+private fun startKey(iso: String): String = try {
+    java.time.OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()).toLocalTime().toString()
+} catch (_: Exception) { iso.drop(10) }
+
+/** The Pomodoro lengths, each set on the clock face. */
 @Composable
 private fun TimerLengths(state: State, app: AppController) {
     val s = state.settings
-    var open by rememberSaveable { mutableStateOf(false) }
+    var pick by rememberSaveable { mutableStateOf("") }
+    val rows = listOf(Triple(Focus.FOCUS, "Focus", s.focusMin ?: 25), Triple(Focus.SHORT, "Short break", s.shortBreakMin ?: 5), Triple(Focus.LONG, "Long break", s.longBreakMin ?: 15))
     LCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Button) { open = !open }.semantics { contentDescription = "Timer lengths, ${if (open) "open" else "closed"}" },
-            verticalAlignment = Alignment.CenterVertically,
+        Text("Pomodoro lengths", style = MaterialTheme.typography.titleSmall)
+        for ((mode, name, min) in rows) Row(
+            Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button) { pick = mode }.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            Text("Timer lengths", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(Focus.fmtDuration(min), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Lc.muted)
         }
-        if (open) Column(Modifier.padding(top = Space.md), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-            val fields: List<@Composable () -> Unit> = listOf(
-                { NumberField(s.focusMin ?: 25, { v -> app.update { it.copy(settings = it.settings.copy(focusMin = v ?: 25)) } }, label = "Focus", min = 1, max = 180, unit = "min") },
-                { NumberField(s.shortBreakMin ?: 5, { v -> app.update { it.copy(settings = it.settings.copy(shortBreakMin = v ?: 5)) } }, label = "Short break", min = 1, max = 180, unit = "min") },
-                { NumberField(s.longBreakMin ?: 15, { v -> app.update { it.copy(settings = it.settings.copy(longBreakMin = v ?: 15)) } }, label = "Long break", min = 1, max = 180, unit = "min") },
-            )
-            if (LocalConfiguration.current.screenWidthDp >= 600) Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) { for (f in fields) Box(Modifier.weight(1f)) { f() } }
-            else for (f in fields) f()
-            Text("A long break comes after every ${Focus.ROUNDS} focus sessions.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
-        }
+        Text("A long break comes after every ${Focus.ROUNDS} focus sessions.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
     }
+    rows.find { it.first == pick }?.let { (mode, name, min) -> LengthDialog("$name length", min, { pick = "" }) { app.focus.setSetting(mode, it) } }
 }

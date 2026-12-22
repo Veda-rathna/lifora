@@ -787,6 +787,7 @@ lib: `checkIn`, `countOn`, `doneOn`, `heatmap`, `plannedOn`, `streak` (habits.ts
   Save toast "Habit added"/"Habit saved" + ", shown on the calendar" when timed. Footer: Delete (ask "Delete this habit?" / "Its check-ins and streaks are deleted too." / "Delete" danger), "Archive"/"Restore", "Cancel", "Save".
 
 ### 6.2 Focus (`FocusView`; uses global timer §1.10)
+(The app differs since 2.3.0: see "Not the same as the web" in ARCHITECTURE.md.)
 - Card: mode label "Focus"/"Short break"/"Long break"; ring with mm:ss and task title or "No task picked" (focus) / "Stand up, stretch, drink water" (break).
 - When not active: LengthPicker: −/+ 5 min ("5 minutes less"/"5 minutes more"), "<N> min", chips focus 15/25/45/60 ("1 h"), short 3/5/10, long 10/15/20/30 → `setLength`.
 - Round dots (4). Buttons: "Start"/"Resume"/"Pause"; "Stop and save" (focus & active); "Skip break" (breaks); "Reset" (active).

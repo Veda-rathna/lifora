@@ -74,6 +74,10 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 
 - Tasks, Money and other rows keep extra actions behind "...", and labels in the Add menu are shorter than on the web.
 
+- Focus: the web has only Pomodoro. The app adds Timer (one session, own length, no break) and Flowtime (counts up, then a
+  break of a fifth of the time). `Focus.Timer.kind`, the Timer length, saved lengths and the chosen life area stay on the
+  phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
+  `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
 - Google Calendar: syncing runs on the server; the app shows status and starts/pauses/undoes it. Connecting the

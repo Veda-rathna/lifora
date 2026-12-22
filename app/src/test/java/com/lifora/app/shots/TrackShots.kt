@@ -1,18 +1,30 @@
 package com.lifora.app.shots
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.test.core.app.ApplicationProvider
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Focus
 import com.lifora.app.domain.Sample
 import com.lifora.app.domain.StateRules
 import com.lifora.app.model.State
 import com.lifora.app.ui.add.LocalInlineSheets
+import com.lifora.app.ui.components.GlassForm
+import com.lifora.app.ui.components.GlassPanel
+import com.lifora.app.ui.components.LengthPanel
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.track.FocusHistory
+import com.lifora.app.ui.track.FocusStats
 import com.lifora.app.ui.track.GoalForm
 import com.lifora.app.ui.track.HabitForm
 import com.lifora.app.ui.track.TrackScreen
@@ -31,9 +43,9 @@ import java.time.LocalDate
 private val TRACK_DEVICES = Device.entries.toList()
 
 @Composable
-private fun Host(state: State, content: @Composable () -> Unit) {
+private fun Host(state: State, setup: (AppController) -> Unit = {}, content: @Composable () -> Unit) {
     val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-    val app = remember { AppController(Harness.session(), Harness.user, Harness.store(state), NavHostController(ctx), SnackbarHostState(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
+    val app = remember { AppController(Harness.session(), Harness.user, Harness.store(state), NavHostController(ctx), SnackbarHostState(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)).also(setup) }
     CompositionLocalProvider(LocalApp provides app, LocalInlineSheets provides true) { content() }
 }
 
@@ -47,7 +59,7 @@ class TrackShots {
     private val empty get() = StateRules.emptyState()
     private val sample get() = Sample.sampleState()
 
-    private fun shoot(name: String, state: State, content: @Composable () -> Unit) { for (d in TRACK_DEVICES) Harness.shoot(d, name) { Host(state, content) } }
+    private fun shoot(name: String, state: State, content: @Composable () -> Unit) { for (d in TRACK_DEVICES) Harness.shoot(d, name) { Host(state, content = content) } }
 
     private fun view(v: String) {
         shoot("track_${v}_empty", empty) { TrackScreen(null, initialView = v) }
@@ -57,6 +69,18 @@ class TrackShots {
     @Test fun habits() = view("habits")
     @Test fun goals() = view("goals")
     @Test fun focus() = view("focus")
+    @Test fun focusStates() {
+        fun one(name: String, setup: (AppController) -> Unit) { for (d in TRACK_DEVICES) Harness.shoot(d, "track_focus_$name") { Host(sample, setup) { TrackScreen(null, initialView = "focus") } } }
+        one("timer37") { it.focus.setKind(Focus.TIMER); it.focus.saveLength(50); it.focus.setLength(37) }
+        one("running") { it.focus.setKind(Focus.TIMER); it.focus.setLength(90); it.focus.setTask(it.state.tasks.first { t -> t.status == "active" }.id); it.focus.start() }
+        one("flow") { it.focus.setKind(Focus.FLOW) }
+    }
+    @Test fun focusPanels() {
+        fun panel(name: String, content: @Composable (AppController) -> Unit) = shoot("track_focus_$name", sample) { Box(Modifier.fillMaxSize().background(Lc.bg), contentAlignment = Alignment.Center) { content(LocalApp.current) } }
+        panel("dial") { GlassPanel { LengthPanel("Focus length", 37, {}, { "Ends at 12:20 PM" }) {} } }
+        panel("stats") { GlassForm("Focus stats", {}, inline = true) { FocusStats(sample) } }
+        panel("history") { a -> GlassForm("Focus history", {}, inline = true) { FocusHistory(sample, a) } }
+    }
     @Test fun review() = view("review")
     @Test fun balance() = view("balance")
     @Test fun insights() = view("insights")
