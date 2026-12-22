@@ -55,7 +55,7 @@ month, which habits are on track, and when the bike needs its next service.
 <img src="docs/screenshots/habits.webp" alt="Habits, the Focus timer, Goals and Insights" width="100%">
 
 - **Habits** with streaks and a 12-week heat map
-- **Focus** as a Timer, Pomodoro or Flowtime, set to any minute by dragging the ring
+- **Focus** as a Timer or Pomodoro of any length to the minute, or as Flowtime that simply counts up
 - **Goals** that add up linked steps, habits and savings
 - **Insights**, life balance and a guided **week review**
 
@@ -200,7 +200,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules every change fol
 | :-- | :-- |
 | Language | Kotlin 2.2.21, coroutines, kotlinx.serialization |
 | UI | Jetpack Compose (BOM 2025.11), Material 3, Navigation Compose |
-| Glass | [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) 1.0.6 |
+| Glass | Backdrop 1.0.6 (`io.github.kyant0:backdrop`) |
 | Networking | OkHttp 4 |
 | Background work | WorkManager, AlarmManager |
 | Storage | JSON file cache, SharedPreferences |
