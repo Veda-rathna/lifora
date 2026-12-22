@@ -28,10 +28,16 @@ the same data on the phone and on the web.
 
 ## Home screen widgets
 
-Nine widgets in `widget/` (Today, Quick add, My day, Focus, Habits, Money, Bills, Coming up, Calendar). A launcher draws them, so they are
+Twenty-two widgets in `widget/`; `WidgetKind` in `Widgets.kt` lists them with their size, group and options. A launcher draws them, so they are
 RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launchers refuse an app's fonts), no real blur, only painted glass (`w_bg`).
 
-- `WidgetData`: what each one says. No Android, uses the rules in `domain/`, tested. `WidgetViews`: draws it, by the size the launcher gives.
+- `WidgetData`: what each one says. No Android, uses the rules in `domain/`, tested. `WidgetViews` hands it to Android, `WidgetDraw` fills the
+  layouts by the size the launcher gives, `WidgetCharts` paints the pictures in them (rings, bars, the habit map).
+- `WidgetOptions`: the options of one placed widget (look, text size, which list, how far ahead...), kept on the phone by widget number in
+  `lifora.widgets`. `WidgetKind.opts` says which a kind has; `WidgetOptionsActivity` is the page for them, opened by the launcher or from Settings.
+- Five cells wide means `targetCellWidth="5"` with `minWidth="250dp"`: a home screen with four columns then still takes it at full width. Such a
+  widget is about 380dp wide on a phone, 300dp when it gets four of five columns; `HomeWidgetShots` draws both.
+- A new widget needs: a provider class and `WidgetKind`, `xml/w_*.xml`, a receiver in the manifest, a size in `HomeWidgetShots` and a preview picture.
 - `Widgets`: redraws after every data change, at midnight and when something timed ends; loads the server's copy hourly while a widget is placed.
 - `WidgetTicks`: ticks go straight to `StateStore`; the row stays struck out with Undo for 6 seconds. A tap carries what the row showed (`Act.was`), so
   a tap on an outdated row changes nothing. Offline ticks are sent by `RefreshWorker` when the connection is back.

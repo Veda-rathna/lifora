@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the "Solid" look: nothing of the wallpaper shows through -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><corners android:radius="@dimen/w_radius" /><gradient android:angle="315" android:startColor="#FF3E3E43" android:centerColor="#FF2C2C30" android:endColor="#FF35353A" /></shape></item>
+    <item android:bottom="1dp" android:left="1dp" android:right="1dp" android:top="1dp"><shape android:shape="rectangle"><corners android:radius="@dimen/w_radius" /><solid android:color="#FF1E1E21" /></shape></item>
+</layer-list>

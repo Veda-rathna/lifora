@@ -107,10 +107,63 @@ class WidgetDataTest {
     @Test fun `every link in a widget is one the app opens`() {
         val s = Sample.sampleState()
         for (m in listOf(WidgetData.today(s), WidgetData.habits(s), WidgetData.bills(s), WidgetData.comingUp(s, 0))) for (r in m.rows) {
-            val l = when (r) { is WRow.Line -> r.link; is WRow.Event -> r.link; is WRow.Head -> continue }
+            val l = when (r) { is WRow.Line -> r.link; is WRow.Event -> r.link; is WRow.Bar -> r.link; is WRow.Head -> continue }
             assertNotNull(l, Launch.fromUri("lifora", "open", l)?.tab)
         }
         assertTrue(WidgetData.comingUp(s, 0).rows.size <= WidgetData.MAX_ROWS)
+    }
+
+    @Test fun `every option of every widget gives links the app opens`() {
+        val s = Sample.sampleState()
+        val input = WidgetInput(s, Focus.newTimer(s.settings))
+        val area = s.tasks.first { it.areaId != null }.areaId
+        for (k in WidgetKind.entries) for (o in WidgetOptions.TASK_LISTS.map { WidgetOptions(tasks = it.first, hideMoney = true) } + WidgetOptions(tasks = "area:$area") + WidgetOptions.SIDES.map { WidgetOptions(side = it.first) } + k.shows.map { WidgetOptions(show = it.first) } + k.days.map { WidgetOptions(days = it) })
+            for (m in WidgetViews.lists(k, input, o).values) {
+                assertTrue("$k", m.rows.size <= WidgetData.MAX_ROWS)
+                for (r in m.rows) { val l = when (r) { is WRow.Line -> r.link; is WRow.Event -> r.link; is WRow.Bar -> r.link; is WRow.Head -> continue }; assertNotNull(l, Launch.fromUri("lifora", "open", l)?.tab) }
+            }
+        for (b in Shortcut.entries) assertNotNull(b.link, Launch.fromUri("lifora", "open", b.link))
+        for (t in WidgetData.overview(s, 0, WidgetOptions.TILES.map { it.first })) assertNotNull(t.link, Launch.fromUri("lifora", "open", t.link))
+        assertEquals(WidgetOptions.TILES.size, WidgetData.overview(s, 0, WidgetOptions.TILES.map { it.first }).size)
+    }
+
+    @Test fun `hidden amounts show nowhere`() {
+        val s = Sample.sampleState()
+        val o = WidgetOptions(hideMoney = true, tasks = "all", tiles = WidgetOptions.TILES.map { it.first })
+        val said = StringBuilder()
+        for (k in WidgetKind.entries) if (Opt.HIDE_MONEY in k.opts) said.append(WidgetViews.lists(k, WidgetInput(s, Focus.newTimer(s.settings)), o).values)
+        said.append(WidgetData.money(s, hide = true)).append(WidgetData.netWorth(s, hide = true).copy(line = emptyList())).append(WidgetData.overview(s, 0, o.tiles, hide = true))
+        for (c in listOf("category", "day", "month")) said.append(WidgetData.spending(s, c, hide = true).let { it.total + it.sub + it.slices.map { x -> x.text } + it.bars.map { x -> x.text } })
+        assertFalse(said.toString(), said.contains("\u20b9"))
+    }
+
+    @Test fun `a task list can be another list or a life area`() {
+        val s = StateRules.emptyState().copy(lifeAreas = listOf(LifeArea("home", "Home", "#2ca02c")), tasks = listOf(
+            Task("a", "Paint", dueDate = "2026-12-30", areaId = "home"), Task("b", "Late", dueDate = "2026-12-10"), Task("c", "Idea", inbox = true), Task("d", "Tiles", waiting = Waiting("Ravi", ref)), Task("e", "After paint", areaId = "home", blockedBy = listOf("a"))))
+        fun titles(l: String) = lines(WidgetData.tasks(s, l)).map { it.title }
+        assertEquals(listOf("Paint", "After paint"), titles("area:home")); assertEquals(listOf("Late"), titles("overdue")); assertEquals(listOf("Idea"), titles("inbox")); assertEquals(listOf("Tiles"), titles("waiting"))
+        assertEquals(listOf(true, false), lines(WidgetData.tasks(s, "area:home")).map { it.lead is Lead.Tick })
+        assertEquals("a removed area falls back to Today", "Today", WidgetData.tasks(s, "area:gone").title)
+        val store = Harness.store(s)
+        assertTrue("a task without a date can be ticked too", WidgetTicks.tap(store, tick(lines(WidgetData.tasks(s, "inbox"))[0])))
+        assertEquals(TaskStatus.DONE, store.state.value.tasks[2].status)
+        assertTrue(lines(WidgetData.tasks(store.state.value, "inbox", WidgetTicks.shown(store.state.value), WidgetTicks.keys))[0].leaving)
+    }
+
+    @Test fun `large amounts are said short`() {
+        assertEquals(listOf("\u20b942,211", "\u20b91.2L", "\u20b93L", "\u20b91.5Cr", "-\u20b92.5L"), listOf(42211.0, 121000.0, 300000.0, 1.5e7, -250000.0).map { WidgetData.shortMoney(it, "INR") })
+        assertEquals("\$1.2M", WidgetData.shortMoney(1.2e6, "USD"))
+    }
+
+    @Test fun `options are kept for each widget, moved after a restore and forgotten with it`() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val o = WidgetOptions(look = "clear", days = 7, tiles = listOf("inbox"))
+        WidgetOptionStore.save(ctx, 5, o)
+        assertEquals(o, WidgetOptionStore.load(ctx, 5)); assertEquals(WidgetOptions(), WidgetOptionStore.load(ctx, 6))
+        WidgetOptionStore.move(ctx, intArrayOf(5), intArrayOf(6))
+        assertEquals(o, WidgetOptionStore.load(ctx, 6)); assertEquals(WidgetOptions(), WidgetOptionStore.load(ctx, 5))
+        WidgetOptionStore.delete(ctx, intArrayOf(6)); assertEquals(WidgetOptions(), WidgetOptionStore.load(ctx, 6))
+        assertEquals("a choice this widget does not have is ignored", 30, o.copy(days = 14).daysFor(WidgetKind.BILLS))
     }
 
     @Test fun `the focus timer survives being kept on the phone`() {

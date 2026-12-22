@@ -49,6 +49,6 @@ each phone are added there. To change which screens are shown, edit `panels` in 
 
 ## Widget pictures
 ```
-./gradlew recordRoborazziDebug --tests '*HomeWidgetShots*'   # every widget: usual, small, large text, empty, signed out
+./gradlew recordRoborazziDebug --tests '*HomeWidgetShots*'   # every widget: usual, small, four and five columns, every option, large text, empty, signed out, and the options page
 python3 tools/widget-pictures/make.py                        # the widget picker's pictures and docs/screenshots/widgets.webp
 ```

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- an event in half a widget: the time goes under the title -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingBottom="6dp">
+    <LinearLayout android:id="@+id/w_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/w_card" android:gravity="center_vertical" android:minHeight="48dp" android:orientation="horizontal" android:paddingStart="10dp" android:paddingTop="6dp" android:paddingEnd="10dp" android:paddingBottom="6dp">
+        <ImageView android:id="@+id/w_bar" android:layout_width="4dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/w_line" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/w_title" style="@style/W.Row" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/w_time" style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
