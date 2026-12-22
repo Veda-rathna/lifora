@@ -39,16 +39,18 @@ data class MoreItem(val label: String, val icon: ImageVector? = null, val onClic
 
 /**
  * The row button with three dots. [label] is its TalkBack name (e.g. "More actions for Rent").
+ * [glass]: a round glass button, for toolbars and headers (rows keep the bare dots).
  * Phones open a bottom sheet list; width >= 600dp a dropdown menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier) {
+fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier, glass: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val shown = items.filterNot { it.hidden }
     if (shown.isEmpty()) return
     Box(modifier) {
-        IconButton(onClick = { open = true }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = label, tint = Lc.muted) }
+        if (glass) GlassIconButton(Icons.Outlined.MoreHoriz, label, { open = true })
+        else IconButton(onClick = { open = true }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = label, tint = Lc.muted) }
         if (open && isWide()) {
             DropdownMenu(expanded = true, onDismissRequest = { open = false }, containerColor = Lc.sheet, shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, com.lifora.app.ui.theme.glassRim(Lc))) {
                 for (it in shown) DropdownMenuItem(

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
@@ -203,6 +205,7 @@ fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() 
     val c = Lc
     val page = rememberLayerBackdrop(onDraw = remember(c) { { drawRect(c.bg); drawContent() } })
     val bottom = LocalBottomBar.current
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     SubcomposeLayout(modifier.fillMaxSize()) { cs ->
         val loose = cs.copy(minWidth = 0, minHeight = 0)
         val head = subcompose("header") {
@@ -211,13 +214,15 @@ fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() 
             }
         }.map { it.measure(loose) }
         val top = (head.maxOfOrNull { it.height } ?: 0)
-        val fadePx = 20.dp.toPx()
+        // nothing shows behind the title; from there down to the end of the header the rows come through, for the glass tabs to bend
+        val titleEnd = statusTop.roundToPx() + 46.dp.toPx()
+        val end = top + 8.dp.toPx()
         val body = subcompose("body") {
             Box(Modifier.fillMaxSize().layerBackdrop(page).ambient(c)) {
                 // rows fade out as they slide under the header, so its title stays easy to read
                 Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent()
-                    drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = .10f), .45f to Color.Black.copy(alpha = .22f), 1f to Color.Black, startY = 0f, endY = top + fadePx * .4f), blendMode = BlendMode.DstIn)
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, (titleEnd / end).coerceIn(0f, .98f) to Color.Transparent, 1f to Color.Black, startY = 0f, endY = end), blendMode = BlendMode.DstIn)
                 }) { content(PaddingValues(top = top.toDp(), bottom = bottom)) }
             }
         }.map { it.measure(cs) }
