@@ -18,25 +18,17 @@ object Offline {
 
     fun plural(n: Int, one: String, many: String = "${one}s"): String = "$n ${if (n == 1) one else many}"
 
-    /** Text of the bar under the header while offline. */
+    /** Text of the sync note while offline. */
     fun offlineText(pending: Int): String =
         if (pending > 0) "Offline. ${plural(pending, "change")} saved on this phone, they will sync when you're back online."
         else "Offline. You can keep working; changes sync when you're back online."
 
     /** Shorter wording for narrow phone screens. */
     fun offlineShort(pending: Int): String =
-        if (pending > 0) "Offline. ${plural(pending, "change")} saved, will sync later." else "Offline. Changes sync when you are back."
+        if (pending > 0) "Offline. ${plural(pending, "change")} will sync later." else "Offline. Changes will sync later."
 
-    /** What the bar under the header shows (App.tsx `bar`): nothing, the offline text, or "All changes saved" for 3 seconds after coming back. */
+    /** What the floating sync note says: nothing, the offline text, or "All changes saved". */
     enum class Bar { NONE, OFFLINE, SAVED }
-
-    /** Next bar state: offline wins; after being offline it turns to SAVED once everything is saved again. */
-    fun nextBar(bar: Bar, offline: Boolean, saved: Boolean): Bar = when {
-        offline -> Bar.OFFLINE
-        bar != Bar.OFFLINE -> bar
-        saved -> Bar.SAVED
-        else -> bar
-    }
 
     const val SAVED_TEXT = "All changes saved"
 

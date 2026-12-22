@@ -38,6 +38,9 @@ enum class Tab(val route: String, val label: String) {
 /** What the Add menu and page add buttons can open (App.tsx AddKind). */
 enum class AddKind { MENU, TASK, ASSET, SUB, EXPENSE, INCOME, RECEIVED, IMPORT, TEMPLATE, HABIT }
 
+/** How long a ticked row stays to show its tick, cross out its title and fold away. */
+const val LEAVE_MS = 620L
+
 /** A question in the app's own dialog (ask() in the web app's ui.tsx). */
 data class Ask(val title: String, val body: String? = null, val ok: String = "OK", val cancel: String? = "Cancel", val danger: Boolean = false, val answer: CompletableDeferred<Boolean> = CompletableDeferred())
 
@@ -125,6 +128,16 @@ class AppController(
      * so a link handled at start (app opened from a notification or shortcut) must wait for it before [go].
      */
     suspend fun awaitScreens() { nav.currentBackStackEntryFlow.first() }
+
+    /** Tasks ticked a moment ago: their rows show the tick and leave (ListRow leaving) before the data changes. */
+    val finishing = androidx.compose.runtime.mutableStateMapOf<String, Unit>()
+
+    /** Shows [id] as done for a moment, then runs [save]. A second tap while it leaves does nothing. */
+    fun finish(id: String, save: () -> Unit) {
+        if (id in finishing) return
+        finishing[id] = Unit
+        scope.launch { try { kotlinx.coroutines.delay(LEAVE_MS) } finally { save(); finishing.remove(id) } }
+    }
 
     /** A short message at the bottom; with [undo] it offers an Undo button for 6 seconds. */
     fun toast(msg: String, undo: (() -> Unit)? = null) {

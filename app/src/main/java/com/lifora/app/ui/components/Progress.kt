@@ -3,6 +3,7 @@ package com.lifora.app.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +43,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.ui.theme.Lc
-import com.lifora.app.ui.theme.Space
 
 /** Thin rounded bar (web Progress). [value] 0..1 (clamped). */
 @Composable
@@ -50,7 +51,7 @@ fun ProgressBar(value: Float, color: Color = Lc.accent, modifier: Modifier = Mod
     Box(
         modifier.fillMaxWidth().height(height).clip(CircleShape).background(Lc.panel3)
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f); if (description != null) contentDescription = description },
-    ) { if (v > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(v).clip(CircleShape).background(color)) }
+    ) { if (v > 0f) Box(Modifier.fillMaxHeight().widthIn(min = height).fillMaxWidth(v).clip(CircleShape).background(color)) }
 }
 
 /** Ring (savings rate, budgets). [value] 0..1; [label] shows in the middle and is read by TalkBack. */
@@ -165,7 +166,7 @@ fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, de
             }
             columns.forEachIndexed { w, col ->
                 Column(Modifier.width(cell), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    Box(Modifier.height(15.dp)) { if (w % 4 == 0 && col.isNotEmpty()) Text(Dates.nice(col[0].date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.width(40.dp)) }
+                    Box(Modifier.height(15.dp)) { if (w % 4 == 0 && columns.size - w >= 3 && col.isNotEmpty()) Text(Dates.nice(col[0].date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) }
                     for (c in col) {
                         val base = when (c.level) { 0 -> Lc.panel3; 1 -> Lc.ink.copy(alpha = .28f); 2 -> Lc.ink.copy(alpha = .5f); 3 -> Lc.ink.copy(alpha = .75f); else -> Lc.ink }
                         Box(

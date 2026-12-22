@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import com.lifora.app.domain.Dates
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.add.Grid2
-import com.lifora.app.ui.components.ChoiceChips
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.money.ExcelDialog
 import com.lifora.app.ui.money.more.FULL_MONTHS
@@ -74,7 +73,7 @@ fun PdfModal(onClose: () -> Unit, initial: String = "month") {
             }
         },
     ) {
-        ChoiceChips(KINDS, kind, { kind = it })
+        SelectField(KINDS, kind, { kind = it }, label = "Report")
         if (kind == "month") Grid2(
             { SelectField(FULL_MONTHS.mapIndexed { i, n -> (i + 1).toString() to n }, mon.toString(), { mon = it.toInt() }, label = "Month") },
             { SelectField((0 until 8).map { (thisYear - it).toString() }.map { it to it }, year.toString(), { year = it.toInt() }, label = "Year") },

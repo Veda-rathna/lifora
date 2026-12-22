@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -20,6 +18,7 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,8 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.Dates
@@ -43,6 +42,7 @@ import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Focus
 import com.lifora.app.domain.JsCompat
 import com.lifora.app.domain.Review
+import com.lifora.app.domain.Stuck
 import com.lifora.app.domain.TaskFlow
 import com.lifora.app.model.State
 import com.lifora.app.model.WeekReview
@@ -50,13 +50,17 @@ import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.SectionHeader
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.home.StuckSection
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppController
+import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.tasks.TSheet
 import com.lifora.app.ui.tasks.TipEmpty
@@ -81,8 +85,13 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
         app.offerAfterPush(n)
     }
     fun someday(id: String) { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) it.copy(someday = true) else it }) }; app.toast("Moved to Someday") }
-    fun done(id: String) { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) Engine.completeTask(it, ref) else it }) }; app.toast("Marked done") }
+    fun done(id: String) { app.finishTask(id) }
 
+    // nothing anywhere yet: only the empty state
+    if (state.tasks.isEmpty() && state.habits.isEmpty() && state.focusSessions.isEmpty() && state.reviews.isEmpty() && state.manualExpenses.isEmpty()) {
+        item("rv-empty") { TipEmpty("track-review", { app.add = AddKind.TASK }) }
+        return
+    }
     item("rv-nav") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             IconButton({ setFrom(Dates.addDays(from, -7)) }) { Icon(Icons.Outlined.ChevronLeft, "Previous week") }
@@ -90,26 +99,28 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
             IconButton({ setFrom(Dates.addDays(from, 7)) }, enabled = from < CalendarRules.weekStart(ref), modifier = Modifier.alpha(if (from < CalendarRules.weekStart(ref)) 1f else 0f)) { Icon(Icons.Outlined.ChevronRight, "Next week") }
         }
     }
-    if (nothingYet) item("rv-empty") { TipEmpty("track-review", { app.add = AddKind.TASK }) }
-    item("rv-stats") {
-        StatGrid(listOf(
-            { StatCell("Done of planned", "${JsCompat.round(r.rate * 100)}%", if (r.prevRate != 0.0 || delta != 0) "${if (delta >= 0) "+" else ""}$delta vs last week" else "${r.done} of ${r.planned}", if (delta < 0 && (r.prevRate != 0.0 || delta != 0)) Lc.bad else Lc.muted) },
-            { StatCell("Done", "${r.done}", "${r.onTime} on time${if (r.skipped > 0) " \u00b7 ${r.skipped} skipped" else ""}", small = " / ${r.planned}") },
-            { StatCell("Focus time", Focus.fmtDuration(r.focusMin), "${r.sessions} session${if (r.sessions == 1) "" else "s"}") },
-            { StatCell("Habits", "${if (r.habits.planned > 0) JsCompat.round(r.habits.done.toDouble() / r.habits.planned * 100) else 0}%", "${r.habits.done} of ${r.habits.planned} check-ins") },
+    if (nothingYet) item("rv-none") { Text("Nothing recorded this week.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+    else item("rv-stats") {
+        StatPanel(listOf(
+            StatItem("Done of planned", "${JsCompat.round(r.rate * 100)}%", if (r.prevRate != 0.0 || delta != 0) "${if (delta >= 0) "+" else ""}$delta vs last week" else "${r.done} of ${r.planned}",
+                if (delta < 0 && (r.prevRate != 0.0 || delta != 0)) Lc.bad else Color.Unspecified),
+            StatItem("Done", "${r.done} / ${r.planned}", "${r.onTime} on time${if (r.skipped > 0) " \u00b7 ${r.skipped} skipped" else ""}"),
+            StatItem("Focus time", Focus.fmtDuration(r.focusMin), "${r.sessions} session${if (r.sessions == 1) "" else "s"}"),
+            StatItem("Habits", "${if (r.habits.planned > 0) JsCompat.round(r.habits.done.toDouble() / r.habits.planned * 100) else 0}%", "${r.habits.done} of ${r.habits.planned} check-ins"),
         ))
     }
 
-    item("rv-cols") {
-        val two = LocalConfiguration.current.screenWidthDp >= 820
-        val time: @Composable () -> Unit = { TimeCard(r, cur) }
+    val showTime = r.byCategory.isNotEmpty() || r.spent != 0.0 || r.prevSpent != 0.0
+    if (showTime || r.missed.isNotEmpty()) item("rv-cols") {
+        val two = LocalConfiguration.current.screenWidthDp >= 820 && showTime && r.missed.isNotEmpty()
+        val time: @Composable () -> Unit = { if (showTime) TimeCard(r, cur) }
         val missed: @Composable () -> Unit = {
-            MissedCard(r, ref, ::move, ::someday, ::done, { id, title -> setPicking(id to title) }, app)
+            if (r.missed.isNotEmpty()) MissedList(r, ref, ::move, ::someday, ::done, { id, title -> setPicking(id to title) }, app)
         }
-        if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) { Box(Modifier.weight(1f)) { time() }; Box(Modifier.weight(1f)) { missed() } }
+        if (two) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) { Box(Modifier.weight(1f)) { time() }; Box(Modifier.weight(1f)) { missed() } }
         else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) { time(); missed() }
     }
-    item("rv-stuck") { StuckSection() }
+    if (Stuck.stuckTasks(state, ref).isNotEmpty()) item("rv-stuck") { StuckSection() }
     item("rv-notes") {
         LCard(Modifier.fillMaxWidth()) {
             Text("Notes for this week", style = MaterialTheme.typography.titleSmall)
@@ -152,7 +163,6 @@ private fun TimeCard(r: Review.ReviewData, cur: String) {
                     }
                 }
             }
-            Text("Solid: focus timer. Faded: scheduled tasks you finished.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
         }
         Box(Modifier.padding(top = Space.md).fillMaxWidth().height(1.dp).background(Lc.line))
         FlowRow(Modifier.padding(top = Space.md), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.Bottom) {
@@ -160,44 +170,30 @@ private fun TimeCard(r: Review.ReviewData, cur: String) {
             Text(fmtMoney(r.spent, cur), style = MaterialTheme.typography.titleSmall)
             if (r.prevSpent != 0.0) Text(
                 "${if (r.spent <= r.prevSpent) "" else "+"}${JsCompat.round((r.spent - r.prevSpent) / r.prevSpent * 100)}% vs last week",
-                style = MaterialTheme.typography.bodySmall, color = if (r.spent <= r.prevSpent) Lc.muted else Lc.bad,
+                style = MaterialTheme.typography.bodySmall, color = Lc.muted,
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MissedCard(
+private fun MissedList(
     r: Review.ReviewData, ref: String, move: (String, String) -> Unit, someday: (String) -> Unit, done: (String) -> Unit,
     pick: (String, String) -> Unit, app: AppController,
 ) {
-    LCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Missed", style = MaterialTheme.typography.titleSmall)
-            Text("  ${r.missed.size}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            Box(Modifier.weight(1f))
-            if (r.missed.isNotEmpty()) GhostButton("Auto-plan all", { app.modal = ShellModal.AutoPlan(r.missed.map { it.taskId }, 7) })
-        }
-        if (r.missed.isEmpty()) Text("Nothing missed. Well done.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(top = Space.xs))
-        else Column(Modifier.padding(top = Space.xs)) {
-            for (m in r.missed) {
-                FlowRow(Modifier.fillMaxWidth().padding(vertical = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(0.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).widthIn(min = 160.dp)) {
-                        Text(m.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        Text("was due ${Dates.nice(m.date)}", style = MaterialTheme.typography.bodySmall, color = Lc.bad)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        GhostButton("Tomorrow", { move(m.taskId, Dates.addDays(ref, 1)); app.toast("Moved to tomorrow") })
-                        MoreMenu("More actions for ${m.title}", listOf(
-                            MoreItem("Pick date", Icons.Outlined.CalendarToday, { pick(m.taskId, m.title) }),
-                            MoreItem("Someday", Icons.Outlined.Schedule, { someday(m.taskId) }),
-                            MoreItem("Done", Icons.Outlined.Check, { done(m.taskId) }),
-                        ))
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-            }
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        SectionHeader("Missed", count = r.missed.size) { GhostButton("Auto-plan all", { app.modal = ShellModal.AutoPlan(r.missed.map { it.taskId }, 7) }) }
+        for (m in r.missed) ListRow(
+            m.title, leaving = m.taskId in app.finishing, meta = "was due ${Dates.nice(m.date)}", metaColor = Lc.bad,
+            trailing = {
+                GhostButton("Today", { move(m.taskId, ref); app.toast("Moved to today") })
+                MoreMenu("More actions for ${m.title}", listOf(
+                    MoreItem("Tomorrow", Icons.Outlined.Event, { move(m.taskId, Dates.addDays(ref, 1)); app.toast("Moved to tomorrow") }),
+                    MoreItem("Pick date", Icons.Outlined.CalendarToday, { pick(m.taskId, m.title) }),
+                    MoreItem("Someday", Icons.Outlined.Schedule, { someday(m.taskId) }),
+                    MoreItem("Done", Icons.Outlined.Check, { done(m.taskId) }),
+                ))
+            },
+        )
     }
 }

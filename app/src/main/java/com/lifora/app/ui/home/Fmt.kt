@@ -2,6 +2,7 @@ package com.lifora.app.ui.home
 
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.InputsParse
+import com.lifora.app.domain.ScheduleRules
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -31,3 +32,15 @@ fun greeting(hour: Int): String = if (hour < 12) "Good morning" else if (hour < 
 fun hourNow(): Int = java.time.LocalTime.now().hour
 
 fun minuteNow(): Int = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+
+/** A date said once: "Today 6:30 AM", "Tomorrow", else "22 Dec 3 PM" ([weekday]: "Tue 22 Dec"). */
+fun whenText(date: String, time: String? = null, ref: String = Dates.today(), weekday: Boolean = false): String {
+    val day = when (Dates.diffDays(ref, date)) { 0 -> "Today"; 1 -> "Tomorrow"; else -> (if (weekday) dayName(date) + " " else "") + Dates.nice(date) }
+    return if (time.isNullOrEmpty()) day else "$day ${ScheduleRules.niceTime(time)}"
+}
+
+/** "Overdue 2 days". */
+fun overdueText(date: String, ref: String = Dates.today()): String = Dates.diffDays(date, ref).let { if (it > 0) "Overdue $it day${if (it == 1) "" else "s"}" else "Overdue" }
+
+/** A category or area name for a row's meta line; long names are left out, they would be cut there. */
+internal fun shortCategory(name: String?): String? = name?.takeIf { it.isNotEmpty() && it.length <= 14 }

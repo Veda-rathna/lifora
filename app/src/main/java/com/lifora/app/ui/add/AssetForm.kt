@@ -16,7 +16,7 @@ import com.lifora.app.model.Renewal
 import com.lifora.app.model.Schedule
 import com.lifora.app.model.TimeUnit
 import com.lifora.app.ui.components.AmountField
-import com.lifora.app.ui.components.CheckRow
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SelectField
@@ -128,7 +128,7 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
                 { AmountField(a.currentValue, { v -> a = a.copy(currentValue = v, valueAsOf = if (v == null) null else today()) }, label = "Current value", hint = "Leave empty to estimate from the price you paid", currency = cur) },
                 { DateField(a.warrantyUntil, { a = a.copy(warrantyUntil = it) }, label = "Warranty ends", optional = true) },
             ))
-            CheckRow("Don't reduce value over time", a.noDepreciation == true, { a = a.copy(noDepreciation = if (it) true else null) })
+            ToggleRow("Don't reduce value over time", a.noDepreciation == true, { a = a.copy(noDepreciation = if (it) true else null) })
             LTextField(a.notes ?: "", { a = a.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 2)
         }
     }

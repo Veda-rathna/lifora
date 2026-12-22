@@ -1,7 +1,6 @@
 package com.lifora.app.ui.screens
 
 import androidx.compose.runtime.Composable
-import com.lifora.app.ui.components.NotPortedYet
 import com.lifora.app.ui.shell.Tab
 
 /**

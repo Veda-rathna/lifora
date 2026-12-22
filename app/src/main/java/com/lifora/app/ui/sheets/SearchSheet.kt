@@ -44,9 +44,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +74,7 @@ import com.lifora.app.domain.Hit
 import com.lifora.app.domain.Quick
 import com.lifora.app.domain.Search
 import com.lifora.app.ui.add.LocalInlineSheets
+import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
@@ -113,8 +112,8 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
     var q by remember { mutableStateOf(initialQuery) }
     val found = remember(state, q) { Search.searchAll(state, q) }
     // a sentence that reads like an entry gets "Add: ..." as the first result
-    val entry = remember(state, q) { if (Quick.looksLikeEntry(q)) Quick.summarize(Quick.parseEntry(q, Dates.today(), state)) else "" }
-    val hits = remember(entry, found) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "Check it, then save in one tap", "tasks", "", 0)) + found else found }
+    val entry = remember(state, q) { if (Quick.looksLikeEntry(q)) Quick.summarize(Quick.parseEntry(q, Dates.today(), state)).replace(Regex("\\d{4}-\\d{2}-\\d{2}")) { Dates.nice(it.value).replace(' ', '\u00a0') } else "" }
+    val hits = remember(entry, found) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "Quick add", "tasks", "", 0)) + found else found }
     val tags = remember(state) { Search.allTags(state).take(12) }
     val recent = remember { readRecent(app.prefs.get(RECENT_KEY)) }
     val focus = remember { FocusRequester() }
@@ -146,13 +145,12 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { hits.firstOrNull()?.let(::open) }),
                     decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search everything", style = MaterialTheme.typography.bodyLarge, color = Lc.faint); inner() } },
                 )
-                IconButton(onClick = onClose, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
+                GlassIconButton(Icons.Outlined.Close, "Close", onClose)
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
             if (q.isBlank()) LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = !wide), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.sm, vertical = Space.md)) {
-                item { Text("Tasks, bills, assets, habits or #tag", style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(horizontal = Space.sm, vertical = Space.xs)) }
                 item { Label("Go to") }
-                items(Tab.NAV) { t -> RecentRow(t.icon, t.label) { onClose(); app.go(t) } }
+                items(Tab.MORE + Tab.NOTIFICATIONS) { t -> RecentRow(t.icon, t.label) { onClose(); app.go(t) } }
                 if (recent.isNotEmpty()) {
                     item { Label("Recent") }
                     items(recent) { r -> RecentRow(Icons.Outlined.Search, r) { q = r } }
@@ -181,10 +179,11 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
                     ) {
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(if (i == 0) Lc.panel3 else Lc.panel2), contentAlignment = Alignment.Center) { Icon(kindIcon(h.kind), null, Modifier.size(18.dp), tint = Lc.muted) }
                         Column(Modifier.weight(1f)) {
-                            Text(h.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(h.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             if (h.sub.isNotEmpty()) Text(h.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(if (h.kind == "add") "Quick add" else KIND[h.kind] ?: h.kind, style = MaterialTheme.typography.labelSmall, color = Lc.muted, maxLines = 1)
+                        val kind = if (h.kind == "add") "Quick add" else KIND[h.kind] ?: h.kind
+                        if (kind != h.sub) Text(kind, style = MaterialTheme.typography.labelSmall, color = Lc.muted, maxLines = 1)
                     }
                 }
             }
@@ -193,15 +192,14 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
 
     val panel: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose).padding(top = if (wide) 48.dp else 12.dp, start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.TopCenter) {
-            Surface(
+            com.lifora.app.ui.components.GlassPanel(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth().then(if (wide) Modifier.heightIn(max = (h * 0.7f).dp) else Modifier.fillMaxHeight())
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-                shape = RoundedCornerShape(20.dp), color = Lc.panel, contentColor = Lc.ink,
             ) { body() }
         }
     }
     if (LocalInlineSheets.current) panel()
-    else Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { panel() }
+    else Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { com.lifora.app.ui.components.BlurBehind(); panel() }
 }
 
 @Composable

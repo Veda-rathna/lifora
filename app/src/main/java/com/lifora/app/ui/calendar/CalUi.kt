@@ -1,16 +1,12 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,8 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.glass
 
 /** "#6fd6ff" as a colour; anything unreadable falls back to grey. */
 internal fun hex(s: String?): Color = try { Color(android.graphics.Color.parseColor(s)) } catch (_: Exception) { Color(0xFF9AA8B4) }
@@ -52,25 +52,24 @@ internal fun RepeatMark(size: Int = 11, modifier: Modifier = Modifier) {
     Icon(Icons.Outlined.Repeat, null, Modifier.size(size.dp).then(modifier), tint = Lc.muted)
 }
 
-/** An event as one line: coloured edge, optional time, title. Used in the all-day row and in month cells. */
+/** An event as one line: optional time, title, on a tint of its colour. Used in the all-day row and in month cells. */
 @Composable
-internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolean = false, modifier: Modifier = Modifier) {
+internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolean = false, modifier: Modifier = Modifier, lines: Int = 1) {
     val c = hex(ev.color)
     val timed = CalendarRules.isTimed(ev)
-    val small = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+    val small = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp)
     Row(
         modifier.clip(RoundedCornerShape(8.dp))
             .then(if (compact) Modifier else Modifier.background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)))
             .clickable(role = Role.Button, onClickLabel = "Open ${ev.title}") { onOpen(ev) }
-            .heightIn(min = if (compact) 22.dp else 24.dp),
+            .heightIn(min = if (compact) 22.dp else 24.dp).padding(vertical = if (lines > 1) 3.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 4.dp),
     ) {
         if (compact) Box(Modifier.padding(start = 4.dp).size(6.dp).clip(CircleShape).background(c))
-        else Box(Modifier.width(2.dp).fillMaxHeight().heightIn(min = 24.dp).background(c))
-        Row(Modifier.weight(1f, fill = false).padding(end = 6.dp).alpha(if (ev.done) .5f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.weight(1f, fill = false).padding(start = if (compact) 0.dp else 6.dp, end = 6.dp).alpha(if (ev.done) .5f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (timed) Text(if (compact) CalLayout.shortTime(ev.start!!) else CalendarRules.labelTime(ev.start!!).replace(":00", ""), style = small, color = Lc.muted, maxLines = 1)
             if (ev.status == "overdue" && !ev.done) OverdueDot(5)
-            Text(ev.title, style = small.copy(textDecoration = if (ev.done) TextDecoration.LineThrough else null), color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(ev.title, style = small.copy(textDecoration = if (ev.done) TextDecoration.LineThrough else null), color = if (ev.done) Lc.muted else Lc.ink, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
     }
 }
@@ -89,7 +88,7 @@ internal fun CalField(
     focus: androidx.compose.ui.focus.FocusRequester? = null, onDone: () -> Unit = {},
 ) {
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Lc.panel).border(1.dp, Lc.line2, RoundedCornerShape(12.dp)).heightIn(min = 48.dp).padding(start = 12.dp),
+        modifier.glass(Lc, com.lifora.app.ui.components.FieldShape, Lc.field).heightIn(min = 48.dp).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (leading != null) Icon(leading, null, Modifier.size(18.dp), tint = Lc.muted)

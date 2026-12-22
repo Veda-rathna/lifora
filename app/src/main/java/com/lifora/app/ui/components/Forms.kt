@@ -1,6 +1,5 @@
 package com.lifora.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,17 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,20 +28,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -69,8 +57,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -100,29 +86,7 @@ fun FormSheet(
     secondaryDanger: Boolean = true,
     cancelLabel: String = "Cancel",
     content: @Composable ColumnScope.() -> Unit,
-) {
-    if (isWide()) {
-        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
-            Surface(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = maxH).imePadding(),
-                shape = RoundedCornerShape(24.dp), color = Lc.panel, contentColor = Lc.ink,
-            ) {
-                FormSheetBody(title, onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel, fill = false, content = content)
-            }
-        }
-    } else {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Lc.panel, contentColor = Lc.ink, dragHandle = null,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) {
-            FormSheetBody(title, onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel, fill = true, content = content)
-        }
-    }
-}
+) = GlassForm(title, onDismiss, footer = { FormFooter(onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel) }, content = content)
 
 /** The inside of [FormSheet] (header, scrolling body, footer). Public so galleries and previews can show it inline. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -131,30 +95,25 @@ fun FormSheetBody(
     title: String, onDismiss: () -> Unit, primaryLabel: String, onPrimary: () -> Unit, primaryEnabled: Boolean,
     secondaryLabel: String?, onSecondary: (() -> Unit)?, secondaryDanger: Boolean, cancelLabel: String, fill: Boolean,
     modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit,
+) = GlassFormBody(title, null, onDismiss, { FormFooter(onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel) }, modifier, content = content)
+
+/**
+ * Always one line: Delete on the left, Cancel and the main action on the right. With Delete on a tiny phone or with large
+ * text Cancel is left out (the X in the header does the same).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FlowRowScope.FormFooter(
+    onDismiss: () -> Unit, primaryLabel: String, onPrimary: () -> Unit, primaryEnabled: Boolean,
+    secondaryLabel: String?, onSecondary: (() -> Unit)?, secondaryDanger: Boolean, cancelLabel: String,
 ) {
-    Column((if (fill) modifier.fillMaxHeight(0.96f) else modifier).fillMaxWidth().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = Space.sm).semantics { heading() })
-            IconButton(onClick = onDismiss, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        Column(
-            Modifier.weight(1f, fill = fill).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.md),
-            verticalArrangement = Arrangement.spacedBy(Space.lg), content = content,
-        )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        FlowRow(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.lg, vertical = Space.sm),
-            horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (secondaryLabel != null && onSecondary != null) {
-                GhostButton(secondaryLabel, onSecondary, danger = secondaryDanger)
-                Spacer(Modifier.weight(1f))
-            }
-            GhostButton(cancelLabel, onDismiss)
-            PrimaryButton(primaryLabel, onPrimary, enabled = primaryEnabled)
-        }
+    val second = secondaryLabel != null && onSecondary != null
+    val tight = LocalConfiguration.current.screenWidthDp < 340 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        if (second) GhostButton(secondaryLabel!!, onSecondary!!, danger = secondaryDanger)
+        Spacer(Modifier.weight(1f))
+        if (!(second && tight)) GhostButton(cancelLabel, onDismiss)
+        PrimaryButton(primaryLabel, onPrimary, enabled = primaryEnabled)
     }
 }
 
@@ -169,18 +128,21 @@ fun Field(label: String, modifier: Modifier = Modifier, hint: String? = null, er
     }
 }
 
-/** The grey rounded box every input sits in (48dp tall at least). */
+/** One-line fields are full pills; taller ones keep the same corner. */
+val FieldShape = RoundedCornerShape(24.dp)
+
+/** The glass box every input sits in (48dp tall at least). */
 @Composable
 internal fun InputBox(modifier: Modifier = Modifier, bad: Boolean = false, pill: Boolean = false, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Box(
         modifier.fillMaxWidth().heightIn(min = Space.tap)
-            .then(if (pill && !bad) Modifier.glass(Lc) else Modifier.clip(RoundedCornerShape(12.dp)).background(Lc.panel2).border(1.dp, if (bad) Lc.bad else Lc.line, RoundedCornerShape(12.dp)))
+            .glass(Lc, FieldShape, Lc.field).then(if (bad) Modifier.border(1.dp, Lc.bad, FieldShape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         contentAlignment = Alignment.CenterStart,
     ) { content() }
 }
 
-/** Text input, one line or several. Pass [label] to get the label-above layout; [description] is the TalkBack name when no label. */
+/** Text input, one line or several. Pass [label] to get the label-above layout; [description] is the TalkBack name (default: the label). */
 @Composable
 fun LTextField(
     value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
@@ -196,12 +158,12 @@ fun LTextField(
                 value, onChange, enabled = enabled, singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
                 keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, visualTransformation = visualTransformation,
-                modifier = Modifier.fillMaxWidth().then(if (label == null && description != null) Modifier.semantics { contentDescription = description } else Modifier),
+                modifier = Modifier.fillMaxWidth().then((description ?: label)?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier),
                 decorationBox = { inner ->
-                    Row(Modifier.padding(horizontal = if (pill) Space.lg + 2.dp else Space.md, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (prefix != null) Text(prefix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, modifier = Modifier.padding(end = 6.dp))
                         Box(Modifier.weight(1f)) {
-                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint)
+                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             inner()
                         }
                         if (suffix != null) Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.padding(start = 6.dp).widthIn(max = 48.dp))
@@ -232,10 +194,7 @@ fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modi
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
-        Switch(
-            checked, null, enabled = enabled,
-            colors = SwitchDefaults.colors(checkedThumbColor = Lc.onAccent, checkedTrackColor = Lc.accent, uncheckedThumbColor = Lc.muted, uncheckedTrackColor = Lc.panel3, uncheckedBorderColor = Lc.line2),
-        )
+        GlassSwitch(checked, enabled = enabled)
     }
 }
 
@@ -248,8 +207,7 @@ fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modif
             .semantics(mergeDescendants = true) { toggleableState = if (checked) ToggleableState.On else ToggleableState.Off },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked, null, enabled = enabled, modifier = Modifier.padding(horizontal = Space.sm),
-            colors = CheckboxDefaults.colors(checkedColor = Lc.accent, checkmarkColor = Lc.onAccent, uncheckedColor = Lc.muted))
+        GlassCheck(checked, Modifier.padding(horizontal = Space.sm), enabled)
         Column(Modifier.weight(1f).padding(vertical = Space.xs)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -264,8 +222,7 @@ internal fun LChip(text: String, selected: Boolean, onClick: () -> Unit, modifie
         .semantics { this.selected = selected }, contentAlignment = Alignment.Center) {
         Text(
             text, style = MaterialTheme.typography.labelLarge, color = if (selected) Lc.onAccent else Lc.ink,
-            modifier = Modifier.heightIn(min = 40.dp).clip(CircleShape).background(if (selected) Lc.accent else Lc.panel2)
-                .border(1.dp, if (selected) Color.Transparent else Lc.line2, CircleShape)
+            modifier = Modifier.heightIn(min = 40.dp).then(if (selected) Modifier.clip(CircleShape).background(Lc.accent) else Modifier.glass(Lc))
                 .padding(horizontal = 16.dp, vertical = 9.dp),
         )
     }
@@ -275,7 +232,7 @@ internal fun LChip(text: String, selected: Boolean, onClick: () -> Unit, modifie
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> ChoiceChips(options: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier) {
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         for ((v, label) in options) LChip(label, v == value, { onChange(v) })
     }
 }
@@ -295,7 +252,7 @@ fun SelectField(
         InputBox(bad = error != null, onClick = { open = true }, modifier = Modifier.semantics {
             contentDescription = "${label ?: sheetTitle ?: "Choose"}: ${shown ?: placeholder}"
         }) {
-            Row(Modifier.padding(start = Space.md, end = Space.sm, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(shown ?: placeholder, style = MaterialTheme.typography.bodyLarge, color = if (shown == null) Lc.faint else Lc.ink, modifier = Modifier.weight(1f))
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
             }
@@ -305,19 +262,11 @@ fun SelectField(
     if (open) OptionSheet(sheetTitle, options, value, { open = false }) { onChange(it); open = false }
 }
 
-/** Same as [SelectField] (the web's Select / Chooser). */
-@Composable
-fun Chooser(options: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, label: String? = null, placeholder: String = "Choose") =
-    SelectField(options, value, onChange, modifier, label = label, placeholder = placeholder)
-
 /** Bottom sheet list with a tick on the chosen row. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OptionSheet(title: String?, options: List<Pair<String, String>>, value: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss, containerColor = Lc.panel, contentColor = Lc.ink,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
+    GlassSheet(onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.sm).semantics { heading() })
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {

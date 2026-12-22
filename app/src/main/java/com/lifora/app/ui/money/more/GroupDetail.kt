@@ -1,10 +1,23 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoveDown
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import com.lifora.app.ui.components.GlassIconButton
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -44,7 +57,6 @@ import com.lifora.app.model.PersonEntry
 import com.lifora.app.model.PersonEntryKind
 import com.lifora.app.model.State
 import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.LChip
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.home.fmtMoney
@@ -94,17 +106,10 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val ids = group.members.map { it.id }
     val idsKey = ids.joinToString(",")
     var text by remember { mutableStateOf("") }
-    var paidBy by remember { mutableStateOf(Ledger.ME) }
-    var among by remember { mutableStateOf(ids) }
     var bad by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var editing by remember { mutableStateOf(false) }
-    // keep the split list in step when people are added or removed
-    LaunchedEffect(idsKey) {
-        among = among.filter { it in ids } + ids.filter { it !in among }
-        if (paidBy !in ids) paidBy = Ledger.ME
-    }
-
+    LaunchedEffect(group.expenses.size) { text = "" }
     val net = Ledger.groupBalances(group)
     val transfers = Ledger.settleUp(net)
     val total = Ledger.groupTotal(group)
@@ -112,7 +117,6 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val sum = Ledger.memberSummary(group)
     val myNet = net[Ledger.ME] ?: 0.0
     val parsed = Ledger.parseQuickExpense(text)
-    val all = among.size == ids.size
     val list = group.expenses.withIndex().sortedWith { a, b -> if (a.value.date == b.value.date) b.index - a.index else if (a.value.date < b.value.date) 1 else -1 }.map { it.value }
     val days = list.fold(mutableListOf<Pair<String, MutableList<GroupExpense>>>()) { acc, x ->
         val last = acc.lastOrNull()
@@ -126,8 +130,8 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
 
     fun quickAdd() {
         val p = Ledger.parseQuickExpense(text)
-        if (p == null || among.isEmpty()) { bad = true; return }
-        val x = GroupExpense(Ids.uid(), Dates.today(), p.title, p.amount, paidBy, "expense", among = if (all) null else among.toList())
+        if (p == null) { bad = true; return }
+        val x = GroupExpense(Ids.uid(), Dates.today(), p.title, p.amount, Ledger.ME, "expense")
         app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses + x) else it }) }
         app.toast("${p.title} ${fmtMoney(p.amount, cur)} added") {
             app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses.filter { v -> v.id != x.id }) else it }) }
@@ -144,33 +148,40 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
 
     MoreColumn {
         // header
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = "All groups") { onBack() }.padding(end = Space.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Outlined.ArrowBack, null, Modifier.size(18.dp))
-                Text("Groups", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            GlassIconButton(Icons.Outlined.ArrowBack, "All groups", onBack)
+            Column(Modifier.weight(1f)) {
+                Text(group.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (group.archived == true) Text("Finished", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            GhostButton("Edit group", { editing = true })
+            MoreMenu("More for ${group.name}", listOf(
+                MoreItem("Edit group", Icons.Outlined.Edit, { editing = true }),
+                MoreItem("Record a payment", Icons.Outlined.Payments, { form = FormTarget.Payment }, hidden = group.archived == true || solo),
+                MoreItem("Move your part to Owed", Icons.Outlined.MoveDown, {
+                    scope.launch {
+                        val body = "Your part (${mineT.joinToString(", ") { "${memberName(group, it.from)} to ${memberName(group, it.to)} ${fmtMoney(it.amount, cur)}" }}) moves to the Owed list, and is marked settled here."
+                        if (!app.ask("Move to Owed?", body, ok = "Move")) return@launch
+                        app.update { st -> moveToOwed(st, group, transfers) }
+                        app.toast("${transfers.count { it.from == Ledger.ME || it.to == Ledger.ME }} moved to Owed")
+                    }
+                }, hidden = solo || mineT.isEmpty()),
+            ))
         }
-        Text(buildAnnotatedString {
-            append(group.name)
-            if (group.archived == true) withStyle(SpanStyle(color = Lc.muted, fontWeight = FontWeight.Normal, fontSize = MaterialTheme.typography.bodySmall.fontSize)) { append(" \u00B7 finished") }
-        }, style = MaterialTheme.typography.titleLarge)
 
         if (solo) {
             val big = group.expenses.fold(null as GroupExpense?) { a, b -> if (a == null || b.amount > a.amount) b else a }
-            StatRow(if (MoreWide) 3 else 2) {
-                MoreStat("Spent", fmtMoney(total, cur), Modifier.weight(1f), sub = "$count expense${if (count == 1) "" else "s"}")
-                MoreStat("Biggest", fmtMoney(group.expenses.maxOfOrNull { it.amount }?.coerceAtLeast(0.0) ?: 0.0, cur), Modifier.weight(1f), sub = if (count > 0) big?.title else "Nothing yet")
-                MoreStat("Per day", fmtMoney(if (daysSpan > 0) jsRound(total / daysSpan) else 0.0, cur), Modifier.weight(1f), sub = "over $daysSpan day${if (daysSpan == 1) "" else "s"}")
-            }
-        } else {
-            StatRow(if (MoreWide) 3 else 2) {
-                MoreStat("Group spent", fmtMoney(total, cur), Modifier.weight(1f), sub = "${group.members.size} people")
-                MoreStat("Your share", fmtMoney(mine, cur), Modifier.weight(1f), sub = "You paid ${fmtMoney(sum.paid[Ledger.ME] ?: 0.0, cur)}")
-                MoreStat(if (myNet > 0) "You get back" else if (myNet < 0) "You owe" else "Your balance", fmtMoney(Math.abs(myNet), cur), Modifier.weight(1f),
-                    sub = if (myNet == 0.0) "All square" else if (myNet > 0) "from the others" else "to the others", tint = if (myNet > 0) Lc.okBg else if (myNet < 0) Lc.badBg else null)
-            }
+            if (count > 0) StatPanel(listOf(
+                StatItem("Spent", fmtMoney(total, cur), "$count expense${if (count == 1) "" else "s"}"),
+                StatItem("Biggest", fmtMoney(group.expenses.maxOfOrNull { it.amount }?.coerceAtLeast(0.0) ?: 0.0, cur), big?.title),
+                StatItem("Per day", fmtMoney(if (daysSpan > 0) jsRound(total / daysSpan) else 0.0, cur), "over $daysSpan day${if (daysSpan == 1) "" else "s"}"),
+            ))
+        } else if (group.expenses.isNotEmpty()) {
+            StatPanel(listOf(
+                StatItem("Group spent", fmtMoney(total, cur), "${group.members.size} people"),
+                StatItem("Your share", fmtMoney(mine, cur), "You paid ${fmtMoney(sum.paid[Ledger.ME] ?: 0.0, cur)}"),
+                StatItem(if (myNet > 0) "You get back" else if (myNet < 0) "You owe" else "Your balance", fmtMoney(Math.abs(myNet), cur),
+                    if (myNet == 0.0) "All square" else if (myNet > 0) "from the others" else "to the others", if (myNet > 0) Lc.ok else if (myNet < 0) Lc.bad else Color.Unspecified),
+            ))
         }
 
         if (group.archived != true) MoreCard {
@@ -178,33 +189,16 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     LTextField(text, { text = it; bad = false }, Modifier.weight(1f), placeholder = "e.g. Dinner 1800", description = "What and how much", error = null,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { quickAdd() }))
-                    PrimaryButton("Add", { quickAdd() }, enabled = parsed != null && among.isNotEmpty())
+                    PrimaryButton("Add", { quickAdd() }, enabled = parsed != null)
                 }
-                if (!solo) {
-                    Text("Paid by", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    ChipRow { for (m in group.members) LChip(memberName(group, m.id), paidBy == m.id, { paidBy = m.id }) }
-                    Text("Split", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    ChipRow {
-                        LChip("Everyone", all, { among = if (all) emptyList() else ids })
-                        for (m in group.members) {
-                            val on = !all && m.id in among
-                            LChip(memberName(group, m.id), on, { among = if (all) listOf(m.id) else if (m.id in among) among.filter { it != m.id } else among + m.id })
-                        }
-                    }
+                if (bad && parsed == null) Text("Type what it was and the amount, e.g. Petrol 2500.", style = MaterialTheme.typography.bodySmall, color = Lc.warn)
+                else Row(
+                    Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = "More options") { form = FormTarget.New },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(if (solo) "More options" else "Paid by You \u00B7 split by everyone", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Lc.muted)
                 }
-                val hint = buildAnnotatedString {
-                    if (parsed != null && solo) {
-                        append("Adds "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(parsed.title) }; append(" ${fmtMoney(parsed.amount, cur)} for today.")
-                    } else if (parsed != null) {
-                        append("Adds "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(parsed.title) }
-                        append(" ${fmtMoney(parsed.amount, cur)}, paid by ${if (memberName(group, paidBy).lowercase() == "you") "you" else memberName(group, paidBy)}, ")
-                        append(if (among.isNotEmpty()) "${fmtMoney(parsed.amount / among.size, cur)} each for ${if (all) "everyone" else among.joinToString(", ") { memberName(group, it) }}" else "pick who shares it")
-                        append(".")
-                    } else if (bad) append("Type what it was and the amount, e.g. Petrol 2500.")
-                    else append("Type what it was and how much. Amounts like 2.5k work.")
-                }
-                Text(hint, style = MaterialTheme.typography.bodySmall, color = if (bad && parsed == null) Lc.warn else Lc.muted)
-                LinkText("More options", { form = FormTarget.New })
             }
         }
 
@@ -222,31 +216,26 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                         Text(fmtMoney(t.amount, cur), style = MaterialTheme.typography.titleSmall)
                         GhostButton("Paid", { record(t) })
                     }
-                    if (mineT.isNotEmpty()) FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
-                        Text("Not paying now? ", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                        LinkText("Move your part to Owed", {
-                            scope.launch {
-                                val body = "Your part (${mineT.joinToString(", ") { "${memberName(group, it.from)} to ${memberName(group, it.to)} ${fmtMoney(it.amount, cur)}" }}) moves to the Owed list, and is marked settled here."
-                                if (!app.ask("Move to Owed?", body, ok = "Move")) return@launch
-                                app.update { st -> moveToOwed(st, group, transfers) }
-                                app.toast("${transfers.count { it.from == Ledger.ME || it.to == Ledger.ME }} moved to Owed")
-                            }
-                        })
+                    var each by rememberSaveable { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = if (each) "Hide" else "Show") { each = !each },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SubTitle("Each person", Modifier.weight(1f))
+                        Icon(if (each) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Lc.muted)
                     }
-                    SubTitle("Each person")
-                    Row(Modifier.fillMaxWidth()) {
+                    if (each) Row(Modifier.fillMaxWidth()) {
                         for ((i, h) in listOf("Person", "Paid", "Share", "Balance").withIndex()) Text(h, Modifier.weight(if (i == 0) 1.1f else 1f), style = MaterialTheme.typography.labelSmall, color = Lc.muted, textAlign = if (i == 0) null else androidx.compose.ui.text.style.TextAlign.End)
                     }
-                    for (m in group.members) {
+                    if (each) for (m in group.members) {
                         val b = net[m.id] ?: 0.0
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
-                            Text(memberName(group, m.id), Modifier.weight(1.1f), style = MaterialTheme.typography.bodySmall)
+                            Text(memberName(group, m.id), Modifier.weight(1.1f), style = MaterialTheme.typography.bodyMedium)
                             Text(fmtMoney(sum.paid[m.id] ?: 0.0, cur), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                             Text(fmtMoney(sum.share[m.id] ?: 0.0, cur), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                             Text((if (b > 0) "+" else if (b < 0) MINUS else "") + fmtMoney(Math.abs(b), cur), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = if (b > 0) Lc.ok else if (b < 0) Lc.bad else Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                     }
-                    Hint("+ gets money back, $MINUS still has to pay.")
                 }
             }
         }
@@ -272,7 +261,6 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                             }
                         }
                     }
-                    if (group.archived != true && !solo) GhostButton("Record a payment", { form = FormTarget.Payment })
                 }
             }
         }
@@ -283,7 +271,8 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     }
     when (val f = form) {
         null -> {}
-        FormTarget.New -> GroupExpenseForm(group, null, null) { form = null }
+        // the typed line goes along into the full form
+        FormTarget.New -> GroupExpenseForm(group, null, parsed?.let { GroupExpense(Ids.uid(), Dates.today(), it.title, it.amount, Ledger.ME, "expense", among = ids) }) { form = null }
         is FormTarget.Edit -> GroupExpenseForm(group, f.x, null) { form = null }
         FormTarget.Payment -> GroupExpenseForm(group, null, GroupExpense(Ids.uid(), Dates.today(), "", 0.0, ids.firstOrNull { it != Ledger.ME } ?: Ledger.ME, "settle", to = Ledger.ME)) { form = null }
     }

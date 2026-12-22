@@ -15,10 +15,11 @@ import com.lifora.app.model.Trade
 import com.lifora.app.model.TradeMarket
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.components.AmountField
-import com.lifora.app.ui.components.CheckRow
+import com.lifora.app.ui.components.Segmented
+import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.Field
-import com.lifora.app.ui.components.LChip
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
@@ -63,15 +64,15 @@ internal fun TradeForm(trade: Trade?, onClose: () -> Unit) {
             app.toast("Trade deleted"); onClose()
         }
     }) else null) {
-        LTextField(t.symbol, { t = t.copy(symbol = it) }, label = "Symbol or name", placeholder = "e.g. RELIANCE, NIFTY 24500 CE, BTC",
+        LTextField(t.symbol, { t = t.copy(symbol = it) }, label = "Symbol or name", placeholder = "e.g. RELIANCE",
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
-        Field("Direction") { Seg(listOf("long" to "Buy (long)", "short" to "Sell (short)"), t.side, { t = t.copy(side = it) }) }
-        ChipRow { for (m in TradeMarket.ALL) LChip(MARKET_LABEL.getValue(m), t.market == m, { t = t.copy(market = m) }) }
+        Field("Direction") { Segmented(listOf("long" to "Buy (long)", "short" to "Sell (short)"), t.side, { t = t.copy(side = it) }) }
+        SelectField(TradeMarket.ALL.map { it to MARKET_LABEL.getValue(it) }, t.market, { t = t.copy(market = it) }, label = "Market")
         AmountField(if (t.qty == 0.0) null else t.qty, { t = t.copy(qty = it ?: 0.0) }, label = "Quantity", currency = "", placeholder = "e.g. 10")
         AmountField(if (t.entryPrice == 0.0) null else t.entryPrice, { t = t.copy(entryPrice = it ?: 0.0) }, label = if (long) "Buy price" else "Sell price", currency = cur)
         DateField(t.entryDate, { v -> if (v != null) t = t.copy(entryDate = v) }, label = "Date", max = today())
         AmountField(t.fees, { t = t.copy(fees = it) }, label = "Charges (optional)", hint = "Brokerage, taxes, fees", currency = cur)
-        CheckRow("Already closed", closed, { c ->
+        ToggleRow("Already closed", closed, { c ->
             closed = c
             if (c && t.exitDate.isNullOrEmpty()) t = t.copy(exitDate = today())
         })
@@ -134,7 +135,7 @@ internal fun PriceForm(trade: Trade, onClose: () -> Unit) {
         app.update { st -> st.copy(trades = st.trades.map { if (it.id == trade.id) it.copy(lastPrice = p) else it }) }
         app.toast("Price updated"); onClose()
     }, saveEnabled = price != null && price != 0.0) {
-        AmountField(price, { price = it }, label = "Price now", currency = cur)
+        AmountField(price, { price = it }, label = "Price now", hint = "Lifora does not fetch live prices", currency = cur)
         if (pnl != null) ResultLine("On paper: ${signed(pnl, cur)} (${pctText(Ledger.tradeReturn(trade.copy(lastPrice = price)))})", pnl)
     }
 }

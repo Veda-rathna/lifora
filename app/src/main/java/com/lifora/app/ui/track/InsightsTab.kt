@@ -5,16 +5,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Download
@@ -30,18 +31,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,13 @@ import com.lifora.app.domain.JsCompat
 import com.lifora.app.domain.JsNumber
 import com.lifora.app.model.State
 import com.lifora.app.ui.add.TaskForm
+import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.SectionHeader
+import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.SecondaryButton
@@ -81,7 +88,6 @@ private fun deltaText(n: Double?, unit: String = ""): String = when {
 }
 
 /** Insights sub-tab (Insights.tsx): a week, month or year with the change from the period before. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InsightsView(state: State, app: AppController, onBalance: () -> Unit) {
     val ref = Dates.today()
@@ -115,58 +121,61 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
         }
     }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
-            PillTabs(KINDS, kind, { kind = it; offset = 0 })
-            Row(Modifier.weight(1f).widthMin(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                IconButton({ offset-- }) { Icon(Icons.Outlined.ChevronLeft, "Previous $kind") }
-                Text(range.label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
-                IconButton({ offset++ }, enabled = offset < 0) { Icon(Icons.Outlined.ChevronRight, "Next $kind") }
-            }
+    var moreNumbers by rememberSaveable { mutableStateOf(false) }
+    if (state.tasks.isEmpty() && state.habits.isEmpty() && state.goals.isEmpty() && state.focusSessions.isEmpty()) {
+        EmptyState("Nothing to show yet", "Finish tasks, check in habits or run the focus timer to see your numbers.", icon = Icons.Outlined.BarChart)
+        return
+    }
+    fun item(label: String, value: String, delta: String) = StatItem(label, value, delta.ifEmpty { null })
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SelectField(KINDS, kind, { kind = it; offset = 0 }, Modifier.width(116.dp), sheetTitle = "Period")
+            IconButton({ offset-- }) { Icon(Icons.Outlined.ChevronLeft, "Previous $kind") }
+            Text(range.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            IconButton({ offset++ }, enabled = offset < 0) { Icon(Icons.Outlined.ChevronRight, "Next $kind") }
         }
         if (kind != "week") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             SecondaryButton(if (busy) "Making PDF" else "Download PDF", { download() }, enabled = !busy, icon = Icons.Outlined.Download)
         }
 
-        StatGrid(
-            listOf(
-                { StatCell("Tasks done", "${t.done}", deltaText(if (cmp) d.done.toDouble() else null)) },
-                { StatCell("On time", if (t.done > 0) pc(t.onTime.toDouble() / t.done) else "No data", deltaText(if (cmp && t.done > 0 && before.tasks.done > 0) d.onTimePct.toDouble() else null, " pts")) },
-                { StatCell("Postponed", "${t.postponed}", deltaText(if (cmp) d.postponed.toDouble() else null)) },
-                { StatCell("Habit consistency", if (cur.habits.planned > 0) pc(cur.habits.rate) else "No data", deltaText(if (cmp && cur.habits.planned > 0 && before.habits.planned > 0) d.habitPct.toDouble() else null, " pts")) },
-                { StatCell("Goals reached", "${cur.goals.reached}", deltaText(if (cmp) d.goalsReached.toDouble() else null)) },
-                { StatCell("Focus time", hoursText(cur.focusMin), deltaText(if (cmp && (cur.focusMin != 0 || before.focusMin != 0)) JsCompat.round(d.focusMin / 6.0) / 10.0 else null, " h")) },
-            ),
-            narrow = 2, wide = 3, wideAt = 700,
-        )
         if (quiet) Text("Nothing recorded for this period yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        else {
+            StatPanel(listOf(
+                item("Tasks done", "${t.done}", deltaText(if (cmp) d.done.toDouble() else null)),
+                item("On time", if (t.done > 0) pc(t.onTime.toDouble() / t.done) else "No data", deltaText(if (cmp && t.done > 0 && before.tasks.done > 0) d.onTimePct.toDouble() else null, " pts")),
+                item("Habit consistency", if (cur.habits.planned > 0) pc(cur.habits.rate) else "No data", deltaText(if (cmp && cur.habits.planned > 0 && before.habits.planned > 0) d.habitPct.toDouble() else null, " pts")),
+                item("Focus time", hoursText(cur.focusMin), deltaText(if (cmp && (cur.focusMin != 0 || before.focusMin != 0)) JsCompat.round(d.focusMin / 6.0) / 10.0 else null, " h")),
+            ))
+            ListRow(
+                "More numbers", Modifier.semantics { stateDescription = if (moreNumbers) "Open" else "Closed" }, onClick = { moreNumbers = !moreNumbers },
+                trailing = { Icon(if (moreNumbers) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(end = Space.md), tint = Lc.muted) },
+            )
+            if (moreNumbers) StatPanel(listOf(
+                item("Postponed", "${t.postponed}", deltaText(if (cmp) d.postponed.toDouble() else null)),
+                item("Goals reached", "${cur.goals.reached}", deltaText(if (cmp) d.goalsReached.toDouble() else null)),
+            ))
+        }
 
-        InsCard("Time by area") {
-            if (cur.timeByArea.isEmpty()) Muted("No focus time or timed tasks in this period.")
-            else {
-                val maxArea = maxOf(1, cur.timeByArea.maxOf { it.minutes })
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (r in cur.timeByArea) BarRow(r.name, hoursText(r.minutes), r.minutes.toFloat() / maxArea, parseHexColor(r.color))
-                }
+        if (cur.timeByArea.isNotEmpty()) InsCard("Time by area") {
+            val maxArea = maxOf(1, cur.timeByArea.maxOf { it.minutes })
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (r in cur.timeByArea) BarRow(r.name, hoursText(r.minutes), r.minutes.toFloat() / maxArea, parseHexColor(r.color))
             }
         }
-        InsCard("Trend") {
-            if (!hasTrend) Muted("Nothing to chart in this period.")
-            else {
-                TrendChart(cur.trend)
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LegendLine(Lc.accent, 2.dp, "Tasks done")
-                    LegendLine(Lc.faint, 1.5.dp, "Habit rate")
-                }
+        if (hasTrend) InsCard("Trend") {
+            TrendChart(cur.trend)
+            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                LegendLine(Lc.accent, 2.dp, "Tasks done")
+                LegendLine(Lc.faint, 1.5.dp, "Habit rate")
             }
         }
-        InsCard("Routines") {
-            if (cur.routines.planned == 0 && cur.habits.planned == 0) Muted("No repeating tasks or habits in this period.")
-            else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (cur.routines.planned > 0 || cur.habits.planned > 0) InsCard("Routines") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 for ((name, v) in listOf("Repeating tasks" to cur.routines, "Habits" to cur.habits)) if (v.planned > 0) BarRow(name, "${pc(v.rate)} (${v.done} of ${v.planned})", v.rate.toFloat(), Lc.accent)
             }
         }
-        InsCard("Estimates") {
+        if (est.count > 0) InsCard("Estimates") {
             if (est.count >= 5) Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     append("You take about "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append("${JsNumber.toString(est.ratio)}x"); pop()
@@ -174,26 +183,19 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
                 }, style = MaterialTheme.typography.bodyMedium,
             ) else Muted("Not enough timed tasks yet to compare estimates (${est.count} so far, 5 needed).")
         }
-        InsCard("Most postponed") {
-            if (cur.mostPostponed.isEmpty()) Muted("Nothing was postponed in this period.")
-            else Column {
-                for (m in cur.mostPostponed) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Text(m.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${m.count}x", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                    GhostButton("Open", { if (state.tasks.any { it.id == m.taskId }) editId = m.taskId })
-                }
-            }
+        if (cur.mostPostponed.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            SectionHeader("Most postponed")
+            for (m in cur.mostPostponed) ListRow(m.title, amount = "${m.count}x", onClick = { if (state.tasks.any { it.id == m.taskId }) editId = m.taskId })
         }
-        InsCard("Life balance") {
-            if (bal.isEmpty()) Muted("No life areas with anything planned yet.")
-            else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        if (bal.isNotEmpty()) InsCard("Life balance") {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 for (b in bal) Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Dot(parseHexColor(b.color))
+                        Dot(parseHexColor(b.color), 8.dp)
                         Text(b.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Box(Modifier.width(80.dp)) { ProgressBar((b.score ?: 0) / 100f, parseHexColor(b.color)) }
-                    Text("${b.score}", Modifier.width(30.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Text("${b.score}", Modifier.widthIn(min = 30.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, textAlign = TextAlign.End)
                 }
             }
             GhostButton("Open Balance", onBalance)
@@ -238,7 +240,7 @@ private fun LegendLine(color: Color, h: androidx.compose.ui.unit.Dp, text: Strin
 @Composable
 private fun TrendChart(points: List<Insights.TrendPoint>) {
     val measurer = rememberTextMeasurer()
-    val axis = TextStyle(color = Lc.muted, fontSize = 12.sp)
+    val axis = TextStyle(fontFamily = com.lifora.app.ui.theme.Inter, color = Lc.muted, fontSize = 12.sp)
     val accent = Lc.accent
     val faint = Lc.faint
     val grid = Lc.line

@@ -1,0 +1,409 @@
+package com.lifora.app.ui
+
+import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import com.lifora.app.data.StateStore
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Sample
+import com.lifora.app.shots.Harness
+import com.lifora.app.ui.calendar.nowMinOverride
+import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.theme.LiforaTheme
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import java.time.LocalDate
+
+/**
+ * Taps through the whole app offline with the sample data: every page, its header button and "..." menus, the main
+ * things one does, and the back button. The screen is very tall so lazy lists compose all their rows.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w400dp-h4000dp")
+class TapThroughTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private lateinit var store: StateStore
+    private val problems = ArrayList<String>()
+    private val oldClock = Dates.clock
+
+    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40 }
+    @After fun unpin() { Dates.clock = oldClock; nowMinOverride = null }
+
+    private fun start(synced: Boolean? = null) {
+        store = if (synced == null) Harness.store(Sample.sampleState()) else Harness.store(Sample.sampleState(), synced)
+        val session = Harness.session()
+        rule.setContent { LiforaTheme { AppShell(session, Harness.user, store) } }
+        rule.waitForIdle()
+        closeAll()
+    }
+
+    private val state get() = store.state.value
+    private fun dialogs() = rule.onAllNodes(isDialog()).fetchSemanticsNodes().size
+
+    /** Android's back button, sent to whatever is on top (a sheet or dialog has its own window). */
+    private fun back() {
+        rule.runOnUiThread {
+            val d = ShadowDialog.getShownDialogs().lastOrNull { it.isShowing }
+            if (d is ComponentDialog) d.onBackPressedDispatcher.onBackPressed()
+            else if (d != null) @Suppress("DEPRECATION") d.onBackPressed()
+            else rule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        rule.waitForIdle()
+    }
+
+    private fun closeAll() { var n = 0; while (dialogs() > 0 && n++ < 4) back() }
+
+    private fun tap(m: SemanticsMatcher) {
+        rule.onAllNodes(m).onFirst().performClick()
+        rule.waitForIdle()
+    }
+
+    private fun exists(m: SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+    private fun named(label: String) = hasText(label) or hasContentDescription(label)
+    private fun barTab(label: String) = isTab and hasContentDescription(label)
+    private fun cd(label: String) = hasContentDescription(label) and hasClickAction()
+    private fun button(label: String) = named(label) and hasClickAction()
+    private fun inDialog(m: SemanticsMatcher) = m and hasAnyAncestor(isDialog())
+    private val SemanticsNode.descriptions get() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+
+    /** Every word on screen, to tell pages apart. */
+    private fun words(): List<String> {
+        val out = ArrayList<String>()
+        fun walk(n: SemanticsNode) {
+            n.config.getOrNull(SemanticsProperties.Text)?.forEach { out += it.text }
+            out += n.descriptions
+            n.children.forEach(::walk)
+        }
+        rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().forEach(::walk)
+        return out
+    }
+
+    private fun goTab(label: String) {
+        closeAll()
+        if (label in listOf("Track", "Assets", "Settings")) {
+            tap(isTab and (hasContentDescription("More") or hasContentDescription("Track") or hasContentDescription("Assets") or hasContentDescription("Settings")))
+            tap(inDialog(hasText(label) and hasClickAction()))
+        } else tap(barTab(label))
+        assertEquals("sheet still open after going to $label", 0, dialogs())
+    }
+
+    /** A section tab by its label; sections that do not fit are in the "More" sheet. */
+    private fun goSection(label: String) {
+        closeAll()
+        val direct = isTab and hasText(label)
+        if (exists(direct)) tap(direct)
+        else {
+            tap(cd("More sections"))
+            assertTrue("More sections did not open", dialogs() > 0)
+            tap(inDialog(hasText(label, substring = true) and hasClickAction()))
+        }
+        assertEquals("More sections sheet still open after $label", 0, dialogs())
+        rule.onNode(isTab and hasText(label)).assertIsSelected()
+    }
+
+    /** Every "..." on the page (first two of a kind) and the header button open something that Back closes. */
+    private fun pokePage(page: String, headerButtons: List<String>) {
+        assertTrue("$page shows nothing", words().size > 8)
+        val menu = SemanticsMatcher("a ... menu") { n -> n.descriptions.any { it.startsWith("More ") && it != "More sections" } } and hasClickAction()
+        val seen = HashMap<String, Int>()
+        val count = rule.onAllNodes(menu).fetchSemanticsNodes().size
+        for (i in 0 until count) {
+            val nodes = rule.onAllNodes(menu)
+            if (i >= nodes.fetchSemanticsNodes().size) break
+            val name = nodes.fetchSemanticsNodes()[i].descriptions.first()
+            val kind = name.split(' ').take(2).joinToString(" ")
+            if ((seen.merge(kind, 1, Int::plus) ?: 1) > 2) continue
+            nodes[i].performClick()
+            rule.waitForIdle()
+            if (dialogs() == 0) problems += "$page: '$name' opened nothing"
+            back()
+            if (dialogs() != 0) { problems += "$page: Back did not close '$name'"; closeAll() }
+        }
+        val found = headerButtons.filter { exists(cd(it)) }
+        if (headerButtons.isNotEmpty() && found.isEmpty()) problems += "$page: no header button $headerButtons"
+        for (b in found.take(1)) {
+            tap(cd(b))
+            if (dialogs() == 0) problems += "$page: '$b' opened nothing"
+            back()
+            if (dialogs() != 0) { problems += "$page: Back did not close '$b'"; closeAll() }
+        }
+    }
+
+    private fun report() = assertTrue(problems.joinToString("\n"), problems.isEmpty())
+
+    @Test fun `every bottom bar and More page opens, and its menus`() {
+        start()
+        val pages = listOf(
+            "Home" to listOf("Add"), "Calendar" to listOf("New event"), "Tasks" to listOf("New task"), "Money" to listOf("Add expense"),
+            "Track" to listOf("New habit"), "Assets" to listOf("New asset"), "Settings" to emptyList(), "Home" to emptyList(),
+        )
+        var last = emptyList<String>()
+        for ((page, header) in pages) {
+            goTab(page)
+            val now = words()
+            assertNotEquals("$page looks like the page before", last, now)
+            last = now
+            pokePage(page, header)
+        }
+        tap(SemanticsMatcher("notifications") { n -> n.descriptions.any { it.startsWith("Notifications") } } and hasClickAction())
+        pokePage("Notifications", emptyList())
+        back()
+        tap(cd("Search everything"))
+        assertTrue("search did not open", dialogs() > 0)
+        back()
+        assertEquals(0, dialogs())
+        report()
+    }
+
+    @Test fun `tasks sections`() {
+        start(); goTab("Tasks")
+        for (s in listOf("Inbox", "Waiting", "Someday", "Done", "Archived", "Plans", "Active")) {
+            goSection(s)
+            pokePage("Tasks/$s", listOf(if (s == "Plans") "Import schedule" else "New task"))
+        }
+        report()
+    }
+
+    @Test fun `money sections`() {
+        start(); goTab("Money")
+        val adds = mapOf(
+            "Overview" to "Add expense", "Expenses" to "Add expense", "Budgets" to "New budget", "Bills" to "New bill", "Subscriptions" to "New subscription",
+            "Income" to "Add income", "Received" to "Add received money", "Savings" to "New savings goal", "Net worth" to "New account", "Report" to "Add expense",
+            "Owed" to "Add money owed", "Groups" to "New group", "Trading" to "New trade",
+        )
+        for ((s, add) in adds) { goSection(s); pokePage("Money/$s", listOf(add)) }
+        report()
+    }
+
+    @Test fun `track and assets sections`() {
+        start(); goTab("Track")
+        for ((s, add) in listOf("Goals" to "New goal", "Focus" to null, "Week review" to null, "Balance" to null, "Insights" to null, "Habits" to "New habit")) {
+            goSection(s)
+            pokePage("Track/$s", listOfNotNull(add))
+        }
+        goTab("Assets")
+        for ((s, add) in listOf("Renewals" to "New renewal", "Assets" to "New asset")) { goSection(s); pokePage("Assets/$s", listOf(add)) }
+        // one asset's own page, and back
+        tap(hasText("Swift car") and hasClickAction())
+        pokePage("Asset page", listOf("New schedule"))
+        back()
+        assertTrue("Back from an asset page did not return to the list", exists(isTab and hasText("Renewals")))
+        report()
+    }
+
+    @Test fun `every Add menu item opens its form and Close closes it`() {
+        start()
+        for (item in listOf("Expense", "Income", "Received money", "Task or bill", "Asset", "Subscription", "Import schedule", "From template")) {
+            goTab("Home")
+            tap(cd("Add"))
+            assertTrue("Add menu did not open", dialogs() > 0)
+            tap(inDialog(hasText(item) and hasClickAction()))
+            if (dialogs() == 0) { problems += "$item: no form"; continue }
+            if (!exists(inDialog(cd("Close")))) problems += "$item: no Close button" else tap(inDialog(cd("Close")))
+            if (dialogs() != 0) { problems += "$item: Close left ${dialogs()} window(s) open"; closeAll() }
+        }
+        report()
+    }
+
+    /**
+     * Ticks the first [upTo] things on the page whose tick is named like [name]. Each must be struck out at once, change the data,
+     * and offer an Undo that puts everything back exactly.
+     */
+    private fun tickAndUndo(page: String, name: Regex, upTo: Int = 3) {
+        val tick = SemanticsMatcher("a tick $name") { n -> n.descriptions.any { name.matches(it) } } and hasClickAction()
+        val names = rule.onAllNodes(tick).fetchSemanticsNodes().map { n -> n.descriptions.first { name.matches(it) } }.distinct().take(upTo)
+        assertTrue("$page has nothing to tick like $name", names.isNotEmpty())
+        for (n in names) {
+            val before = state
+            val struck = struckOut()
+            rule.mainClock.autoAdvance = false
+            rule.onAllNodes(cd(n)).onFirst().performClick()
+            rule.mainClock.advanceTimeBy(200)
+            assertTrue("$page: \"$n\" is not struck out", struckOut() > struck)
+            rule.mainClock.autoAdvance = true
+            rule.mainClock.advanceTimeBy(900); rule.waitForIdle()
+            assertTrue("$page: \"$n\" changed nothing", state != before)
+            val undo = if (dialogs() > 0) inDialog(button("Undo")) else button("Undo")
+            assertTrue("$page: no Undo after \"$n\"", exists(undo))
+            tap(undo)
+            assertEquals("$page: Undo after \"$n\" did not put it back", before, state)
+        }
+    }
+    private fun struckOut() = rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Done") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().size
+
+    @Test fun `ticks on Home and in the day summary`() {
+        start(); tickAndUndo("Home", Regex("Mark .* done"), 4)
+        if (exists(button("Full summary"))) {
+            tap(button("Full summary"))
+            tickAndUndo("Day summary", Regex("Mark .* done"))
+            tickAndUndo("Day summary", Regex("Check in (Read|No sugar|Meditate).*"))
+        }
+    }
+
+    @Test fun `ticks on Tasks and Goals`() {
+        start(); goTab("Tasks"); tickAndUndo("Tasks", Regex("Mark .* done"), 4)
+        goTab("Track"); goSection("Goals"); tickAndUndo("Goals", Regex("Mark .* done"))
+    }
+
+    @Test fun `ticks on Habits`() {
+        start(); goTab("Track"); goSection("Habits"); tickAndUndo("Habits", Regex("Mark (?!Drink).* done today"))
+    }
+
+    @Test fun `ticks on Money`() {
+        start(); goTab("Money")
+        goSection("Bills"); tickAndUndo("Bills", Regex("Mark .* paid"))
+        goSection("Subscriptions"); tickAndUndo("Subscriptions", Regex("Mark .* paid"))
+        goSection("Income"); tickAndUndo("Income", Regex("Mark .* received"))
+    }
+
+    @Test fun `the page stays put when the connection goes and comes back`() {
+        Harness.online(); start(synced = false)
+        fun status(s: com.lifora.app.data.SyncStatus, waiting: Int) {
+            fun <T> set(name: String, v: T) { @Suppress("UNCHECKED_CAST") (com.lifora.app.data.StateStore::class.java.getDeclaredField(name).apply { isAccessible = true }.get(store) as kotlinx.coroutines.flow.MutableStateFlow<T>).value = v }
+            rule.runOnUiThread { set("_pending", waiting); set("_status", s) }
+        }
+        fun title() = rule.onAllNodes(hasText("Home")).fetchSemanticsNodes().minOf { it.positionInRoot.y }
+        val y = title()
+        rule.mainClock.autoAdvance = false
+        for ((s, n, text) in listOf(Triple(com.lifora.app.data.SyncStatus.OFFLINE, 2, "Offline"), Triple(com.lifora.app.data.SyncStatus.SAVED, 0, "All changes saved"))) {
+            status(s, n)
+            var seen = false
+            repeat(40) { rule.mainClock.advanceTimeBy(100); assertEquals("the page moved ($s)", y, title(), 0.5f); seen = seen || exists(hasText(text, substring = true)) }
+            assertTrue("no note says \"$text\"", seen)
+        }
+        rule.mainClock.advanceTimeBy(6000)
+        assertTrue("the note stays for ever", !exists(hasText("All changes saved")))
+    }
+
+    @Test fun `add a task, complete it, undo`() {
+        start(); goTab("Tasks")
+        tap(cd("New task"))
+        rule.onAllNodes(inDialog(hasSetTextAction())).onFirst().performTextInput("Tap test task")
+        rule.waitForIdle()
+        tap(inDialog(button("Save")))
+        closeAll()
+        val added = state.tasks.filter { it.title == "Tap test task" }
+        assertEquals("task not added", 1, added.size)
+        assertTrue(added[0].history.isEmpty())
+
+        tap(cd("Mark Tap test task done"))
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle() // the row shows its tick and leaves first
+        fun task() = state.tasks.first { it.title == "Tap test task" }
+        assertEquals("task not completed", 1, task().history.size)
+        assertTrue("no Undo after completing", exists(button("Undo")))
+        tap(button("Undo"))
+        assertTrue("Undo did not reopen the task", task().history.isEmpty())
+    }
+
+    @Test fun `add an expense`() {
+        start(); goTab("Money")
+        val before = state.manualExpenses.size
+        tap(cd("Add expense"))
+        rule.onAllNodes(inDialog(hasSetTextAction())).onFirst().performTextReplacement("1234")
+        rule.waitForIdle()
+        tap(inDialog(button("Save")))
+        assertEquals(before + 1, state.manualExpenses.size)
+        assertTrue("amount not saved", state.manualExpenses.any { it.amount == 1234.0 })
+        assertEquals("form stayed open", 0, dialogs())
+    }
+
+    @Test fun `tick a habit and mark a bill paid`() {
+        start(); goTab("Track")
+        val log = state.habits.map { it.log }
+        val tick = SemanticsMatcher("habit tick") { n -> n.descriptions.any { it.startsWith("Mark ") && it.endsWith(" done today") } } and hasClickAction()
+        tap(tick)
+        assertNotEquals("habit tick did nothing", log, state.habits.map { it.log })
+
+        goTab("Money"); goSection("Bills")
+        val paid = SemanticsMatcher("mark paid") { n -> n.descriptions.any { it.startsWith("Mark ") && it.endsWith(" paid") } } and hasClickAction()
+        assertTrue("no bill can be marked paid", exists(paid))
+        val before = state.tasks to state.subscriptions
+        tap(paid)
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        closeAll()
+        assertNotEquals("Mark paid changed nothing", before, state.tasks to state.subscriptions)
+    }
+
+    @Test fun `toggle a settings switch`() {
+        start(); goTab("Settings")
+        val was = state.settings.areaNudge != false
+        val row = hasText("Life area nudges") and hasClickAction()
+        // bring the row up from under the floating tab bar, as a thumb would
+        rule.onNode(row).performScrollTo()
+        rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipeUp(startY = centerY + 300f, endY = centerY - 300f) }
+        rule.waitForIdle()
+        tap(row)
+        assertEquals(!was, state.settings.areaNudge != false)
+        tap(row)
+        assertEquals(was, state.settings.areaNudge != false)
+    }
+
+    @Test fun `change calendar through all views`() {
+        start(); goTab("Calendar")
+        val seen = HashSet<List<String>>()
+        for (v in listOf("Day", "3 days", "Week", "Month", "Year", "List")) {
+            tap(isTab and hasText(v))
+            rule.onNode(isTab and hasText(v)).assertIsSelected()
+            seen += words()
+            for (step in listOf("Next", "Previous")) tap(cd(step))
+        }
+        assertEquals("some views look the same", 6, seen.size)
+        tap(cd("New event"))
+        assertTrue(dialogs() > 0)
+        back()
+        assertEquals(0, dialogs())
+    }
+
+    @Test fun `back closes a sheet first, then goes Home`() {
+        start(); goTab("Tasks")
+        tap(cd("New task"))
+        assertTrue(dialogs() > 0)
+        back()
+        assertEquals(0, dialogs())
+        rule.onNode(barTab("Tasks")).assertIsSelected()
+        back()
+        rule.onNode(barTab("Home")).assertIsSelected()
+        assertFalse(rule.activity.isFinishing)
+
+        goTab("Money"); goSection("Bills")
+        back()
+        rule.onNode(isTab and hasText("Overview")).assertIsSelected()
+        back()
+        rule.onNode(barTab("Home")).assertIsSelected()
+        goTab("Settings")
+        back()
+        rule.onNode(barTab("Home")).assertIsSelected()
+        assertFalse(rule.activity.isFinishing)
+    }
+}

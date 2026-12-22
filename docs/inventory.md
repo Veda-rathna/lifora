@@ -138,10 +138,9 @@ money "Money", assets "Assets", settings "Settings"; plus notifications "Notific
 - **Add button** (FAB on phones): label/action per page. Defaults before the page sets its own:
   Home "Add" → Add menu; Tasks "New task" → TaskForm; Assets "New asset" → AssetForm; Money "Add expense" → ExpenseForm.
   Pages override with `usePageAdd(label, run)` (listed per page below); `null` hides it.
-- **Offline bar** under the header: while offline `offlineText(pending)` (phones: `offlineShort`):
-  "Offline. N change(s) saved on this phone, they will sync when you're back online." /
-  "Offline. You can keep working; changes sync when you're back online." (short: "Offline. N change(s) saved, will sync later." /
-  "Offline. Changes sync when you are back."). After reconnect and save: "All changes saved" for 3 s.
+- **Sync note** (web: an offline bar under the header; the app floats it above the tab bar so the page never moves): after 1.5 s offline,
+  for 5 s: `offlineText(pending)` (phones: "Offline. N change(s) will sync later." / "Offline. Changes will sync later."). A cloud in the
+  header stays while offline. "All changes saved" for 3 s once changes made offline are saved.
 
 ### 1.3 Toasts (App.tsx `Toast`)
 One at a time; text + optional "Undo" link; 3 s, or 6 s when undo is present. Undo runs the callback and hides it.
@@ -545,7 +544,7 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
   "<date>" (→ Day view) and its event list (AgendaRow) or "Nothing planned. Plan something" (→ TaskForm with that date).
 ### 4.5 Phone week, Year, List
 - **Phone week**: 7-day strip (weekday, number, dots); tap selects, second tap opens Day; list for the selected day as above.
-- **Year**: 12 mini-months with per-day heat (count of non-habit events, 3 levels) and "N event(s)" per month; tap day/month → Day view (touch: whole month card → Day view of the 1st; auto-scroll to current month).
+- **Year** (phones: one full-width month per row): 12 mini-months with per-day heat (count of non-habit events, 3 levels) and "N event(s)" per month; tap day/month → Day view (touch: whole month card → Day view of the 1st; auto-scroll to current month).
 - **List (agenda)**: next 30 days from cursor, only days with events: day number, weekday, month; rows: "All day" or time + length ("30 min", "1 h", "1 h 30"),
   repeat icon, title, detail, "Overdue" pill. Empty "Nothing in the next 30 days." Button "Next 30 days" (moves cursor +30).
 ### 4.6 New event sheet ("New event") and task panel

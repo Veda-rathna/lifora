@@ -1,7 +1,6 @@
 package com.lifora.app.ui.assets
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import com.lifora.app.ui.components.IntervalField
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -9,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Ids
@@ -23,10 +21,8 @@ import com.lifora.app.ui.add.Grid2
 import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
-import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.NumberField
-import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
@@ -92,16 +88,21 @@ fun ScheduleForm(assetId: String, schedule: Schedule?, onClose: () -> Unit) {
         },
     ) {
         LTextField(s.title, { s = s.copy(title = it) }, label = "Service name", placeholder = "e.g. Engine oil change")
-        Note("Set one or both. The service is due at whichever comes first.")
-        RepeatBox {
-            Text("Every", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            NumberField(s.timeEvery, { v -> s = s.copy(timeEvery = v?.takeIf { it != 0 }) }, label = "Every how many", min = 1, max = 999, optional = true, placeholder = "\u2014")
-            SelectField(UNIT_OPTIONS, s.timeUnit ?: "month", { s = s.copy(timeUnit = it) }, sheetTitle = "Unit")
+        if (schedule != null && asset != null) {
+            val m = Engine.maintInfo(schedule, asset, Dates.today())
+            val next = listOfNotNull(m.dueReading?.let { "${fmtNum(it)} ${unit ?: ""}".trim() }, m.dueDate?.let { Dates.nice(it, true) }).joinToString(" or ")
+            val at = m.lastReading?.takeIf { unit != null }?.let { " at ${fmtNum(it)}" } ?: ""
+            val est = if (m.estDate != null) ", est. ${Dates.nice(m.estDate)}" else if (m.dueReading != null && Engine.dailyUsage(asset, Dates.today()).let { it == null || it == 0.0 }) " (log readings to estimate a date)" else ""
+            Note("Last ${Dates.nice(m.lastDate)}$at\nNext $next$est")
         }
-        if (unit != null) RepeatBox {
-            Text("or every", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            NumberField(s.meterEvery?.toInt(), { v -> s = s.copy(meterEvery = v?.takeIf { it != 0 }?.toDouble()) }, label = "Every how many $unit", min = 1, max = 9999999, step = 500, optional = true, placeholder = "\u2014", unit = unit)
-        }
+        val timed = (s.timeEvery ?: 0) != 0
+        IntervalField(
+            if (timed) s.timeEvery!! else 6, { v -> s = s.copy(timeEvery = v, timeUnit = s.timeUnit ?: "month") }, if (timed || unit == null) s.timeUnit ?: "month" else "none",
+            { u -> s = if (u == "none") s.copy(timeEvery = null) else s.copy(timeEvery = s.timeEvery ?: 6, timeUnit = u) },
+            if (unit != null) UNIT_OPTIONS + ("none" to "not by date") else UNIT_OPTIONS, label = "Every",
+        )
+        if (unit != null) NumberField(s.meterEvery?.toInt(), { v -> s = s.copy(meterEvery = v?.takeIf { it != 0 }?.toDouble()) }, label = "Or every ($unit)",
+            hint = "Due at whichever comes first", min = 1, max = 9999999, step = 500, optional = true, placeholder = "\u2014")
         Grid2(
             { DateField(s.baselineDate, { v -> if (v != null) s = s.copy(baselineDate = v) }, label = "Last done on") },
             if (unit != null) ({ MeterField(s.baselineReading, { s = s.copy(baselineReading = it) }, unit, "Reading then") }) else null,
@@ -127,6 +128,7 @@ fun RecordServiceModal(scheduleId: String, onClose: () -> Unit) {
     var notes by remember { mutableStateOf("") }
     fun save() {
         val r = reading
+        val was = app.state
         app.update { st ->
             val rec = ServiceRecord(Ids.uid(), date, r, cost, provider.ifEmpty { null }, notes.ifEmpty { null })
             st.copy(
@@ -137,7 +139,14 @@ fun RecordServiceModal(scheduleId: String, onClose: () -> Unit) {
                 },
             )
         }
-        app.toast("Service recorded. Next due recalculated.")
+        app.toast("Service recorded. Next due recalculated.") {
+            app.update { st ->
+                st.copy(
+                    schedules = st.schedules.map { x -> if (x.id == s.id) was.schedules.find { it.id == s.id } ?: x else x },
+                    assets = st.assets.map { x -> if (x.id == s.assetId) was.assets.find { it.id == x.id } ?: x else x },
+                )
+            }
+        }
         onClose()
     }
     AddSheet(title = "Record service: ${s.title}", onClose = onClose, onSave = { save() }) {

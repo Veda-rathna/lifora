@@ -6,62 +6,56 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.lifora.app.domain.Inbox
 import com.lifora.app.ui.Tips
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.EmptyState
-import com.lifora.app.ui.components.isWide
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -72,55 +66,11 @@ internal val PageMaxWidth = 760.dp
  * A sheet like the web Modal, with a footer you fill yourself (or none). Phones: tall bottom sheet; from 600dp a centred dialog.
  * Screenshots draw it inline (see [LocalInlineSheets]) because a real sheet is a separate window.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-internal fun TSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val wide = isWide()
-    when {
-        LocalInlineSheets.current -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
-            Surface((if (wide) Modifier.widthIn(max = 560.dp) else Modifier).fillMaxWidth(), color = Lc.panel, contentColor = Lc.ink, shape = MaterialTheme.shapes.extraLarge) {
-                TSheetBody(title, onDismiss, footer, fill = !wide, content = content)
-            }
-        }
-        wide -> Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
-            Surface(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth(0.92f).heightIn(max = maxH).imePadding(),
-                shape = RoundedCornerShape(24.dp), color = Lc.panel, contentColor = Lc.ink,
-            ) { TSheetBody(title, onDismiss, footer, fill = false, content = content) }
-        }
-        else -> ModalBottomSheet(
-            onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Lc.panel, contentColor = Lc.ink, dragHandle = null, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) { TSheetBody(title, onDismiss, footer, fill = true, content = content) }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TSheetBody(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)?, fill: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    Column((if (fill) Modifier.fillMaxHeight(0.96f) else Modifier).fillMaxWidth().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(vertical = Space.sm).semantics { heading() })
-            IconButton(onClick = onDismiss, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        Column(
-            Modifier.weight(1f, fill = fill).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.md)
-                .then(if (footer == null) Modifier.navigationBarsPadding() else Modifier),
-            verticalArrangement = Arrangement.spacedBy(Space.lg), content = content,
-        )
-        if (footer != null) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-            FlowRow(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.lg, vertical = Space.sm),
-                horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs),
-                itemVerticalAlignment = Alignment.CenterVertically, content = footer,
-            )
-        }
-    }
-}
+internal fun TSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
+    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalInlineSheets.current, footer = footer, content = content)
+
 
 /** A selectable pill (48dp touch area, 40dp look) with an optional colour dot in front, like the web filter chips. */
 @Composable
@@ -157,9 +107,11 @@ internal fun RemovableChip(text: String, description: String, onClick: () -> Uni
 
 /** Tip icon names (tips.ts) to the Material outlined icons used here. */
 internal fun tipIcon(name: String): ImageVector = when (name) {
-    "check" -> Icons.Outlined.Check
-    "box" -> Icons.Outlined.Inventory2
-    "scroll" -> Icons.Outlined.Description
+    "assets" -> Icons.Outlined.TwoWheeler; "bank" -> Icons.Outlined.AccountBalance; "bell" -> Icons.Outlined.Notifications; "box" -> Icons.Outlined.Inventory2
+    "calendar" -> Icons.Outlined.CalendarMonth; "chart" -> Icons.Outlined.BarChart; "check" -> Icons.Outlined.TaskAlt; "clock" -> Icons.Outlined.Timer
+    "gift" -> Icons.Outlined.CardGiftcard; "income" -> Icons.Outlined.Payments; "money" -> Icons.Outlined.AccountBalanceWallet; "receipt" -> Icons.AutoMirrored.Outlined.ReceiptLong
+    "repeat" -> Icons.Outlined.Repeat; "scroll" -> Icons.Outlined.Description; "search" -> Icons.Outlined.Search; "shield" -> Icons.Outlined.Shield
+    "target" -> Icons.Outlined.Flag; "users" -> Icons.Outlined.Group; "wrench" -> Icons.Outlined.Build
     else -> Icons.Outlined.CheckBox
 }
 
@@ -167,19 +119,16 @@ internal fun tipIcon(name: String): ImageVector = when (name) {
 @Composable
 internal fun TipEmpty(key: String, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val tip = Tips.TIPS.getValue(key)
-    EmptyState(tip.title, tip.text, tip.example, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
+    EmptyState(tip.title, tip.text, null, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
 }
 
-/** An outlined pill button whose label may wrap onto two lines (long labels on 320dp phones). */
+/** The empty place of a task list tab. Only Active offers a new task. */
 @Composable
-internal fun WrapButton(text: String, onClick: () -> Unit, icon: ImageVector, modifier: Modifier = Modifier) {
-    androidx.compose.material3.OutlinedButton(
-        onClick, modifier.heightIn(min = Space.tap), shape = CircleShape,
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = Lc.ink),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Lc.line2),
-    ) {
-        Icon(icon, null, Modifier.size(18.dp))
-        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
-        Text(text, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    }
+internal fun TabEmpty(tab: String, onAdd: () -> Unit) = when (tab) {
+    Inbox.TAB_DONE -> EmptyState("Nothing done yet", "Tasks you finish are kept here.", icon = Icons.Outlined.TaskAlt)
+    Inbox.TAB_WAITING -> EmptyState("Not waiting for anyone", "Tasks that need someone else first show here.", icon = Icons.Outlined.HourglassEmpty)
+    Inbox.TAB_SOMEDAY -> EmptyState("Nothing for someday", "Ideas without a date wait here until you are ready.", icon = Icons.Outlined.Bedtime)
+    Inbox.TAB_INBOX -> TipEmpty("tasks-inbox")
+    Inbox.TAB_ARCHIVED -> TipEmpty("tasks-archived")
+    else -> TipEmpty("tasks-active", onAdd)
 }

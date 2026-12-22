@@ -1,13 +1,8 @@
 package com.lifora.app.ui.add
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +14,6 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -37,39 +31,28 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.model.State
-import com.lifora.app.ui.components.Field
-import com.lifora.app.ui.components.FormSheet
-import com.lifora.app.ui.components.FormSheetBody
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.currencySymbol
 import com.lifora.app.ui.components.groupAmount
+import com.lifora.app.ui.components.FormFooter
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
 /** Screenshots draw the sheets inline (a real sheet is a separate window). Set true there. */
 internal val LocalInlineSheets = compositionLocalOf { false }
 
-/** The web Modal for every add/edit form: a sheet with title, scrolling body and Cancel / Save footer (optional Delete). */
+/** The web Modal for every add/edit form: a sheet with title, scrolling body and Cancel / Save footer (optional Delete). [actions] sit beside the title. */
 @Composable
 internal fun AddSheet(
     title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true,
     deleteLabel: String? = null, onDelete: (() -> Unit)? = null, saveLabel: String = "Save",
-    content: @Composable ColumnScope.() -> Unit,
+    actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (LocalInlineSheets.current) {
-        val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
-        Box(
-            Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter,
-        ) {
-            Surface((if (wide) Modifier.widthIn(max = 560.dp) else Modifier).fillMaxWidth(), color = Lc.panel, contentColor = Lc.ink, shape = MaterialTheme.shapes.extraLarge) {
-                FormSheetBody(title, onClose, saveLabel, onSave, saveEnabled, deleteLabel, onDelete, true, "Cancel", fill = !wide, content = content)
-            }
-        }
-    } else {
-        FormSheet(title, onClose, primaryLabel = saveLabel, onPrimary = onSave, primaryEnabled = saveEnabled, secondaryLabel = deleteLabel, onSecondary = onDelete, content = content)
-    }
+    com.lifora.app.ui.components.GlassForm(title, onClose, inline = LocalInlineSheets.current, footer = {
+        FormFooter(onClose, saveLabel, onSave, saveEnabled, deleteLabel, onDelete, true, "Cancel")
+    }, actions = actions, content = content)
 }
 
 /** Two fields side by side from 600dp, stacked below it (the web's .grid2). */
@@ -91,15 +74,15 @@ internal fun Grid2List(items: List<@Composable () -> Unit>) {
     }
 }
 
-/** The web's `<details class="form-more">`: a row that opens and closes a group of fields. */
+/** The web's `<details class="form-more">`: a plain text row that opens and closes a group of fields. */
 @Composable
 internal fun MoreDetails(open: Boolean, onToggle: (Boolean) -> Unit, label: String = "More details", content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).background(Lc.panel2)
+            Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp))
                 .clickable(role = Role.Button) { onToggle(!open) }
                 .semantics { stateDescription = if (open) "Open" else "Closed" }
-                .padding(horizontal = Space.md),
+                .padding(end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))

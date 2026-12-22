@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 6
+        versionName = "2.2.2"
         // the Lifora server (accounts, sync, Google Calendar); the same one the web app uses
         buildConfigField("String", "API_BASE", "\"https://remember-life-app.vercel.app\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -65,6 +65,9 @@ android {
                 // Robolectric fetches its Android jars at test time: use the same Maven Central mirror as the build
                 it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
                 it.systemProperty("robolectric.dependency.repo.id", "central-mirror")
+                // draw like a phone does (blur and shaders), so the glass shows in screenshots
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.maxParallelForks = 2
             }
         }
     }
@@ -87,6 +90,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.foundation)
+    implementation(libs.backdrop)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.compose.ui.tooling.preview)

@@ -20,9 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,8 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -43,18 +39,20 @@ data class MoreItem(val label: String, val icon: ImageVector? = null, val onClic
 
 /**
  * The row button with three dots. [label] is its TalkBack name (e.g. "More actions for Rent").
+ * [glass]: a round glass button, for toolbars and headers (rows keep the bare dots).
  * Phones open a bottom sheet list; width >= 600dp a dropdown menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier) {
+fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier, glass: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val shown = items.filterNot { it.hidden }
     if (shown.isEmpty()) return
     Box(modifier) {
-        IconButton(onClick = { open = true }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = label, tint = Lc.muted) }
+        if (glass) GlassIconButton(Icons.Outlined.MoreHoriz, label, { open = true })
+        else IconButton(onClick = { open = true }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = label, tint = Lc.muted) }
         if (open && isWide()) {
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }, containerColor = Lc.panel2) {
+            DropdownMenu(expanded = true, onDismissRequest = { open = false }, containerColor = Lc.sheet, shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, com.lifora.app.ui.theme.glassRim(Lc))) {
                 for (it in shown) DropdownMenuItem(
                     text = { Text(it.label, color = if (it.danger) Lc.bad else Lc.ink) },
                     leadingIcon = it.icon?.let { ic -> { Icon(ic, null, tint = if (it.danger) Lc.bad else Lc.muted) } },
@@ -65,7 +63,7 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
         }
     }
     if (open && !isWide()) {
-        ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Lc.panel, contentColor = Lc.ink, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        GlassSheet({ open = false }) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())) {
                 for (it in shown) {
                     val c = if (it.danger) Lc.bad else Lc.ink

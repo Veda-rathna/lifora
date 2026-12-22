@@ -1,8 +1,11 @@
 package com.lifora.app.ui.track
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.CalendarRules
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
@@ -61,24 +65,25 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     LaunchedEffect(focus, view) {
         if (focus != null && view == "goals") {
             val i = goalListIndex(state.goals, focus, showDone || state.goals.find { it.id == focus }?.done == true)
-            if (i >= 0) list.animateScrollToItem(i + 1)
+            if (i >= 0) list.animateScrollToItem(i)
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    GlassPage(header = {
         when {
             view == "habits" && !showArchived -> PageHeader("Track", "New habit", { editHabit = NEW })
             view == "goals" -> PageHeader("Track", "New goal", { editGoal = NEW })
             else -> PageHeader("Track")
         }
+        // like the web's SubNav `show`: what does not fit goes behind "More"
+        Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(VIEWS, view, { view = it }, tabletCap = 6, wideCap = 6) }
+    }) { pad ->
         LazyColumn(
-            Modifier.widthIn(max = TrackMaxWidth).weight(1f).fillMaxWidth(),
+            Modifier.widthIn(max = TrackMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
             state = list,
-            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = Space.xs, bottom = 32.dp),
+            contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            // like the web's SubNav `show`: what does not fit goes behind "More" (a sideways-scrolling row cut "Balance" in half)
-            item("tabs") { com.lifora.app.ui.money.MoneySubNav(VIEWS, view, { view = it }, tabletCap = 6, wideCap = 6) }
             when (view) {
                 "habits" -> habitsItems(state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
                 "goals" -> goalsItems(state, focus, showDone, { showDone = it }, { editGoal = it })

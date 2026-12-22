@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +41,9 @@ import com.lifora.app.model.GroupMember
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.add.CategoryField
 import com.lifora.app.ui.components.AmountField
-import com.lifora.app.ui.components.CheckRow
+import com.lifora.app.ui.components.Segmented
+import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.Field
 import com.lifora.app.ui.components.LChip
@@ -95,12 +99,12 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
             app.toast("Group deleted"); onClose(); onSaved("")
         }
     }) else null) {
-        Seg(listOf(false to "With others", true to "Just me"), solo, { solo = it }, disabled = if (othersInUse) setOf(true) else emptySet())
+        Segmented(listOf(false to "With others", true to "Just me"), solo, { if (!(it && othersInUse)) solo = it })
         if (othersInUse) Hint("Others already have expenses in this group")
         LTextField(g.name, { g = g.copy(name = it) }, label = "Group name", placeholder = if (solo) "e.g. Wedding shopping, house repair, Goa trip" else "e.g. Ooty trip, flat expenses")
         if (solo) Hint("A solo group keeps your own spending for one thing together, like a trip or a project. You can add people later.")
         else {
-            Field("People", hint = "Type a name and press Enter. Separate several with commas.") {
+            Field("People", hint = "Press Enter or use commas") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         for (m in g.members) {
@@ -115,11 +119,13 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addMember(who) }))
                 }
             }
-            if (suggestions.isNotEmpty()) ChipRow { for (n in suggestions) LChip("+ $n", false, { addMember(n) }) }
+            if (suggestions.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                for (n in suggestions) LChip("+ $n", false, { addMember(n) })
+            }
         }
         CategoryField(state, g.categoryId, { g = g.copy(categoryId = it) }, label = if (solo) "Category" else "Category for your share")
-        CheckRow((if (solo) "Count these as my spending" else "Count my share as my spending") + " (shows in reports and budgets)", g.countMyShare, { g = g.copy(countMyShare = it) })
-        if (group != null) CheckRow("Finished (moves it to the finished list)", g.archived == true, { g = g.copy(archived = if (it) true else null) })
+        ToggleRow("Count as my spending", g.countMyShare, { g = g.copy(countMyShare = it) })
+        if (group != null) ToggleRow("Finished (moves it to the finished list)", g.archived == true, { g = g.copy(archived = if (it) true else null) })
     }
 }
 
@@ -162,22 +168,19 @@ internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start
             app.toast("Deleted"); onClose()
         }
     }) else null) {
-        if (expense == null && ids.size > 1) Seg(listOf(false to "Expense", true to "Payment between people"), settle, { s ->
+        if (expense == null && ids.size > 1) Segmented(listOf(false to "Expense", true to "Payment between people"), settle, { s ->
             x = if (s) x.copy(kind = "settle", to = ids.firstOrNull { it != x.paidBy }) else x.copy(kind = "expense", to = null)
         })
         if (!settle) LTextField(x.title, { x = x.copy(title = it) }, label = "What", placeholder = "e.g. Dinner, petrol, room")
         AmountField(if (x.amount == 0.0) null else x.amount, { x = x.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur)
         DateField(x.date, { v -> if (v != null) x = x.copy(date = v) }, label = "Date", max = Dates.today())
         if (ids.size > 1) {
-            Field(if (settle) "Paid by" else "Who paid") {
-                ChipRow { for (m in group.members) LChip(memberName(group, m.id), x.paidBy == m.id, {
-                    x = x.copy(paidBy = m.id, to = if (settle && x.to == m.id) ids.firstOrNull { it != m.id } else x.to)
-                }) }
-            }
-            if (settle) Field("Paid to") {
-                ChipRow { for (m in group.members.filter { it.id != x.paidBy }) LChip(memberName(group, m.id), x.to == m.id, { x = x.copy(to = m.id) }) }
+            val people = group.members.map { it.id to memberName(group, it.id) }
+            SelectField(people, x.paidBy, { p -> x = x.copy(paidBy = p, to = if (settle && x.to == p) ids.firstOrNull { it != p } else x.to) }, label = if (settle) "Paid by" else "Who paid")
+            if (settle) {
+                SelectField(people.filter { it.first != x.paidBy }, x.to ?: "", { x = x.copy(to = it) }, label = "Paid to")
             } else {
-                Seg(listOf(false to "Split equally", true to "Exact amounts"), exact, { e ->
+                Segmented(listOf(false to "Split equally", true to "Exact amounts"), exact, { e ->
                     exact = e
                     x = if (e) x.copy(shares = each) else x.copy(shares = null)
                 })

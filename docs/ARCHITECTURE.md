@@ -46,7 +46,33 @@ the same data on the phone and on the web.
    (`Harness.shootApp(device, name, state, route)` on every `Device`). Run `./gradlew recordRoborazziDebug --tests '*YourShots*'`.
 10. Build and test before you hand back: `./gradlew testDebugUnitTest assembleDebug`.
 
+## Look: liquid glass
+
+After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (`LCard`, `ListRow`, `StatPanel`); only controls are glass.
+
+- `Modifier.liquidGlass()` (`ui/components/Glass.kt`): real glass for what floats over a moving page (header buttons, section tabs, the
+  tab bar). Blurs and bends the page (library `io.github.kyant0:backdrop`): bends on Android 13+ if the phone can compile the shader (checked once, `CAN_BEND`), blurs on 12, painted below that.
+- The chosen tab is always `glassPill` (tab bar, section tabs), never solid white. The tab bar places everything from two
+  animated numbers (`tabEdges`), so pill, icons and name cannot drift apart. Dim an icon with `ModulateAlpha`: a plain
+  layer alpha drops it for one frame when it leaves 1.
+- Everything that can be ticked goes through `ui/shell/Ticks.kt` (`finishTask`, `tickStep`, `checkHabit`, `paySub`, `receiveIncome`): the row
+  strikes its name out (`StrikeText`, `ListRow(done=)`, or `leaving=` when the row goes away), then the data changes, then a message offers
+  Undo, which puts the old object back. Never change the data from a tick directly. "Done with details" (cost, notes, date) is in the "..." menu.
+- Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
+- `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
+  the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
+- The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
+- Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
+- `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
+- `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
+- `GlassPage`: a page whose content scrolls under its header. Add its padding to the scrolling content.
+- One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are
+  `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
+- `TapThroughTest` opens every page, menu and add form; keep it passing.
+
 ## Not the same as the web (on purpose)
+
+- Tasks, Money and other rows keep extra actions behind "...", and labels in the Add menu are shorter than on the web.
 
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).

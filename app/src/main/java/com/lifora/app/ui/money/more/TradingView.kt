@@ -1,17 +1,25 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.ui.graphics.Color
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.Segmented
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,10 +44,6 @@ import com.lifora.app.domain.MonthPnl
 import com.lifora.app.model.Trade
 import com.lifora.app.ui.Tips
 import com.lifora.app.ui.components.EmptyState
-import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.Pill
-import com.lifora.app.ui.components.PrimaryButton
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.tipIcon
@@ -74,17 +78,18 @@ fun TradingView() {
             val tip = Tips.TIPS.getValue("money-trading")
             EmptyState(tip.title, TRADING_TEXT, tip.example, tip.actionLabel, { adding = true }, tipIcon(tip.icon))
         } else {
-            StatRow(if (MoreWide) 4 else 2) {
-                MoreStat("Booked profit", signed(s.realized, cur), Modifier.weight(1f), sub = "${s.closedCount} closed trade${if (s.closedCount == 1) "" else "s"}", valueColor = if (s.realized < 0) Lc.bad else Lc.ink)
-                MoreStat("On paper", signed(s.unrealized, cur), Modifier.weight(1f), valueColor = tone(s.unrealized).takeIf { s.unrealized != 0.0 } ?: Lc.ink,
-                    sub = "${s.openCount} open \u00B7 ${fmtMoney(s.openInvested, cur)} invested" + (if (s.unpriced > 0) " \u00B7 ${s.unpriced} without a price" else ""))
-                MoreStat("Win rate", if (s.closedCount > 0) "${Math.round(s.winRate * 100)}%" else "\u2014", Modifier.weight(1f), sub = "${s.wins} won, ${s.losses} lost")
-                MoreStat("Charges paid", fmtMoney(s.fees, cur), Modifier.weight(1f))
-            }
-            Seg(listOf(TradeFilter.OPEN to "Open (${s.openCount})", TradeFilter.CLOSED to "Closed (${s.closedCount})", TradeFilter.ALL to "All"), filter, { filterName = it.name })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { SecondaryButton("New trade", { adding = true }, icon = Icons.Outlined.Add) }
+            val stats = listOfNotNull(
+                if (s.closedCount > 0) StatItem("Booked profit", signed(s.realized, cur), "${s.closedCount} closed trade${if (s.closedCount == 1) "" else "s"}", if (s.realized < 0) Lc.bad else Color.Unspecified) else null,
+                if (s.openCount > 0) StatItem("On paper", signed(s.unrealized, cur),
+                    "${fmtMoney(s.openInvested, cur)} invested" + (if (s.unpriced > 0) " \u00B7 ${s.unpriced} without a price" else ""),
+                    if (s.unrealized != 0.0) tone(s.unrealized) else Color.Unspecified) else null,
+                if (s.closedCount > 0) StatItem("Win rate", "${Math.round(s.winRate * 100)}%", "${s.wins} won, ${s.losses} lost") else null,
+                if (s.fees != 0.0) StatItem("Charges paid", fmtMoney(s.fees, cur)) else null,
+            )
+            if (stats.isNotEmpty()) StatPanel(stats)
+            Segmented(listOf(TradeFilter.OPEN to "Open (${s.openCount})", TradeFilter.CLOSED to "Closed (${s.closedCount})", TradeFilter.ALL to "All"), filter, { filterName = it.name })
             if (list.isEmpty()) Text(if (filter == TradeFilter.OPEN) "No open trades." else "No closed trades yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) { for (t in list) TradeRow(t, cur, showOpenTag = filter == TradeFilter.ALL, onEdit = { edit = t }, onPrice = { pricing = t }, onClose = { closing = t }) }
+            else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) { for (t in list) TradeRow(t, cur, onEdit = { edit = t }, onPrice = { pricing = t }, onClose = { closing = t }) }
             if (s.closedCount > 0) {
                 val insights: @Composable (Modifier) -> Unit = { m -> MoreCard(m) { HowYouTrade(s, cur) } }
                 val bars: @Composable (Modifier) -> Unit = { m ->
@@ -98,7 +103,6 @@ fun TradingView() {
                 if (MoreWide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) { bars(Modifier.weight(1f)); insights(Modifier.weight(1f)) }
                 else { bars(Modifier.fillMaxWidth()); insights(Modifier.fillMaxWidth()) }
             }
-            Hint("Prices are what you type in; Lifora does not fetch live prices. Profit is after the charges you enter.")
         }
     }
     if (adding) TradeForm(null) { adding = false }
@@ -107,32 +111,23 @@ fun TradingView() {
     pricing?.let { PriceForm(it) { pricing = null } }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TradeRow(t: Trade, cur: String, showOpenTag: Boolean, onEdit: () -> Unit, onPrice: () -> Unit, onClose: () -> Unit) {
+private fun TradeRow(t: Trade, cur: String, onEdit: () -> Unit, onPrice: () -> Unit, onClose: () -> Unit) {
     val open = Ledger.isOpen(t)
     val pnl = Ledger.tradePnl(t)
-    MoreCard(onClick = onEdit) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(t.symbol, style = MaterialTheme.typography.titleSmall)
-                    Text(if (t.side == "long") "Buy" else "Sell", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    if (open && showOpenTag) Pill("Open")
-                }
-                Text("${qtyText(t.qty)} at ${fmtMoney(t.entryPrice, cur)}" + (if (open) (if (t.lastPrice != null && t.lastPrice != 0.0) " \u00B7 now ${fmtMoney(t.lastPrice, cur)}" else "") else " \u00B7 out ${fmtMoney(t.exitPrice, cur)}"), style = MaterialTheme.typography.bodySmall)
-                Text("${MARKET_LABEL[t.market] ?: t.market} \u00B7 ${Dates.nice(if (open) t.entryDate else t.exitDate)}" + (if (!t.strategy.isNullOrEmpty()) " \u00B7 ${t.strategy}" else ""), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(if (pnl == null) fmtMoney(Ledger.invested(t), cur) else signed(pnl, cur), style = MaterialTheme.typography.titleSmall, color = if (pnl == null) Lc.ink else tone(pnl))
-                Text(if (pnl == null) "invested" else pctText(Ledger.tradeReturn(t)), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            }
-        }
-        if (open) Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            SecondaryButton("Price", onPrice, Modifier.weight(1f))
-            PrimaryButton("Close", onClose, Modifier.weight(1f))
-        }
-    }
+    ListRow(
+        t.symbol + if (t.side == "long") "" else " \u00B7 Sell",
+        meta = (if (open) "Since ${Dates.nice(t.entryDate)}" else "Closed ${Dates.nice(t.exitDate)}") + " \u00B7 " +
+            (if (pnl == null) "${qtyText(t.qty)} at ${fmtMoney(t.entryPrice, cur)}" else pctText(Ledger.tradeReturn(t))),
+        onClick = onEdit, amount = if (pnl == null) fmtMoney(Ledger.invested(t), cur) else signed(pnl, cur), amountColor = if (pnl == null) Lc.ink else tone(pnl),
+        trailing = {
+            MoreMenu("More for ${t.symbol}", listOf(
+                MoreItem("Close", Icons.Outlined.Check, onClose, hidden = !open),
+                MoreItem("Price", Icons.Outlined.Sell, onPrice, hidden = !open),
+                MoreItem("Edit", Icons.Outlined.Edit, onEdit),
+            ))
+        },
+    )
 }
 
 @Composable

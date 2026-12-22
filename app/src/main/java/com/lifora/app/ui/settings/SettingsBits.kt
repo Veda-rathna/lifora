@@ -1,10 +1,11 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.MoreItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -40,6 +41,30 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import com.lifora.app.ui.components.FieldShape
+import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.theme.glass
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.ui.components.ColorField
@@ -78,6 +103,22 @@ internal fun SBlock(modifier: Modifier = Modifier, content: @Composable ColumnSc
 @Composable
 internal fun Modifier.topLine(): Modifier { val c = Lc.line; return drawBehind { drawLine(c, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) } }
 
+/** A named thing in a settings list (category, life area): tap to rename, the rest in [menu]. */
+@Composable
+internal fun SItem(name: String, color: String, menu: List<MoreItem>, onClick: () -> Unit, meta: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().topLine().clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        NameDot(color)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+        MoreMenu("More for ${name.ifEmpty { "this area" }}", menu)
+    }
+}
+
 /** The little paragraph under a card. */
 @Composable
 internal fun SNote(text: String) {
@@ -85,28 +126,68 @@ internal fun SNote(text: String) {
 }
 
 /**
- * One settings row: label and an optional description on the left, the control on the right.
- * [controlWidth] fixes the control's width; when the row is narrower than [stackBelow] the control drops under the text.
+ * One settings row: label and an optional description on the left, the control on the right. [controlWidth] fixes the control's
+ * width; the control drops under the text only on tiny phones (below 340dp) or with large text (above 1.2x).
  */
 @Composable
 internal fun SRow(
-    label: String, modifier: Modifier = Modifier, desc: String? = null, controlWidth: Dp? = null, stackBelow: Dp = 368.dp,
+    label: String, modifier: Modifier = Modifier, desc: String? = null, controlWidth: Dp? = null, line: Boolean = true,
     control: (@Composable () -> Unit)? = null,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().topLine()) {
-        val stacked = control != null && maxWidth < stackBelow
-        val text: @Composable (Modifier) -> Unit = { m ->
-            Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label, style = MaterialTheme.typography.bodyLarge)
-                if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            }
+    val stacked = control != null && (LocalConfiguration.current.screenWidthDp < 340 || LocalDensity.current.fontScale > 1.2f)
+    val base = modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).heightIn(min = Space.row).padding(vertical = Space.sm)
+    val text: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
-        if (stacked) Column(Modifier.fillMaxWidth().heightIn(min = Space.row).padding(vertical = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            text(Modifier.fillMaxWidth())
-            Box(if (controlWidth != null) Modifier.widthIn(max = controlWidth).fillMaxWidth() else Modifier) { control!!() }
-        } else Row(Modifier.fillMaxWidth().heightIn(min = Space.row).padding(vertical = Space.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            text(Modifier.weight(1f))
-            if (control != null) Box(if (controlWidth != null) Modifier.width(controlWidth) else Modifier) { control() }
+    }
+    if (stacked) Column(base, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        text(Modifier.fillMaxWidth())
+        Box(if (controlWidth != null) Modifier.widthIn(max = controlWidth).fillMaxWidth() else Modifier) { control!!() }
+    } else Row(base, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        text(Modifier.weight(1f))
+        if (control != null) Box(if (controlWidth != null) Modifier.width(controlWidth) else Modifier) { control() }
+    }
+}
+
+/** A row that does something when tapped: label, optional small line, chevron. */
+@Composable
+internal fun ActionRow(label: String, onClick: () -> Unit, desc: String? = null, danger: Boolean = false, line: Boolean = true) {
+    Row(
+        Modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = if (danger) Lc.bad else Lc.ink)
+            if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = if (danger) Lc.bad else Lc.muted)
+    }
+}
+
+/** A compact number with - and + in one field-shaped box, narrow enough to sit beside its label. */
+@Composable
+internal fun SStepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, unit: String, step: Int = 1) {
+    var text by remember(value) { mutableStateOf(value.toString()) }
+    val suffix = VisualTransformation { t ->
+        TransformedText(AnnotatedString("${t.text} $unit"), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset
+            override fun transformedToOriginal(offset: Int) = minOf(offset, t.text.length)
+        })
+    }
+    Row(Modifier.fillMaxWidth().glass(Lc, FieldShape, Lc.field).heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
+        IconButton({ onChange((value - step).coerceIn(min, max)) }, Modifier.size(Space.tap), enabled = value > min) {
+            Icon(Icons.Outlined.Remove, "Decrease number", tint = if (value > min) Lc.ink else Lc.faint.copy(alpha = .5f))
+        }
+        BasicTextField(
+            text, { t -> text = t.filter { it.isDigit() }.take(4); text.toIntOrNull()?.let { onChange(it.coerceIn(min, max)) } },
+            Modifier.weight(1f).semantics { contentDescription = "Number" }, singleLine = true, visualTransformation = suffix,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Lc.ink, textAlign = TextAlign.Center), cursorBrush = SolidColor(Lc.ink),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        IconButton({ onChange((value + step).coerceIn(min, max)) }, Modifier.size(Space.tap), enabled = value < max) {
+            Icon(Icons.Outlined.Add, "Increase number", tint = if (value < max) Lc.ink else Lc.faint.copy(alpha = .5f))
         }
     }
 }
@@ -124,37 +205,37 @@ internal fun BtnRow(modifier: Modifier = Modifier, content: @Composable () -> Un
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) { content() }
 }
 
-/** A colour button: a 20dp dot in a 48dp target; tap opens the 18-colour palette (the web's ColorInput). */
+/** The 18-colour palette in a pop-up (the web's ColorInput). */
 @Composable
-internal fun ColorDot(color: String, label: String, onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box(
-        Modifier.size(Space.tap).clip(CircleShape).clickable(role = Role.Button) { open = true }.semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Box(Modifier.size(22.dp).clip(CircleShape).background(parseHexColor(color))) }
-    if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.padding(Space.lg).widthIn(max = 360.dp), shape = MaterialTheme.shapes.extraLarge, color = Lc.panel, contentColor = Lc.ink) {
+internal fun ColorDialog(color: String, label: String, onPick: (String) -> Unit, onClose: () -> Unit) {
+    com.lifora.app.ui.components.GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 360.dp)) {
+        Box {
             Column(Modifier.padding(Space.lg).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
-                ColorField(color, { onPick(it); open = false })
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { GhostButton("Close", { open = false }) }
+                ColorField(color, { onPick(it); onClose() }, inline = true)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { GhostButton("Close", onClose) }
             }
         }
     }
 }
 
-/** A pill button whose label wraps instead of being cut (320dp phones, large text). */
+/** Type or change a name (life areas, categories). Save needs some text. */
 @Composable
-internal fun WrapBtn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, danger: Boolean = false, enabled: Boolean = true) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
-    val pad = PaddingValues(horizontal = Space.lg, vertical = Space.sm)
-    if (primary) androidx.compose.material3.Button(
-        onClick, modifier.heightIn(min = Space.tap), enabled = enabled, shape = shape, contentPadding = pad,
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Lc.accent, contentColor = Lc.onAccent),
-    ) { Text(text, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-    else androidx.compose.material3.OutlinedButton(
-        onClick, modifier.heightIn(min = Space.tap), enabled = enabled, shape = shape, contentPadding = pad,
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = if (danger) Lc.bad else Lc.ink),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Lc.line2),
-    ) { Text(text, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+internal fun NameDialog(title: String, initial: String, onSave: (String) -> Unit, onClose: () -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    fun save() { if (name.isNotBlank()) { onSave(name.trim()); onClose() } }
+    com.lifora.app.ui.components.GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 360.dp)) {
+        Column(Modifier.padding(Space.lg).imePadding(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            LTextField(name, { name = it }, description = title, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
+                GhostButton("Cancel", onClose)
+                PrimaryButton("Save", ::save, enabled = name.isNotBlank())
+            }
+        }
+    }
 }
+
+/** The colour of a life area or category in front of its name. */
+@Composable
+internal fun NameDot(color: String) = Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(color)))

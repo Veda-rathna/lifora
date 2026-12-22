@@ -66,16 +66,7 @@ private fun Host(state: State, content: @Composable () -> Unit) {
 @Composable
 private fun AskReplica(title: String, body: String, ok: String, danger: Boolean = true) {
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x99000000)), contentAlignment = Alignment.Center) {
-        Surface(Modifier.padding(Space.xl).widthIn(max = 420.dp), shape = MaterialTheme.shapes.extraLarge, color = Lc.panel2) {
-            Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    GhostButton("Cancel", {})
-                    GhostButton(ok, {}, danger = danger)
-                }
-            }
-        }
+        com.lifora.app.ui.components.GlassPanel(Modifier.padding(Space.xl).widthIn(max = 420.dp)) { com.lifora.app.ui.components.AskBody(title, body, ok, if (ok != "OK") "Cancel" else null, danger, {}, {}) }
     }
 }
 

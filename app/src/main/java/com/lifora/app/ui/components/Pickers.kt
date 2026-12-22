@@ -15,14 +15,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.DatePicker
@@ -50,18 +52,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.InputsParse
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 
 // ---------- small helpers: thin delegates to domain/InputsParse ----------
@@ -77,14 +80,13 @@ fun groupAmount(n: Double?, currency: String = "INR"): String = InputsParse.grou
 @Composable
 private fun PickBox(text: String, placeholder: String, icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit, clearLabel: String?, onClear: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).background(Lc.panel2)
-            .border(1.dp, Lc.line, RoundedCornerShape(12.dp)),
+        modifier.fillMaxWidth().heightIn(min = Space.tap).glass(Lc, FieldShape, Lc.field),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = "$description: ${text.ifEmpty { placeholder }}" }
-                .padding(start = Space.md, end = Space.sm, top = 10.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = Space.sm, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             Icon(icon, null, tint = Lc.muted, modifier = Modifier.size(20.dp))
@@ -165,12 +167,12 @@ fun TimeField(
     if (open) {
         val start = value?.takeIf { it.isNotEmpty() } ?: "09:00"
         val state = rememberTimePickerState(InputsParse.hmToMin(start) / 60, InputsParse.hmToMin(start) % 60, h24)
-        Dialog(onDismissRequest = { open = false }) {
-            Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Lc.panel).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        GlassDialog({ open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.widthIn(max = 360.dp).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Text(label ?: "Choose time", style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
                 TimePicker(state, colors = TimePickerDefaults.colors(
                     clockDialColor = Lc.panel2, clockDialSelectedContentColor = Lc.onAccent, clockDialUnselectedContentColor = Lc.ink, selectorColor = Lc.accent,
-                    containerColor = Lc.panel, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
+                    containerColor = Color.Transparent, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
                     periodSelectorSelectedContentColor = Lc.ink, periodSelectorUnselectedContentColor = Lc.muted,
                     timeSelectorSelectedContainerColor = Lc.panel3, timeSelectorUnselectedContainerColor = Lc.panel2, timeSelectorSelectedContentColor = Lc.ink, timeSelectorUnselectedContentColor = Lc.ink,
                 ))
@@ -186,32 +188,39 @@ fun TimeField(
 
 // ---------- duration ----------
 
-val DurationPresets = listOf(15, 30, 45, 60, 90, 120)
+val DurationPresets = listOf(15, 30, 60, 120)
+private const val CUSTOM = -1
 
 /**
- * A length of time in minutes. Quick choices 15/30/45/60/90/120 min plus "Custom" (type "45", "1h30", "1.5h").
- * Min 5, max 1440 like the web. With [start] ('HH:mm') shows "Ends 7:30 PM".
+ * A length of time in minutes: 15m, 30m, 1h, 2h or "Custom" (type "45", "1h30", "1.5h") in one track. Tapping the chosen one
+ * again clears it when [optional]. Min 5, max 1440 like the web. With [start] ('HH:mm') shows "Ends 7:30 PM".
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DurationField(
     value: Int?, onChange: (Int?) -> Unit, modifier: Modifier = Modifier, label: String? = null, hint: String? = null, error: String? = null,
     start: String? = null, min: Int = 5, max: Int = 1440, presets: List<Int> = DurationPresets, optional: Boolean = true,
 ) {
-    var custom by remember { mutableStateOf(value != null && value !in presets) }
+    var typing by remember { mutableStateOf(false) }
+    val custom = typing || (value != null && value !in presets)
     var text by remember { mutableStateOf(if (value != null && value !in presets) InputsParse.formatDuration(value) else "") }
     var bad by remember { mutableStateOf(false) }
     val box: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "${label ?: "Length"}, ${if (value == null) "not set" else InputsParse.formatDuration(value)}" }, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                for (p in presets.filter { it in min..max }) LChip(InputsParse.shortDuration(p), value == p && !custom, {
-                    custom = false; onChange(if (value == p && optional) null else p)
-                })
-                LChip("Custom", custom, { custom = true; if (text.isEmpty() && value != null) text = InputsParse.formatDuration(value) })
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            GlassTabs<Int?>(
+                presets.filter { it in min..max }.map { it to InputsParse.shortDuration(it) } + (CUSTOM to "Custom"), if (custom) CUSTOM else value,
+                { p ->
+                    bad = false
+                    if (p == CUSTOM) {
+                        if (custom) { if (optional) { typing = false; text = ""; onChange(null) } }
+                        else { typing = true; text = value?.let { InputsParse.formatDuration(it) } ?: "" }
+                    } else { typing = false; onChange(if (value == p && !custom && optional) null else p) }
+                },
+                Modifier.fillMaxWidth().semantics { contentDescription = "${label ?: "Length"}, ${if (value == null) "not set" else InputsParse.formatDuration(value)}" },
+                stretch = true, tabRole = Role.RadioButton,
+            )
             if (custom) {
                 LTextField(text, { t ->
-                    text = t
+                    text = t; typing = true
                     val v = InputsParse.parseDurationText(t)
                     if (t.isBlank()) { bad = false; onChange(null) }
                     else if (v != null && v > 0) { bad = false; onChange(v.coerceIn(min, max)) } else bad = true
@@ -290,7 +299,7 @@ fun NumberField(
 
 @Composable
 private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(Space.tap).clip(CircleShape).background(Lc.panel2), enabled = enabled) {
+    IconButton(onClick, Modifier.size(Space.tap).glass(Lc), enabled = enabled) {
         Icon(icon, contentDescription = description, tint = if (enabled) Lc.ink else Lc.faint.copy(alpha = .5f))
     }
 }
@@ -308,31 +317,56 @@ fun parseHexColor(hex: String?): Color = try { Color(android.graphics.Color.pars
 
 private fun onColor(c: Color): Color = if (c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f > 0.6f) Color(0xFF111113) else Color.White
 
-/** Palette of swatches; the chosen one shows a tick. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The colour as one row (swatch and name); tap opens the palette. [inline] shows the palette directly. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ColorField(
     value: String?, onChange: (String) -> Unit, modifier: Modifier = Modifier, label: String? = null, hint: String? = null,
-    colors: List<String> = ColorPalette,
+    colors: List<String> = ColorPalette, inline: Boolean = false,
 ) {
-    val content: @Composable () -> Unit = {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (hex in colors) {
-                val on = hex.equals(value, ignoreCase = true)
-                val c = parseHexColor(hex)
-                Box(
-                    Modifier.size(Space.tap).clickable(role = Role.RadioButton, onClickLabel = null) { onChange(hex) }
-                        .semantics { selected = on; contentDescription = "Colour $hex" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(Modifier.size(36.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
-                        if (on) Icon(Icons.Outlined.Check, null, tint = onColor(c), modifier = Modifier.size(18.dp))
-                    }
+    if (inline) {
+        if (label != null) Field(label, modifier, hint) { Swatches(value, colors, onChange) } else Column(modifier) { Swatches(value, colors, onChange) }
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    val name = label ?: "Colour"
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        InputBox(onClick = { open = true }) {
+            Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                Box(Modifier.size(22.dp).clip(CircleShape).background(parseHexColor(value)))
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
+            }
+        }
+        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Lc.faint)
+    }
+    if (open) GlassSheet({ open = false }) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.lg, end = Space.lg, bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            Swatches(value, colors) { onChange(it); open = false }
+        }
+    }
+}
+
+/** Palette of swatches; the chosen one shows a tick. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Swatches(value: String?, colors: List<String>, onChange: (String) -> Unit) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (hex in colors) {
+            val on = hex.equals(value, ignoreCase = true)
+            val c = parseHexColor(hex)
+            Box(
+                Modifier.size(Space.tap).clickable(role = Role.RadioButton, onClickLabel = null) { onChange(hex) }
+                    .semantics { selected = on; contentDescription = "Colour $hex" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
+                    if (on) Icon(Icons.Outlined.Check, null, tint = onColor(c), modifier = Modifier.size(18.dp))
                 }
             }
         }
     }
-    if (label != null) Field(label, modifier, hint, null, content) else Column(modifier) { content() }
 }
 
 // ---------- weekdays ----------
@@ -360,4 +394,27 @@ fun WeekdaysField(value: List<Int>, onChange: (List<Int>) -> Unit, modifier: Mod
         }
     }
     if (label != null) Field(label, modifier, hint, null, content) else Column(modifier) { content() }
+}
+
+/** "Every 3 months" on one line: minus, number, plus and the unit. The unit drops to a second line on tiny phones and with large text. */
+@Composable
+fun IntervalField(
+    every: Int, onEvery: (Int) -> Unit, unit: String, onUnit: (String) -> Unit, units: List<Pair<String, String>>, label: String,
+    modifier: Modifier = Modifier, hint: String? = null, max: Int = 9999,
+) {
+    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 340 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+    Field(label, modifier, hint) {
+        val number: @Composable (Modifier) -> Unit = { m ->
+            Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                StepButton(Icons.Outlined.Remove, "Decrease $label", enabled = every > 1) { onEvery(every - 1) }
+                var text by remember(every) { mutableStateOf("$every") }
+                LTextField(text, { t -> text = t.filter { it.isDigit() }.take(max.toString().length); text.toIntOrNull()?.let { if (it >= 1) onEvery(it.coerceAtMost(max)) } }, Modifier.weight(1f), description = label,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                StepButton(Icons.Outlined.Add, "Increase $label", enabled = every < max) { onEvery(every + 1) }
+            }
+        }
+        val pick: @Composable (Modifier) -> Unit = { m -> SelectField(units, unit, onUnit, m, sheetTitle = label) }
+        if (tight) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) { number(Modifier.fillMaxWidth()); pick(Modifier.fillMaxWidth()) }
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) { number(Modifier.weight(1.25f)); pick(Modifier.weight(1f)) }
+    }
 }

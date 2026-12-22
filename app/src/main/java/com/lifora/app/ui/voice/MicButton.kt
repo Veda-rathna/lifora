@@ -13,18 +13,17 @@ import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,12 +40,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.lifora.app.ui.components.ExplainDialog
+import com.lifora.app.ui.components.liquidGlass
+import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -179,28 +180,30 @@ fun rememberMic(onText: (String) -> Unit, onFallback: (() -> Unit)? = null, auto
     return mic
 }
 
-/** The round mic button (48 dp). Hidden while offline. Also draws the boxes the mic needs. */
+/** The round glass mic button (48 dp, as tall as a field). Hidden while offline. Also draws the boxes the mic needs. */
 @Composable
 fun MicButton(mic: MicState, modifier: Modifier = Modifier, label: String = "Speak") {
     if (mic.explaining) ExplainDialog(MicTexts.EXPLAIN_TITLE, MicTexts.EXPLAIN_BODY, "Continue", "Not now", mic::explainedContinue, mic::explainedCancel)
     if (mic.blocked) ExplainDialog(MicTexts.BLOCKED_TITLE, MicTexts.BLOCKED_BODY, "Open settings", "Not now", mic::openAppSettings, mic::closeBlocked)
     if (!rememberOnline()) return
     val on = mic.listening
-    IconButton(
-        onClick = mic::toggle,
-        modifier = modifier.size(Space.tap).clip(CircleShape).background(if (on) Lc.accent else Lc.panel2)
-            .semantics { role = Role.Button; selected = on },
+    val c = Lc
+    val press = remember { MutableInteractionSource() }
+    Box(
+        modifier.size(Space.tap).clickable(role = Role.Button, interactionSource = press, indication = null, onClick = mic::toggle)
+            .semantics { selected = on; contentDescription = if (on) "Stop listening" else label },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(if (on) Icons.Outlined.Stop else Icons.Outlined.Mic, contentDescription = if (on) "Stop listening" else label, tint = if (on) Lc.onAccent else Lc.ink)
+        Box(Modifier.swell(press, .09f).size(Space.tap).then(if (on) Modifier.clip(CircleShape).background(c.accent) else Modifier.liquidGlass()), contentAlignment = Alignment.Center) {
+            Icon(if (on) Icons.Outlined.Stop else Icons.Outlined.Mic, null, Modifier.size(20.dp), tint = if (on) c.onAccent else c.ink)
+        }
     }
 }
 
-/** "Listening... Stop" while listening, or the hint after a problem. Draw it under the field. */
+/** "Listening" while the mic is on (the button itself stops it), or the hint after a problem. Draw it under the field. */
 @Composable
 fun MicStatus(mic: MicState, modifier: Modifier = Modifier) {
     if (!rememberOnline()) return
-    if (mic.listening) Row(modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-        Text("Listening\u2026", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        TextButton(mic::toggle, Modifier.padding(start = Space.xs)) { Text("Stop", color = Lc.ink) }
-    } else if (mic.hint.isNotEmpty()) Text(mic.hint, modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+    val text = if (mic.listening) "Listening\u2026 tap the mic to stop" else mic.hint
+    if (text.isNotEmpty()) Text(text, modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
 }

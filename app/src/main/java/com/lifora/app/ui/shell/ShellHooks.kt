@@ -1,15 +1,24 @@
 package com.lifora.app.ui.shell
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -34,8 +44,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Offline
 import com.lifora.app.launchInbox
+import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -47,47 +59,47 @@ fun isOffline(app: AppController): Boolean {
     return status == SyncStatus.OFFLINE || !online
 }
 
-/** The bar's state: [Offline.Bar.OFFLINE] while offline, "All changes saved" for 3 seconds after coming back. */
-@Composable
-fun offlineBar(app: AppController): Offline.Bar {
-    val status by app.store.status.collectAsState()
-    val offline = isOffline(app)
-    var bar by remember { mutableStateOf(Offline.Bar.NONE) }
-    val next = Offline.nextBar(bar, offline, status == SyncStatus.SAVED)
-    if (next != bar) bar = next
-    LaunchedEffect(bar) { if (bar == Offline.Bar.SAVED) { delay(3000); bar = Offline.Bar.NONE } }
-    return bar
-}
-
-/** The strip under the header (App.tsx `off-bar`). Phones get the short wording. */
-@Composable
-fun OfflineBarStrip(bar: Offline.Bar, pending: Int) {
-    if (bar == Offline.Bar.NONE) return
-    val short = LocalConfiguration.current.screenWidthDp < 600
-    val text = when (bar) {
-        Offline.Bar.OFFLINE -> if (short) Offline.offlineShort(pending) else Offline.offlineText(pending)
-        else -> Offline.SAVED_TEXT
-    }
-    Text(
-        text, style = MaterialTheme.typography.bodySmall, color = if (bar == Offline.Bar.OFFLINE) Lc.warn else Lc.muted,
-        modifier = Modifier.fillMaxWidth().background(Lc.panel2).padding(horizontal = Space.pageX, vertical = Space.sm).semantics { liveRegion = LiveRegionMode.Polite },
-    )
-}
-
 /**
- * The strip above a screen. It sits under the status bar and the screen below gives up its own status bar gap,
- * so a page header is not pushed down twice.
+ * What the floating note says right now: "Offline" for a few seconds when the connection is really gone (short gaps say nothing),
+ * and "All changes saved" for 3 seconds when changes made offline have reached the server. The cloud in the page header stays for as long as the phone is offline.
  */
 @Composable
-fun WithOfflineBar(app: AppController, content: @Composable () -> Unit) {
-    val bar = offlineBar(app)
+fun syncNote(app: AppController): Offline.Bar {
+    val status by app.store.status.collectAsState()
     val pending by app.store.pending.collectAsState()
-    Column(Modifier.fillMaxSize()) {
-        if (bar != Offline.Bar.NONE) {
-            Box(Modifier.statusBarsPadding().background(Lc.panel2)) { OfflineBarStrip(bar, pending) }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth().let { if (bar != Offline.Bar.NONE) it.consumeWindowInsets(WindowInsets.statusBars) else it }) { content() }
+    val offline = isOffline(app)
+    val saved = !offline && status == SyncStatus.SAVED
+    var note by remember { mutableStateOf(Offline.Bar.NONE) }
+    var waiting by remember { mutableStateOf(false) }
+    LaunchedEffect(offline, pending > 0) { if (offline && pending > 0) waiting = true }
+    LaunchedEffect(offline, saved) {
+        if (offline) { delay(1500); note = Offline.Bar.OFFLINE }
+        else if (saved && waiting) { waiting = false; note = Offline.Bar.SAVED }
+        else if (note == Offline.Bar.OFFLINE) note = Offline.Bar.NONE
     }
+    LaunchedEffect(note) { if (note != Offline.Bar.NONE) { delay(if (note == Offline.Bar.SAVED) 3000 else 5000); note = Offline.Bar.NONE } }
+    return note
+}
+
+/** The sync note: a small glass pill that floats over the page. The page under it never moves. */
+@Composable
+fun SyncPill(bar: Offline.Bar, pending: Int) {
+    if (bar == Offline.Bar.NONE) return
+    val off = bar == Offline.Bar.OFFLINE
+    val text = if (!off) Offline.SAVED_TEXT else if (LocalConfiguration.current.screenWidthDp < 600) Offline.offlineShort(pending) else Offline.offlineText(pending)
+    MessageGlass(wrap = true) {
+        Icon(if (off) Icons.Outlined.CloudOff else Icons.Outlined.CloudDone, null, Modifier.size(18.dp), tint = if (off) Lc.warn else Lc.muted)
+        Text(text, Modifier.weight(1f, fill = false).padding(start = 10.dp, top = 10.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = Lc.ink)
+    }
+}
+
+/** The small cloud in a page header while the phone is offline; a tap says what that means. */
+@Composable
+fun OfflineCloud() {
+    val app = LocalApp.current
+    if (!isOffline(app)) return
+    val pending by app.store.pending.collectAsState()
+    GlassIconButton(Icons.Outlined.CloudOff, "Offline", { app.toast(Offline.offlineText(pending)) })
 }
 
 /**
