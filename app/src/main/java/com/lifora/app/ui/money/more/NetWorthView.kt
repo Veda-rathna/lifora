@@ -153,7 +153,7 @@ private fun NwList(content: @Composable () -> Unit) {
 @Composable
 private fun AccountRow(a: Account, stale: Boolean, cur: String, onEdit: () -> Unit, onUpdate: () -> Unit) {
     ListRow(
-        a.name, meta = "${if (stale) "Update due" else "As of ${Dates.nice(a.asOf)}"} \u00B7 ${KIND_LABEL[a.kind] ?: a.kind}",
+        a.name, meta = if (stale) "Update due" else "As of ${Dates.nice(a.asOf)}",
         metaColor = if (stale) Lc.warn else Lc.muted, amount = fmtMoney(a.balance, cur), onClick = onUpdate,
         trailing = { MoreMenu("More for ${a.name}", listOf(MoreItem("Update balance", Icons.Outlined.Sync, onUpdate), MoreItem("Edit", Icons.Outlined.Edit, onEdit))) },
     )

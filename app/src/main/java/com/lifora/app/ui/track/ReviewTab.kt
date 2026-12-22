@@ -169,7 +169,7 @@ private fun TimeCard(r: Review.ReviewData, cur: String) {
             Text(fmtMoney(r.spent, cur), style = MaterialTheme.typography.titleSmall)
             if (r.prevSpent != 0.0) Text(
                 "${if (r.spent <= r.prevSpent) "" else "+"}${JsCompat.round((r.spent - r.prevSpent) / r.prevSpent * 100)}% vs last week",
-                style = MaterialTheme.typography.bodySmall, color = if (r.spent <= r.prevSpent) Lc.muted else Lc.bad,
+                style = MaterialTheme.typography.bodySmall, color = Lc.muted,
             )
         }
     }

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.assets
 
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apartment
@@ -22,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import com.lifora.app.domain.InputsParse
@@ -30,12 +31,12 @@ import com.lifora.app.domain.JsCompat
 import com.lifora.app.ui.Tips
 import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.LTextField
-import com.lifora.app.ui.components.Pill
-import com.lifora.app.ui.theme.Lc
+
+private val TWO_WHEELER = Regex("bike|scooter|cycle|activa", RegexOption.IGNORE_CASE)
 
 /** Asset type to icon (Assets.tsx TYPE_ICON). */
-internal fun typeIcon(type: String): ImageVector = when (type) {
-    "vehicle" -> Icons.Outlined.DirectionsBike; "appliance" -> Icons.Outlined.Power; "electronics" -> Icons.Outlined.Laptop
+internal fun typeIcon(type: String, name: String = ""): ImageVector = when (type) {
+    "vehicle" -> if (TWO_WHEELER.containsMatchIn(name)) Icons.Outlined.TwoWheeler else Icons.Outlined.DirectionsCar; "appliance" -> Icons.Outlined.Power; "electronics" -> Icons.Outlined.Laptop
     "property" -> Icons.Outlined.Home; "machine" -> Icons.Outlined.PrecisionManufacturing; else -> Icons.Outlined.Inventory2
 }
 
@@ -48,17 +49,6 @@ internal fun renewalIcon(name: String): ImageVector = when (name) {
 
 /** A number the way the web prints it with toLocaleString('en-IN'). */
 internal fun fmtNum(n: Double): String = InputsParse.groupAmount(n, "INR")
-
-/** The web's status pill: Overdue, Due today, Due soon, On track; nothing for 'none'. */
-@Composable
-internal fun StatusPill(status: String, modifier: Modifier = Modifier) {
-    when (status) {
-        "overdue" -> Pill("Overdue", modifier, Lc.bad, Lc.badBg)
-        "due" -> Pill("Due today", modifier, Lc.warn, Lc.warnBg)
-        "soon" -> Pill("Due soon", modifier, Lc.muted, Color(0x0FFFFFFF))
-        "ok" -> Pill("On track", modifier, Lc.ok, Lc.okBg)
-    }
-}
 
 /** The empty place for a tip key, with the page's add button. */
 @Composable

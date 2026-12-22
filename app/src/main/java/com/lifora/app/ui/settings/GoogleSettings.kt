@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,10 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.lifora.app.data.ApiError
@@ -54,15 +51,17 @@ import kotlinx.coroutines.launch
 
 /** One settings row: a label, one small line under it, and "..." or the main button. */
 @Composable
-private fun GRow(label: String, desc: String? = null, warn: Boolean = false, menu: List<MoreItem> = emptyList(), content: (@Composable () -> Unit)? = null) {
+private fun GRow(label: String, desc: String? = null, warn: Boolean = false, menu: List<MoreItem> = emptyList(), account: String = "", content: (@Composable () -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(vertical = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.bodyLarge)
-                if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = if (warn) Lc.warn else Lc.muted)
+                if (account.isNotEmpty()) Text(account, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             MoreMenu("More Google Calendar actions", menu)
         }
+        // full width, so a warning does not wrap into a narrow column
+        if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = if (warn) Lc.warn else Lc.muted)
         content?.invoke()
     }
 }
@@ -138,9 +137,9 @@ fun GoogleSettingsBody() {
                     MoreItem("Remove from Google", Icons.Outlined.Delete, { dialog = "remove" }, danger = true),
                 )
                 GRow(
-                    "Connected" + if (g.email.isNotEmpty()) " as ${g.email}" else "",
+                    "Connected",
                     if (reconnect) "Connect again to use a separate calendar." else GoogleText.statusLine(mode, g.lastError, g.lastSync),
-                    warn = reconnect || g.lastError != null, menu = if (busy) emptyList() else menu,
+                    warn = reconnect || g.lastError != null, menu = if (busy) emptyList() else menu, account = g.email,
                 ) {
                     when {
                         reconnect -> PrimaryButton("Connect again", { connect() }, enabled = !busy)
@@ -160,14 +159,17 @@ fun GoogleSettingsBody() {
     if (dialog == "remove") GoogleRemoveDialog(onClose = { dialog = "" }, onDone = { dialog = ""; app.google.reloadLater() })
 }
 
+/** The first few titles; "Show more" brings the list up to eight. */
 @Composable
 private fun TitleList(titles: List<String>) {
+    var all by remember { mutableStateOf(false) }
+    val shown = if (all) 8 else 3
     Column(Modifier.padding(top = Space.xs), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (t in titles.take(8)) Text("\u2022 $t", style = MaterialTheme.typography.bodyMedium)
-        GoogleText.more(titles)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+        for (t in titles.take(shown)) Text(t, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (all) GoogleText.more(titles)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+        else if (titles.size > shown) GhostButton("Show ${minOf(titles.size, 8) - shown} more", { all = true })
     }
 }
-
 
 /** "Check before syncing": shows exactly what the first (or next) sync will do and starts it only on "Start sync". */
 @Composable
@@ -202,25 +204,19 @@ fun GooglePreviewDialog(onClose: () -> Unit, onStarted: () -> Unit, initial: Goo
             p == null -> Text("Working out what would change. Nothing is changed yet\u2026", color = Lc.muted)
             else -> Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
                 if (p.needsReconnect) Text("Connect Google Calendar again first, so Lifora can use its own separate calendar.", color = Lc.warn)
-                Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text("To Google, in a separate calendar named \u201C${p.calendar}\u201D", style = MaterialTheme.typography.titleSmall)
-                    Text("Your main calendar is not written to. To get rid of everything later, use Remove from Google, or delete the \u201C${p.calendar}\u201D calendar in Google.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    Text(buildAnnotatedString {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(GoogleText.toGoogleFirst(p.toGoogle.create)) }
-                        append(GoogleText.toGoogleRest(p.toGoogle.update, p.toGoogle.remove, p.toGoogle.move))
-                    })
+                Column {
+                    Text("To Google", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    Text(GoogleText.toGoogleFirst(p.toGoogle.create) + GoogleText.toGoogleRest(p.toGoogle.update, p.toGoogle.remove, p.toGoogle.move), style = MaterialTheme.typography.titleSmall)
                     TitleList(p.toGoogle.titles)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text("Into Lifora, from your main Google calendar", style = MaterialTheme.typography.titleSmall)
-                    Text(buildAnnotatedString {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(GoogleText.fromGoogleFirst(p.fromGoogle.add)) }
-                        append(" copied as tasks" + GoogleText.fromGoogleRest(p.fromGoogle.update))
-                    })
+                Column {
+                    Text("Into Lifora", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    Text(GoogleText.fromGoogleFirst(p.fromGoogle.add) + " copied as tasks" + GoogleText.fromGoogleRest(p.fromGoogle.update), style = MaterialTheme.typography.titleSmall)
                     TitleList(p.fromGoogle.titles)
                 }
                 Text(
-                    "Sample data is never sent. Only tasks with a time are sent. " + (if (nothing) "Right now nothing needs to change." else "If something looks wrong, press Not now and fix it in Lifora first."),
+                    "Events go to a separate \u201C${p.calendar}\u201D calendar; your main one is not written to. " +
+                        if (nothing) "Right now nothing needs to change." else "Only tasks with a time are sent, never sample data.",
                     style = MaterialTheme.typography.bodySmall, color = Lc.muted,
                 )
             }
@@ -235,7 +231,7 @@ fun GoogleRemoveDialog(onClose: () -> Unit, onDone: () -> Unit) {
     val copied = appState().tasks.count { it.source == "google" }
     var tasks by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    GlassForm("Remove from Google Calendar", onClose, footer = {
+    GlassForm("Remove from Google", onClose, footer = {
         GhostButton("Cancel", onClose)
         SecondaryButton(if (busy) "Removing\u2026" else "Remove", {
             app.scope.launch {
@@ -249,8 +245,8 @@ fun GoogleRemoveDialog(onClose: () -> Unit, onDone: () -> Unit) {
             }
         }, enabled = !busy, danger = true)
     }) {
-        Text("This deletes every event Lifora added to your Google Calendar: the separate \u201CLifora\u201D calendar, and anything it put in your main calendar before. Your own Google events are not touched.")
-        Text("Sync stops afterwards. Your tasks stay in Lifora, and you can start syncing again any time.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        Text("This deletes every event Lifora added to Google Calendar, never your own events.")
+        Text("Sync stops; your tasks stay in Lifora.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         if (copied > 0) CheckRow(GoogleText.removeCopied(copied), tasks, { tasks = it })
     }
 }

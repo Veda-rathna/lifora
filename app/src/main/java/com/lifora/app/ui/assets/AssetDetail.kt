@@ -97,9 +97,9 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
             item("head") {
                 LCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Icon(typeIcon(asset.type), null, Modifier.size(24.dp), tint = Lc.muted)
+                        Icon(typeIcon(asset.type, asset.name), null, Modifier.size(24.dp), tint = Lc.muted)
                         Text(
-                            listOfNotNull(asset.make, asset.model, asset.identifier).filter { it.isNotEmpty() }.joinToString(" \u00b7 ").ifEmpty { asset.type },
+                            listOfNotNull(asset.make, asset.model, asset.identifier).filter { it.isNotEmpty() }.joinToString(" \u00b7 ").ifEmpty { asset.type.replaceFirstChar(Char::uppercase) },
                             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted,
                         )
                         MoreMenu("More for ${asset.name}", listOf(
@@ -118,12 +118,15 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                                     onBack()
                                 }
                             }, danger = true),
-                        ))
+                        ), glass = true)
                     }
                     Column(Modifier.padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        if (unit != null) Fact("Meter", if (lr != null) "${fmtNum(lr.value)} $unit (${Dates.relative(lr.date, ref)})" else "No reading yet")
+                        if (unit != null) Fact(if (lr != null) "Meter, ${Dates.relative(lr.date, ref).lowercase()}" else "Meter", if (lr != null) "${fmtNum(lr.value)} $unit" else "No reading yet")
                         if (rate != null) Fact("Average use", "${String.format(java.util.Locale.ROOT, "%.1f", rate)} ${asset.meterUnit ?: ""}/day")
-                        if (!asset.purchaseDate.isNullOrEmpty()) Fact("Bought", Dates.nice(asset.purchaseDate, true) + if ((asset.purchasePrice ?: 0.0) != 0.0) " \u00b7 ${fmtMoney(asset.purchasePrice, cur)}" else "")
+                        if (!asset.purchaseDate.isNullOrEmpty()) {
+                            Fact("Bought", Dates.nice(asset.purchaseDate, true))
+                            if ((asset.purchasePrice ?: 0.0) != 0.0) Fact("Price", fmtMoney(asset.purchasePrice, cur))
+                        }
                         if (!asset.warrantyUntil.isNullOrEmpty()) Fact("Warranty", "${if (asset.warrantyUntil < ref) "Ended" else "Until"} ${Dates.nice(asset.warrantyUntil, true)}")
                         Fact("Spent on upkeep", fmtMoney(serviceCost + taskCost, cur))
                     }
@@ -140,7 +143,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                 val left = m.remainingUnits?.let {
                     if (it >= 0) "${fmtNum(JsCompat.round(it).toDouble())} ${asset.meterUnit ?: ""} left" else "${Math.abs(JsCompat.round(it))} ${asset.meterUnit ?: ""} over"
                 }
-                val at = m.dueReading?.let { "${if (left == null) "Due" else "due"} at ${fmtNum(it)} ${asset.meterUnit ?: ""}" }
+                val at = m.dueReading?.let { if (left == null) "Due at ${fmtNum(it)} ${asset.meterUnit ?: ""}" else "due ${fmtNum(it)}" }
                 val meta = when {
                     late > 0 -> "Overdue $late day${if (late == 1) "" else "s"}"
                     at != null -> listOfNotNull(left, at).joinToString(" \u00b7 ")
@@ -163,7 +166,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
 
             // no renewals and no services: one short section instead of two empty ones
             val bare = records.isEmpty() && state.renewals.none { it.assetId == asset.id }
-            item("renewals") { AssetRenewals(asset.id, bare) }
+            item("renewals") { AssetRenewals(asset.id, bare, quiet = bare && schedules.isEmpty()) }
 
             if (records.isNotEmpty()) item("hist-h") { SectionHeader("Service history") }
             items(records.size, key = { "r" + records[it].first.id }) { k ->
@@ -212,8 +215,8 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
 @Composable
 private fun Fact(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        Text(label, Modifier.weight(.45f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-        Text(value, Modifier.weight(.55f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 

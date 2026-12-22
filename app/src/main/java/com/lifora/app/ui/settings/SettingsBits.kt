@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.MoreItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,6 +102,22 @@ internal fun SBlock(modifier: Modifier = Modifier, content: @Composable ColumnSc
 
 @Composable
 internal fun Modifier.topLine(): Modifier { val c = Lc.line; return drawBehind { drawLine(c, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) } }
+
+/** A named thing in a settings list (category, life area): tap to rename, the rest in [menu]. */
+@Composable
+internal fun SItem(name: String, color: String, menu: List<MoreItem>, onClick: () -> Unit, meta: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().topLine().clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        NameDot(color)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+        MoreMenu("More for ${name.ifEmpty { "this area" }}", menu)
+    }
+}
 
 /** The little paragraph under a card. */
 @Composable

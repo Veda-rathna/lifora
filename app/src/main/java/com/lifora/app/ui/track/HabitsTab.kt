@@ -132,7 +132,7 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
     )
 }
 
-/** Box with a tick (one a day) or a ring with the count (several a day). */
+/** Round tick in the habit's colour (one a day) or a ring with the count (several a day). */
 @Composable
 private fun HabitCheck(h: Habit, c: Int, done: Boolean, enabled: Boolean, onTap: () -> Unit) {
     val col = parseHexColor(h.color)
@@ -143,13 +143,13 @@ private fun HabitCheck(h: Habit, c: Int, done: Boolean, enabled: Boolean, onTap:
     ) {
         if (h.target > 1) RingProgress(c.toFloat() / h.target, "$c", size = 40.dp, stroke = 4.dp, color = col)
         else Box(
-            Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(if (done) col else Color.Transparent).border(1.5.dp, col, RoundedCornerShape(8.dp)),
+            Modifier.size(24.dp).clip(CircleShape).background(if (done) col else Color.Transparent).border(1.5.dp, col, CircleShape),
             contentAlignment = Alignment.Center,
         ) { if (done) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), tint = Lc.bg) }
     }
 }
 
-/** The last 7 days, today last: seven round day buttons. */
+/** The last 7 days, today last: done is filled, today is ringed, missed is only the letter. */
 @Composable
 private fun WeekStrip(h: Habit, week: List<String>, onTap: (String) -> Unit) {
     Row(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
@@ -164,12 +164,12 @@ private fun WeekStrip(h: Habit, week: List<String>, onTap: (String) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(if (on) Lc.ink else if (rest) Color.Transparent else Lc.panel2)
-                        .then(if (part || today) Modifier.border(1.5.dp, Lc.ink, CircleShape) else Modifier),
+                    Modifier.size(32.dp).clip(CircleShape).background(if (on) Lc.pill else Color.Transparent)
+                        .then(if (today) Modifier.border(1.2.dp, Lc.ink, CircleShape) else if (part) Modifier.border(1.2.dp, Lc.faint, CircleShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(DAY_LETTERS[Dates.weekday(d)], Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelSmall,
-                        color = if (on) Lc.bg else if (part || today) Lc.ink else if (rest) Lc.faint else Lc.muted, fontWeight = if (today) FontWeight.Bold else FontWeight.Normal)
+                        color = if (on || part || today) Lc.ink else if (rest) Lc.faint else Lc.muted, fontWeight = if (today) FontWeight.Bold else FontWeight.Normal)
                 }
             }
         }
@@ -188,11 +188,9 @@ private fun HeatCard(habits: List<Habit>, ref: String, pick: String?, setPick: (
         Habits.heatmap(heatFor, ref, weeks).map { col -> col.map { HeatCell(it.date, it.level, it.ratio.toFloat(), it.planned, it.future, it.date == ref) } }
     }
     LCard(Modifier.fillMaxWidth()) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text("Last $weeks weeks", style = MaterialTheme.typography.titleSmall)
-            SelectField(listOf("" to "All habits") + habits.map { it.id to it.name }, shown ?: "", { setPick(it.ifEmpty { null }) }, Modifier.widthIn(min = 150.dp, max = 240.dp), placeholder = "All habits", sheetTitle = "Habit")
-        }
-        Box(Modifier.padding(top = Space.sm)) { HeatmapGrid(cols, description = "Habit heatmap for the last $weeks weeks") }
+        Text("Last $weeks weeks", Modifier.padding(bottom = Space.md), style = MaterialTheme.typography.titleSmall)
+        SelectField(listOf("" to "All habits") + habits.map { it.id to it.name }, shown ?: "", { setPick(it.ifEmpty { null }) }, Modifier.fillMaxWidth(), placeholder = "All habits", sheetTitle = "Habit")
+        Box(Modifier.padding(top = Space.md)) { HeatmapGrid(cols, description = "Habit heatmap for the last $weeks weeks") }
         FlowRow(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text("Less", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             for (l in 0..4) Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(heatColor(l)))

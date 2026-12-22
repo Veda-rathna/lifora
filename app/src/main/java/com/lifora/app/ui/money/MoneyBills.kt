@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.LegendDot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,11 +78,14 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
         )
         if (items.isNotEmpty()) StatPanel(items)
     }
-    items(list, key = { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, onEditSub) }
+    val anyCheck = list.any { checkable(it, weekEnd) }
+    items(list, key = { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
 }
 
+private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd
+
 @Composable
-private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, onEditSub: (String) -> Unit) {
+private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit) {
     val app = LocalApp.current
     val late = b.next != null && b.next < ref
     val open = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) }
@@ -90,13 +94,13 @@ private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, o
         meta = listOfNotNull(b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),
         metaColor = if (late) Lc.bad else Lc.muted, onClick = open, amount = fm(b.amount, state),
         trailing = {
-            if (!b.autopay && b.next != null && b.next <= weekEnd) RowCheck("Mark ${b.name} paid") {
+            if (checkable(b, weekEnd)) RowCheck("Mark ${b.name} paid") {
                 app.update { d ->
                     if (b.kind == "sub") d.copy(subscriptions = d.subscriptions.map { if (it.id == b.id) Engine.renewSub(it, ref) else it })
                     else d.copy(tasks = d.tasks.map { if (it.id == b.id) Engine.completeTask(it, ref) { c -> c.copy(cost = it.amount) } else it })
                 }
                 app.toast("Payment recorded")
-            }
+            } else if (keepGap) CheckGap()
             MoreMenu("More for ${b.name}", listOf(
                 MoreItem(if (b.autopay) "Turn off autopay" else "Turn on autopay", Icons.Outlined.CreditCard, { setAutopay(app, b, !b.autopay) }),
                 MoreItem("Edit", Icons.Outlined.Edit, open),
@@ -117,12 +121,12 @@ private fun setAutopay(app: com.lifora.app.ui.shell.AppController, b: Bills.Bill
 
 private val SOURCE = mapOf("manual" to "Everyday spending", "subscription" to "Subscriptions", "task" to "Bills and tasks", "service" to "Servicing", "group" to "Your share in groups")
 
-internal fun LazyListScope.reportItems(state: State) {
-    item("report") { ReportBody(state) }
+internal fun LazyListScope.reportItems(state: State, onAdd: () -> Unit) {
+    item("report") { ReportBody(state, onAdd) }
 }
 
 @Composable
-private fun ReportBody(state: State) {
+private fun ReportBody(state: State, onAdd: () -> Unit) {
     val months = remember(state) { Bills.reportMonths(state) }
     var m by rememberSaveable { mutableStateOf(months.first()) }
     if (m !in months) m = months.first()
@@ -134,7 +138,7 @@ private fun ReportBody(state: State) {
     val maxCat = maxOf(1.0, r.byCat.maxOfOrNull { maxOf(it.amount, it.prev) } ?: 0.0)
     val up = r.prevSpent != 0.0 && r.spent > r.prevSpent
     if (months.size == 1 && r.income == 0.0 && r.spent == 0.0) {
-        TipEmpty("money-report")
+        TipEmpty("money-report", onAdd)
         return
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -147,7 +151,7 @@ private fun ReportBody(state: State) {
         if (exporting) ExcelDialog("month") { exporting = false }
         val stats = listOfNotNull(
             if (r.income != 0.0) StatItem("Income", f(r.income)) else null,
-            if (r.spent != 0.0) StatItem("Spent", f(r.spent), if (r.prevSpent != 0.0) "${if (pct(r.spent, r.prevSpent) > 0) "+" else ""}${pct(r.spent, r.prevSpent)}% vs last month" else "No data last month", if (up) Lc.bad else Color.Unspecified) else null,
+            if (r.spent != 0.0) StatItem("Spent", f(r.spent), if (r.prevSpent != 0.0) "${if (pct(r.spent, r.prevSpent) > 0) "+" else ""}${pct(r.spent, r.prevSpent)}% vs ${Dates.nice(Dates.addDays("$m-01", -1)).substringAfter(' ').substringBefore(' ')}" else "No data last month", if (up) Lc.bad else Color.Unspecified) else null,
             if (r.saved != 0.0) StatItem(if (r.saved >= 0) "Saved" else "Overspent", f(Math.abs(r.saved)), "${Math.round(r.rate * 100)}% of income", if (r.saved < 0) Lc.bad else Color.Unspecified) else null,
             if (r.avg3 != 0.0) StatItem("3-month average", f(r.avg3), "${if (r.spent <= r.avg3) "Below" else "Above"} average") else null,
         )
@@ -160,17 +164,17 @@ private fun ReportBody(state: State) {
         TwoCol(listOf(
             {
                 LCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("By category", style = MaterialTheme.typography.titleSmall)
-                        Text("  vs last month", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    SubTitle("By category")
+                    // the two bars of each row
+                    Row(Modifier.padding(bottom = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                        LegendDot(barTone(), "This month"); LegendDot(Lc.faint.copy(alpha = 0.55f), "Last month")
                     }
-                    Box0()
                     if (r.byCat.isEmpty()) Text("No spending recorded this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         r.byCat.forEachIndexed { k, c ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(c.name, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(c.name, Modifier.weight(1.7f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Column(Modifier.weight(0.6f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     ProgressBar((c.amount / maxCat).toFloat(), if (k == 0) Lc.accent else barTone(), height = 6.dp)
                                     // last month: a lighter bar that still shows on the track
                                     ProgressBar((c.prev / maxCat).toFloat(), Lc.faint.copy(alpha = 0.55f), height = 4.dp)
@@ -201,9 +205,6 @@ private fun ReportBody(state: State) {
         ))
     }
 }
-
-@Composable
-private fun Box0() { androidx.compose.foundation.layout.Spacer(Modifier.padding(top = Space.sm)) }
 
 /** One line of a mini list: [first] (muted, or bold), optional [title], amount, optional share. */
 @Composable

@@ -65,7 +65,7 @@ internal fun OnAddRequest(tick: MutableIntState, action: () -> Unit) {
 /** Width of the content area, so views can pick one or two columns (the web's 600px breakpoint). */
 internal val LocalMoreWidth = compositionLocalOf { 360.dp }
 internal val MoreWide: Boolean @Composable get() = LocalMoreWidth.current >= 600.dp
-internal val MoreMaxWidth = 820.dp
+internal val MoreMaxWidth = 760.dp
 
 /**
  * The frame of every sub-tab: a column of content with the spacing of the web page. Given a fixed height it scrolls

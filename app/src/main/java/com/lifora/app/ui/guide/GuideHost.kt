@@ -119,7 +119,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
 
     val sheet: @Composable () -> Unit = {
         val cfg = LocalConfiguration.current
-        val maxH = minOf(cfg.screenHeightDp * 0.92f, 560f).dp
+        val maxH = minOf(cfg.screenHeightDp * 0.92f, 680f).dp
         com.lifora.app.ui.components.GlassPanel(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxH),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = if (cfg.screenWidthDp >= 600) 28.dp else 0.dp, bottomEnd = if (cfg.screenWidthDp >= 600) 28.dp else 0.dp),
@@ -186,7 +186,7 @@ private fun ColumnScope.Areas() {
         val a = s.settings.areas ?: emptyList()
         s.copy(settings = s.settings.copy(areas = if (id in a) a - id else a + id))
     }
-    Heading("What do you want to keep track of?")
+    Heading("What do you want to track?")
     Text("Pick any, you can use everything later.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         for (a in Guide.AREAS) {

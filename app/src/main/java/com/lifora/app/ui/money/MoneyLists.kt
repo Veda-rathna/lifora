@@ -104,11 +104,14 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
                 if (monthly != 0.0) StatItem("Regular / month", fm(monthly, state)) else null,
                 if (month != 0.0) StatItem("Received this month", fm(month, state)) else null,
                 expected.firstOrNull()?.let { StatItem("Next payday", Dates.nice(it.date)) },
-            )
+            ).take(2)
             if (items.isNotEmpty()) StatPanel(items)
         }
+        val anyDue = state.incomes.any { it.active && !it.nextDate.isNullOrEmpty() }
         items(state.incomes, key = { it.id }) { i ->
             val app = LocalApp.current
+            // the cycle only where it fits beside the date
+            val roomy = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f
             val every = i.every
             val unit = i.unit
             val next = i.nextDate
@@ -117,7 +120,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
                 i.name,
                 meta = if (due) listOfNotNull(
                     (if (next!! < ref) "Was due " else "Next ") + Dates.nice(next),
-                    if (every != null && every != 0 && unit != null) cycleText("every ${Dates.unitLabel(every, unit)}") else null,
+                    if (roomy && every != null && every != 0 && unit != null) cycleText("every ${Dates.unitLabel(every, unit)}") else null,
                 ).joinToString(" \u00B7 ") else "One-time",
                 onClick = { onEdit(i) }, amount = fm(i.amount, state),
                 leading = if (screenWidthDp() >= 400) ({ Icon(INCOME_ICON[i.type] ?: Icons.Outlined.Add, null, Modifier.size(20.dp), tint = Lc.muted) }) else null,
@@ -126,7 +129,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
                         app.update { st -> st.copy(incomes = st.incomes.map { if (it.id == i.id) Finance.receiveIncome(it, ref) else it }) }
                         app.toast("${i.name} received")
                     }
-                }) else null,
+                }) else if (anyDue) ({ CheckGap() }) else null,
             )
         }
     }
@@ -197,17 +200,18 @@ internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscri
     val trials = subs.count { it.status == SubStatus.TRIAL }
     item("sub-head") {
         val items = listOfNotNull(
-            if (monthly != 0.0) StatItem("Per month", fm(monthly, state), "${live.size} active") else null,
+            if (monthly != 0.0) StatItem("Per month", fm(monthly, state), "${live.size} active" + if (trials > 0) ", $trials ${if (trials == 1) "trial" else "trials"}" else "") else null,
             if (monthly != 0.0) StatItem("Per year", fm(monthly * 12, state)) else null,
-            if (trials > 0) StatItem("Trials", "$trials", "running") else null,
+            if (trials > 0 && monthly == 0.0) StatItem("Trials", "$trials", "running") else null,
         )
         if (items.isNotEmpty()) StatPanel(items)
     }
-    items(subs, key = { it.id }) { s -> SubRow(s, state, ref, onEdit) }
+    val anyCheck = subs.any { it.status == SubStatus.ACTIVE }
+    items(subs, key = { it.id }) { s -> SubRow(s, state, ref, anyCheck, onEdit) }
 }
 
 @Composable
-private fun SubRow(s: Subscription, state: State, ref: String, onEdit: (Subscription) -> Unit) {
+private fun SubRow(s: Subscription, state: State, ref: String, keepGap: Boolean, onEdit: (Subscription) -> Unit) {
     val app = LocalApp.current
     val st = Engine.subStatus(s, ref)
     val due = Engine.subDue(s)
@@ -229,7 +233,7 @@ private fun SubRow(s: Subscription, state: State, ref: String, onEdit: (Subscrip
             if (s.status == SubStatus.ACTIVE) RowCheck("Mark ${s.name} paid") {
                 app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) Engine.renewSub(it, ref) else it }) }
                 app.toast("Payment recorded, next renewal moved")
-            }
+            } else if (keepGap) CheckGap()
             MoreMenu("More for ${s.name}", listOf(
                 MoreItem("Edit", Icons.Outlined.Edit, { onEdit(s) }),
                 MoreItem("Mark cancelled", Icons.Outlined.Close, {

@@ -93,7 +93,7 @@ fun ScheduleForm(assetId: String, schedule: Schedule?, onClose: () -> Unit) {
             val next = listOfNotNull(m.dueReading?.let { "${fmtNum(it)} ${unit ?: ""}".trim() }, m.dueDate?.let { Dates.nice(it, true) }).joinToString(" or ")
             val at = m.lastReading?.takeIf { unit != null }?.let { " at ${fmtNum(it)}" } ?: ""
             val est = if (m.estDate != null) ", est. ${Dates.nice(m.estDate)}" else if (m.dueReading != null && Engine.dailyUsage(asset, Dates.today()).let { it == null || it == 0.0 }) " (log readings to estimate a date)" else ""
-            Note("Last ${Dates.nice(m.lastDate)}$at. Next $next$est")
+            Note("Last ${Dates.nice(m.lastDate)}$at\nNext $next$est")
         }
         val timed = (s.timeEvery ?: 0) != 0
         IntervalField(

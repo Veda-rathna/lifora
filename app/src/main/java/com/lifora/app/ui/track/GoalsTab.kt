@@ -1,5 +1,10 @@
 package com.lifora.app.ui.track
 
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -129,15 +134,20 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
         Cap(line, Modifier.padding(top = Space.sm))
         val next = p.steps?.next
         if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.sm).semantics { contentDescription = "Next steps" }) {
-            for (t in if (all) next else next.take(1)) NextStep(app, t, ref)
             val more = next.size - 1
-            if (more > 0) GhostButton(if (all) "Hide steps" else "Show $more more step${if (more == 1) "" else "s"}", { all = !all })
+            (if (all) next else next.take(1)).forEachIndexed { k, t ->
+                NextStep(app, t, ref, if (k > 0 || more == 0) null else ({
+                    IconButton({ all = !all }) {
+                        Icon(if (all) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (all) "Hide steps" else "Show $more more step${if (more == 1) "" else "s"}", tint = Lc.muted)
+                    }
+                }))
+            }
         }
     }
 }
 
 @Composable
-private fun NextStep(app: AppController, t: Task, ref: String) {
+private fun NextStep(app: AppController, t: Task, ref: String, trailing: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) {
@@ -149,5 +159,6 @@ private fun NextStep(app: AppController, t: Task, ref: String) {
             Text(t.title, style = MaterialTheme.typography.bodyMedium)
             if (!t.dueDate.isNullOrEmpty()) Cap(Dates.nice(t.dueDate))
         }
+        trailing?.invoke()
     }
 }

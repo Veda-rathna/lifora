@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +104,7 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
         LTextField(g.name, { g = g.copy(name = it) }, label = "Group name", placeholder = if (solo) "e.g. Wedding shopping, house repair, Goa trip" else "e.g. Ooty trip, flat expenses")
         if (solo) Hint("A solo group keeps your own spending for one thing together, like a trip or a project. You can add people later.")
         else {
-            Field("People", hint = "Type a name and press Enter. Separate several with commas.") {
+            Field("People", hint = "Press Enter or use commas") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         for (m in g.members) {
@@ -117,10 +119,12 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addMember(who) }))
                 }
             }
-            if (suggestions.isNotEmpty()) ChipRow { for (n in suggestions) LChip("+ $n", false, { addMember(n) }) }
+            if (suggestions.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                for (n in suggestions) LChip("+ $n", false, { addMember(n) })
+            }
         }
         CategoryField(state, g.categoryId, { g = g.copy(categoryId = it) }, label = if (solo) "Category" else "Category for your share")
-        ToggleRow(if (solo) "Count these as my spending" else "Count my share as my spending", g.countMyShare, { g = g.copy(countMyShare = it) }, sub = "Shows in reports and budgets")
+        ToggleRow("Count as my spending", g.countMyShare, { g = g.copy(countMyShare = it) })
         if (group != null) ToggleRow("Finished (moves it to the finished list)", g.archived == true, { g = g.copy(archived = if (it) true else null) })
     }
 }

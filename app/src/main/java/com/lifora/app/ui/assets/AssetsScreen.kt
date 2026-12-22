@@ -1,5 +1,6 @@
 package com.lifora.app.ui.assets
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.outlined.Edit
 import com.lifora.app.ui.add.AssetForm
 import com.lifora.app.ui.components.ListRow
@@ -121,13 +122,13 @@ private fun AssetCard(a: Asset, onOpen: () -> Unit, onReading: () -> Unit, onEdi
             left != null -> if (left >= 0) "In $left ${a.meterUnit ?: ""}" else "${-left} ${a.meterUnit ?: ""} over"
             else -> null
         }
-        listOfNotNull(whenText, s.title).joinToString(" \u00b7 ")
+        // the service name only where both fit on the one line
+        listOfNotNull(whenText, s.title.takeIf { whenText == null || whenText.length + it.length <= 30 }).joinToString(" \u00b7 ")
     } ?: "No schedules"
     ListRow(
-        a.name, meta = meta, onClick = onOpen,
-        leading = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(typeIcon(a.type), null, Modifier.size(22.dp), tint = Lc.muted) } },
+        a.name, meta = meta, metaColor = if (worst?.second?.status == "overdue") Lc.bad else Color.Unspecified, onClick = onOpen,
+        leading = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(typeIcon(a.type, a.name), null, Modifier.size(22.dp), tint = Lc.muted) } },
         trailing = {
-            if (worst?.second?.status == "overdue") StatusPill("overdue")
             MoreMenu("More for ${a.name}", listOf(
                 MoreItem("Log reading", Icons.Outlined.Schedule, onReading, hidden = a.meterUnit.isNullOrEmpty()),
                 MoreItem("Edit", Icons.Outlined.Edit, onEdit),
