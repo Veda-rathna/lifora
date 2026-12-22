@@ -150,11 +150,15 @@ internal fun doneItem(app: AppController, item: Item, onRecord: (String) -> Unit
     }
 }
 
-/** Trims the empty edge of a 48dp [GlassCheck] in front of a row; the touch area stays 48dp. */
+/** Width of what stands in front of a row's title (a check or an icon), so titles line up. */
+internal val RowLead = 28.dp
+
+/** Trims the empty edge of a 48dp [GlassCheck] in front of a row to [RowLead]; the touch area stays 48dp. */
 internal fun Modifier.rowCheck(): Modifier = layout { m, c ->
     val p = m.measure(c)
+    val w = RowLead.roundToPx()
     val trim = 8.dp.roundToPx()
-    layout(p.width - 2 * trim, p.height - 2 * trim) { p.place(-trim, -trim) }
+    layout(w, p.height - 2 * trim) { p.place((w - p.width) / 2, -trim) }
 }
 
 /** One thing to do on Home (Home.tsx ItemRow): a tick for tasks (else a small icon), title, when it is due, and a menu of actions. */
@@ -184,7 +188,7 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier) {
         item.title, modifier, meta = meta.ifEmpty { null }, metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { openItem(app, item) },
         leading = {
             if (task != null && !isFollow) GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Mark ${item.title} done" }, onChange = { doneItem(app, item) })
-            else Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) { Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = Lc.muted) }
+            else Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = Lc.muted) }
         },
         amount = item.amount?.let { fmtMoney(it, state.settings.currency) }, amountColor = if (item.kind == "income") Lc.ok else Color.Unspecified,
         trailing = {

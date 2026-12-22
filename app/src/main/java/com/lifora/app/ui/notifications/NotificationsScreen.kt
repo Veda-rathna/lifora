@@ -1,50 +1,50 @@
 package com.lifora.app.ui.notifications
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Notifications
-import com.lifora.app.ui.Tips
-import com.lifora.app.ui.components.EmptyState
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
-import com.lifora.app.ui.home.fmtMoney
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.nowIsoString
 import com.lifora.app.model.AppNotification
+import com.lifora.app.ui.Tips
+import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
-import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.SectionHeader
+import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
@@ -100,7 +100,7 @@ fun NotificationsScreen(focus: String?) {
                 }
                 items(entries, key = { when (it) { is Entry.Head -> "h-" + it.title; is Entry.Row -> it.n.id } }) { e ->
                     when (e) {
-                        is Entry.Head -> SectionHeader(e.title) {
+                        is Entry.Head -> SectionHeader(e.title, Modifier.heightIn(min = 72.dp)) {
                             if (unread > 0 && e == entries.first()) GhostButton("Mark all read", { app.update { s -> s.copy(notifications = s.notifications.map { it.copy(read = true) }) } })
                         }
                         is Entry.Row -> NotifRow(e.n, currency, onOpen = { open(e.n) }, onSnooze = { snooze(e.n.id, it) }, onRead = { markRead(e.n.id) })
@@ -129,14 +129,16 @@ private fun NotifRow(n: AppNotification, currency: String, onOpen: () -> Unit, o
     // shaped like ListRow, but the message may take two lines: it is the content and is shown nowhere else
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = onOpen)
-            .heightIn(min = 60.dp).padding(start = Space.lg, end = Space.xs, top = Space.sm, bottom = Space.sm),
+            .heightIn(min = 60.dp).padding(start = Space.lg, end = Space.xs, top = Space.md, bottom = Space.md),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(n.title, style = MaterialTheme.typography.bodyLarge, color = if (n.read) Lc.muted else Lc.ink)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(n.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = if (n.read) Lc.muted else Lc.ink)
+                if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Lc.accent).semantics { contentDescription = "Unread" })
+            }
             Text(if (day != Dates.today()) "${Dates.relative(day).replaceFirstChar { it.uppercase() }} \u00b7 $body" else body, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Lc.accent).semantics { contentDescription = "Unread" })
         MoreMenu("More for ${n.title}", listOf(
             MoreItem("Snooze 1 hour", Icons.Outlined.Schedule, { onSnooze(1) }),
             MoreItem("Snooze until tomorrow", Icons.Outlined.CalendarToday, { onSnooze(24) }),

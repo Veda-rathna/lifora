@@ -157,7 +157,7 @@ private fun HomeBody() {
             Column(Modifier.weight(1f)) {
                 Text("$hello${if (first != null) ", $first" else ""}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
                 Box(
-                    if (inbox > 0) Modifier.heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") } else Modifier.padding(top = Space.xs),
+                    if (inbox > 0) Modifier.heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") } else Modifier.heightIn(min = Space.tap),
                     contentAlignment = Alignment.CenterStart,
                 ) { Text(if (facts.isEmpty()) "Nothing urgent. Enjoy your day." else facts.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
             }

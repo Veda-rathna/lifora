@@ -4,9 +4,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +30,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Redo
 import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
@@ -76,6 +75,7 @@ import com.lifora.app.model.Task
 import com.lifora.app.ui.add.Grid2List
 import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.add.Note
+import com.lifora.app.ui.components.CardShape
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.DurationField
 import com.lifora.app.ui.components.Field
@@ -95,6 +95,7 @@ import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -142,6 +143,7 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
     var note by remember { mutableStateOf("") }
     var promptOpen by remember { mutableStateOf(false) }
     val widePhone = LocalConfiguration.current.screenWidthDp >= 700
+    var defaultsOpen by remember { mutableStateOf(widePhone) }
     var bulkOpen by remember { mutableStateOf(widePhone) }
     var bulkCol by remember { mutableStateOf(Col.TIME) }
     var bulkVal by remember { mutableStateOf("") }
@@ -197,23 +199,23 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
                 MoreItem("Download template CSV", Icons.Outlined.Download, { saveCsv("lifora-plan-template.csv", PlanImport.TEMPLATE_CSV.toByteArray()) }),
                 MoreItem("Try the sample DSA plan", Icons.Outlined.Description, { load(PlanImport.parseCSV(PlanImport.TEMPLATE_CSV)) }),
                 MoreItem("Start blank", Icons.Outlined.Add, { val r = PlanImport.blankRow(day = "1"); rows = listOf(r); open = setOf(r.id); loaded = true }),
-            ))
+            ), glass = true)
             Spacer(Modifier.weight(1f))
             PrimaryButton("Preview", { load(PlanImport.parseCSV(FENCES.replace(paste, ""))) }, enabled = paste.isNotBlank())
         }) {
             Text("You can check every row before anything is saved.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Lc.panel2).border(BorderStroke(1.dp, Lc.line2), RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().glass(Lc, CardShape, Lc.field)
                     .clickable(role = Role.Button) { picker.launch("*/*") }.heightIn(min = 96.dp).padding(Space.lg),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically),
             ) {
-                Icon(Icons.Outlined.Description, null, Modifier.size(28.dp), tint = Lc.muted)
+                Icon(Icons.Outlined.UploadFile, null, Modifier.size(28.dp), tint = Lc.muted)
                 Text("Choose a CSV or Excel (.xlsx) file", style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             if (err.isNotEmpty()) Text(err, style = MaterialTheme.typography.bodyMedium, color = Lc.bad)
             LTextField(
                 paste, { paste = it }, label = "Or paste CSV text", singleLine = false, minLines = 5,
-                placeholder = "title,day,time,duration_min,deadline,repeat,category,notes\nArrays,1,07:00,90,23:00,none,DSA,",
+                placeholder = "title,day,time\nArrays,1,07:00",
             )
         }
         if (promptOpen) TSheet("The prompt", { promptOpen = false }, footer = { PrimaryButton("Copy prompt", { copyPrompt(); promptOpen = false }) }) {
@@ -303,20 +305,23 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
         Grid2List(listOf(
             { LTextField(name, { name = it }, label = "Plan name", placeholder = "e.g. DSA placement prep") },
             { DateField(o.startDate, { v -> if (v != null) o = o.copy(startDate = v) }, label = "Start date", hint = "Day 1 falls on this date") },
-            { TimeField(o.defaultTime.ifEmpty { null }, { v -> o = o.copy(defaultTime = v ?: "") }, label = "Default time", optional = true) },
-            { DurationField(o.defaultDuration, { v -> o = o.copy(defaultDuration = v ?: 60) }, label = "Default length", start = o.defaultTime.ifEmpty { null }) },
-            {
-                SelectField(
-                    listOf("off" to "Off, no deadlines", "column" to "Only rows that give one", "default" to "Every row (default below if empty)"),
-                    o.deadlineMode, { o = o.copy(deadlineMode = it) }, label = "Deadlines",
-                )
-            },
         ))
-        if (o.deadlineMode == "default") Field("Default deadline", hint = "Days after the task day, and time") {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                NumberField(o.deadlineDays, { v -> o = o.copy(deadlineDays = v ?: 0) }, label = "Days after", min = 0, max = 60, unit = "days")
-                TimeField(o.deadlineTime.ifEmpty { null }, { v -> if (v != null) o = o.copy(deadlineTime = v) }, label = null)
-            }
+        MoreDetails(defaultsOpen, { defaultsOpen = it }, label = "Times, deadlines and repeats") {
+            Grid2List(listOf(
+                { TimeField(o.defaultTime.ifEmpty { null }, { v -> o = o.copy(defaultTime = v ?: "") }, label = "Default time", optional = true) },
+                { DurationField(o.defaultDuration, { v -> o = o.copy(defaultDuration = v ?: 60) }, label = "Default length", start = o.defaultTime.ifEmpty { null }) },
+                {
+                    SelectField(
+                        listOf("off" to "Off, no deadlines", "column" to "Only rows that give one", "default" to "Every row (default below if empty)"),
+                        o.deadlineMode, { o = o.copy(deadlineMode = it) }, label = "Deadlines",
+                    )
+                },
+            ))
+            if (o.deadlineMode == "default") Field("Default deadline", hint = "Days after the task day, and time") {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    NumberField(o.deadlineDays, { v -> o = o.copy(deadlineDays = v ?: 0) }, label = "Days after", min = 0, max = 60, unit = "days")
+                    TimeField(o.deadlineTime.ifEmpty { null }, { v -> if (v != null) o = o.copy(deadlineTime = v) }, label = null)
+                }
         }
         Column {
             ToggleRow("Use row repeats (daily, weekly\u2026)", repeatsOn, { repeatsOn = it })
@@ -325,6 +330,7 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
                 Text("restart every", style = MaterialTheme.typography.bodyMedium)
                 NumberField(cycleDays, { v -> cycle = v ?: 7 }, Modifier.weight(1f), label = "Restart every how many days", min = 1, max = 366, unit = "days")
             }
+        }
         }
 
         MoreDetails(bulkOpen, { bulkOpen = it }, label = "Bulk edit tools") {

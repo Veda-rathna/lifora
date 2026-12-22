@@ -19,9 +19,6 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.lifora.app.ui.voice.MicButton
-import com.lifora.app.ui.voice.MicStatus
-import com.lifora.app.ui.voice.rememberMic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
@@ -49,19 +47,24 @@ import com.lifora.app.model.TaskStatus
 import com.lifora.app.model.TaskStep
 import com.lifora.app.ui.add.CategoryField
 import com.lifora.app.ui.add.Grid2List
-import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.AmountField
+import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.TimeField
+import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.voice.MicButton
+import com.lifora.app.ui.voice.MicStatus
+import com.lifora.app.ui.voice.rememberMic
 import kotlinx.coroutines.delay
 
 private val HABIT_COLORS = listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#b69cff", "#8fbcff", "#f2a0c0")
@@ -90,6 +93,14 @@ private fun titleOf(p: Parsed): String = when (p) {
 private fun kindIcon(kind: String) = when (kind) {
     "bill" -> Icons.Outlined.Repeat; "habit" -> Icons.Outlined.LocalFireDepartment; "expense" -> Icons.Outlined.Receipt
     "income" -> Icons.Outlined.Payments; "received" -> Icons.Outlined.CardGiftcard; else -> Icons.Outlined.CheckBox
+}
+
+/** "Every month on the 5th", null for something that happens once. */
+private fun repeatOf(p: Parsed): String? = when (p) {
+    is Parsed.Habit -> Quick.describeRepeat(null, p.days ?: listOf(0, 1, 2, 3, 4, 5, 6))
+    is Parsed.Bill -> p.recurrence?.let { r -> Quick.describeRepeat(r) + (p.times?.let { ", $it payments" } ?: "") }
+    is Parsed.TaskItem -> p.recurrence?.let { Quick.describeRepeat(it) }
+    else -> null
 }
 
 /** Edits one field of the parsed entry. */
@@ -213,7 +224,8 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
                 text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "Pay rent 15k on 5th", description = "Type it", pill = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (parsed?.let(::quickValid) == true) save() }),
             )
-            MicButton(mic)
+            // once the sentence is read the mic moves to the row under it, so the sentence has the full width
+            if (parsed?.let { it.confidence == "low" && it.alternatives != null } != false) MicButton(mic)
         }
         MicStatus(mic)
         val p = parsed
@@ -222,10 +234,10 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 // not sure what it is: the kind is a choice, otherwise a plain label
                 if (alts != null) Segmented(alts.map { it to (Quick.KIND_LABEL[it] ?: it) }, p.kind, { forced = it })
-                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(kindIcon(p.kind), null, Modifier.size(20.dp), tint = Lc.muted)
-                    Text(Quick.KIND_LABEL[p.kind] ?: p.kind, style = MaterialTheme.typography.labelLarge)
-                }
+                else ListRow(
+                    Quick.KIND_LABEL[p.kind] ?: p.kind, meta = repeatOf(p),
+                    leading = { Icon(kindIcon(p.kind), null, Modifier.size(20.dp), tint = Lc.muted) }, trailing = { MicButton(mic) },
+                )
                 val fields: List<@Composable () -> Unit> = when (p) {
                     is Parsed.TaskItem -> listOf(
                         { LTextField(p.title, { parsed = edit(p, Edit(title = it)) }, label = "What") },
@@ -261,16 +273,16 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
                         { DateField(p.date, { if (it != null) parsed = edit(p, Edit(date = it)) }, label = "Date") },
                     )
                 }
-                Grid2List(fields)
-                if (p is Parsed.Habit || (p as? Parsed.Bill)?.recurrence != null || (p as? Parsed.TaskItem)?.recurrence != null) {
-                    val rep = when (p) {
-                        is Parsed.Habit -> Quick.describeRepeat(null, p.days ?: listOf(0, 1, 2, 3, 4, 5, 6))
-                        is Parsed.Bill -> Quick.describeRepeat(p.recurrence)
-                        is Parsed.TaskItem -> Quick.describeRepeat(p.recurrence)
-                        else -> ""
-                    }
-                    Text("Repeat: $rep" + if (p is Parsed.Bill && p.times != null) ", ${p.times} payments" else "", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                }
+                val cfg = LocalConfiguration.current
+                // phones: the two short fields (amount and date, date and time) share a line when the text is not large
+                val pair = when (p) { is Parsed.TaskItem, is Parsed.Bill, is Parsed.Income -> 1; is Parsed.Expense -> 0; else -> -1 }
+                if (cfg.screenWidthDp in 360 until WIDE_DP && cfg.fontScale <= 1.1f && pair >= 0) {
+                    for (i in fields.indices) if (i == pair) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        Column(Modifier.weight(1f)) { fields[i]() }
+                        Column(Modifier.weight(1f)) { fields[i + 1]() }
+                    } else if (i != pair + 1) fields[i]()
+                } else Grid2List(fields)
+                if (alts != null) repeatOf(p)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
                     GhostButton("Open full form", { openFull(p) })
                     PrimaryButton("Save", { save() }, enabled = quickValid(p))

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
 import com.lifora.app.domain.Dates
-import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.theme.Lc
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -57,7 +54,7 @@ import kotlin.math.roundToInt
 /** Day, 3 days and Week (tablet and up): day headers, an all-day row, and hours with overlapping events side by side. */
 @Composable
 internal fun TimeGrid(
-    phone: Boolean, days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, nowMin: Int, full: Boolean, onFull: (Boolean) -> Unit,
+    phone: Boolean, days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, nowMin: Int, full: Boolean,
     onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onCreate: (date: String, startMin: Int) -> Unit, modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -81,16 +78,7 @@ internal fun TimeGrid(
         Column(Modifier.fillMaxSize()) {
             // day headers
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
-                Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = if (full) "Fit the day to the screen" else "Show all 24 hours") { onFull(!full) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(Modifier.size(40.dp).liquidGlass(), contentAlignment = Alignment.Center) {
-                            Text(if (full) "Fit" else "24h", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Lc.ink, maxLines = 1)
-                        }
-                    }
-                }
+                Box(Modifier.width(gut))
                 for (d in days) DayHeader(d, d == refDate, single, narrow, onPickDay, Modifier.weight(1f))
             }
             // all-day row
@@ -104,7 +92,7 @@ internal fun TimeGrid(
                     val nShow = if (tight && week) 1 else if (extra > 0) adRows - 1 else adRows
                     val nMore = list.size - nShow
                     Column(Modifier.weight(1f).heightIn(min = 30.dp).padding(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        for (ev in list.take(nShow)) EventChip(ev, onOpen, modifier = Modifier.fillMaxWidth())
+                        for (ev in list.take(nShow)) EventChip(ev, onOpen, modifier = Modifier.fillMaxWidth(), lines = if (tight && !week) 2 else 1)
                         if (nMore > 0) Text(
                             "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontSize = 12.sp), color = Lc.muted, maxLines = 1,
                             modifier = Modifier.heightIn(min = 24.dp).clickable(onClickLabel = "Open the day") { onPickDay(d) }.semantics { contentDescription = "$nMore more all-day, open the day" }.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -112,6 +100,7 @@ internal fun TimeGrid(
                     }
                 }
             }
+            if (single && dayEvents.isEmpty()) Text("Tap a time to plan something", style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, modifier = Modifier.padding(start = gut + 8.dp, top = 8.dp, bottom = 8.dp))
             // hours
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val ppm = CalLayout.pixelsPerMinute(maxHeight.value, lo, hi, full)
@@ -207,24 +196,28 @@ private fun DayColumn(
     ) {
         val lw = maxWidth - 4.dp
         val nowY = ((nowMin - lo * 60) * ppm).dp
-        if (showNow) Box(Modifier.offset(y = nowY).fillMaxWidth().height(2.dp).background(Lc.ink)) // behind the blocks
+        var nowW = maxWidth
         for (s in shown) {
             val ev = s.ev
             val bt = CalLayout.blockText(ev, ppm, minH.value, colW.value, s.cols, tight, fontScale)
+            // the "now" line runs over the blocks but stops short of one whose text it would strike through
+            val below = nowY - ((ev.start!! - lo * 60) * ppm).dp
+            if (below >= 0.dp && below < minOf(bt.h, maxOf(34f, bt.lines * 15f + 6f) * fontScale).dp) nowW = minOf(nowW, 2.dp + lw * s.col / s.cols)
             Box(
                 Modifier.offset(x = 2.dp + lw * s.col / s.cols, y = ((ev.start!! - lo * 60) * ppm).dp)
                     .width(lw / s.cols - 2.dp).height(bt.h.dp),
             ) {
-                EventBlock(ev, bt, s.extra, week, tight, onClick = { if (s.extra > 0 && multi) onPickDay(d) else onOpen(ev) })
+                EventBlock(ev, bt, s.extra, week, tight, tight && colW / s.cols < 110.dp, onClick = { if (s.extra > 0 && multi) onPickDay(d) else onOpen(ev) })
             }
         }
+        if (showNow) Box(Modifier.offset(y = nowY + .5.dp).width(nowW).height(1.dp).background(Lc.ink.copy(alpha = .55f)))
         if (showNow) Box(Modifier.offset(x = (-4).dp, y = nowY - 4.dp).size(10.dp).clip(CircleShape).background(Lc.ink))
     }
 }
 
 /** One timed block on a tint of its colour: title, time, and "+n" when more events share its time. */
 @Composable
-private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: Boolean, tight: Boolean, onClick: () -> Unit) {
+private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: Boolean, tight: Boolean, narrow: Boolean, onClick: () -> Unit) {
     val c = hex(ev.color)
     val shape = RoundedCornerShape(8.dp)
     val timeText = if (bt.rangeTime) "${CalendarRules.labelTime(ev.start!!)} – ${CalendarRules.labelTime(ev.end!!)}" else CalendarRules.labelTime(ev.start!!)
@@ -233,24 +226,24 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
         Modifier.fillMaxSize().clip(shape).background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)).alpha(if (ev.done) .5f else 1f)
             .clickable(role = Role.Button, onClickLabel = "Open") { onClick() }.semantics { contentDescription = label },
     ) {
-        val titleStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, textDecoration = if (ev.done) TextDecoration.LineThrough else null)
+        val titleStyle = TextStyle(fontSize = if (tight) 12.sp else 13.sp, lineHeight = if (tight) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold, textDecoration = if (ev.done) TextDecoration.LineThrough else null)
         val timeStyle = TextStyle(fontSize = 12.sp, lineHeight = 15.sp)
         val endPad = if (extra > 0) 26.dp else 6.dp
         if (bt.short) {
-            Row(Modifier.fillMaxSize().padding(start = 8.dp, end = endPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxSize().padding(start = if (narrow) 6.dp else 8.dp, end = if (narrow && extra == 0) 3.dp else endPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
                     if (ev.status == "overdue" && !ev.done) OverdueDot()
-                    if (ev.recurring && !week) { RepeatMark(11); Box(Modifier.width(4.dp)) }
-                    Text(ev.title, style = titleStyle, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (ev.recurring && !week && !narrow) { RepeatMark(11); Box(Modifier.width(4.dp)) }
+                    Text(ev.title, style = titleStyle, color = if (ev.done) Lc.muted else Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(CalendarRules.labelTime(ev.start!!), style = timeStyle, color = Lc.muted, maxLines = 1, softWrap = false)
+                if (!narrow) Text(CalendarRules.labelTime(ev.start!!), style = timeStyle, color = Lc.muted, maxLines = 1, softWrap = false)
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(start = 8.dp, end = endPad, top = 3.dp, bottom = 3.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = if (narrow) 6.dp else 8.dp, end = if (narrow && extra == 0) 3.dp else endPad, top = if (narrow && bt.h < 44f) 1.dp else 3.dp, bottom = if (narrow) 0.dp else 3.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     if (ev.status == "overdue" && !ev.done) Box(Modifier.padding(top = 5.dp)) { OverdueDot() }
-                    if (ev.recurring && !week) Box(Modifier.padding(top = 3.dp, end = 4.dp)) { RepeatMark(11) }
-                    Text(ev.title, style = titleStyle, color = Lc.ink, maxLines = bt.lines, overflow = TextOverflow.Ellipsis)
+                    if (ev.recurring && !week && !narrow) Box(Modifier.padding(top = 3.dp, end = 4.dp)) { RepeatMark(11) }
+                    Text(ev.title, style = titleStyle, color = if (ev.done) Lc.muted else Lc.ink, maxLines = bt.lines, overflow = TextOverflow.Ellipsis)
                 }
                 if (bt.showTime) Text(timeText, style = timeStyle, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

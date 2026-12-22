@@ -144,7 +144,9 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             { app.add = if (tab == Inbox.TAB_PLANS && !inArea) AddKind.IMPORT else AddKind.TASK },
             onBack = if (inArea) ({ areaOpen = false }) else null,
         )
-        if (!inArea) Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { OverflowTabs(items, tab, { tab = it }, counts = counts) }
+        if (!inArea) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            OverflowTabs(items, tab, { tab = it }, Modifier.widthIn(max = PageMaxWidth).padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs), counts = counts)
+        }
     }) { pad ->
         if (inArea) {
             Box(Modifier.widthIn(max = PageMaxWidth).align(Alignment.TopCenter)) { AreaPage(area!!, onBack = { areaOpen = false }, pad = pad) }
@@ -156,14 +158,14 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             ) {
                 if (tab != Inbox.TAB_PLANS && !hideTools) {
                     item("tools") {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                             LTextField(q, { q = it }, Modifier.weight(1f).widthIn(min = 96.dp), placeholder = "Search tasks", description = "Search tasks")
                             FiltersButton(nFilters) { filtering = true }
                             MoreMenu("More task actions", listOf(
                                 MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }, hidden = tab != Inbox.TAB_ACTIVE),
                                 MoreItem("Auto-plan", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }, hidden = tab != Inbox.TAB_ACTIVE),
                                 MoreItem("Export", Icons.Outlined.Download, { exporting = true }),
-                            ))
+                            ), glass = true)
                         }
                     }
                     if (nFilters > 0) item("chips") {

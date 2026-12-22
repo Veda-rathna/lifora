@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +74,7 @@ import com.lifora.app.domain.Hit
 import com.lifora.app.domain.Quick
 import com.lifora.app.domain.Search
 import com.lifora.app.ui.add.LocalInlineSheets
+import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
@@ -112,8 +112,8 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
     var q by remember { mutableStateOf(initialQuery) }
     val found = remember(state, q) { Search.searchAll(state, q) }
     // a sentence that reads like an entry gets "Add: ..." as the first result
-    val entry = remember(state, q) { if (Quick.looksLikeEntry(q)) Quick.summarize(Quick.parseEntry(q, Dates.today(), state)).replace(Regex("\\d{4}-\\d{2}-\\d{2}")) { Dates.nice(it.value) } else "" }
-    val hits = remember(entry, found) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "", "tasks", "", 0)) + found else found }
+    val entry = remember(state, q) { if (Quick.looksLikeEntry(q)) Quick.summarize(Quick.parseEntry(q, Dates.today(), state)).replace(Regex("\\d{4}-\\d{2}-\\d{2}")) { Dates.nice(it.value).replace(' ', '\u00a0') } else "" }
+    val hits = remember(entry, found) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "Quick add", "tasks", "", 0)) + found else found }
     val tags = remember(state) { Search.allTags(state).take(12) }
     val recent = remember { readRecent(app.prefs.get(RECENT_KEY)) }
     val focus = remember { FocusRequester() }
@@ -145,7 +145,7 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { hits.firstOrNull()?.let(::open) }),
                     decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search everything", style = MaterialTheme.typography.bodyLarge, color = Lc.faint); inner() } },
                 )
-                IconButton(onClick = onClose, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
+                GlassIconButton(Icons.Outlined.Close, "Close", onClose)
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
             if (q.isBlank()) LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = !wide), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.sm, vertical = Space.md)) {

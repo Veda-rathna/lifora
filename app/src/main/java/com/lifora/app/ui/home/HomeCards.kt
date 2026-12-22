@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -97,8 +99,8 @@ fun WorkloadMeter(modifier: Modifier = Modifier) {
     val over = w.overBy > 0
     ListRow(
         if (over) "${Workload.hoursText(w.overBy)} over your free time" else "${Workload.hoursText(w.plannedMin)} planned, ${Workload.hoursText(w.freeMin)} free",
-        modifier, meta = "Next 7 days", metaColor = if (over) Lc.warn else Color.Unspecified,
-        trailing = { SecondaryButton("Spread it", { app.modal = ShellModal.AutoPlan() }, Modifier.padding(end = Space.sm)) },
+        modifier, meta = "Next 7 days", metaColor = if (over) Lc.warn else Color.Unspecified, onClick = { app.modal = ShellModal.AutoPlan() },
+        trailing = { MoreMenu("More for the next 7 days", listOf(MoreItem("Spread it", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }))) },
     )
 }
 
@@ -106,10 +108,9 @@ fun WorkloadMeter(modifier: Modifier = Modifier) {
 @Composable
 fun AreaNudge(nudge: Balance.NudgeArea, onAdd: () -> Unit, onDismiss: () -> Unit) {
     ListRow(
-        nudge.name, meta = if (nudge.days > 0) "Quiet for ${nudge.days} day${if (nudge.days == 1) "" else "s"}" else "Nothing done yet",
+        nudge.name, meta = if (nudge.days > 0) "Quiet for ${nudge.days} day${if (nudge.days == 1) "" else "s"}" else "Nothing done yet", onClick = onAdd,
         trailing = {
-            SecondaryButton("Add a step", onAdd)
-            MoreMenu("More for ${nudge.name}", listOf(MoreItem("Dismiss for today", Icons.Outlined.Close, onDismiss)))
+            MoreMenu("More for ${nudge.name}", listOf(MoreItem("Add a step", Icons.Outlined.Add, onAdd), MoreItem("Dismiss for today", Icons.Outlined.Close, onDismiss)))
         },
     )
 }

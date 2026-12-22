@@ -11,41 +11,27 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DragIndicator
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,18 +43,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.domain.Areas
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.CalendarRules
@@ -79,19 +60,16 @@ import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Ids
 import com.lifora.app.model.Priority
 import com.lifora.app.model.Task
-import com.lifora.app.ui.Tips
 import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassCheck
+import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Info
 import com.lifora.app.ui.components.PrimaryButton
-import com.lifora.app.ui.components.WIDE_DP
+import com.lifora.app.ui.home.overdueText
+import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.shell.LocalApp
-import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
-import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
@@ -102,7 +80,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CalSheet(title: String, onDismiss: () -> Unit, footer: @Composable FlowRowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) =
+internal fun CalSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalCalInline.current, footer = footer, content = content)
 
 
@@ -150,14 +128,13 @@ internal fun NewEventSheet(initialText: String = "", onClose: () -> Unit, onMore
         MoreMenu("More ways to add", listOf(
             MoreItem("Full form", Icons.Outlined.EditNote, onFullForm),
             MoreItem("Expense, bill or asset", Icons.Outlined.Add, onMenu),
-        ))
+        ), glass = true)
         Spacer(Modifier.weight(1f))
         GhostButton("More options", ::more)
         PrimaryButton("Add", ::add, enabled = q != null && q.title.isNotEmpty())
     }) {
-        CalField(text, { text = it }, "Quick add: Gym tomorrow 7pm 1h", "Quick add an event", Modifier.fillMaxWidth(), leading = Icons.Outlined.Add, focus = focus, onDone = ::add)
+        CalField(text, { text = it }, "Gym tomorrow 7pm", "Quick add an event", Modifier.fillMaxWidth(), leading = Icons.Outlined.Add, focus = focus, onDone = ::add)
         if (q != null) Text(summaryOf(q, state.categories), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-        else Text("Try “Pay rent 5 jan !” or “Walk every day 6:30am #health”.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)
     }
 }
 
@@ -227,17 +204,18 @@ internal fun TasksAndCalendarsSheet(
     hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, filtersOpen: Boolean, onClose: () -> Unit, onOpenTask: (Task) -> Unit,
 ) {
     var open by remember { mutableStateOf(filtersOpen) }
-    CalSheet("Tasks & calendars", onClose, footer = { GhostButton("Close", onClose) }) {
-        TaskPanel(onOpenTask)
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { open = !open }.semantics { contentDescription = "Calendars, ${if (open) "expanded" else "collapsed"}" },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Calendars", style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.weight(1f))
-            Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
+    CalSheet("Tasks & calendars", onClose) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = !open }.semantics { contentDescription = "Calendars, ${if (open) "expanded" else "collapsed"}" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Calendars", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
+            }
+            if (open) CalFilters(hidden, setHidden, showDone, setShowDone)
         }
-        if (open) CalFilters(hidden, setHidden, showDone, setShowDone)
+        TaskPanel(onOpenTask)
     }
 }
 
@@ -269,28 +247,27 @@ internal fun TaskPanel(onOpenTask: (Task) -> Unit) {
             IconTap(Icons.Outlined.Add, "Add task", ::add, enabled = text.isNotBlank())
         })
         for ((g, list) in groups) if (list.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Text(g, style = MaterialTheme.typography.labelSmall, color = if (g == "Overdue") Lc.bad else Lc.muted, modifier = Modifier.weight(1f).semantics { heading() })
-                Text("${list.size}", style = MaterialTheme.typography.labelSmall, color = if (g == "Overdue") Lc.bad else Lc.muted)
+            Row(Modifier.fillMaxWidth().padding(top = Space.sm)) {
+                Text(g, style = MaterialTheme.typography.labelLarge, color = if (g == "Overdue") Lc.bad else Lc.muted, modifier = Modifier.weight(1f).semantics { heading() })
+                Text("${list.size}", style = MaterialTheme.typography.labelLarge, color = if (g == "Overdue") Lc.bad else Lc.muted)
             }
             for (t in list.take(8)) {
                 val cat = state.categories.find { it.id == t.categoryId }
                 val sub = listOf(
-                    if (!t.dueDate.isNullOrEmpty() && g != "Today") Dates.nice(t.dueDate) else "",
+                    if (t.dueDate.isNullOrEmpty() || g == "Today") "" else if (g == "Overdue") overdueText(t.dueDate, ref) else Dates.nice(t.dueDate),
                     t.dueTime?.takeIf { it.isNotEmpty() }?.let { CalLayout.timeLabel(it) } ?: "",
                     if (t.recurrence != null) "repeats" else "",
                 ).filter { it.isNotEmpty() }.take(2).joinToString(" · ").replaceFirstChar { it.uppercase() }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Lc.card).heightIn(min = 56.dp).padding(start = Space.xs), verticalAlignment = Alignment.CenterVertically) {
-                    GlassCheck(false, Modifier.semantics { contentDescription = "Mark ${t.title} done" }, onChange = {
-                        app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) Engine.completeTask(it, ref) else it }) }
-                        app.toast("${t.title} done")
-                    })
-                    Column(Modifier.weight(1f).clickable(role = Role.Button) { onOpenTask(t) }.heightIn(min = 44.dp).padding(end = 12.dp), verticalArrangement = Arrangement.Center) {
-                        Text(t.title, style = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (sub.isNotEmpty()) Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp), color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (cat != null) Box(Modifier.padding(end = Space.lg).size(8.dp).clip(CircleShape).background(hex(cat.color)))
-                }
+                ListRow(
+                    t.title, meta = sub.ifEmpty { null }, metaColor = if (g == "Overdue") Lc.bad else Color.Unspecified, onClick = { onOpenTask(t) },
+                    leading = {
+                        GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Mark ${t.title} done" }, onChange = {
+                            app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) Engine.completeTask(it, ref) else it }) }
+                            app.toast("${t.title} done")
+                        })
+                    },
+                    trailing = if (cat != null) ({ Box(Modifier.padding(end = Space.md).size(8.dp).clip(CircleShape).background(hex(cat.color))) }) else null,
+                )
             }
         }
         if (groups.all { it.second.isEmpty() }) Text("No open tasks. Add one above.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)

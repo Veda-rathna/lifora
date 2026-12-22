@@ -1,15 +1,24 @@
 package com.lifora.app.ui.shell
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,12 +29,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -35,6 +46,7 @@ import com.lifora.app.domain.Offline
 import com.lifora.app.launchInbox
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -67,10 +79,15 @@ fun OfflineBarStrip(bar: Offline.Bar, pending: Int) {
         Offline.Bar.OFFLINE -> if (short) Offline.offlineShort(pending) else Offline.offlineText(pending)
         else -> Offline.SAVED_TEXT
     }
-    Text(
-        text, style = MaterialTheme.typography.bodySmall, color = if (bar == Offline.Bar.OFFLINE) Lc.warn else Lc.muted,
-        modifier = Modifier.fillMaxWidth().background(Lc.panel2).padding(horizontal = Space.pageX, vertical = Space.sm).semantics { liveRegion = LiveRegionMode.Polite },
-    )
+    val off = bar == Offline.Bar.OFFLINE
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Space.pageX, vertical = Space.xs).glass(Lc, RoundedCornerShape(20.dp)).heightIn(min = 40.dp).padding(horizontal = Space.lg, vertical = Space.sm)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Icon(if (off) Icons.Outlined.CloudOff else Icons.Outlined.CloudDone, null, Modifier.size(18.dp), tint = if (off) Lc.warn else Lc.muted)
+        Text(text, style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 /**
@@ -83,7 +100,7 @@ fun WithOfflineBar(app: AppController, content: @Composable () -> Unit) {
     val pending by app.store.pending.collectAsState()
     Column(Modifier.fillMaxSize()) {
         if (bar != Offline.Bar.NONE) {
-            Box(Modifier.statusBarsPadding().background(Lc.panel2)) { OfflineBarStrip(bar, pending) }
+            Box(Modifier.background(Lc.bg).statusBarsPadding()) { OfflineBarStrip(bar, pending) }
         }
         Box(Modifier.weight(1f).fillMaxWidth().let { if (bar != Offline.Bar.NONE) it.consumeWindowInsets(WindowInsets.statusBars) else it }) { content() }
     }

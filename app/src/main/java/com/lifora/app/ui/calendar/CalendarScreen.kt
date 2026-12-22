@@ -3,13 +3,10 @@ package com.lifora.app.ui.calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,9 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,7 +26,9 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.ViewSidebar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,20 +44,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,22 +66,22 @@ import com.lifora.app.domain.Habits
 import com.lifora.app.model.Task
 import com.lifora.app.ui.add.TaskForm
 import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.components.LocalBottomBar
-import com.lifora.app.ui.components.ambient
-import com.lifora.app.ui.theme.glassRim
+import com.lifora.app.ui.components.MoreItem
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.OverflowTabs
 import com.lifora.app.ui.components.PageHeader
-import com.lifora.app.ui.components.GlassIconButton
-import com.lifora.app.ui.components.liquidGlass
-import androidx.compose.material.icons.outlined.Today
+import com.lifora.app.ui.components.ToggleRow
+import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glassRim
 import java.time.LocalTime
 
 private val VIEW_TABS = listOf(
@@ -231,27 +227,26 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                                     trailing = { if (query.isNotEmpty()) IconTap(Icons.Outlined.Close, "Clear search", { query = "" }, width = 44.dp) else Spacer(Modifier.width(8.dp)) })
                                 Text("Calendars", style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(bottom = 4.dp))
                                 CalFilters(hidden, setHidden, showDone, setShowDone)
+                                ToggleRow("Show all 24 hours", full, setFull)
                             }
                         }
                     }
                     if (phone && !searchOpen) {
                         if (!foldToday && !todayShown) GlassIconButton(Icons.Outlined.Today, "Today", ::goToday)
-                        Box(Modifier.size(Space.tap), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(42.dp).liquidGlass())
-                            MoreMenu("More calendar options", listOfNotNull(
-                                if (foldToday && !todayShown) MoreItem("Today", Icons.Outlined.Today, ::goToday) else null,
-                                MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
-                                MoreItem("Tasks and calendars", Icons.Outlined.ViewSidebar, { drawer = true }),
-                                MoreItem("Show or hide calendars", Icons.Outlined.FilterList, { drawer = true; filtersOpen = true }),
-                            ))
-                        }
+                        MoreMenu("More calendar options", listOf(
+                            MoreItem("Today", Icons.Outlined.Today, ::goToday, hidden = !foldToday || todayShown),
+                            MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
+                            MoreItem("Tasks and calendars", Icons.Outlined.ViewSidebar, { drawer = true }),
+                            MoreItem("Show or hide calendars", Icons.Outlined.FilterList, { drawer = true; filtersOpen = true }),
+                            MoreItem(if (full) "Show my day only" else "Show all 24 hours", Icons.Outlined.Schedule, { setFull(!full) }, hidden = view != CalendarRules.CalView.DAY && view != CalendarRules.CalView.THREE_DAY),
+                        ), glass = true)
                     }
                     GlassIconButton(Icons.Outlined.Add, "New event", { quickOpen = true }, primary = true)
                 }
                 if (!tabsInline && !(phone && searchOpen)) ViewTabs(view, { setView(it); query = "" }, Modifier.fillMaxWidth())
             }
         }
-        if (!phone && !short || true) Spacer(Modifier.size(4.dp))
+        Spacer(Modifier.size(Space.md))
 
         // ---------- body ----------
         val swipe = Modifier.pointerInput(view, cursor) {
@@ -272,7 +267,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                 }
                 view == CalendarRules.CalView.AGENDA -> Agenda(range.days, byDay, ref, ::openEv, onMore = { cursor = Dates.addDays(cursor, 30) }, onNew = { openNew(presetTask(reminders(), date = it)) })
                 phone && view == CalendarRules.CalView.WEEK -> PhoneWeek(range.days, byDay, ref, selDay, { selDay = it }, ::pickDay, ::openEv, onNew = { openNew(presetTask(reminders(), date = it)) })
-                else -> TimeGrid(phone, range.days, byDay, ref, nowM, full, setFull, ::pickDay, ::openEv, onCreate = { d, start -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = 60)) })
+                else -> TimeGrid(phone, range.days, byDay, ref, nowM, full, ::pickDay, ::openEv, onCreate = { d, start -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = 60)) })
             }
         }
         if (phone || short) Spacer(Modifier.size(4.dp))
@@ -299,7 +294,15 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
 
 private fun Modifier.wrapCenter(): Modifier = this.then(Modifier.padding(horizontal = 4.dp))
 
-/** The six view tabs. They share the width evenly and scroll sideways only when the labels do not fit (large text). */
+/** The six view tabs. They share the width evenly; when the labels do not fit (small screens, large text) the last ones move under "More". */
 @Composable
-private fun ViewTabs(view: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) =
-    GlassTabs(VIEW_TABS, view, onChange, modifier.semantics { contentDescription = "Calendar view" }, stretch = true)
+private fun ViewTabs(view: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+    val m = Modifier.fillMaxWidth().semantics { contentDescription = "Calendar view" }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    val need = remember(density, style) { with(density) { VIEW_TABS.sumOf { measurer.measure(it.second, style).size.width }.toDp() } } + 16.dp * VIEW_TABS.size + 8.dp
+    if (need <= maxWidth) GlassTabs(VIEW_TABS, view, onChange, m, stretch = true)
+    // keyed: the calendar's back button leaves the page, it does not go back through the views
+    else key(view) { OverflowTabs(VIEW_TABS, view, onChange, m, tabletCap = VIEW_TABS.size) }
+}

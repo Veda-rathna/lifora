@@ -11,11 +11,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,11 +23,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.AreaView
+import com.lifora.app.domain.Critical
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
+import com.lifora.app.domain.Inbox
+import com.lifora.app.domain.TaskFlow
+import com.lifora.app.ui.add.CompleteModal
 import com.lifora.app.ui.add.TaskForm
 import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.ListRow
@@ -35,13 +37,12 @@ import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.components.parseHexColor
-import com.lifora.app.ui.home.overdueText
-import com.lifora.app.ui.home.whenText
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import kotlinx.coroutines.launch
 
 @Composable
 private fun Dot(color: Color) { Box(Modifier.size(8.dp).clip(CircleShape).background(color)) }
@@ -52,6 +53,11 @@ fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingVal
     val state = appState()
     val ref = Dates.today()
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
+    var completeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var waitId by rememberSaveable { mutableStateOf<String?>(null) }
+    val stepsOpen = remember { mutableStateListOf<String>() }
+    val paused = state.plans.filter { it.paused }.map { it.id }.toSet()
+    val crit = remember(state, ref) { Critical.criticalTasks(state, ref).associate { it.task.id to it.reasons.firstOrNull() } }
     var all by rememberSaveable { mutableStateOf(false) }
     val app = LocalApp.current
     BackHandler(true, onBack)
@@ -62,14 +68,25 @@ fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingVal
         if (s.openTasks.isEmpty() && s.habits.isEmpty() && s.goals.isEmpty() && s.lastDone == null) item {
             EmptyState("Nothing here yet", "Tasks, habits and goals of this area show here.", icon = Icons.Outlined.Category)
         }
-        if (s.doneLast30 > 0 || s.focusMinLast30 > 0) item { StatPanel(listOf(StatItem("Done this month", "${s.doneLast30}"), StatItem("Focus this month", "$hoursText h"))) }
-        if (s.lastDone != null) item { Text("Last done ${Dates.relative(s.lastDone.date, ref)}: ${s.lastDone.title}", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        val stats = listOfNotNull(
+            StatItem("Done this month", "${s.doneLast30}").takeIf { s.doneLast30 > 0 || s.focusMinLast30 > 0 },
+            StatItem("Focus this month", "$hoursText h").takeIf { s.doneLast30 > 0 || s.focusMinLast30 > 0 },
+            s.lastDone?.let { StatItem("Last done", Dates.relative(it.date, ref).replaceFirstChar { c -> c.uppercase() }, it.title) },
+        )
+        if (stats.isNotEmpty()) item { StatPanel(stats) }
         if (s.openTasks.isNotEmpty()) item { SectionHeader("Tasks", Modifier.semantics(mergeDescendants = true) { heading() }, count = s.openTasks.size) }
         for (t in if (all) s.openTasks else s.openTasks.take(8)) item("t:${t.id}") {
-            val overdue = Engine.taskStatus(t, ref) == "overdue"
-            ListRow(
-                t.title, meta = if (t.dueDate.isNullOrEmpty()) "No date" else if (overdue) overdueText(t.dueDate, ref) else whenText(t.dueDate, t.dueTime, ref),
-                metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { editId = t.id },
+            val tab = when { t.inbox == true -> Inbox.TAB_INBOX; t.waiting != null -> Inbox.TAB_WAITING; t.someday == true -> Inbox.TAB_SOMEDAY; else -> Inbox.TAB_ACTIVE }
+            TaskRow(
+                t, tab, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id), areaLabel = "",
+                stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) }, onOpen = { editId = t.id },
+                onDone = {
+                    app.scope.launch {
+                        val w = TaskFlow.openBlockers(t, app.state.tasks).firstOrNull()
+                        if (w == null || app.ask("Still waiting", "This task is still waiting on ${w.title}. Mark done anyway?", ok = "Mark done")) completeId = t.id
+                    }
+                },
+                onWait = { waitId = t.id },
             )
         }
         if (s.openTasks.size > 8 && !all) item { ListRow("Show all", onClick = { all = true }, amount = "${s.openTasks.size}", amountColor = Lc.muted) }
@@ -81,4 +98,6 @@ fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingVal
         }
     }
     state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }
+    state.tasks.find { it.id == waitId }?.let { WaitingDialog(it) { waitId = null } }
+    state.tasks.find { it.id == completeId }?.let { CompleteModal(it) { completeId = null } }
 }

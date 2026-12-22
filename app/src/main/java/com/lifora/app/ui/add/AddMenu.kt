@@ -5,19 +5,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -30,13 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.lifora.app.notify.OpenLinks
-import com.lifora.app.ui.voice.MicButton
-import com.lifora.app.ui.voice.MicStatus
-import com.lifora.app.ui.voice.rememberMic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,19 +46,22 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.lifora.app.ui.components.LTextField
-import com.lifora.app.ui.components.WIDE_DP
-import com.lifora.app.ui.shell.AddKind
-import androidx.compose.material.icons.outlined.ArrowUpward
+import com.lifora.app.notify.OpenLinks
 import com.lifora.app.ui.components.GlassDialog
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassPanel
 import com.lifora.app.ui.components.GlassSheet
+import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SheetHeader
+import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.swell
+import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.theme.Lc
-import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.glass
+import com.lifora.app.ui.voice.MicButton
+import com.lifora.app.ui.voice.MicStatus
+import com.lifora.app.ui.voice.rememberMic
 
 private class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector)
 
@@ -117,7 +117,9 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
                 if (text.isNotBlank()) GlassIconButton(Icons.Outlined.ArrowUpward, "Add", { submit() }, primary = true)
             }
             MicStatus(mic, Modifier.padding(horizontal = Space.lg))
-            for (pair in ITEMS.chunked(2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // one tile per row on very small screens and with large text, so no name breaks inside a word
+            val cfg = LocalConfiguration.current
+            for (pair in ITEMS.chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (it in pair) AddTile(it, Modifier.weight(1f)) { onPick(it.kind) }
             }
         }

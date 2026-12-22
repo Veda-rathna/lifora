@@ -39,5 +39,8 @@ fun whenText(date: String, time: String? = null, ref: String = Dates.today(), we
     return if (time.isNullOrEmpty()) day else "$day ${ScheduleRules.niceTime(time)}"
 }
 
-/** "Overdue \u00b7 2 days ago". */
-fun overdueText(date: String, ref: String = Dates.today()): String = "Overdue \u00b7 ${Dates.relative(date, ref)}"
+/** "Overdue 2 days". */
+fun overdueText(date: String, ref: String = Dates.today()): String = Dates.diffDays(date, ref).let { if (it > 0) "Overdue $it day${if (it == 1) "" else "s"}" else "Overdue" }
+
+/** A category or area name for a row's meta line; long names are left out, they would be cut there. */
+internal fun shortCategory(name: String?): String? = name?.takeIf { it.isNotEmpty() && it.length <= 14 }

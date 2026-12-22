@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,9 +69,9 @@ import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.Pill
 import com.lifora.app.ui.components.PrimaryButton
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.home.overdueText
 import com.lifora.app.ui.home.rowCheck
+import com.lifora.app.ui.home.shortCategory
 import com.lifora.app.ui.home.whenText
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
@@ -94,7 +96,7 @@ internal fun gotIt(app: AppController, t: Task) {
     app.toast("Got it, back on your lists") { patchTask(app, t.id) { it.copy(waiting = prev) } }
 }
 
-/** One task in a list: round check, title, one meta line, ... menu, and (when asked) its steps. Inbox rows get a "Today" button instead of the check. */
+/** One task in a list: round check, title, one meta line, ... menu, and (when asked) its steps. A done task's check reopens it. */
 @Composable
 internal fun TaskRow(
     t: Task, tab: String, state: State, ref: String, paused: Boolean, critReason: String?, isCrit: Boolean, areaLabel: String,
@@ -116,18 +118,24 @@ internal fun TaskRow(
         else -> whenText(t.dueDate, t.dueTime, ref)
     }
     val buffer = Buffer.bufferState(t, ref) == "buffer"
+    val large = LocalConfiguration.current.fontScale > 1.1f // less fits on the line
+    val high = active && (isCrit || t.priority == "urgent" || t.priority == "high")
     val meta = listOfNotNull(
         if (paused) "Paused" else if (buffer) "Buffer used" else null, due,
         Blocking.blockerLine(t, state.tasks).takeIf { blockers.isNotEmpty() },
-        "${prog.done}/${prog.total} steps".takeIf { prog.total > 0 }, areaLabel.takeIf { it.isNotEmpty() && !overdue && tab != Inbox.TAB_WAITING },
-    ).take(2).joinToString(" \u00b7 ")
-    val high = active && (isCrit || t.priority == "urgent" || t.priority == "high")
+        (if (high) "${prog.done}/${prog.total}" else "${prog.done}/${prog.total} steps").takeIf { prog.total > 0 }, shortCategory(areaLabel).takeIf { !overdue && !large && tab != Inbox.TAB_WAITING },
+    ).take(if (large && high) 1 else 2).joinToString(" \u00b7 ")
+    fun reopen() {
+        patchTask(app, t.id) { it.copy(status = TaskStatus.ACTIVE) }
+        app.toast("Reopened") { patchTask(app, t.id) { it.copy(status = TaskStatus.DONE) } }
+    }
+    val done = t.status == TaskStatus.DONE
     ListRow(
         t.title,
         Modifier.alpha(if (blockers.isNotEmpty()) 0.6f else 1f).then(if (isCrit) Modifier.semantics { stateDescription = "Critical" + (if (critReason != null) ": $critReason" else "") } else Modifier),
         meta = meta.ifEmpty { null }, metaColor = if (paused) Color.Unspecified else if (overdue) Lc.bad else if (buffer) Lc.warn else Color.Unspecified,
-        onClick = onOpen, done = t.status == TaskStatus.DONE,
-        leading = if (active && !inbox) ({ GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Mark ${t.title} done" }, onChange = { onDone() }) }) else null,
+        onClick = onOpen, done = done,
+        leading = if (active || done) ({ GlassCheck(done, Modifier.rowCheck().semantics { contentDescription = if (done) "Reopen ${t.title}" else "Mark ${t.title} done" }, onChange = { if (done) reopen() else onDone() }) }) else null,
         trailing = {
             if (t.recurrence != null) Icon(Icons.Outlined.Repeat, "Repeats", Modifier.padding(end = Space.xs).size(14.dp), tint = Lc.muted)
             if (high && !inbox) Pill("High")
@@ -141,7 +149,7 @@ internal fun TaskRow(
                 }, hidden = !(active && t.recurrence != null)),
                 MoreItem(if (w != null) "Got it" else "Waiting for\u2026", Icons.Outlined.Schedule, { if (w != null) gotIt(app, t) else onWait() }, hidden = !canWait(t)),
                 MoreItem("Bring back", Icons.Outlined.Undo, { patchTask(app, t.id) { Inbox.bringBack(it) } }, hidden = tab != Inbox.TAB_SOMEDAY),
-                MoreItem("Reopen", Icons.Outlined.Undo, { patchTask(app, t.id) { it.copy(status = TaskStatus.ACTIVE) } }, hidden = t.status != TaskStatus.DONE),
+                MoreItem("Reopen", Icons.Outlined.Undo, { reopen() }, hidden = !done),
                 MoreItem("Archive", Icons.Outlined.Inventory2, {
                     val prev = t.status
                     patchTask(app, t.id) { it.copy(status = TaskStatus.ARCHIVED) }
@@ -173,7 +181,7 @@ internal fun CardSteps(t: Task) {
     }
 }
 
-/** Sorts one inbox item (Inbox.tsx InboxTools): "Today", and the rest in the menu. [steps] is the row's own menu item. */
+/** Sorts one inbox item (Inbox.tsx InboxTools), "Today" first. [steps] is the row's own menu item. */
 @Composable
 internal fun InboxTools(task: Task, steps: MoreItem) {
     val app = LocalApp.current
@@ -182,13 +190,13 @@ internal fun InboxTools(task: Task, steps: MoreItem) {
     var areaOpen by remember { mutableStateOf(false) }
     val restore = { patchTask(app, task.id) { task } }
     fun date(v: String) { patchTask(app, task.id) { Inbox.sortToDate(it, v) }; app.toast("Sorted", restore) }
-    SecondaryButton("Today", { date(Dates.today()) })
     MoreMenu("More actions for ${task.title}", listOf(
-        steps,
+        MoreItem("Today", Icons.Outlined.Today, { date(Dates.today()) }),
         MoreItem("Pick date", Icons.Outlined.CalendarMonth, { picking = true }),
         MoreItem("Set area", Icons.Outlined.Category, { areaOpen = true }),
         MoreItem("Someday", Icons.Outlined.Bedtime, { patchTask(app, task.id) { Inbox.sortToSomeday(it) }; app.toast("Moved to Someday", restore) }),
         MoreItem("Done sorting", Icons.Outlined.Check, { patchTask(app, task.id) { Inbox.doneSorting(it) }; app.toast("Sorted", restore) }, hidden = task.areaId.isNullOrEmpty()),
+        steps,
         MoreItem("Delete", Icons.Outlined.Delete, {
             app.scope.launch {
                 if (app.ask("Delete this task?", ok = "Delete", danger = true)) {

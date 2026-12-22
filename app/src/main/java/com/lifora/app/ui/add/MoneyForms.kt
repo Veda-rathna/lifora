@@ -3,14 +3,9 @@ package com.lifora.app.ui.add
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.lifora.app.domain.Parsed
-import com.lifora.app.domain.Quick
-import com.lifora.app.ui.voice.MicButton
-import com.lifora.app.ui.voice.MicStatus
-import com.lifora.app.ui.voice.rememberMic
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +16,8 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Ids
+import com.lifora.app.domain.Parsed
+import com.lifora.app.domain.Quick
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
 import com.lifora.app.model.Payment
@@ -29,15 +26,18 @@ import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Subscription
 import com.lifora.app.model.TimeUnit
 import com.lifora.app.ui.components.AmountField
-import com.lifora.app.ui.components.ToggleRow
-import com.lifora.app.ui.components.IntervalField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.Field
+import com.lifora.app.ui.components.IntervalField
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.voice.MicButton
+import com.lifora.app.ui.voice.MicStatus
+import com.lifora.app.ui.voice.rememberMic
 import kotlinx.coroutines.launch
 
 // ---------- expense ----------
@@ -266,10 +266,10 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
         Grid2(
             { DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v) }, label = "Next renewal date") },
             if (s.status == SubStatus.TRIAL) ({ DateField(s.trialEnds, { v -> s = s.copy(trialEnds = v, nextRenewal = v?.ifEmpty { null } ?: s.nextRenewal) }, label = "Trial ends", optional = true) }) else null,
-            { CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) }) },
         )
         ToggleRow("Autopay", s.autopay == true, { s = s.copy(autopay = it) }, sub = "Recorded as paid on the renewal date")
         MoreDetails(more, { more = it }) {
+            CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) })
             LTextField(
                 s.paymentLabel ?: "", { v -> s = s.copy(paymentLabel = v.replace(Regex("\\d{9,}"), "").ifEmpty { null }) },
                 label = "Paid with", hint = "A label only, never a full card number", placeholder = "e.g. HDFC card, UPI",

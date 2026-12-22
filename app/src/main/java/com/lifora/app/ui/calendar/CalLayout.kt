@@ -125,10 +125,12 @@ internal object CalLayout {
     data class BlockText(val h: Float, val short: Boolean, val showTime: Boolean, val lines: Int, val snug: Boolean, val rangeTime: Boolean)
 
     fun blockText(ev: CalEvent, ppm: Float, minH: Float, colW: Float, cols: Int, tight: Boolean, fontScale: Float = 1f): BlockText {
-        val lineH = 16f * fontScale
+        val lineH = (if (tight) 14f else 16f) * fontScale
         val h = maxOf(minH, (ev.end!! - ev.start!!) * ppm - 2f)
         val textW = maxOf(20f, ((colW - 4f) / cols - 2f - (if (tight) 13f else 18f)) * 0.92f)
-        val needLines = minOf(3, Math.ceil(((ev.title.length * (if (colW < 90) 6.6 else 7.2)) / textW)).toInt())
+        val needLines = minOf(3, Math.ceil(((ev.title.length * (if (tight) 6.6 else 7.2)) / textW)).toInt())
+        // narrow blocks (3 days on a phone, or side by side) keep all their lines for the title
+        if (tight && colW / cols < 110f) return BlockText(h, h < 30, false, clamp(Math.floor(((h - 2) / lineH).toDouble()).toInt(), 1, 3), false, false)
         val showTime = h >= 36 && !(tight && h < 56) && Math.floor(((h - 7 - lineH) / lineH).toDouble()).toInt() >= needLines
         val short = h < 36 && (needLines <= 1 || h < 30)
         val maxL = if (colW < 110) 2 else 3

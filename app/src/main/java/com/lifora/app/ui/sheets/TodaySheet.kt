@@ -1,18 +1,26 @@
 package com.lifora.app.ui.sheets
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -30,13 +38,15 @@ import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
-import com.lifora.app.ui.components.StatItem
-import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.RingProgress
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
+import com.lifora.app.ui.home.RowLead
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.home.greeting
 import com.lifora.app.ui.home.hourNow
+import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
@@ -86,9 +96,14 @@ fun TodaySheet(onClose: () -> Unit) {
     @Composable
     fun row(id: String, title: String, meta: String, metaColor: Color = Color.Unspecified) = ListRow(
         title, meta = meta.ifEmpty { null }, metaColor = metaColor, onClick = { go2(Tab.TASKS, id) },
-        leading = { GlassCheck(false, Modifier.semantics { contentDescription = "Mark $title done" }, onChange = { finish(id) }) },
+        leading = { GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Mark $title done" }, onChange = { finish(id) }) },
         amount = tasksById[id]?.amount?.takeIf { it != 0.0 }?.let { fmtMoney(it, cur) },
-        trailing = if (canMove(id)) ({ MoreMenu("More actions for $title", listOf(MoreItem("Tomorrow", Icons.Outlined.Event, { tomorrow(id) }))) }) else null,
+        trailing = {
+            MoreMenu("More actions for $title", listOf(
+                MoreItem("Tomorrow", Icons.Outlined.Event, { tomorrow(id) }, hidden = !canMove(id)),
+                MoreItem("Edit", Icons.Outlined.Edit, { go2(Tab.TASKS, id) }),
+            ))
+        },
     )
 
     SheetFrame(greeting(hourNow()), onClose, subtitle = Dates.nice(ref, true), maxWidth = 720) {
@@ -105,11 +120,12 @@ fun TodaySheet(onClose: () -> Unit) {
             for (x in otherBills) ListRow(
                 x.label, meta = (if (x.date == ref) "Due today" else if (x.date < ref) "Overdue" else "Due ${Dates.nice(x.date)}") + if (x.autopay) " \u00B7 Autopay" else "",
                 metaColor = if (x.date < ref) Lc.bad else Lc.muted, amount = fmtMoney(x.amount, cur), onClick = { go2(Tab.MONEY, "bills") },
+                leading = { Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Receipt, null, Modifier.size(20.dp), tint = Lc.muted) } },
             )
         }
         if (habits.isNotEmpty()) Block("Habits") {
             for (h in habits) ListRow(h.name, leading = {
-                GlassCheck(false, Modifier.semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) Habits.checkIn(it, ref) else it }) } })
+                GlassCheck(false, Modifier.rowCheck().semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) Habits.checkIn(it, ref) else it }) } })
             })
         }
         if (showMoney) Block("Money this month") {
@@ -140,7 +156,7 @@ fun TodaySheet(onClose: () -> Unit) {
 
 @Composable
 private fun Block(title: String, trail: String? = null, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+    Column(Modifier.fillMaxWidth().padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.weight(1f))
             if (trail != null) Text(trail, style = MaterialTheme.typography.labelLarge)
