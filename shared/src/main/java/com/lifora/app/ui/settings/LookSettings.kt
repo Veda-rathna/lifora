@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
@@ -97,8 +96,8 @@ private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onClick: () ->
 @Composable
 private fun Preview(c: LiforaColors) {
     @Composable fun words(width: Dp, color: Color, height: Dp = 5.dp) = Box(Modifier.size(width, height).background(color, CircleShape))
-    val card = RoundedCornerShape(10.dp)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).ambient(c).border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(10.dp).clearAndSetSemantics { }) {
+    val card = Corners.Event
+    Column(Modifier.fillMaxWidth().clip(Corners.Box).ambient(c).border(1.dp, c.line, Corners.Box).padding(10.dp).clearAndSetSemantics { }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             words(44.dp, c.ink, 7.dp)
             Spacer(Modifier.weight(1f))
