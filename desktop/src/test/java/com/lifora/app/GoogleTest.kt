@@ -4,6 +4,8 @@ import com.lifora.app.data.ApiError
 import com.lifora.app.data.DesktopGoogle
 import com.lifora.app.data.PrivateFile
 import com.lifora.app.data.SecretStore
+import com.lifora.app.platform.IS_WINDOWS
+import com.lifora.app.platform.PlatformContext
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -110,10 +112,14 @@ class GoogleTest {
         assertEquals(501, error { google(id = "").signIn(null) })
     }
 
-    @Test fun theKeyFileIsPrivate() {
-        val f = File(Files.createTempDirectory("lifora").toFile(), "sub/google.key")
-        val s = PrivateFile(f); s.write("one"); s.write("two"); assertEquals("two", s.read())
-        if (f.toPath().fileSystem.supportedFileAttributeViews().contains("posix")) assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(f.toPath())))
+    /** Windows: locked to the person's account. Linux: here the file that stands in for a missing keyring. */
+    @Test fun theKeyIsKeptPrivately() {
+        val dir = File(Files.createTempDirectory("lifora").toFile(), "sub")
+        val f = File(dir, "google.key")
+        val s = if (IS_WINDOWS) SecretStore.ofSystem(PlatformContext(dir)) else PrivateFile(f)
+        s.write("one"); s.write("two"); assertEquals("two", s.read())
+        if (IS_WINDOWS) assertFalse("two" in f.readText(Charsets.ISO_8859_1))
+        else assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(f.toPath())))
         s.write(null); assertNull(s.read()); assertFalse(f.exists())
     }
 }
