@@ -84,7 +84,7 @@ data class TabSpot(val x: Int, val width: Int)
 /** The chosen tab's pill, the same everywhere: a clear light shape with the glass rim. Draws at [x], centred in height. */
 fun DrawScope.glassPill(c: LiforaColors, x: Float, width: Float, height: Float) {
     if (width <= 0f) return
-    val r = CornerRadius(if (com.lifora.app.platform.IS_COMPUTER) 8.dp.toPx() else height / 2)
+    val r = CornerRadius(height / 2)
     val line = .8.dp.toPx()
     translate(x, (size.height - height) / 2) {
         drawRoundRect(c.pill, Offset.Zero, Size(width, height), r)
