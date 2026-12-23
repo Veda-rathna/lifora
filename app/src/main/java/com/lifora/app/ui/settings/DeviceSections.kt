@@ -1,15 +1,7 @@
 package com.lifora.app.ui.settings
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.lifora.app.ui.theme.Lc
 
-// Placeholders for the Settings sections that depend on device features.
-// NotifySettings (inventory 8.2) is replaced by the reminders work, GoogleSettings (8.8, 13.4) by the Google Calendar work.
-// The Settings page calls both inside its own section cards, so they draw only the section body.
-
+/** The notification settings; draws only the section body, the Settings page puts it in its card. */
 @Composable
 fun NotifySettings() = NotifySettingsSection()
-
-@Composable
-fun GoogleSettings() = GoogleSettingsBody()

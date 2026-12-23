@@ -15,7 +15,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -46,7 +45,6 @@ object NotifyRuntime {
                 when (a) {
                     is Session.Auth.SignedIn -> a.store.state.debounce(debounceMs)
                     Session.Auth.SignedOut -> flowOf(null)
-                    else -> emptyFlow() // still checking: leave the alarms as they are
                 }
             }
             states.collect { runCatching { scheduler.reschedule(it) } }

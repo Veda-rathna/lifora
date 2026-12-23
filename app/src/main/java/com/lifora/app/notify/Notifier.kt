@@ -72,7 +72,7 @@ object Notifier {
         try { NotificationManagerCompat.from(context).notify(tag, 1, n) } catch (_: SecurityException) { /* permission taken away meanwhile */ }
     }
 
-    /** "Send test" in Settings: the server cannot push to the app, so the test is shown on this phone. */
+    /** "Send test" in Settings: the test is shown on this phone, like every reminder. */
     fun showTest(context: Context) =
         show(context, CH_REMINDERS, "test", "Lifora", "Notifications are working on this device.", "/?tab=notifications")
 }

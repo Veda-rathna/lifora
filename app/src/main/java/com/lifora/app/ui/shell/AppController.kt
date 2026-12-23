@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import com.lifora.app.data.Api
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
 import com.lifora.app.model.State
@@ -58,13 +57,16 @@ sealed interface ShellModal {
 @Stable
 class AppController(
     val session: Session,
-    val user: User,
+    user: User,
     val store: StateStore,
     private val nav: NavHostController,
     val snackbar: SnackbarHostState,
     val scope: CoroutineScope,
     context: android.content.Context? = null,
 ) {
+    /** Whose data this is; changes when Google Drive is connected. */
+    var user by mutableStateOf(user)
+
     /** On-device UI preferences (what the web keeps in localStorage). */
     val prefs = UiPrefs(context)
 
@@ -80,11 +82,9 @@ class AppController(
     /** Connection state (the browser's online / offline events). */
     val net = com.lifora.app.data.NetWatch(context)
 
-    /** Files picked while offline, waiting to upload (src/lib/outbox.ts). */
-    val outbox = com.lifora.app.data.Outbox(java.io.File(context?.filesDir ?: java.io.File(System.getProperty("java.io.tmpdir") ?: "."), "outbox"), session.api)
-
-    /** Google Calendar status and automatic sync (App.tsx). */
-    val google = com.lifora.app.data.GoogleController(session.api, scope, isOnline = { net.online.value }, refreshData = { store.refresh() })
+    /** Opens Google's page to connect Google Drive (or to sign in again); set by ShellHooks. [connecting] while that runs. */
+    var connectDrive: () -> Unit = {}
+    var connecting by mutableStateOf(false)
 
     /** The Add menu was opened by ?action=quick: focus its box, and start the mic when [voice]. The menu reads and clears it. */
     var quickStart by mutableStateOf<QuickStart?>(null)
@@ -92,8 +92,7 @@ class AppController(
 
     /** Opens what a link, shortcut or notification asked for (App.tsx takeUrl). */
     fun handleLaunch(r: com.lifora.app.domain.LaunchRequest) {
-        if (r.google != null) { toast(com.lifora.app.domain.Launch.googleMessage(r.google)); google.reloadLater() }
-        r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus ?: if (r.google != null) "google" else null) } }
+        r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
         when (r.action) {
             "quick" -> { quickStart = QuickStart(r.voice); add = AddKind.MENU }
             "task" -> add = AddKind.TASK
@@ -105,10 +104,9 @@ class AppController(
         if (r.view == "today") modal = ShellModal.Today
     }
 
-    val api: Api get() = session.api
     val state: State get() = store.state.value
 
-    /** Changes the data; saved to the server shortly after. */
+    /** Changes the data; saved on this phone at once and in Google Drive shortly after. */
     fun update(fn: (State) -> State) = store.update(fn)
 
     /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. */
@@ -167,8 +165,9 @@ class AppController(
     var modal by mutableStateOf<ShellModal?>(null)
 
     fun signOut() = scope.launch {
+        if (!ask("Sign out?", "Lifora is removed from this phone. Everything stays in the Google Drive of ${user.email}; sign in again to get it back.", ok = "Sign out")) return@launch
         if (!session.signOut()) {
-            val ok = ask("Sign out and lose unsaved changes?", "Some changes are not saved to your account yet.", ok = "Sign out anyway", cancel = "Stay signed in", danger = true)
+            val ok = ask("Sign out and lose unsaved changes?", com.lifora.app.domain.Offline.lostChangesBody(store.pending.value), ok = "Sign out anyway", cancel = "Stay signed in", danger = true)
             if (ok) session.signOut(force = true)
         }
     }

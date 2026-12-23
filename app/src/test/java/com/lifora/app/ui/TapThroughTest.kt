@@ -425,7 +425,7 @@ class TapThroughTest {
         val pages = mapOf(
             "Notifications" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Finish early", "Alert before timed tasks", "Tasks", "Bills"),
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Use my real task lengths"),
-            "Google Calendar" to emptyList(), "Life areas" to listOf("Career", "Add area"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
+            "Life areas" to listOf("Career", "Add area"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
             "General" to listOf("Currency", "Home screen widgets", "Quick guide", "Voice language", "Estimate asset values", "Life area nudges", "Monthly review"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )

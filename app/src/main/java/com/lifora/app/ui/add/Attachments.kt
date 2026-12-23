@@ -2,8 +2,12 @@ package com.lifora.app.ui.add
 
 import android.content.Intent
 import android.net.Uri
+import android.content.ActivityNotFoundException
+import androidx.core.content.FileProvider
+import androidx.compose.runtime.collectAsState
+import java.io.File
+import java.io.IOException
 import android.provider.OpenableColumns
-import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -32,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.lifora.app.core.LiforaJson
 import com.lifora.app.data.ApiError
 import com.lifora.app.model.Attachment
 import com.lifora.app.ui.components.Field
@@ -44,12 +47,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The name without what a file system does not take. */
+internal fun safeName(name: String) = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trimStart('.').takeLast(120).ifBlank { "file" }
+
 private fun fmtSize(n: Long) = if (n < 1024) "$n B" else if (n < 1048576) "${Math.round(n / 1024.0)} KB" else "%.1f MB".format(n / 1048576.0)
 
 /**
- * "Attachments" (TaskExtras.tsx Attachments): files kept on the server. Up to 5 per pick, 3 MB each.
- * Offline (or a lost connection while uploading): the file is copied into the app's outbox and shows "Waiting to upload";
- * it uploads when the connection returns (data/Outbox.kt, drained from ShellHooks).
+ * "Attachments": files kept on this phone and, when it is connected, in Google Drive (data/DriveFiles.kt). Up to 5 per pick, 3 MB each.
+ * A file that is not in Drive yet says "Waiting to upload"; Session.sync sends it once the form is saved.
  */
 @Composable
 internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachment>?) -> Unit) {
@@ -80,47 +85,54 @@ internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachmen
                     val bytes = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } ?: ByteArray(0) }
                     if (bytes.size > 3 * 1024 * 1024) { app.toast("$name is over 3 MB"); continue }
                     val type = ctx.contentResolver.getType(u) ?: "application/octet-stream"
-                    val queue = { added += app.outbox.queue(app.user.id, name, type, bytes) }
-                    if (!app.net.online.value) queue()
-                    else try {
-                        val res = app.api.uploadFile(name, type, Base64.encodeToString(bytes, Base64.NO_WRAP))
-                        added += LiforaJson.decodeFromJsonElement(Attachment.serializer(), res)
-                    } catch (e: ApiError) { if (e.status == 0) queue() else throw e }
-                } catch (e: ApiError) {
-                    app.toast(if (e.status == 0) "Could not upload $name" else e.message ?: "Could not upload $name")
+                    added += withContext(Dispatchers.IO) { app.session.attach(name, type, bytes) }
                 } catch (e: Exception) {
-                    app.toast(e.message?.takeIf { it.isNotEmpty() } ?: "Could not upload $name")
+                    app.toast("Could not read $name")
                 }
             }
             if (added.isNotEmpty()) onChange(latest + added)
             busy = false
         }
     }
+    var opening by remember { mutableStateOf<String?>(null) }
+    fun open(a: Attachment) {
+        if (opening != null) return
+        opening = a.id
+        app.scope.launch {
+            try {
+                val file = app.session.files.open(a, app.session.drive)
+                val uri = withContext(Dispatchers.IO) {
+                    // a copy under its real name, in a folder of its own, for the app that shows it
+                    val dir = File(ctx.cacheDir, "open/${a.id}").apply { mkdirs() }
+                    FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file.copyTo(File(dir, safeName(a.name)), overwrite = true))
+                }
+                ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, a.type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: ApiError) { app.toast(e.message ?: "Could not open ${a.name}") }
+            catch (_: ActivityNotFoundException) { app.toast("No app on this phone can open ${a.name}") }
+            catch (_: IOException) { app.toast("Could not open ${a.name}") }
+            finally { opening = null }
+        }
+    }
     fun remove(a: Attachment) {
         app.scope.launch {
-            val ok = app.ask(
-                "Remove ${a.name}?", if (a.pending == true) "The file is removed from this phone before it is uploaded." else "The file is deleted from your account.",
-                ok = "Remove", danger = true,
-            )
-            if (!ok) return@launch
-            if (a.pending == true) app.outbox.remove(a.id).also { app.outbox.refreshCount(app.user.id) }
-            else try { app.api.deleteFile(a.id) } catch (_: Exception) {}
+            if (!app.ask("Remove ${a.name}?", "The file is deleted.", ok = "Remove", danger = true)) return@launch
+            app.session.files.remove(a.id)
             onChange(latest.filter { it.id != a.id }.ifEmpty { null })
         }
     }
+    val waiting by app.session.files.waiting.collectAsState()
     Field("Attachments") {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             for (a in value) Row(Modifier.fillMaxWidth().heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Icon(if (a.type.startsWith("image/")) Icons.Outlined.Image else Icons.Outlined.Description, null, Modifier.size(18.dp), tint = Lc.muted)
-                Column(Modifier.weight(1f).clickable(enabled = a.pending != true, role = Role.Button) {
-                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.api.fileUrl(a.id))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }) {
-                    Text(a.name, style = MaterialTheme.typography.bodyMedium, color = if (a.pending == true) Lc.muted else Lc.accent)
-                    Text(if (a.pending == true) "Waiting to upload" else fmtSize(a.size), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                Column(Modifier.weight(1f).clickable(role = Role.Button) { open(a) }) {
+                    Text(a.name, style = MaterialTheme.typography.bodyMedium, color = Lc.accent)
+                    val note = when { opening == a.id -> "Opening\u2026"; app.user.email.isNotEmpty() && a.id in waiting -> "Waiting to upload"; else -> fmtSize(a.size) }
+                    Text(note, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 }
                 IconButton({ remove(a) }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Remove ${a.name}", tint = Lc.muted) }
             }
-            SecondaryButton(if (busy) "Uploading\u2026" else "Attach file or photo", { picker.launch("*/*") }, enabled = !busy, icon = Icons.Outlined.AttachFile)
+            SecondaryButton(if (busy) "Adding\u2026" else "Attach file or photo", { picker.launch("*/*") }, enabled = !busy, icon = Icons.Outlined.AttachFile)
             Note("Bills, receipts, warranty cards. Up to 3 MB each.")
         }
     }

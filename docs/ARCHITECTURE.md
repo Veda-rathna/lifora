@@ -1,16 +1,16 @@
 # Lifora for Android: architecture and rules
 
-A fully native app (Kotlin, Jetpack Compose, Material 3). No WebView, no web code. It uses the same
-Lifora account and server as the web app (https://remember-life-app.vercel.app), so a person sees
-the same data on the phone and on the web.
+A fully native app (Kotlin, Jetpack Compose, Material 3). No WebView, no web code. Since 3.0.0 there is no Lifora server or account: the
+data is on the phone and, when the person connects it, in their own Google Drive ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)). The web app is a
+separate product; the app began as a port of it, which is why names and rules below still point to its files.
 
 ## Layers
 
 | Package | What lives there |
 | --- | --- |
-| `model/` | `State` and every data class, field-for-field with the web app's `src/lib/types.ts`. |
-| `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-device merge, same as the web). |
-| `data/` | `Api` (server calls, cookie sign-in), `StateStore` (data + offline copy + saving + merge), `Session` (who is signed in). |
+| `model/` | `State` and every data class. |
+| `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-phone merge). |
+| `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `Session` (start, connect, sign out, sync). |
 | `domain/` | The app's rules, ported one-to-one from `src/lib/*.ts` (dates, engine, bills, finance, calendar, quick add...). Pure Kotlin, no Android imports, fully unit-tested. |
 | `ui/theme`, `ui/components` | Colours (Charcoal), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
@@ -21,10 +21,10 @@ the same data on the phone and on the web.
 ## How data flows
 
 - A screen reads `appState()` and changes data with `LocalApp.current.update { state -> state.copy(...) }`.
-  Never keep a second copy of the data. Never call the server for data; `StateStore` does that.
-- `update` is immediate on screen; saving happens a moment later. Offline edits are kept and sent later.
-- All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`, as in the web data. Use `domain/Dates`.
-- New ids: `Ids.uid()` (domain), same format as the web `uid()`.
+  Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that.
+- `update` is immediate on screen and on the phone; Google Drive follows a moment later. Offline edits are kept and sent later.
+- All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
+- New ids: `Ids.uid()` (domain).
 
 ## Home screen widgets
 
@@ -38,7 +38,7 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 - Five cells wide means `targetCellWidth="5"` with `minWidth="250dp"`: a home screen with four columns then still takes it at full width. Such a
   widget is about 380dp wide on a phone, 300dp when it gets four of five columns; `HomeWidgetShots` draws both.
 - A new widget needs: a provider class and `WidgetKind`, `xml/w_*.xml`, a receiver in the manifest, a size in `HomeWidgetShots` and a preview picture.
-- `Widgets`: redraws after every data change, at midnight and when something timed ends; loads the server's copy hourly while a widget is placed.
+- `Widgets`: redraws after every data change, at midnight and when something timed ends; syncs hourly while a widget is placed.
 - `WidgetTicks`: ticks go straight to `StateStore`; the row stays struck out with Undo for 6 seconds. A tap carries what the row showed (`Act.was`), so
   a tap on an outdated row changes nothing. Offline ticks are sent by `RefreshWorker` when the connection is back.
 - `WidgetClickActivity`: a list allows one target for all taps, so it passes them on (tick or open). It never shows.
@@ -48,8 +48,7 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 
 ## Accounts (cash, banks, cards)
 
-`domain/Accounts.kt`. Android only: the web app was left as it is on purpose. It keeps the new fields and `transfers` when it syncs, and
-shows the figure typed in. A balance is worked out, never written when something is added:
+`domain/Accounts.kt`. A balance is worked out, never written when something is added:
 the figure typed in (`Account.balance`, true for the day `asOf`) plus everything linked since. `accountId` links an expense, a receipt,
 received money, a subscription payment and a paid bill; `State.transfers` moves money between two accounts and is neither spending nor
 income. Always show `Accounts.balance(...)`, never `account.balance`; to type in a new figure use `Accounts.withBalance`.
@@ -57,7 +56,7 @@ Not linked: service costs, Owed, Groups and savings deposits.
 
 ## Porting rules (for everyone working on this)
 
-1. **The web app is the spec.** Port behaviour, wording and numbers exactly from `src/` of
+1. **What was ported follows the web app; new things need not.** The web app is no longer changed along with this one. Ported: behaviour, wording and numbers exactly from `src/` of
    `Veda-rathna/remember-app` (checked out at `/home/user/remember-app`). `docs/inventory.md` lists every screen,
    button, label and rule; tick off what you port. Same user-facing text and defaults; for where things are, see "Where things are" below.
 2. **Domain functions keep the web names** (`taskStatus`, `completeTask`, `nextDue`...) in an `object` named after the
@@ -91,7 +90,7 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
-- The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
+- Saving to Google Drive says nothing while it works; the header shows "Not saved" (opens Settings) when it does not. The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
 - No squashed pills: `tabWidths` gives tabs equal widths (long labels take what they need, none under 44dp), text buttons are at least 68dp wide
   and chips 60dp. A row whose labels are too tight moves its last ones under "More".
 - Nothing below a control may appear or go while a finger is dragging it; it follows once on release, with a short fade.
@@ -115,7 +114,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   Expenses/Report, Bills/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
 - Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
   Done (Done/Archived).
-- Settings is a list of eight pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
+- Settings is a list of seven pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
 - A new feature goes into the page it belongs to. A seventh tile needs a very good reason.
 
 ## Not the same as the web (on purpose)
@@ -128,6 +127,5 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
-- Google Calendar: syncing runs on the server; the app shows status and starts/pauses/undoes it. Connecting the
-  Google account opens the browser.
+- Accounts and Google Calendar: the web's sign-in, server and Google Calendar sync do not exist here since 3.0.0. Tasks that once came from Google Calendar stay as ordinary tasks.
 - Install banners, service worker and keyboard shortcuts do not apply.

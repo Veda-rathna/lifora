@@ -90,7 +90,7 @@ data class WidgetInput(val state: State, val timer: Focus.Timer)
 
 /**
  * Keeps the widgets in step with the data: a moment after every change, at midnight, when something timed ends, and once an
- * hour with the server's copy while any widget is placed. Without widgets it does nothing.
+ * hour with the copy in Google Drive while any widget is placed. Without widgets it does nothing.
  */
 object Widgets {
     private const val TAG = "LiforaWidgets"
@@ -153,7 +153,7 @@ object Widgets {
 
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-    /** Fresh data from the server once an hour while a widget is placed (changes made on the web or another phone). */
+    /** Fresh data from Google Drive once an hour while a widget is placed (changes made on another phone). */
     fun keepFresh(ctx: Context) {
         runCatching {
             val wm = WorkManager.getInstance(ctx)
