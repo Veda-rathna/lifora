@@ -7,7 +7,7 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 Fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-3.3.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-3.4.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](https://developer.android.com/compose)
@@ -86,6 +86,11 @@ month, which habits are on track, and when the bike needs its next service.
 
 On tablets and sideways phones the tab bar becomes a side rail and pages use the extra room.
 
+### On Windows and Linux
+
+A real program for the computer, made from the same code: a side bar with every page, keyboard shortcuts, right-click menus, reminders from the tray, and the same data
+through your own Google Drive. How to build it: [docs/BUILD.md](docs/BUILD.md#windows-and-linux).
+
 > [!TIP]
 > Also built in: search across everything, voice entry in English and Tamil, schedule import, export to PDF and Excel, and backup and restore.
 
@@ -108,10 +113,16 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `Lifora-3.3.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
-| `Lifora-3.3.0.aab` | Upload to the Google Play Console |
+| `Lifora-3.4.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `Lifora-3.4.0.aab` | Upload to the Google Play Console |
+| `Lifora-1.0.0-Windows.exe` | Install on Windows 10 or 11. It is not signed: at the warning press More info, then Run anyway |
+| `Lifora-1.0.0-Windows.msi` | The same, for people who install programs on many computers |
+| `Lifora-1.0.0-Linux.deb` | Install on Ubuntu 22.04, Debian 12, Mint 21 or newer |
+| `Lifora-1.0.0-Linux.rpm` | Install on Fedora |
 
-Every version is signed with the same key, so a new one installs as an update and keeps your data.
+The computer app 1.0.0 cannot connect to Google Drive yet; its data stays on that computer.
+
+Every Android version is signed with the same key, so a new one installs as an update and keeps your data.
 
 <details>
 <summary><b>What changed in each version</b></summary>
@@ -119,6 +130,7 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
+| **3.4.0** | First Lifora for Windows and Linux (1.0.0); the phone gets your data ready for it |
 | **3.3.0** | Add by voice: say several money entries at once, in English or Tamil, check the list, save; lengths picked on a clock; "Summary" button on Home |
 | **3.2.2** | Bug fixes from a full check of every page: safer sync, Undo in more places, forms that keep what you type |
 | **3.2.1** | Every page fades in, Settings too; tapping the open tab no longer makes the page blink |

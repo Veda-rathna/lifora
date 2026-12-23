@@ -1,0 +1,155 @@
+package com.lifora.app.platform
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.lifora.app.data.DesktopGoogle
+import com.lifora.app.data.GoogleAccess
+import com.lifora.app.notify.SystemNotes
+import java.awt.Desktop
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+import java.nio.file.Files
+import java.util.Locale
+import java.util.Properties
+
+/*
+ * What the shared code (shared/) needs from the device it runs on. The phone app has a file with the same names:
+ * app/src/main/java/com/lifora/app/platform/Platform.kt. Add to both or neither (docs/ARCHITECTURE.md, "Phone and computer").
+ */
+
+const val IS_COMPUTER = true
+/** What texts call this device. */
+const val DEVICE = "computer"
+
+/** Written by the build: the version and the Google client (desktop/build.gradle.kts). */
+internal val BUILD = Properties().apply { Prefs::class.java.getResourceAsStream("/lifora.properties")?.use { load(it) } }
+val APP_VERSION: String get() = BUILD.getProperty("version", "")
+
+/** A mouse is exact, so rows are lower than on a phone and more fits in the window. */
+val TOUCH: Dp = 36.dp
+val ROW: Dp = 44.dp
+/** Text is one step smaller than on a phone. */
+const val TEXT_STEP = 1
+
+val IS_WINDOWS = System.getProperty("os.name").orEmpty().startsWith("Windows")
+
+/** Where this app keeps its things. Tests give a folder of their own. */
+class PlatformContext(val filesDir: File, val cacheDir: File = File(filesDir, "cache")) {
+    private val open = HashMap<String, Prefs>()
+    /** One object for each name, so two parts of the app never write over each other. */
+    fun prefs(name: String): Prefs = synchronized(open) { open.getOrPut(name) { Prefs(File(filesDir, "settings/$name.json")) } }
+
+    companion object {
+        /** The usual place for an app's data on this system. */
+        fun ofSystem(): PlatformContext {
+            val home = System.getProperty("user.home")
+            fun env(k: String) = System.getenv(k)?.takeIf { it.isNotBlank() }
+            return if (IS_WINDOWS) File(env("LOCALAPPDATA") ?: "$home\\AppData\\Local", "LiforaData").let { PlatformContext(it) }
+            else PlatformContext(File(env("XDG_DATA_HOME") ?: "$home/.local/share", "lifora"), File(env("XDG_CACHE_HOME") ?: "$home/.cache", "lifora"))
+        }
+    }
+}
+fun PlatformContext.prefs(name: String): Prefs = this.prefs(name)
+val PlatformContext.deviceOnlyDir: File get() = filesDir.apply { mkdirs() }
+
+val LocalPlatform = staticCompositionLocalOf<PlatformContext> { error("No PlatformContext") }
+val platformContext: PlatformContext @Composable get() = LocalPlatform.current
+
+/** The size a page has: the window without the side bar, in dp. */
+data class Screen(val screenWidthDp: Int, val screenHeightDp: Int, val fontScale: Float)
+val LocalScreen = compositionLocalOf { Screen(1100, 760, 1f) }
+@Composable
+fun screen(): Screen = LocalScreen.current
+
+/** Whether this system writes 17:30 or 5:30 pm. */
+private val clock24 by lazy {
+    val p = (java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, Locale.getDefault(Locale.Category.FORMAT)) as? java.text.SimpleDateFormat)?.toPattern().orEmpty()
+    'a' !in p
+}
+@Composable
+fun uses24Hours(): Boolean = clock24
+
+fun countries(ctx: PlatformContext): List<String?> = listOf(Locale.getDefault(Locale.Category.FORMAT).country, Locale.getDefault().country)
+
+/** "#4c78a8" as an ARGB number; throws when it is not a colour. */
+fun colorNumber(hex: String?): Int {
+    val h = requireNotNull(hex).removePrefix("#")
+    require(hex.startsWith("#") && (h.length == 6 || h.length == 8))
+    val n = h.toLong(16)
+    return (if (h.length == 6) n or 0xFF000000 else n).toInt()
+}
+
+/** Pages that can go back, the newest last. Esc and Alt+Left use it (ui/shell/Shortcuts.kt). */
+class BackStack {
+    private val handlers = mutableListOf<() -> Unit>()
+    fun add(h: () -> Unit): () -> Unit { handlers += h; return { handlers -= h } }
+    fun back(): Boolean { handlers.lastOrNull()?.invoke() ?: return false; return true }
+}
+val LocalBack = staticCompositionLocalOf { BackStack() }
+
+@Composable
+fun BackHandler(enabled: Boolean = true, onBack: () -> Unit) {
+    val stack = LocalBack.current
+    val now = androidx.compose.runtime.rememberUpdatedState(onBack)
+    if (enabled) androidx.compose.runtime.DisposableEffect(stack) { val off = stack.add { now.value() }; onDispose(off) }
+}
+
+fun systemToast(ctx: PlatformContext?, msg: String) = SystemNotes.show("Lifora", msg)
+
+fun googleAccess(ctx: PlatformContext): GoogleAccess = DesktopGoogle(ctx)
+
+// ---- files ----
+
+/** A file the person picked. [bytes] reads it; call that away from the main thread. */
+class Picked(val name: String, val type: String, val size: Long, val bytes: () -> ByteArray)
+
+fun pickedFile(f: File) = Picked(f.name, runCatching { Files.probeContentType(f.toPath()) }.getOrNull() ?: "application/octet-stream", f.length()) { f.readBytes() }
+
+/** The window the system's own file boxes belong to. */
+var mainFrame: Frame? = null
+
+private fun ask(title: String, mode: Int, several: Boolean = false, name: String? = null): List<File> {
+    val d = FileDialog(mainFrame, title, mode)
+    d.isMultipleMode = several
+    if (name != null) d.file = name
+    d.isVisible = true
+    return d.files.orEmpty().toList()
+}
+
+@Composable
+fun rememberFilePicker(types: List<String> = emptyList(), several: Boolean = false, onPicked: (List<Picked>) -> Unit): () -> Unit {
+    val now = androidx.compose.runtime.rememberUpdatedState(onPicked)
+    return remember(several) { { now.value(ask(if (several) "Choose files" else "Choose a file", FileDialog.LOAD, several).map(::pickedFile)) } }
+}
+
+/** Asks where to save, then hands over where to write, or null when the person changed their mind. Writing throws when it fails. */
+@Composable
+fun rememberFileSave(mime: String): (name: String, onPlace: (((ByteArray) -> Unit)?) -> Unit) -> Unit = remember(mime) {
+    { name, onPlace ->
+        val f = ask("Save", FileDialog.SAVE, name = name).firstOrNull()
+        // a name typed without its ending gets the one it needs
+        val end = name.substringAfterLast('.', "")
+        val to = f?.let { if (it.extension.isEmpty() && end.isNotEmpty()) File(it.path + "." + end) else it }
+        onPlace(to?.let { t -> { bytes -> t.writeBytes(bytes) } })
+    }
+}
+
+/** A folder for copies that other apps are asked to show. */
+fun openDir(ctx: PlatformContext): File = File(ctx.cacheDir, "open")
+
+/** Shows [file] in the program this computer uses for it; false when there is none. */
+fun showFile(ctx: PlatformContext, file: File, type: String): Boolean = openOutside(file.absolutePath) || runCatching { Desktop.getDesktop().open(file) }.isSuccess
+
+/** Opens a web page or a file with the system's own command. */
+fun openOutside(target: String): Boolean = try {
+    if (IS_WINDOWS) { if (target.startsWith("http")) Desktop.getDesktop().browse(java.net.URI(target)) else Desktop.getDesktop().open(File(target)); true }
+    else ProcessBuilder("xdg-open", target).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().let { p -> !p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() == 0 }
+} catch (_: Exception) { false }
+
+/** A pop-up that lays itself out over the whole window. */
+val FULL_DIALOG = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)

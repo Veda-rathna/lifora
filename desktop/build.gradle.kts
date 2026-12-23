@@ -1,0 +1,89 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.compose.desktop)
+}
+
+val appVersion = "1.0.0"
+
+// The Google client of type "Desktop app" (docs/GOOGLE_DRIVE.md). Never committed; without it the app works, but cannot connect to Google.
+val google = Properties().apply {
+    val f = rootProject.file("google-desktop.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val buildInfo = tasks.register("buildInfo") {
+    val out = layout.buildDirectory.dir("generated/info")
+    val values = mapOf(
+        "version" to appVersion,
+        "clientId" to (System.getenv("LIFORA_GOOGLE_CLIENT_ID") ?: google.getProperty("clientId", "")),
+        "clientSecret" to (System.getenv("LIFORA_GOOGLE_CLIENT_SECRET") ?: google.getProperty("clientSecret", "")),
+    )
+    inputs.properties(values)
+    outputs.dir(out)
+    doLast { out.get().file("lifora.properties").asFile.writeText(values.entries.joinToString("\n", postfix = "\n") { "${it.key}=${it.value}" }) }
+}
+
+// the code the phone and the computer app have in common (docs/ARCHITECTURE.md, "Phone and computer")
+sourceSets["main"].java.srcDir("../shared/src/main/java")
+kotlin.sourceSets["main"].kotlin.srcDir("../shared/src/main/java")
+sourceSets["main"].resources.srcDir(buildInfo)
+
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+
+dependencies {
+    implementation(compose.desktop.currentOs)
+    implementation(libs.desktop.material3)
+    implementation(libs.desktop.icons)
+    implementation(libs.desktop.navigation)
+    implementation(libs.desktop.lifecycle)
+    implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
+    implementation(libs.jna.platform)
+    implementation(libs.pdfbox)
+    implementation(libs.org.json)
+    testImplementation(libs.junit)
+    testImplementation(libs.desktop.viewmodel)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+}
+
+compose.desktop {
+    application {
+        mainClass = "com.lifora.app.MainKt"
+        jvmArgs += listOf("-Xmx512m", "-Dfile.encoding=UTF-8")
+        // lets Main.kt give the window its name on Linux
+        if (org.gradle.internal.os.OperatingSystem.current().isLinux) jvmArgs += "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm)
+            packageName = "Lifora"
+            packageVersion = appVersion
+            description = "Tasks, money, habits and renewals in one place"
+            vendor = "Lifora"
+            // sign-in listener, preferences of the system, unsafe (used by libraries)
+            modules("jdk.httpserver", "java.naming", "jdk.unsupported", "jdk.crypto.ec", "java.management")
+            windows {
+                iconFile.set(project.file("icons/lifora.ico"))
+                menu = true
+                shortcut = true
+                perUserInstall = true
+                dirChooser = true
+                // never change: it is how Windows knows a new version replaces the old one
+                upgradeUuid = "7b1f7a52-52c7-4f0e-9d3b-2f5c2f0a9c41"
+            }
+            linux {
+                iconFile.set(project.file("icons/lifora.png"))
+                packageName = "lifora"
+                shortcut = true
+                menuGroup = "Office"
+                appCategory = "Office"
+            }
+        }
+        buildTypes.release.proguard { isEnabled.set(false) }
+    }
+}

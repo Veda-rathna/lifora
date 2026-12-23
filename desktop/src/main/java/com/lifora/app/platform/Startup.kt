@@ -1,0 +1,26 @@
+package com.lifora.app.platform
+
+import com.sun.jna.platform.win32.Advapi32Util
+import com.sun.jna.platform.win32.WinReg
+import java.io.File
+
+/** Starting with the computer. Only an installed Lifora can: [program] is null when it runs from its source code. */
+object Startup {
+    /** Started by the system: only the tray icon shows, no window. */
+    const val QUIET = "--quiet"
+    private const val RUN = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+    private const val NAME = "Lifora"
+    val program: String? = System.getProperty("jpackage.app-path")
+    private val entry get() = File(System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.config"), "autostart/lifora.desktop")
+
+    var on: Boolean
+        get() = runCatching { if (IS_WINDOWS) Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN, NAME) else entry.exists() }.getOrDefault(false)
+        set(v) {
+            val p = program ?: return
+            runCatching {
+                if (IS_WINDOWS) { if (v) Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, RUN, NAME, "\"$p\" $QUIET") else Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN, NAME) }
+                else if (v) { entry.parentFile.mkdirs(); entry.writeText("[Desktop Entry]\nType=Application\nName=Lifora\nExec=\"$p\" $QUIET\nX-GNOME-Autostart-enabled=true\n") }
+                else entry.delete()
+            }
+        }
+}

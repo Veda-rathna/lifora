@@ -1,0 +1,32 @@
+package com.lifora.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+/**
+ * The header of a page on a computer: its title and its own add button, written out because there is room. Search, notifications and the state of
+ * Google Drive are always in view in the side bar, so they are not repeated here ([showBell] and [voice] are for the phone).
+ */
+@Composable
+fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, @Suppress("UNUSED_PARAMETER") showBell: Boolean = true, onBack: (() -> Unit)? = null, @Suppress("UNUSED_PARAMETER") voice: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (onBack != null) GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack)
+        Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+        if (addLabel != null && onAdd != null) PrimaryButton(addLabel, onAdd, icon = Icons.Outlined.Add)
+    }
+}

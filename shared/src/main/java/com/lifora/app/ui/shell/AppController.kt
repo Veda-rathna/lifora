@@ -1,0 +1,231 @@
+package com.lifora.app.ui.shell
+
+import com.lifora.app.platform.DEVICE
+import com.lifora.app.platform.systemToast
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import com.lifora.app.data.Session
+import com.lifora.app.data.StateStore
+import com.lifora.app.model.State
+import com.lifora.app.model.User
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/** The main places. Home, Calendar, Tasks and Money are in the bar; the rest is reached through the [Place]s under More. */
+enum class Tab(val route: String, val label: String) {
+    HOME("home", "Home"), CALENDAR("calendar", "Calendar"), TASKS("tasks", "Tasks"), MONEY("money", "Money"),
+    TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
+
+    companion object {
+        val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)
+        val MORE = listOf(TRACK, ASSETS, SETTINGS)
+        fun of(route: String?): Tab? = entries.firstOrNull { route?.substringBefore('?') == it.route }
+    }
+}
+
+/** What the Add menu and page add buttons can open (App.tsx AddKind). */
+enum class AddKind { MENU, TASK, ASSET, SUB, EXPENSE, INCOME, RECEIVED, IMPORT, TEMPLATE, HABIT, MONEY_MENU, TRANSFER, ACCOUNT }
+
+/** How long a ticked row stays to show its tick, cross out its title and fold away. */
+const val LEAVE_MS = 620L
+
+/** A question in the app's own dialog (ask() in the web app's ui.tsx). */
+data class Ask(val title: String, val body: String? = null, val ok: String = "OK", val cancel: String? = "Cancel", val danger: Boolean = false, val answer: CompletableDeferred<Boolean> = CompletableDeferred())
+
+/** Global modal sheets opened from anywhere (search, today summary, auto-plan...). Screens add their own. */
+sealed interface ShellModal {
+    data object Search : ShellModal
+    data object Today : ShellModal
+    data class Quick(val text: String) : ShellModal
+    /** Speak to add; [money] on the money pages, where every sentence is about money. */
+    data class Voice(val money: Boolean = false) : ShellModal
+    data class AutoPlan(val taskIds: List<String>? = null, val days: Int? = null) : ShellModal
+}
+
+/**
+ * Everything a screen needs from the app, given through [LocalApp]:
+ * the data ([state], [update]), navigation ([go]), messages ([toast], [ask]) and the shared sheets.
+ */
+@Stable
+class AppController(
+    val session: Session,
+    user: User,
+    val store: StateStore,
+    private val nav: NavHostController?,
+    val snackbar: SnackbarHostState,
+    val scope: CoroutineScope,
+    private val context: com.lifora.app.platform.PlatformContext? = null,
+    private val leave: (Tab, String?) -> Unit = { _, _ -> },
+) {
+    /** False in the box a widget opens over the home screen (widget/WidgetAddActivity): it has the forms but no pages, so [go] leaves for the app. */
+    val inApp: Boolean get() = nav != null
+
+    /** Whose data this is; changes when Google Drive is connected. */
+    var user by mutableStateOf(user)
+
+    /** On-device UI preferences (what the web keeps in localStorage). */
+    val prefs = UiPrefs(context)
+
+    /** The global focus timer; survives tab switches. */
+    val focus = FocusController(this, prefs)
+
+    /** The task the "This keeps slipping" sheet is about, or null. */
+    var pushOffer by mutableStateOf<com.lifora.app.model.Task?>(null)
+
+    /** Call right after a push, snooze or move was saved, with the task as saved (PushOffer.tsx offerAfterPush). */
+    fun offerAfterPush(task: com.lifora.app.model.Task) { if (com.lifora.app.domain.Pushes.shouldOffer(task)) pushOffer = task }
+
+    /** Connection state (the browser's online / offline events). */
+    val net = com.lifora.app.data.NetWatch(context)
+
+    /** Opens Google's page to connect Google Drive (or to sign in again); set by ShellHooks. [connecting] while that runs. */
+    var connectDrive: () -> Unit = {}
+    var connecting by mutableStateOf(false)
+
+    /** Opens what a link, shortcut or notification asked for (App.tsx takeUrl). */
+    fun handleLaunch(r: com.lifora.app.domain.LaunchRequest) {
+        r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
+        when (r.action) {
+            "quick" -> if (r.voice) modal = ShellModal.Voice() else add = AddKind.MENU
+            "task" -> add = AddKind.TASK
+            "expense" -> add = AddKind.EXPENSE
+            "income" -> add = AddKind.INCOME
+            "asset" -> add = AddKind.ASSET
+            "sub" -> add = AddKind.SUB
+        }
+        if (r.view == "today") modal = ShellModal.Today
+    }
+
+    val state: State get() = store.state.value
+
+    /** Changes the data; saved on this phone at once and in Google Drive shortly after. */
+    fun update(fn: (State) -> State) = store.update(fn)
+
+    /** Deletes those of [files] that nothing uses any more. Call it once the change that let go of them is saved, never from an open form. */
+    fun dropFiles(files: List<com.lifora.app.model.Attachment>?) {
+        val used = com.lifora.app.data.DriveFiles.ids(state)
+        for (a in files.orEmpty()) if (a.id !in used) session.files.remove(a.id)
+    }
+
+    private val openTab: Tab? get() = Tab.of(nav?.currentDestination?.route)
+
+    /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. The tab that is open stays as it is and only gets the new [focus]. */
+    fun go(tab: Tab, focus: String? = null) {
+        if (nav == null) return leave(tab, focus)
+        // never navigate to the tab that is open: NavHost then draws the page anew from nothing, which looks like it disappears and comes back
+        if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.let { it["go"] = FocusSent.next(it["go"], focus) }; return }
+        val route = if (focus != null) "${tab.route}?focus=${java.net.URLEncoder.encode(focus, "UTF-8").replace("+", "%20")}" else tab.route
+        nav.navigate(route) {
+            if (tab == Tab.HOME) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
+        }
+    }
+
+    /** The place on screen, null when it is not at its start (a page of Settings, one asset). Kept by the screens behind More through [Showing]. */
+    internal var showing by mutableStateOf<Place?>(null)
+
+    /** Opens a place picked under More, always from its start: a page of the same tab that is open now is left first. Nothing happens when it is on screen already. */
+    fun open(place: Place) {
+        if (openTab == place.tab && showing == place) return
+        if (nav?.previousBackStackEntry != null && openTab == place.tab) nav.popBackStack()
+        go(place.tab, place.focus)
+    }
+
+    fun back() { nav?.popBackStack() }
+
+    /**
+     * Waits until the screens exist. The NavHost is drawn inside the Scaffold, after the shell's own effects have started,
+     * so a link handled at start (app opened from a notification or shortcut) must wait for it before [go].
+     */
+    suspend fun awaitScreens() { nav?.currentBackStackEntryFlow?.first() }
+
+    /** Tasks ticked a moment ago: their rows show the tick and leave (ListRow leaving) before the data changes. */
+    val finishing = androidx.compose.runtime.mutableStateMapOf<String, Unit>()
+
+    /** Shows [id] as done for a moment, then runs [save]. A second tap while it leaves does nothing. */
+    fun finish(id: String, save: () -> Unit) {
+        if (id in finishing) return
+        finishing[id] = Unit
+        scope.launch { try { kotlinx.coroutines.delay(LEAVE_MS) } finally { save(); finishing.remove(id) } }
+    }
+
+    /** A short message at the bottom; with [undo] it offers an Undo button for 6 seconds. Outside the app it is Android's own, which stays when the box has closed. */
+    fun toast(msg: String, undo: (() -> Unit)? = null) {
+        if (!inApp) { systemToast(context, msg); return }
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar(msg, actionLabel = if (undo != null) "Undo" else null, duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
+
+    var asking by mutableStateOf<Ask?>(null)
+        private set
+
+    /** Asks in the app's own dialog; true when the person picks [Ask.ok]. */
+    suspend fun ask(q: Ask): Boolean { asking = q; return try { q.answer.await() } finally { if (asking === q) asking = null } }
+    suspend fun ask(title: String, body: String? = null, ok: String = "OK", cancel: String = "Cancel", danger: Boolean = false) = ask(Ask(title, body, ok, cancel, danger))
+
+    var add by mutableStateOf<AddKind?>(null)
+
+    /** A ready draft for the form [add] opens (a Task, ManualExpense, IncomeSource or ReceivedMoney); AddHost uses and clears it. */
+    var addPrefill by mutableStateOf<Any?>(null)
+    var modal by mutableStateOf<ShellModal?>(null)
+
+    fun signOut() = scope.launch {
+        if (!ask("Sign out?", "Lifora is removed from this $DEVICE. Everything stays in the Google Drive of ${user.email}; sign in again to get it back.", ok = "Sign out")) return@launch
+        if (!session.signOut()) {
+            val ok = ask("Sign out and lose unsaved changes?", com.lifora.app.domain.Offline.lostChangesBody(store.pending.value), ok = "Sign out anyway", cancel = "Stay signed in", danger = true)
+            if (ok) session.signOut(force = true)
+        }
+    }
+}
+
+/** What [AppController.go] asked the open tab to show. Each one has its own number, so asking for the same item again is a new one. */
+data class FocusSent(val no: Int, val focus: String?) {
+    companion object {
+        /** Kept as text ("3|goals") because it is saved with the page. */
+        fun next(last: String?, focus: String?) = "${(last?.substringBefore('|')?.toIntOrNull() ?: 0) + 1}|${focus.orEmpty()}"
+        /** [route]: the focus the page was opened with, used until [sent] says something newer. */
+        fun of(sent: String?, route: String?) = if (sent == null) FocusSent(0, route) else FocusSent(sent.substringBefore('|').toIntOrNull() ?: 0, sent.substringAfter('|').ifEmpty { null })
+    }
+}
+
+/** The number of the [FocusSent] the screen is showing; [OnFocus] reads it. */
+val LocalFocusNo = androidx.compose.runtime.compositionLocalOf { 0 }
+
+/** Runs [handle] once for every time the screen is asked to show [focus], and not again when the screen comes back (Back, a rotated phone). */
+@Composable
+fun OnFocus(focus: String?, handle: suspend (String) -> Unit) {
+    val no = LocalFocusNo.current
+    var handled by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1) }
+    androidx.compose.runtime.LaunchedEffect(focus, no) { if (focus != null && handled != no) { handled = no; handle(focus) } }
+}
+
+val LocalApp = staticCompositionLocalOf<AppController> { error("No AppController") }
+
+/** A screen behind More says which [Place] it shows, so picking that place again changes nothing. */
+@Composable
+fun Showing(place: Place?) {
+    val app = LocalApp.current
+    androidx.compose.runtime.LaunchedEffect(place) { app.showing = place }
+}
+
+/** The current data, refreshed on every change. */
+@Composable
+fun appState(): State {
+    val app = LocalApp.current
+    val s by app.store.state.collectAsState()
+    return s
+}

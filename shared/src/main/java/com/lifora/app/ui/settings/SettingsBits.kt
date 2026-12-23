@@ -1,0 +1,242 @@
+package com.lifora.app.ui.settings
+
+import com.lifora.app.platform.screen
+import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.MoreItem
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import com.lifora.app.ui.components.FieldShape
+import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.theme.glass
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.lifora.app.ui.components.ColorField
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.LCard
+import com.lifora.app.ui.components.ToggleRow
+import com.lifora.app.ui.components.parseHexColor
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.Space
+
+// Building blocks of the Settings page (More.tsx / SettingsMore.tsx): SHead, SRow, SwitchRow.
+// They are internal to the app module so the notification section can use the same rows.
+
+/** Section heading (the web's `SHead`). */
+@Composable
+internal fun SHead(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Space.xl, bottom = Space.md).semantics { heading() })
+}
+
+/** The grey card a section sits in. Rows draw a thin line above themselves; the card hides the first one. */
+@Composable
+internal fun SCard(content: @Composable ColumnScope.() -> Unit) {
+    LCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+        Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).padding(horizontal = Space.lg)) {
+            Column(Modifier.fillMaxWidth().offset(y = (-1).dp), content = content)
+        }
+    }
+}
+
+/** A free block inside a card (chips, buttons, a paragraph). */
+@Composable
+internal fun SBlock(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().topLine().padding(vertical = Space.md), verticalArrangement = Arrangement.spacedBy(Space.md), content = content)
+}
+
+@Composable
+internal fun Modifier.topLine(): Modifier { val c = Lc.line; return drawBehind { drawLine(c, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) } }
+
+/** A named thing in a settings list (category, life area): tap to rename, the rest in [menu]. */
+@Composable
+internal fun SItem(name: String, color: String, menu: List<MoreItem>, onClick: () -> Unit, meta: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().topLine().clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        NameDot(color)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+        MoreMenu("More for ${name.ifEmpty { "this area" }}", menu)
+    }
+}
+
+/** The little paragraph under a card. */
+@Composable
+internal fun SNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(top = Space.sm))
+}
+
+/**
+ * One settings row: label and an optional description on the left, the control on the right. [controlWidth] fixes the control's
+ * width; the control drops under the text only on tiny phones (below 340dp) or with large text (above 1.2x).
+ */
+@Composable
+internal fun SRow(
+    label: String, modifier: Modifier = Modifier, desc: String? = null, controlWidth: Dp? = null, line: Boolean = true,
+    control: (@Composable () -> Unit)? = null,
+) {
+    val stacked = control != null && (screen().screenWidthDp < 340 || LocalDensity.current.fontScale > 1.2f)
+    val base = modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).heightIn(min = Space.row).padding(vertical = Space.sm)
+    val text: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+    }
+    if (stacked) Column(base, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        text(Modifier.fillMaxWidth())
+        Box(if (controlWidth != null) Modifier.widthIn(max = controlWidth).fillMaxWidth() else Modifier) { control!!() }
+    } else Row(base, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        text(Modifier.weight(1f))
+        if (control != null) Box(if (controlWidth != null) Modifier.width(controlWidth) else Modifier) { control() }
+    }
+}
+
+/** A row that does something when tapped: label, optional small line, chevron. */
+@Composable
+internal fun ActionRow(label: String, onClick: () -> Unit, desc: String? = null, danger: Boolean = false, line: Boolean = true, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    Row(
+        Modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = Lc.muted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = if (danger) Lc.bad else Lc.ink)
+            if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = if (danger) Lc.bad else Lc.muted)
+    }
+}
+
+/** A compact number with - and + in one field-shaped box, narrow enough to sit beside its label. */
+@Composable
+internal fun SStepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, unit: String, step: Int = 1) {
+    var text by remember(value) { mutableStateOf(value.toString()) }
+    val suffix = VisualTransformation { t ->
+        TransformedText(AnnotatedString("${t.text} $unit"), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset
+            override fun transformedToOriginal(offset: Int) = minOf(offset, t.text.length)
+        })
+    }
+    Row(Modifier.fillMaxWidth().glass(Lc, FieldShape, Lc.field).heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
+        IconButton({ onChange((value - step).coerceIn(min, max)) }, Modifier.size(Space.tap), enabled = value > min) {
+            Icon(Icons.Outlined.Remove, "Decrease number", tint = if (value > min) Lc.ink else Lc.faint.copy(alpha = .5f))
+        }
+        BasicTextField(
+            text, { t -> text = t.filter { it.isDigit() }.take(4); text.toIntOrNull()?.let { onChange(it.coerceIn(min, max)) } },
+            Modifier.weight(1f).semantics { contentDescription = "Number" }, singleLine = true, visualTransformation = suffix,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Lc.ink, textAlign = TextAlign.Center), cursorBrush = SolidColor(Lc.ink),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        IconButton({ onChange((value + step).coerceIn(min, max)) }, Modifier.size(Space.tap), enabled = value < max) {
+            Icon(Icons.Outlined.Add, "Increase number", tint = if (value < max) Lc.ink else Lc.faint.copy(alpha = .5f))
+        }
+    }
+}
+
+/** An on/off setting: the whole row is one tap target (the web's `SwitchRow`). */
+@Composable
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, desc: String? = null) {
+    Box(Modifier.fillMaxWidth().topLine()) { ToggleRow(label, checked, onChange, sub = desc, modifier = Modifier.padding(vertical = Space.xs)) }
+}
+
+/** Buttons in a row; they wrap onto more lines when the row is narrow. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun BtnRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) { content() }
+}
+
+/** The 18-colour palette in a pop-up (the web's ColorInput). */
+@Composable
+internal fun ColorDialog(color: String, label: String, onPick: (String) -> Unit, onClose: () -> Unit) {
+    com.lifora.app.ui.components.GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 360.dp)) {
+        Box {
+            Column(Modifier.padding(Space.lg).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                Text(label, style = MaterialTheme.typography.titleSmall)
+                ColorField(color, { onPick(it); onClose() }, inline = true)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { GhostButton("Close", onClose) }
+            }
+        }
+    }
+}
+
+/** Type or change a name (life areas, categories). Save needs some text. */
+@Composable
+internal fun NameDialog(title: String, initial: String, onSave: (String) -> Unit, onClose: () -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    fun save() { if (name.isNotBlank()) { onSave(name.trim()); onClose() } }
+    com.lifora.app.ui.components.GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 360.dp)) {
+        Column(Modifier.padding(Space.lg).imePadding(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            LTextField(name, { name = it }, description = title, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
+                GhostButton("Cancel", onClose)
+                PrimaryButton("Save", ::save, enabled = name.isNotBlank())
+            }
+        }
+    }
+}
+
+/** The colour of a life area or category in front of its name. */
+@Composable
+internal fun NameDot(color: String) = Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(color)))

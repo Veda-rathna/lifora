@@ -17,4 +17,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Lifora"
-include(":app")
+include(":app", ":desktop")

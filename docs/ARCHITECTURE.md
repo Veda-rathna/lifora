@@ -1,6 +1,6 @@
-# Lifora for Android: architecture and rules
+# Lifora: architecture and rules
 
-A fully native app (Kotlin, Jetpack Compose, Material 3). No WebView, no web code. Since 3.0.0 there is no Lifora server or account: the
+The Android app, and since 3.4.0 the computer app beside it ("Phone and computer" below). A fully native app (Kotlin, Jetpack Compose, Material 3). No WebView, no web code. Since 3.0.0 there is no Lifora server or account: the
 data is on the phone and, when the person connects it, in their own Google Drive ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)). The web app is a
 separate product; the app began as a port of it, which is why names and rules below still point to its files.
 
@@ -17,6 +17,25 @@ separate product; the app began as a port of it, which is why names and rules be
 | `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
 | `widget/` | Home screen widgets (see below). |
 | `notify/` | Reminders as Android notifications (WorkManager + alarms), computed on the device. |
+
+## Phone and computer
+
+| Folder | What it is |
+| --- | --- |
+| `shared/` | The code both apps have in common: rules, data, sync, and the pages. A plain source folder that `app` and `desktop` each compile; not a module of its own. |
+| `app/` | The Android app: its shell (tab bar, rail), glass that bends the page behind it, widgets, alarms, voice, Google Play services. |
+| `desktop/` | The Windows and Linux app: its window with a side bar, shortcuts, tray, reminders, sign-in through the browser. Compose Multiplatform for desktop; no browser inside. |
+
+- `shared/` never imports `android.*` or `java.awt.*`. What differs between the devices has the same name in both apps: `platform/Platform.kt`, `platform/Mouse.kt`,
+  `ui/components/Glass.kt`, `ui/components/PageScaffold.kt`, `ui/shell/AppShell.kt`, `ui/settings/DeviceRows.kt`, `data/GoogleAccess.kt` and a few more. Add a function to both or neither,
+  and compile both: `./gradlew :app:compileDebugKotlin :desktop:compileKotlin`.
+- `Space.tap` and `Space.row` are smaller on a computer and text is one step smaller (`TOUCH`, `ROW`, `TEXT_STEP`). Use them, not 48.dp.
+- Read the size with `screen()`. On a computer it is the room beside the side bar and follows the window.
+- Texts say `$DEVICE` where they would say "phone".
+- A computer page is not a stretched phone page: two columns (`pageColumns()`, `Columns`), a `ScrollBar`, Settings with its pages on the left. `ListRow` opens the menu of its three
+  dots with a right click; other rows get that with `LocalRowMenu` and `Modifier.rowMenu`.
+- Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
+- Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux. Uninstalling leaves it there.
 
 ## How data flows
 

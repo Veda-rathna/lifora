@@ -1,0 +1,266 @@
+package com.lifora.app.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Balance
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Engine
+import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Goals
+import com.lifora.app.domain.Inbox
+import com.lifora.app.domain.MoneyStyle
+import com.lifora.app.domain.money
+import com.lifora.app.model.Priority
+import com.lifora.app.model.Task
+import com.lifora.app.model.TaskStatus
+import com.lifora.app.platform.ScrollBar
+import com.lifora.app.platform.screen
+import com.lifora.app.ui.components.CardShape
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassPage
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.PageHeader
+import com.lifora.app.ui.components.ProgressBar
+import com.lifora.app.ui.components.SecondaryButton
+import com.lifora.app.ui.components.StatItem
+import com.lifora.app.ui.components.StatPanel
+import com.lifora.app.ui.components.parseHexColor
+import com.lifora.app.ui.sheets.QuickAddPanel
+import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
+import com.lifora.app.ui.shell.ShellModal
+import com.lifora.app.ui.shell.Tab
+import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.tasks.TipEmpty
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.Space
+
+/** Width in dp from which Home shows the right panel (Today / Focus) beside its content, like the web's wide layout. */
+const val HOME_TWO_COLUMNS_DP = 840
+
+/** Below this width (web max-width 899px) only the first two further sections show until "Show more". */
+private const val NARROW_DP = 900
+private const val PHONE_DP = 600
+
+/**
+ * The Home tab (Home.tsx): greeting, quick add, the Today shelf, this week's workload, nudges, the month at a glance
+ * and the further sections. From 840dp wide the brief and the focus timer sit in a right panel.
+ */
+@Composable
+fun HomeScreen(focus: String?) {
+    val app = LocalApp.current
+    OnFocus(focus) { if (it == "today") app.modal = ShellModal.Today }
+    val wide = screen().screenWidthDp >= HOME_TWO_COLUMNS_DP
+    GlassPage(header = { PageHeader("Home", "Add", { app.add = AddKind.MENU }) }) { pad ->
+        if (wide) Row(Modifier.fillMaxSize()) {
+            val rows = rememberLazyListState()
+            Box(Modifier.weight(1.55f)) { ScrollBar(rows); LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() } }
+            SidePanel(Modifier.padding(top = pad.calculateTopPadding()).weight(1f).widthIn(min = 320.dp, max = 420.dp))
+        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
+    }
+}
+
+@Composable
+private fun ShelfHeader(title: String, count: Int? = null, actions: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(top = Space.lg).heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        if (count != null && count > 0) Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        Spacer(Modifier.weight(1f))
+        actions()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+private fun LazyListScope.homeContent() {
+    item(key = "home-body") { HomeBody() }
+}
+
+/** Everything under the header. One item so section state (more/less) recomposes simply. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeBody() {
+    val app = LocalApp.current
+    val state = appState()
+    val ref = Dates.today()
+    val cur = state.settings.money
+    val width = screen().screenWidthDp
+    val phone = width < PHONE_DP
+    val narrow = width < NARROW_DP
+
+    val items = remember(state, ref) { Engine.allItems(state, ref) }
+    val attention = Engine.needsAttention(items, ref)
+    val overdue = items.count { it.status == "overdue" }
+    val week = items.count { it.date != null && it.date >= ref && it.date <= Dates.addDays(ref, 7) }
+    val activeGoals = state.goals.filter { it.done != true }.map { it to Goals.goalProgress(state, it, ref) }
+    val month = Finance.periodRange("month", ref)
+    val inc = Finance.incomeIn(state, month).sumOf { it.amount }
+    val out = Finance.spentIn(state, month).sumOf { it.amount }
+    val overall = state.budgets.find { it.categoryId.isNullOrEmpty() && it.period == "month" }
+    val ob = overall?.let { Finance.budgetInfo(state, it, ref) }
+    val hello = greeting(hourNow())
+    val first = app.user.name?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotEmpty() }
+
+    val todayList = attention.filter { it.status == "overdue" || it.status == "due" || it.date == ref }
+    val later = attention.filter { it !in todayList && it.kind != "budget" }
+    val watch = state.budgets.map { it to Finance.budgetInfo(state, it, ref) }.filter { it.second.state != "ok" || Finance.paceOver(it.second, ref) }.sortedByDescending { it.second.pct }.take(3)
+    val plans = state.plans.map { p ->
+        val mine = state.tasks.filter { it.planId == p.id && it.status != TaskStatus.ARCHIVED }
+        val done = mine.count { it.status == TaskStatus.DONE || it.history.any { h -> h.skipped != true } }
+        Triple(p, done, mine.size)
+    }
+    val bills = remember(state, ref) { Engine.upcomingObligations(state, 30, ref) }
+    val nudge = remember(state, ref) { Balance.nudgeArea(state, ref) }
+    var nudgeGone by remember(ref) { mutableStateOf(app.prefs.get("bal-nudge-$ref") != null) }
+    var more by remember { mutableStateOf(app.prefs.get("home-more") == "1") }
+    val inbox = Inbox.inboxCount(state.tasks)
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        // greeting
+        val facts = listOfNotNull("$overdue overdue".takeIf { overdue > 0 }, "$week this week".takeIf { week > 0 }, "$inbox to sort".takeIf { inbox > 0 })
+        Column(Modifier.fillMaxWidth().padding(top = Space.xs)) {
+            Text("$hello${if (first != null) ", $first" else ""}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Box(
+                    (if (inbox > 0) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") } else Modifier).weight(1f).heightIn(min = Space.tap),
+                    contentAlignment = Alignment.CenterStart,
+                ) { Text(if (facts.isEmpty()) "Nothing urgent. Enjoy your day." else facts.joinToString(", ") { it.replace(' ', '\u00A0') }, style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+                GhostButton("Summary", { app.modal = ShellModal.Today })
+            }
+        }
+
+        NowBar(Modifier.padding(top = Space.xs))
+
+        // quick add
+        QuickAddPanel(Modifier.padding(top = Space.xs), compact = true)
+
+        // Today shelf
+        ShelfHeader("Today", todayList.size) {
+            GhostButton("All tasks", { app.go(Tab.TASKS) })
+        }
+        if (todayList.isEmpty()) {
+            TipEmpty("home-today", { app.add = AddKind.TASK })
+        } else {
+            val rows = if (phone) todayList.take(4) else todayList
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth >= 560.dp) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        for (pair in rows.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            for (i in pair) androidx.compose.runtime.key(i.key) { ItemRow(i, Modifier.weight(1f)) }
+                            if (pair.size == 1) Box(Modifier.weight(1f))
+                        }
+                    }
+                } else Column(Modifier.fillMaxWidth()) { // each row carries its own gap, so the gap goes with it when the row leaves
+                    for ((n, i) in rows.withIndex()) androidx.compose.runtime.key(i.key) { ItemRow(i, gapBelow = if (n < rows.lastIndex) Space.sm else 0.dp) }
+                }
+            }
+        }
+
+        // this week
+        WorkloadMeter(Modifier.padding(top = Space.lg))
+
+        // life-area nudge
+        if (nudge != null && !nudgeGone) AreaNudge(
+            nudge,
+            onAdd = {
+                app.addPrefill = Task(id = "", title = "", priority = Priority.MEDIUM, status = TaskStatus.ACTIVE, dueDate = ref, reminders = state.settings.taskReminders, createdAt = ref, areaId = nudge.areaId)
+                app.add = AddKind.TASK
+            },
+            onDismiss = { app.prefs.set("bal-nudge-$ref", "1"); nudgeGone = true },
+        )
+
+        // this month at a glance
+        StatStrip(inc, out, cur, if (ob != null && overall != null) Triple(ob.pct, if (ob.left >= 0) "${fmtMoney(Math.floor(ob.perDay + 0.5), cur)}/day left" else "Over budget", overall.id) else null)
+
+        // further sections
+        val sections = buildList<Pair<String, @Composable () -> Unit>> {
+            if (activeGoals.isNotEmpty()) add("goals" to {
+                ShelfHeader("Goals") { GhostButton("See all", { app.go(Tab.TRACK, "goals") }) }
+                for ((g, p) in activeGoals.take(3)) ListRow(
+                    g.name, onClick = { app.go(Tab.TRACK, g.id) }, leading = { Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(g.color))) },
+                    amount = "${Math.round(p.overall * 100)}%",
+                ) { ProgressBar(p.overall.toFloat(), height = 6.dp, description = "${Math.round(p.overall * 100)}% of ${g.name}") }
+            })
+            if (watch.isNotEmpty()) add("watch" to {
+                ShelfHeader("Budgets to watch")
+                for ((b, info) in watch) ListRow(
+                    b.name, onClick = { app.go(Tab.MONEY, "budgets") },
+                    amount = if (info.left >= 0) "${fmtMoney(info.left, cur)} left" else "${fmtMoney(-info.left, cur)} over", amountColor = if (info.left < 0) Lc.bad else Color.Unspecified,
+                ) { ProgressBar(info.pct.toFloat(), color = if (info.state == "over") Lc.bad else Lc.accent, height = 6.dp, description = "${Math.round(info.pct * 100)}% of ${b.name} used") }
+            })
+            if (later.isNotEmpty()) add("later" to {
+                ShelfHeader("Due this week", later.size) { if (later.size > 6) GhostButton("See all", { app.go(Tab.TASKS) }) }
+                for (i in later.take(6)) androidx.compose.runtime.key(i.key) { ItemRow(i) }
+            })
+            if (plans.isNotEmpty()) add("plans" to {
+                ShelfHeader("Active plans", plans.size) { GhostButton("Manage", { app.go(Tab.TASKS, "plans") }) }
+                for ((p, done, total) in plans) ListRow(
+                    p.name, meta = if (p.paused) "Paused" else "$done of $total done", onClick = { app.go(Tab.TASKS, "plans") },
+                    amount = "${if (total > 0) Math.round(done.toDouble() / total * 100) else 0}%",
+                ) { ProgressBar(if (total > 0) done.toFloat() / total else 0f, height = 6.dp, description = "$done of $total done") }
+            })
+            if (bills.isNotEmpty()) add("bills" to {
+                ShelfHeader("Bills coming up", bills.size) { GhostButton("All bills", { app.go(Tab.MONEY, "bills") }) }
+                for (b in bills.take(5)) ListRow(b.label, meta = whenText(b.date, null, ref, weekday = true), amount = fmtMoney(b.amount, cur), onClick = { app.go(Tab.MONEY, "bills") })
+            })
+            if (state.plans.isNotEmpty() || state.tasks.any { !it.dueTime.isNullOrEmpty() && it.status == TaskStatus.ACTIVE }) add("health" to { Box(Modifier.padding(top = Space.md)) { HealthCard() } })
+        }
+        val collapsed = narrow && sections.size > 2 && !more
+        for ((k, s) in (if (collapsed) sections.take(2) else sections)) androidx.compose.runtime.key(k) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { s() } }
+        if (narrow && sections.size > 2) SecondaryButton(if (more) "Show less" else "Show more", {
+            more = !more; app.prefs.set("home-more", if (more) "1" else "0")
+        }, Modifier.fillMaxWidth().padding(top = Space.sm))
+    }
+}
+
+/** "This month": income, spent, left (or over) and the monthly budget. Tap opens Money. Hidden while there is nothing to show. */
+@Composable
+private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<Double, String, String>?) {
+    val app = LocalApp.current
+    if (inc == 0.0 && out == 0.0) return
+    ShelfHeader("This month")
+    StatPanel(listOfNotNull(
+        StatItem("Income", fmtMoney(inc, cur), color = if (inc > 0) Lc.ok else Color.Unspecified),
+        StatItem("Spent", fmtMoney(out, cur)),
+        StatItem(if (inc - out >= 0) "Left" else "Over", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
+        budget?.let { StatItem("Budget used", "${Math.round(it.first * 100)}%", it.second, if (it.first > 1) Lc.bad else Color.Unspecified) },
+    ), Modifier.clip(CardShape).clickable(role = Role.Button, onClickLabel = "Open Money") { app.go(Tab.MONEY, budget?.third) })
+}
