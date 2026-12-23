@@ -1,0 +1,134 @@
+@file:OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+
+package com.lifora.app.platform
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import com.lifora.app.data.GoogleAccess
+import com.lifora.app.data.PhoneGoogle
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSBundle
+import platform.Foundation.NSCachesDirectory
+import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSLocale
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
+import platform.Foundation.NSUserDomainMask
+import platform.Foundation.currentLocale
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenSettingsURLString
+import platform.UIKit.UIViewController
+import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
+import java.io.File
+import java.util.Locale
+
+/*
+ * What the shared code (shared/ and phone/) needs from the device it runs on, for the iPhone. The Android and computer apps have files with the same names.
+ * Add to all of them or to none (docs/ARCHITECTURE.md, "Phone and computer").
+ */
+
+const val IS_COMPUTER = false
+/** What texts call this device. */
+const val DEVICE = "phone"
+val APP_VERSION: String get() = info("CFBundleShortVersionString")
+
+/** A value of the app's Info.plist. */
+internal fun info(key: String): String = NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String ?: ""
+
+/** Smallest size of something a finger touches, and the usual height of a row. */
+val TOUCH: Dp = 48.dp
+val ROW: Dp = 56.dp
+/** Text sizes are made for a phone held in the hand. */
+const val TEXT_STEP = 0
+
+/** What only Swift can reach; the app hands it over at its start (iosApp/Lifora/LiforaApp.swift). */
+interface SwiftParts {
+    /** The key of Google's sign-in, in the iPhone's Keychain; null takes it away. */
+    fun saveKey(key: String?)
+    fun readKey(): String?
+    /** The folder the app and its widgets have in common; null when the app was installed without one. */
+    fun widgetsFolder(): String?
+    /** The home screen widgets read their file again. */
+    fun reloadWidgets()
+}
+
+/** Where this app keeps its things. Tests give a folder of their own. */
+class PlatformContext(val filesDir: File, val cacheDir: File = File(filesDir, "cache"), val swift: SwiftParts? = null) {
+    private val open = HashMap<String, Prefs>()
+    /** Android tells an app from one of its pages; here there is one of these. */
+    val applicationContext: PlatformContext get() = this
+    /** One object for each name, so two parts of the app never write over each other. */
+    fun prefs(name: String): Prefs = open.getOrPut(name) { Prefs(File(filesDir, "settings/$name.json")) }
+
+    companion object {
+        private fun dir(which: ULong) = File(NSSearchPathForDirectoriesInDomains(which, NSUserDomainMask, true).first() as String, "Lifora").apply { mkdirs() }
+        fun ofSystem(swift: SwiftParts?) = PlatformContext(dir(NSApplicationSupportDirectory), dir(NSCachesDirectory), swift)
+    }
+}
+fun PlatformContext.prefs(name: String): Prefs = this.prefs(name)
+/** A folder that the iPhone's own backup leaves out. */
+val PlatformContext.deviceOnlyDir: File get() = File(filesDir, "device").apply {
+    if (mkdirs()) NSURL.fileURLWithPath(path).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
+}
+
+val LocalPlatform = staticCompositionLocalOf<PlatformContext> { error("No PlatformContext") }
+val platformContext: PlatformContext @Composable get() = LocalPlatform.current
+
+/** The size of the screen in dp and the person's text size. */
+data class Screen(val screenWidthDp: Int, val screenHeightDp: Int, val fontScale: Float)
+@Composable
+fun screen(): Screen {
+    val d = LocalDensity.current
+    val s = LocalWindowInfo.current.containerSize
+    return Screen((s.width / d.density).toInt(), (s.height / d.density).toInt(), d.fontScale)
+}
+
+/** Whether this iPhone writes 17:30 or 5:30 pm. */
+@Composable
+fun uses24Hours(): Boolean = androidx.compose.runtime.remember { 'a' !in NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty() }
+
+/** The person's country as two letters, best guess first. */
+fun countries(ctx: PlatformContext): List<String?> = listOf(Locale.getDefault().country)
+
+/** "#4c78a8" as an ARGB number; throws when it is not a colour. */
+fun colorNumber(hex: String?): Int {
+    val h = requireNotNull(hex).removePrefix("#")
+    require(hex.startsWith("#") && (h.length == 6 || h.length == 8))
+    val n = h.toLong(16)
+    return (if (h.length == 6) n or 0xFF000000 else n).toInt()
+}
+
+/** Back on an iPhone is a swipe from the edge of the screen. */
+@Composable
+fun BackHandler(enabled: Boolean = true, onBack: () -> Unit) = androidx.compose.ui.backhandler.BackHandler(enabled, onBack)
+
+/** A message outside the app's own window: only Android's widgets add things there. */
+fun systemToast(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext?, @Suppress("UNUSED_PARAMETER") msg: String) = Unit
+
+fun googleAccess(ctx: PlatformContext): GoogleAccess = PhoneGoogle(ctx.swift)
+
+/** A pop-up that lays itself out over the whole window; its content keeps clear of the status bar and the keyboard itself. */
+val FULL_DIALOG = DialogProperties(usePlatformDefaultWidth = false, usePlatformInsets = false, useSoftwareKeyboardInset = false)
+
+// ---- the iPhone's own pages ----
+
+/** The window the app is shown in. */
+internal fun window(): UIWindow? = UIApplication.sharedApplication.connectedScenes.mapNotNull { it as? UIWindowScene }.flatMap { s -> s.windows.mapNotNull { it as? UIWindow } }.let { l -> l.firstOrNull { it.isKeyWindow() } ?: l.firstOrNull() }
+
+/** What is on top now, to show a page of the iPhone over it. */
+internal fun topPage(): UIViewController? {
+    var c = window()?.rootViewController ?: return null
+    while (true) c = c.presentedViewController?.takeIf { !it.isBeingDismissed() } ?: return c
+}
+
+/** Lifora's page in the iPhone's Settings: notifications, microphone. */
+internal fun openSettings() { NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any>(), null) } }

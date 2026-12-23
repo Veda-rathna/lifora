@@ -11,3 +11,4 @@ keystore.properties
 captures/
 desktop/build/
 google-desktop.properties
+ios/build/

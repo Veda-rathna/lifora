@@ -1,0 +1,99 @@
+# The Xcode project, made by XcodeGen (`xcodegen generate` in this folder): the made project is not in git. See docs/IPHONE.md.
+name: Lifora
+options:
+  bundleIdPrefix: com.lifora
+  deploymentTarget: { iOS: "16.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_IDENTITY: "-"
+    # the Google client of type "iOS": no secret, but nobody's business either; the build machine gives it (LIFORA_GOOGLE_IOS_CLIENT_ID=... xcodebuild)
+    LIFORA_GOOGLE_IOS_CLIENT_ID: ""
+targets:
+  Lifora:
+    type: application
+    platform: iOS
+    sources:
+      - Lifora
+      - Shared
+      - path: ../../app/src/main/res/font/inter.ttf
+        buildPhase: resources
+    preBuildScripts:
+      - name: Kotlin
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/../.."
+          ./gradlew :ios:embedAndSignAppleFrameworkForXcode
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lifora.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: "$(inherited) -framework LiforaKit -lz"
+    entitlements:
+      path: Lifora/Lifora.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.lifora.app]
+    info:
+      path: Lifora/Info.plist
+      properties:
+        CFBundleDisplayName: Lifora
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LiforaGoogleClientID: "$(LIFORA_GOOGLE_IOS_CLIENT_ID)"
+        # Compose draws at 120 pictures a second where the iPhone can
+        CADisableMinimumFrameDurationOnPhone: true
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.lifora.app
+            CFBundleURLSchemes: [lifora]
+        NSMicrophoneUsageDescription: Lifora listens while you add things by voice.
+        NSSpeechRecognitionUsageDescription: Lifora turns what you say into tasks and money entries.
+        ITSAppUsesNonExemptEncryption: false
+    dependencies:
+      - target: LiforaWidgets
+  LiforaWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lifora.app.widgets
+        SKIP_INSTALL: "YES"
+    entitlements:
+      path: Widgets/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.lifora.app]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Lifora
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+  LiforaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lifora.app.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+    dependencies:
+      - target: Lifora
+schemes:
+  Lifora:
+    build: { targets: { Lifora: all } }
+    run: { config: Debug }
+    test: { config: Debug, targets: [LiforaUITests] }
+    archive: { config: Release }
