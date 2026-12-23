@@ -27,6 +27,16 @@ class CalLayoutTest {
         assertEquals(450, CalLayout.minuteAt(100f, 6, 1f)); assertEquals(450, CalLayout.slotStart(100f, 6, 1f))
         assertEquals(24 * 60 - 15, CalLayout.minuteAt(5000f, 6, 1f))
     }
+    @Test fun dragged() {
+        fun r(a: Int, at: Float, lo: Int = 360, hi: Int = 1380) = CalLayout.dragRange(a, at, lo, hi).let { it.first to it.last }
+        assertEquals(600 to 690, r(600, 688f)); assertEquals("upward", 540 to 600, r(600, 541f)); assertEquals("never empty", 600 to 615, r(600, 602f))
+        assertEquals("not past the end", 600 to 1380, r(600, 5000f)); assertEquals("nor before the start", 360 to 600, r(600, -50f)); assertEquals("at the very end", 1365 to 1380, r(1380, 1380f))
+        val m = CalLayout.moveRange(1350f, 60, 360, 1380); assertEquals(1320 to 1380, m.first to m.last)
+    }
+    @Test fun hiddenOnesAreNamed() {
+        val p = CalLayout.placeDay(listOf(ev("a", 600, 700), ev("b", 600, 700), ev("c", 600, 700), ev("d", 600, 700)), 3)
+        assertEquals(listOf("a", "b", "c", "d"), p.flatMap { listOf(it.ev) + it.more }.map { it.key }.sorted())
+    }
     @Test fun ppm() {
         assertEquals(82f / 60f, CalLayout.pixelsPerMinute(100f, 6, 23, false), 1e-4f)
         assertEquals(40f / 60f, CalLayout.pixelsPerMinute(100f, 0, 24, true), 1e-4f)
