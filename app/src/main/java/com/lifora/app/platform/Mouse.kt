@@ -1,5 +1,6 @@
 package com.lifora.app.platform
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable

@@ -40,6 +40,7 @@ import com.lifora.app.platform.WindowFrame
 import com.lifora.app.platform.WindowsFrame
 import com.lifora.app.platform.Zoom
 import com.lifora.app.platform.IS_MAC
+import com.lifora.app.platform.JarTimes
 import com.lifora.app.platform.LocalPlatform
 import com.lifora.app.platform.LocalScreen
 import com.lifora.app.platform.OneCopy
@@ -72,6 +73,7 @@ fun main(args: Array<String>) {
     // two copies writing the same data would undo each other: a second start only shows the window of the first
     val only = OneCopy.claim(ctx.filesDir) { java.awt.EventQueue.invokeLater { showWindow() } } ?: return
     if (!IS_WINDOWS && !IS_MAC) nameWindows()
+    if (IS_WINDOWS) kotlin.concurrent.thread(isDaemon = true, name = "jar times") { JarTimes.setRight() }
     application(exitProcessOnExit = true) {
         val session = remember { Session(ctx) }
         val prefs = remember { UiPrefs(ctx).also { Zoom.load(it) } }

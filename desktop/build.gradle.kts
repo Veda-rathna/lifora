@@ -10,6 +10,8 @@ plugins {
 }
 
 val appVersion = "1.1.0"
+// the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (JarTimes.kt)
+val jarTime = 1_767_225_600_000L
 
 // The Google client of type "Desktop app" (docs/GOOGLE_DRIVE.md). Never committed; without it the app works, but cannot connect to Google.
 val google = Properties().apply {
@@ -58,6 +60,8 @@ compose.desktop {
     application {
         mainClass = "com.lifora.app.MainKt"
         jvmArgs += listOf("-Xmx512m", "-Dfile.encoding=UTF-8")
+        // opens in less than half the time with less memory: the classes come ready-made (prepareStart below), and the quick compiler is enough
+        jvmArgs += listOf("-XX:SharedArchiveFile=\$APPDIR/lifora.jsa", "-XX:TieredStopAtLevel=1", "-Dlifora.jars=$jarTime")
         // lets Main.kt give the window its name on Linux and LinuxFrame.kt hand it to the window manager
         if (org.gradle.internal.os.OperatingSystem.current().isLinux) jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED", "--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
         // the window belongs to the dark app, whatever the Mac is set to
@@ -100,17 +104,50 @@ compose.desktop {
     }
 }
 
-// Compose takes the signature off on an Intel Mac and gives none back; macOS calls such a downloaded app damaged
+// The program as it is installed: its classes made ready for a quick start, and on a Mac signed again, because this changes it.
+// Compose also takes the signature off on an Intel Mac and gives none back; macOS calls such a downloaded app damaged.
 tasks.matching { it.name == "createDistributable" }.configureEach {
-    val app = layout.buildDirectory.dir("compose/binaries/main/app/Lifora.app")
-    val intelMac = org.gradle.internal.os.OperatingSystem.current().isMacOsX && System.getProperty("os.arch") != "aarch64"
+    val os = org.gradle.internal.os.OperatingSystem.current()
+    val mac = os.isMacOsX
+    val intel = System.getProperty("os.arch") != "aarch64"
+    val root = layout.buildDirectory.dir("compose/binaries/main/app/" + if (mac) "Lifora.app" else "Lifora")
+    val classes = project.file("startup-classes.txt")
+    inputs.file(classes)
     doLast {
-        if (!intelMac) return@doLast
-        fun sign(f: File) = check(ProcessBuilder("/usr/bin/codesign", "--force", "--sign", "-", f.path).inheritIO().start().waitFor() == 0) { "codesign failed for $f" }
-        val root = app.get().asFile
-        val runtime = root.resolve("Contents/runtime")
+        val app = root.get().asFile
+        fun run(vararg command: String) {
+            val p = ProcessBuilder(*command).redirectErrorStream(true).apply { environment().keys.removeAll(setOf("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS")) }.start()
+            val said = p.inputStream.bufferedReader().readText()
+            check(p.waitFor() == 0) { "${command[0]} failed: ${said.takeLast(2000)}" }
+        }
+        val jars = app.resolve(if (mac) "Contents/app" else if (os.isWindows) "app" else "lib/app")
+        val runtime = app.resolve(if (mac) "Contents/runtime/Contents/Home" else if (os.isWindows) "runtime" else "lib/runtime")
+        jars.listFiles { f -> f.name.endsWith(".jar") }!!.forEach { check(it.setLastModified(jarTime)) { "no date for $it" } }
+        // the program carries no "java" of its own; it borrows one for this
+        val name = if (os.isWindows) "java.exe" else "java"
+        val bin = runtime.resolve("bin")
+        val hadBin = bin.exists()
+        val java = File(System.getProperty("java.home"), "bin/$name").copyTo(bin.resolve(name), overwrite = true).apply { setExecutable(true) }
+        val path = jars.resolve("Lifora.cfg").readLines().filter { it.startsWith("app.classpath=") }.joinToString(File.pathSeparator) { jars.resolve(it.substringAfter('=').replace('\\', '/').substringAfter("\$APPDIR/")).path }
+        val ready = jars.resolve("lifora.jsa")
+        run(java.path, "-XX:SharedClassListFile=$classes", "-XX:SharedArchiveFile=$ready", "-cp", path, "-Xshare:dump")
+        java.delete(); if (!hadBin) bin.delete()
+        ready.setWritable(true)
+        logger.lifecycle("classes made ready: ${ready.length() / 1_000_000} MB")
+        if (!mac) return@doLast
+        fun sign(f: File) = run("/usr/bin/codesign", "--force", "--sign", "-", f.path)
         // inside first, the app last
-        runtime.walk().filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && (it.canExecute() || it.name.endsWith(".dylib")) }.toList().forEach(::sign)
-        sign(runtime); sign(root)
+        if (intel) {
+            val all = app.resolve("Contents/runtime")
+            all.walk().filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && (it.canExecute() || it.name.endsWith(".dylib")) }.toList().forEach(::sign)
+            sign(all)
+        }
+        sign(app)
     }
+}
+
+// the installers hold exactly that program; by itself Compose would put together a second one for Windows and Linux
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().matching { it.name in setOf("packageMsi", "packageExe", "packageDeb", "packageRpm") }.configureEach {
+    dependsOn("createDistributable")
+    appImage.set(layout.buildDirectory.dir("compose/binaries/main/app/Lifora"))
 }

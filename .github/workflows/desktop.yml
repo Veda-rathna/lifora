@@ -1,10 +1,10 @@
-# Installers for the computer app. An installer can only be made on the system it is for, so this runs once on Windows and once on Linux.
-# Run it by hand (Actions, "Computer app", Run workflow) for a build that can connect to Google; pull requests get one without that.
+# Installers for the computer app. An installer can only be made on the system it is for, so this runs on Windows, on Linux and on both kinds of Mac.
+# Every one of them also starts the program it made and tries its window (.github/desktop).
 name: Computer app
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['desktop/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/desktop.yml', '.github/desktop/**']
 permissions:
   contents: read
 concurrency:
@@ -19,6 +19,8 @@ jobs:
         include:
           - { os: windows-latest, name: windows, tasks: 'packageMsi packageExe' }
           - { os: ubuntu-22.04, name: linux, tasks: 'packageDeb packageRpm' }
+          - { os: macos-latest, name: mac-apple, tasks: 'packageDmg', arch: arm64 }
+          - { os: macos-26-intel, name: mac-intel, tasks: 'packageDmg', arch: x86_64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -37,8 +39,18 @@ jobs:
           cache: gradle
       - name: Test
         run: ./gradlew :desktop:test
+      - name: Google sign-in is in the build
+        run: |
+          if [ -n "$LIFORA_GOOGLE_CLIENT_ID" ] && [ -n "$LIFORA_GOOGLE_CLIENT_SECRET" ]; then echo "yes"; else echo "::warning::no Google client: this build cannot connect to Google Drive"; fi
       - name: Build the installers
-        run: ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done)
+        run: |
+          build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }
+          # on a Mac the tool that makes the .dmg sometimes finds its own disk busy
+          build || { sleep 20; build; }
+      # the name says which kind of Mac it is for; both would be called the same
+      - name: Name the Mac installer
+        if: matrix.arch
+        run: mkdir -p desktop/build/mac && cp desktop/build/compose/binaries/main/dmg/*.dmg "desktop/build/mac/Lifora-$(basename desktop/build/compose/binaries/main/dmg/*.dmg .dmg | cut -d- -f2)-${{ matrix.arch == 'arm64' && 'Mac-Apple-chip' || 'Mac-Intel' }}.dmg"
       - uses: actions/upload-artifact@v7
         with:
           name: lifora-${{ matrix.name }}
@@ -47,24 +59,23 @@ jobs:
             desktop/build/compose/binaries/main/*/*.exe
             desktop/build/compose/binaries/main/*/*.deb
             desktop/build/compose/binaries/main/*/*.rpm
+            desktop/build/mac/*.dmg
           if-no-files-found: error
-      # the built program itself, started on a real Windows, seen from outside
       - name: Start it on Windows
         if: matrix.name == 'windows'
         shell: pwsh
         run: |
           ./gradlew :desktop:createDistributable
-          $p = Start-Process "desktop/build/compose/binaries/main/app/Lifora/Lifora.exe" -PassThru
-          Start-Sleep 25
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          New-Item -ItemType Directory -Force desktop/build/shots | Out-Null
-          $i.Save("$pwd/desktop/build/shots/windows-real.png")
-          if ($p.HasExited) { throw "Lifora ended by itself with code $($p.ExitCode)" }
-          Get-Process Lifora | Format-Table Id, MainWindowTitle, WorkingSet64
-          if (-not (Get-Process Lifora | Where-Object MainWindowTitle -eq 'Lifora')) { throw "No Lifora window" }
+          ./.github/desktop/windows.ps1 desktop/build/compose/binaries/main/app/Lifora/Lifora.exe
+      - name: Start it on Linux
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb openbox xdotool wmctrl imagemagick x11-utils
+          ./gradlew :desktop:createDistributable
+          ./.github/desktop/linux.sh desktop/build/compose/binaries/main/app/Lifora/bin/Lifora
+      - name: Start it on a Mac
+        if: matrix.arch
+        run: ./.github/desktop/mac.sh desktop/build/mac/*.dmg ${{ matrix.arch }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
