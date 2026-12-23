@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.Dp
 /** Tells where the right mouse button was pressed, inside this element. */
 fun Modifier.onRightClick(@Suppress("UNUSED_PARAMETER") on: ((Offset) -> Unit)?): Modifier = this
 
+/** The mouse pointer over an edge that can be dragged up and down. */
+fun Modifier.resizeCursor(): Modifier = this
+
 /** Turns of the wheel over this element. */
 fun Modifier.onWheel(@Suppress("UNUSED_PARAMETER") enabled: Boolean, @Suppress("UNUSED_PARAMETER") on: (steps: Int, fine: Boolean) -> Unit): Modifier = this
 

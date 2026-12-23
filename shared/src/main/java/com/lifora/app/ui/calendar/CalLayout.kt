@@ -80,7 +80,8 @@ internal object CalLayout {
         return if (same) "${dayNum(a)}–${Dates.nice(b, true)}" else "${Dates.nice(a)} – ${Dates.nice(b, true)}"
     }
 
-    data class Shown(val ev: CalEvent, val col: Int, val cols: Int, val extra: Int)
+    /** One block of a day column. [more] are the events that have no block of their own and are counted on this one. */
+    data class Shown(val ev: CalEvent, val col: Int, val cols: Int, val more: List<CalEvent> = emptyList()) { val extra get() = more.size }
 
     private fun overlaps(a: CalEvent, b: CalEvent) = a.start!! < b.end!! && b.start!! < a.end!!
 
@@ -93,29 +94,29 @@ internal object CalLayout {
         // a block is never shorter than [minMin] on screen, so short events that would cover each other are placed as overlapping
         val original = java.util.IdentityHashMap<CalEvent, CalEvent>()
         val padded = list.map { e -> (if (CalendarRules.isTimed(e) && e.end!! - e.start!! < minMin) e.copy(end = e.start + minMin) else e).also { original[it] = e } }
-        return place(padded, cap).map { it.copy(ev = original.getValue(it.ev)) }
+        return place(padded, cap).map { it.copy(ev = original.getValue(it.ev), more = it.more.map(original::getValue)) }
     }
 
     private fun place(list: List<CalEvent>, cap: Int): List<Shown> {
-        class Slot(val ev: CalEvent, val col: Int, val cols: Int, var extra: Int)
+        class Slot(val ev: CalEvent, val col: Int, val cols: Int, val more: MutableList<CalEvent> = ArrayList())
         val shown = ArrayList<Slot>()
         if (cap == 1) {
             val timed = list.filter { CalendarRules.isTimed(it) }
                 .sortedWith { a, b -> val c = (b.end!! - b.start!!) - (a.end!! - a.start!!); if (c != 0) c else a.start!! - b.start!! }
             for (ev in timed) {
                 val host = shown.firstOrNull { overlaps(it.ev, ev) }
-                if (host != null) host.extra++ else shown.add(Slot(ev, 0, 1, 0))
+                if (host != null) host.more += ev else shown.add(Slot(ev, 0, 1))
             }
-            return shown.map { Shown(it.ev, it.col, it.cols, it.extra) }
+            return shown.map { Shown(it.ev, it.col, it.cols, it.more) }
         }
         val placed = CalendarRules.layoutDay(list)
-        for (p in placed) if (p.col < cap) shown.add(Slot(p.ev, p.col, minOf(p.cols, cap), 0))
+        for (p in placed) if (p.col < cap) shown.add(Slot(p.ev, p.col, minOf(p.cols, cap)))
         for (p in placed.filter { it.col >= cap }) {
             // the right-most block it overlaps carries the count
             val host = shown.filter { overlaps(it.ev, p.ev) }.sortedWith { a, b -> if (a.col != b.col) b.col - a.col else a.ev.start!! - b.ev.start!! }.firstOrNull()
-            if (host != null) host.extra++
+            if (host != null) host.more += p.ev
         }
-        return shown.map { Shown(it.ev, it.col, it.cols, it.extra) }
+        return shown.map { Shown(it.ev, it.col, it.cols, it.more) }
     }
 
     /** How many overlapping blocks fit side by side: about 90dp each, at most three. */
@@ -149,6 +150,16 @@ internal object CalLayout {
 
     /** A tap on an empty slot starts at the half hour at or before the tap. */
     fun slotStart(y: Float, lo: Int, ppm: Float): Int = Math.floorDiv(minuteAt(y, lo, ppm), 30) * 30
+
+    /** The time a drag covers, in 15-minute steps: from [anchor], the end that stays, to the pointer at minute [at]. Never shorter than a step, never outside [from]..[to]. */
+    fun dragRange(anchor: Int, at: Float, from: Int, to: Int): IntRange {
+        val a = clamp(anchor, from, to)
+        val b = clamp(snap(at.toDouble()), from, to)
+        return if (b < a) b..a else minOf(a, to - SNAP).let { it..maxOf(b, it + SNAP) }
+    }
+
+    /** A time of [length] minutes moved so that it starts near minute [at], kept whole inside [from]..[to]. */
+    fun moveRange(at: Float, length: Int, from: Int, to: Int): IntRange = clamp(snap(at.toDouble()), from, maxOf(from, to - length)).let { it..it + length }
 
     /** Pixels per minute: fill the height, but never less than the touch minimum (82dp an hour, 40dp when all 24 hours show). */
     fun pixelsPerMinute(heightDp: Float, lo: Int, hi: Int, full: Boolean): Float {

@@ -274,6 +274,12 @@ internal fun TaskPanel(onOpenTask: (Task) -> Unit) {
    Event detail
    ===================================================================== */
 
+/** The events behind a block that says "+2": all that share its time. */
+@Composable
+internal fun SameTimeSheet(list: List<CalEvent>, onClose: () -> Unit, onOpen: (CalEvent) -> Unit) = CalSheet("${list.size} at the same time", onClose) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { for (ev in list.sortedBy { it.start }) AgendaRow(ev, onOpen) }
+}
+
 private val DAY_LONG = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
 @Composable
