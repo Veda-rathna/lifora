@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +60,7 @@ fun RoomCard(title: String, note: String? = null, content: @Composable ColumnSco
 
 /** A card with bars. [note] stands at the title until the mouse is over a bar; then the bar's own words from [tips] do. */
 @Composable
-fun BarsCard(title: String, note: String, values: List<Double>, labels: List<String>, tips: List<String>, color: Color = Lc.accent, height: Dp = 130.dp) {
+fun BarsCard(title: String, note: String, values: List<Double>, labels: List<String>, tips: List<String>, height: Dp = 130.dp) {
     var over by remember { mutableStateOf<Int?>(null) }
     RoomCard(title, over?.let { tips.getOrNull(it) } ?: note) {
         Box(Modifier.fillMaxWidth().pointerInput(values.size) {
@@ -70,7 +71,7 @@ fun BarsCard(title: String, note: String, values: List<Double>, labels: List<Str
                     over = if (e.type == PointerEventType.Exit || values.isEmpty()) null else (x / size.width * values.size).toInt().coerceIn(values.indices)
                 }
             }
-        }) { BarChart(values.map { it.toFloat() }, labels = labels, color = color, height = height, description = "$title: " + tips.joinToString()) }
+        }) { BarChart(values.map { it.toFloat() }, labels = labels, color = lerp(Lc.panel2, Lc.accent, 0.55f), height = height, description = "$title: " + tips.joinToString()) }
     }
 }
 

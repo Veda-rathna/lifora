@@ -96,6 +96,7 @@ internal fun LazyListScope.goalsItems(columns: Int, state: State, focus: String?
         }
         if (showDone) cards(done)
     }
+    if (hasRoom(columns)) item("goals-room") { GoalsRoom(state, columns) }
 }
 
 internal fun dueText(g: Goal, daysLeft: Int?): String {

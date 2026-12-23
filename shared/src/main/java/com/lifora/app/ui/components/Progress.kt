@@ -108,7 +108,8 @@ fun BarChart(
         Canvas(Modifier.fillMaxWidth().height(height)) {
             val n = values.size.coerceAtLeast(1)
             val slot = size.width / n
-            val gap = (slot * (if (n > 12) 0.2f else 0.3f)).coerceAtLeast(1f)
+            // in a wide card a few bars stay bars, not blocks
+            val gap = (slot * (if (n > 12) 0.2f else 0.3f)).coerceAtLeast(if (IS_COMPUTER) maxOf(1f, slot - 44.dp.toPx()) else 1f)
             val bw = slot - gap
             val mini = 2.dp.toPx()
             drawRect(Color(0x12FFFFFF), Offset(0f, size.height - 1f), Size(size.width, 1f))

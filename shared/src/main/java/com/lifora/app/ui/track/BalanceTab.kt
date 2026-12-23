@@ -127,7 +127,7 @@ private fun ScoreParts(r: Balance.AreaBalance, state: State, color: androidx.com
     val parts = listOfNotNull(
         if (p.tasks.due > 0) "Tasks on time" to "${p.tasks.onTime} of ${p.tasks.due}" else null,
         if (p.habits.planned > 0) "Habits kept" to "${p.habits.done} of ${p.habits.planned}" else null,
-        if (p.goals.count > 0) "Goals reached" to "${Math.round(p.goals.avgPct * 100)}%" else null,
+        if (p.goals.count > 0) "Goal progress" to "${Math.round(p.goals.avgPct * 100)}%" else null,
     )
     val months = androidx.compose.runtime.remember(state, r.id) { Balance.balanceHistory(state).find { it.id == r.id }?.points.orEmpty() }
     Row(Modifier.fillMaxWidth().padding(top = Space.md), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.xl)) {

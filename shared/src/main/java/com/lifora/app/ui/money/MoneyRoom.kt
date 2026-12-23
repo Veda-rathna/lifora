@@ -29,10 +29,12 @@ private const val LINES = 6
 
 private fun whole(n: Double, state: State) = fm(Math.round(n).toDouble(), state)
 
-/** Bars of months, each with its amount under the mouse. */
+/** Bars of months, each with its amount under the mouse. The empty months before the first amount are left out, down to six. */
 @Composable
-internal fun MonthsCard(title: String, note: String, months: List<Outlook.Month>, state: State) =
+internal fun MonthsCard(title: String, note: String, all: List<Outlook.Month>, state: State) {
+    val months = all.drop(all.indexOfFirst { it.amount > 0 }.coerceIn(0, maxOf(0, all.size - 6)))
     BarsCard(title, note, months.map { maxOf(0.0, it.amount) }, months.map { monthName(it.month) }, months.map { "${monthName(it.month)} ${it.month.take(4)}, ${whole(it.amount, state)}" })
+}
 
 /** Names with a bar and an amount, the largest first. */
 @Composable
@@ -90,8 +92,17 @@ internal fun AccountsRoom(state: State, columns: Int, onOpen: (String) -> Unit) 
                 for (e in rows.take(8)) RoomLine(e.title, "${Dates.nice(e.date)} \u00b7 ${names[e.accountId] ?: ""}", (if (e.delta > 0) "+" else MINUS) + fm(Math.abs(e.delta), state), if (e.delta > 0) Lc.ok else Lc.ink) { onOpen(e.accountId) }
             }
         }
-        if (went.any { it.amount > 0 }) add { MonthsCard("Money out", "Last 6 months", went, state) }
-        if (came.any { it.amount > 0 }) add { MonthsCard("Money in", "Last 6 months", came, state) }
+        add {
+            val into = came.last().amount; val out = went.last().amount
+            RoomCard("This month") {
+                RoomLine("Money in", null, fm(into, state), if (into > 0) Lc.ok else Lc.ink)
+                RoomLine("Money out", null, fm(out, state))
+                RoomLine(if (into >= out) "More in than out" else "More out than in", null, fm(Math.abs(into - out), state))
+            }
+        }
+        // one month alone says nothing next to the card above
+        if (went.count { it.amount > 0 } > 1) add { MonthsCard("Money out", "Last 6 months", went, state) }
+        if (came.count { it.amount > 0 } > 1) add { MonthsCard("Money in", "Last 6 months", came, state) }
     })
 }
 
@@ -123,7 +134,7 @@ internal fun SavingsRoom(state: State, columns: Int) {
     if (last.isEmpty()) return
     val grew = months.last().amount - months.first().amount
     RoomWall(columns, listOf(
-        { MonthsCard("Saved in all", if (grew > 0) "${whole(grew, state)} more in 11 months" else "Last 12 months", months, state) },
+        { MonthsCard("Saved in all", if (grew > 0) "${whole(grew, state)} more in a year" else "Last 12 months", months, state) },
         {
             RoomCard("Last money in and out") {
                 for ((p, name) in last) RoomLine(name, Dates.nice(p.date, true), (if (p.amount >= 0) "+" else MINUS) + fm(Math.abs(p.amount), state), if (p.amount >= 0) Lc.ok else Lc.ink)

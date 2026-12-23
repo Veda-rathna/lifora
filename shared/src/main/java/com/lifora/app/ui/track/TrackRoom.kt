@@ -148,6 +148,31 @@ private fun OpenGoalCard(goal: Goal, state: State, on: Boolean, onOpen: () -> Un
     }
 }
 
+/** Under the goals: which steps were done last, and which goal got the focus time. */
+@Composable
+internal fun GoalsRoom(state: State, columns: Int) {
+    val ref = Dates.today()
+    val names = state.goals.associate { it.id to it }
+    val done = remember(state) {
+        state.tasks.filter { it.goalId in names }.flatMap { t -> t.history.filter { it.skipped != true }.map { t to it.doneDate } }.sortedByDescending { it.second }.distinctBy { it.first.id }.take(6)
+    }
+    val time = remember(state, ref) {
+        val goalOf = state.tasks.filter { it.goalId in names }.associate { it.id to it.goalId }
+        val from = Dates.addDays(ref, -29)
+        state.focusSessions.filter { goalOf[it.taskId] != null && LocalDay.of(it.start) >= from }.groupBy { goalOf[it.taskId] }.map { (g, l) -> names.getValue(g!!) to l.sumOf { it.minutes } }.sortedByDescending { it.second }
+    }
+    RoomWall(columns, buildList {
+        if (done.isNotEmpty()) add {
+            RoomCard("Steps done lately") { for ((t, day) in done) RoomLine(t.title, names[t.goalId]?.name, if (day == ref) "Today" else Dates.nice(day)) }
+        }
+        if (time.isNotEmpty()) add {
+            RoomCard("Focus time", "Last 30 days") {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { for ((g, m) in time.take(6)) Measure(g.name, Focus.fmtDuration(m), m.toDouble() / time[0].second.coerceAtLeast(1), parseHexColor(g.color)) }
+            }
+        }
+    })
+}
+
 // ---------- Habits ----------
 
 private fun rate(h: Habit, ref: String): Habits.Rate = Habits.habitRate(listOf(h.copy(archived = null)), Dates.addDays(ref, -29), ref, ref)
