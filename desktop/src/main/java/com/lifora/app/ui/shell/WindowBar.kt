@@ -119,15 +119,15 @@ private fun run(b: FrameButton, f: WindowFrame) = when (b) { FrameButton.MINIMIS
 private fun WindowsButton(b: FrameButton, f: WindowFrame, ink: Color) {
     val over = f.over == b
     val close = b == FrameButton.CLOSE
-    val back by animateColorAsState(if (!over) Color.Transparent else if (close) Color(if (f.pressed == b) 0xFFA52418 else 0xFFC42B1C) else Color(if (f.pressed == b) 0x14FFFFFF else 0x1FFFFFFF), label = "button")
-    Box(Modifier.width(WindowFrame.BUTTON).height(WindowFrame.HEIGHT).background(back).semantics { contentDescription = name(b, f) }, contentAlignment = Alignment.Center) { Mark(b, f.maximised, if (over) Color.White else ink, 10) }
+    val back by animateColorAsState(if (!over) Color.Transparent else if (close) Color(if (f.pressed == b) 0xFFA52418 else 0xFFC42B1C) else Lc.wash(if (f.pressed == b) .08f else .12f), label = "button")
+    Box(Modifier.width(WindowFrame.BUTTON).height(WindowFrame.HEIGHT).background(back).semantics { contentDescription = name(b, f) }, contentAlignment = Alignment.Center) { Mark(b, f.maximised, if (over && close) Color.White else if (over) Lc.ink else ink, 10) }
 }
 
 @Composable
 private fun LinuxButton(b: FrameButton, f: WindowFrame, ink: Color) {
     val mouse = remember { MutableInteractionSource() }
     val over by mouse.collectIsHoveredAsState()
-    val back by animateColorAsState(if (over) Color(0x33FFFFFF) else Color(0x1AFFFFFF), label = "button")
+    val back by animateColorAsState(Lc.wash(if (over) .2f else .1f), label = "button")
     Box(
         Modifier.size(22.dp).clip(CircleShape).background(back).hoverable(mouse).clickable(mouse, null, role = Role.Button, onClickLabel = name(b, f)) { run(b, f) }.semantics { contentDescription = name(b, f) },
         contentAlignment = Alignment.Center,

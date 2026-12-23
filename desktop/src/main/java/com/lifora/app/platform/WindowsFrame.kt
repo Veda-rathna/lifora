@@ -1,5 +1,9 @@
 package com.lifora.app.platform
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
+import com.lifora.app.ui.theme.LiforaColors
 import com.sun.jna.CallbackReference
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -124,7 +128,6 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
             val h = Native.getWindowPointer(window)
             // fails on a Windows too old for this, before anything is changed
             U.GetSystemMetricsForDpi(SM_CYSIZEFRAME, U.GetDpiForWindow(h).coerceAtLeast(96))
-            darken(h)
             WindowsFrame(h, frame).apply {
                 frame.maximised = U.IsZoomed(h)
                 listen(h, frameProc)
@@ -134,12 +137,15 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
             }
         }.onFailure { System.err.println("Lifora keeps the title bar of Windows: $it") }.getOrNull()
 
-        /** A dark border, and a dark title bar should the system's stay. */
-        private fun darken(h: Pointer) = runCatching {
-            D.DwmSetWindowAttribute(h, 20, IntByReference(1), 4)
-            D.DwmSetWindowAttribute(h, 34, IntByReference(0x00383434), 4)
-            D.DwmSetWindowAttribute(h, 35, IntByReference(0x00171515), 4)
+        /** The border in the colours of the look, and the title bar too should the system's stay. */
+        fun paint(window: Window, c: LiforaColors) = runCatching {
+            val h = Native.getWindowPointer(window)
+            D.DwmSetWindowAttribute(h, 20, IntByReference(if (c.light) 0 else 1), 4)
+            D.DwmSetWindowAttribute(h, 34, IntByReference(bgr(c.wash(if (c.light) .2f else .13f).compositeOver(c.bg))), 4)
+            D.DwmSetWindowAttribute(h, 35, IntByReference(bgr(c.bg)), 4)
         }
+        /** Windows writes a colour as blue, green, red. */
+        internal fun bgr(c: Color): Int = c.toArgb().let { (it and 0xFF shl 16) or (it and 0xFF00) or (it shr 16 and 0xFF) }
 
         private val U: User by lazy { Native.load("user32", User::class.java, W32APIOptions.DEFAULT_OPTIONS) }
         private val D: Dwm by lazy { Native.load("dwmapi", Dwm::class.java) }

@@ -5,9 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +61,8 @@ import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.SheetHeader
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.theme.Lc
-import com.lifora.app.ui.theme.LiforaColors
+import com.lifora.app.ui.theme.KeepDressed
+import com.lifora.app.ui.theme.dressNow
 import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.flow.combine
@@ -78,8 +77,7 @@ import kotlinx.serialization.json.Json
  */
 class WidgetOptionsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        val bg = LiforaColors().bg.toArgb()
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(bg), navigationBarStyle = SystemBarStyle.dark(bg))
+        dressNow()
         super.onCreate(savedInstanceState)
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
@@ -88,6 +86,7 @@ class WidgetOptionsActivity : ComponentActivity() {
         val box = WidgetViews.box(this, mgr, id)
         setContent {
             LiforaTheme {
+                KeepDressed()
                 WidgetOptionsPage(kind, box, liveInput(), WidgetOptionStore.load(this, id), onClose = { finish() }) { o -> save(id, o) }
             }
         }

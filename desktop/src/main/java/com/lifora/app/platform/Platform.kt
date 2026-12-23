@@ -73,6 +73,10 @@ private val clock24 by lazy {
     val p = (java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, Locale.getDefault(Locale.Category.FORMAT)) as? java.text.SimpleDateFormat)?.toPattern().orEmpty()
     'a' !in p
 }
+/** Whether the person set the whole computer to dark. */
+@Composable
+fun systemDark(): Boolean = SystemShade.dark
+
 @Composable
 fun uses24Hours(): Boolean = clock24
 

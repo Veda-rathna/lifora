@@ -15,6 +15,7 @@ class LiforaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.lifora.app.ui.theme.Appearance.load(com.lifora.app.ui.shell.UiPrefs(this))
         session = Session(this)
         inbox = LaunchInbox(this)
         // reminder alarms follow the data, also when the process was started by the phone (boot, alarm)

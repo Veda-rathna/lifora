@@ -182,7 +182,8 @@ private fun WeekStrip(h: Habit, week: List<String>, onTap: (String) -> Unit) {
     }
 }
 
-private fun heatColor(level: Int): Color = when (level) { 0 -> Color(0xFF303035); 1 -> Color(0xFFF2F2F3).copy(alpha = .28f); 2 -> Color(0xFFF2F2F3).copy(alpha = .5f); 3 -> Color(0xFFF2F2F3).copy(alpha = .75f); else -> Color(0xFFF2F2F3) }
+@Composable
+private fun heatColor(level: Int): Color = when (level) { 0 -> Lc.panel3; 1 -> Lc.ink.copy(alpha = .28f); 2 -> Lc.ink.copy(alpha = .5f); 3 -> Lc.ink.copy(alpha = .75f); else -> Lc.ink }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

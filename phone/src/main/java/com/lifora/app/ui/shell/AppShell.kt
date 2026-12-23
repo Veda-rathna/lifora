@@ -132,7 +132,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
     androidx.compose.runtime.CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides null) { MessagePill(d) } } }) {
         // the page fills the whole screen and the glass bar floats over it, bending the rows that pass underneath
-        val page = rememberLayerBackdrop(onDraw = remember { { drawRect(LiforaColors().bg); drawContent() } })
+        val bg = Lc.bg
+        val page = rememberLayerBackdrop(onDraw = remember(bg) { { drawRect(bg); drawContent() } })
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val showBar = !wide && !typing

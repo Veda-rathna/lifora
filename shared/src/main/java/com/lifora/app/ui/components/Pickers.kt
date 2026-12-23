@@ -1,5 +1,8 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lifora.app.ui.theme.seen
+import com.lifora.app.ui.theme.LocalLiforaColors
 import androidx.compose.foundation.layout.width
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.uses24Hours
@@ -338,9 +341,14 @@ val ColorPalette = listOf(
 )
 
 /** '#rrggbb' to Color, grey when it cannot be read. */
-fun parseHexColor(hex: String?): Color = try { Color(colorNumber(hex ?: "#7f7f7f")) } catch (_: Exception) { Color(0xFF7F7F7F) }
+@Composable
+@ReadOnlyComposable
+fun parseHexColor(hex: String?): Color = LocalLiforaColors.current.seen(hexColor(hex))
 
-private fun onColor(c: Color): Color = if (c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f > 0.6f) Color(0xFF111113) else Color.White
+/** The same exactly as given, for what is always dark (widgets). */
+fun hexColor(hex: String?): Color = try { Color(colorNumber(hex ?: "#7f7f7f")) } catch (_: Exception) { Color(0xFF7F7F7F) }
+
+internal fun onColor(c: Color): Color = if (c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f > 0.6f) Color(0xFF111113) else Color.White
 
 /** The colour as one row (swatch and name); tap opens the palette. [inline] shows the palette directly. */
 @OptIn(ExperimentalMaterial3Api::class)

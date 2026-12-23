@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import com.lifora.app.ui.theme.Lc
 
 /*
  * What this phone can do for the glass of Glass.kt (phone/). The iPhone app has a file with the same names.
@@ -31,7 +32,7 @@ internal val CAN_BEND: Boolean by lazy {
 @Composable
 internal fun windowBlur(): Boolean {
     val ctx = LocalView.current.context
-    return remember { CAN_BLUR && (ctx.getSystemService(android.content.Context.WINDOW_SERVICE) as? WindowManager)?.isCrossWindowBlurEnabled == true }
+    return !Lc.flat && remember { CAN_BLUR && (ctx.getSystemService(android.content.Context.WINDOW_SERVICE) as? WindowManager)?.isCrossWindowBlurEnabled == true }
 }
 
 /** Call inside a pop-up: blurs the page behind its window. */

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
@@ -97,7 +98,7 @@ internal fun AgendaRow(ev: CalEvent, onOpen: (CalEvent) -> Unit, modifier: Modif
     val second = ev.detail ?: if (timed && ev.end!! > ev.start!!) CalLayout.lengthLabel(ev.end - ev.start) else null
     val meta = if (late) "Overdue · $time" else listOfNotNull(time, second).joinToString(" · ")
     Row(
-        modifier.fillMaxWidth().clip(Corners.Box).background(Lc.card)
+        modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box)
             .clickable(role = Role.Button, onClickLabel = "Open ${ev.title}") { onOpen(ev) }.heightIn(min = 60.dp).padding(horizontal = Space.lg, vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
@@ -156,7 +157,7 @@ internal fun MonthView(
     val rowH = if (short) 40.dp else if (phone) 44.dp else 56.dp
     val scroll = rememberScrollState()
     Column(modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.fillMaxWidth().clip(Corners.Box).background(Lc.card).padding(Space.xs)) {
+        Column(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
             Row(Modifier.fillMaxWidth().height(28.dp)) {
                 for (w in CalLayout.WD_SHORT) Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     Text(if (phone) w.take(1) else w, style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp), color = Lc.muted, maxLines = 1)
@@ -224,7 +225,7 @@ internal fun PhoneWeek(
 ) {
     val sel = if (selDay in days) selDay else if (refDate in days) refDate else days[0]
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().clip(Corners.Box).background(Lc.card).padding(Space.xs)) {
+        Row(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
             for (d in days) {
                 val n = byDay[d].orEmpty()
                 val today = d == refDate
@@ -298,7 +299,7 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
     val cell = yearCell(screen().screenWidthDp)
     val shape = Corners.Box
     Column(
-        modifier.clip(shape).background(Lc.card).then(if (cur) Modifier.border(1.dp, Lc.line2, shape) else Modifier)
+        modifier.clip(shape).cardFace(Lc, shape).then(if (cur) Modifier.border(1.dp, Lc.line2, shape) else Modifier)
             .clickable(role = Role.Button) { onPickDay(first) }
             .semantics { contentDescription = "$name $year, $n events" }
             .padding(horizontal = 12.dp, vertical = if (wide) 12.dp else 16.dp),

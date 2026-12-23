@@ -102,6 +102,7 @@ fun BarChart(
     values: List<Float>, modifier: Modifier = Modifier, labels: List<String> = emptyList(), second: List<Float>? = null,
     color: Color = Lc.ok, secondColor: Color = Lc.bad, height: Dp = 120.dp, description: String = "Bar chart",
 ) {
+    val line = Lc.line; val line2 = Lc.line2
     val maxV = maxOf(values.maxOrNull() ?: 0f, second?.maxOrNull() ?: 0f, 1f)
     Column(modifier.fillMaxWidth().semantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.fillMaxWidth().height(height)) {
@@ -110,12 +111,12 @@ fun BarChart(
             val gap = (slot * (if (n > 12) 0.2f else 0.3f)).coerceAtLeast(1f)
             val bw = slot - gap
             val mini = 2.dp.toPx()
-            drawRect(Color(0x12FFFFFF), Offset(0f, size.height - 1f), Size(size.width, 1f))
+            drawRect(line, Offset(0f, size.height - 1f), Size(size.width, 1f))
             values.forEachIndexed { i, v ->
                 val x0 = i * slot + gap / 2
                 if (second == null) {
                     val h = if (v > 0f) (v / maxV * size.height).coerceAtLeast(mini) else 1.dp.toPx()
-                    drawRoundRect(if (v > 0f) color else Color(0x21FFFFFF), Offset(x0, size.height - h), Size(bw, h), CornerRadius(minOf(3.dp.toPx(), bw / 2)))
+                    drawRoundRect(if (v > 0f) color else line2, Offset(x0, size.height - h), Size(bw, h), CornerRadius(minOf(3.dp.toPx(), bw / 2)))
                 } else {
                     val w = bw / 2 - 1f
                     val h1 = (v / maxV * size.height).let { if (v > 0f) it.coerceAtLeast(mini) else 0f }

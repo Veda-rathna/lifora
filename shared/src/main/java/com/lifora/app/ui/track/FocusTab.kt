@@ -452,6 +452,7 @@ private fun FocusingOn(state: State, app: AppController) {
 }
 
 /** The tasks to focus on, by when they are due, each with its day, its life area and the time it has had. */
+@Composable
 private fun taskChoices(state: State, tasks: List<com.lifora.app.model.Task>, spent: Map<String, Int>, today: String, h24: Boolean): List<Choice> =
     listOf(Choice("", "Free session", "No task, only the timer", icon = Icons.Outlined.Timer)) + tasks.sortedBy { (it.dueDate ?: "9999") + (it.dueTime ?: "99") }.map { t ->
         val due = t.dueDate

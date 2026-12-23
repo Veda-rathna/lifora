@@ -54,6 +54,10 @@ data class Screen(val screenWidthDp: Int, val screenHeightDp: Int, val fontScale
 @Composable
 fun screen(): Screen = LocalConfiguration.current.let { Screen(it.screenWidthDp, it.screenHeightDp, it.fontScale) }
 
+/** Whether the person set the whole phone to dark. */
+@Composable
+fun systemDark(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()
+
 @Composable
 fun uses24Hours(): Boolean = DateFormat.is24HourFormat(LocalContext.current)
 

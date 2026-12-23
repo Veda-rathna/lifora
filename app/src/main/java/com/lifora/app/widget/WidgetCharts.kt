@@ -10,7 +10,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.toArgb
-import com.lifora.app.ui.components.parseHexColor
+import com.lifora.app.ui.components.hexColor
 
 /** The pictures inside the widgets. Sizes are in dp; a widget cannot draw, so it is sent the finished picture. */
 internal class WidgetCharts(ctx: Context, scale: Float) {
@@ -39,7 +39,7 @@ internal class WidgetCharts(ctx: Context, scale: Float) {
         var x = 0f
         for (s in slices) {
             val sw = (s.amount / total * (width + gap)).toFloat()
-            drawRect(x, 0f, x + (sw - gap).coerceAtLeast(d), height.toFloat(), paint(parseHexColor(s.color).toArgb()))
+            drawRect(x, 0f, x + (sw - gap).coerceAtLeast(d), height.toFloat(), paint(hexColor(s.color).toArgb()))
             x += sw
         }
     }
@@ -80,7 +80,7 @@ internal class WidgetCharts(ctx: Context, scale: Float) {
 
     /** The habit map: a column for each week, Monday on top, brighter for more done. [pitch] is a day with its gap. */
     fun heat(pitch: Float, m: HeatModel): Bitmap = picture(pitch * m.weeks.size, pitch * 7) {
-        val ink = m.color?.let { parseHexColor(it).toArgb() } ?: WidgetColors.INK
+        val ink = m.color?.let { hexColor(it).toArgb() } ?: WidgetColors.INK
         val p = pitch * d
         val gap = p * .18f
         m.weeks.forEachIndexed { x, week ->

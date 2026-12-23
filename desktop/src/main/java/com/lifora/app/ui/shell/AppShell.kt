@@ -162,7 +162,7 @@ private fun SideBar(app: AppController, tab: Tab, small: Boolean, modifier: Modi
     val c = Lc
     val state = appState()
     val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= com.lifora.app.domain.Dates.today()) }
-    Row(modifier.fillMaxHeight().background(Color(0x40000000))) {
+    Row(modifier.fillMaxHeight().background(c.side)) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (small) 10.dp else 12.dp).padding(top = if (LocalFrame.current.kind == WindowFrame.Kind.MAC) LocalFrame.current.room + 6.dp else 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = if (small) 0.dp else 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (small) Arrangement.Center else Arrangement.spacedBy(10.dp)) {
                 Icon(LiforaLogo, null, Modifier.size(22.dp), tint = c.ink)

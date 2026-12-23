@@ -90,7 +90,7 @@ private val RIM get() = if (CAN_BEND) Highlight.Default else Highlight.Plain
 fun Modifier.liquidGlass(shape: CornerBasedShape = CircleShape, tint: Color = Lc.glassClear, blur: Dp = 10.dp, bend: Dp = 8.dp): Modifier {
     val backdrop = LocalGlassBackdrop.current
     val c = Lc
-    if (backdrop == null || !CAN_BLUR) return this.glass(c, shape, if (backdrop == null) c.glass else c.glassBar)
+    if (backdrop == null || !CAN_BLUR || c.flat) return this.glass(c, shape, if (backdrop == null) c.glass else c.glassBar)
     return this.drawBackdrop(
         backdrop = backdrop, shape = { shape },
         effects = {

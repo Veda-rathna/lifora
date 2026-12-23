@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lifora.app.ui.theme.Lc
 
 /*
  * What an iPhone can do for the glass of Glass.kt (phone/): everything. The Android app has a file with the same names.
@@ -24,7 +25,7 @@ private var open by mutableIntStateOf(0)
 
 /** Only the page is blurred, so a pop-up that opens over another one is solid: the text below would shine through it. */
 @Composable
-internal fun windowBlur(): Boolean = remember { open == 0 }
+internal fun windowBlur(): Boolean = remember { open == 0 } && !Lc.flat
 
 /** Call inside a pop-up: blurs the page behind it. */
 @Composable
@@ -35,6 +36,6 @@ fun BlurBehind(@Suppress("UNUSED_PARAMETER") radius: Dp = 22.dp) {
 /** For the page all pop-ups stand over. */
 @Composable
 internal fun Modifier.blurredByPopups(): Modifier {
-    val r by animateDpAsState(if (open > 0) 22.dp else 0.dp, label = "behind")
+    val r by animateDpAsState(if (open > 0 && !Lc.flat) 22.dp else 0.dp, label = "behind")
     return if (r > 0.dp) blur(r) else this
 }

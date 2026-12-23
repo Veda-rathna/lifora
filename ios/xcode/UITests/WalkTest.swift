@@ -25,8 +25,8 @@ final class WalkTest: XCTestCase {
 
     /// Whatever has this name: Compose gives its buttons and texts to the iPhone's screen reader, and so to this test.
     @discardableResult
-    private func tap(_ name: String, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
-        let e = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+    private func tap(_ name: String, part: Bool = false, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let e = app.descendants(matching: .any).matching(NSPredicate(format: part ? "label BEGINSWITH %@" : "label == %@", name)).firstMatch
         guard e.waitForExistence(timeout: wait) else { XCTFail("no \(name); there is: \(names())", file: file, line: line); return false }
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         return true
@@ -54,7 +54,11 @@ final class WalkTest: XCTestCase {
         picture("08-more")
         tap("Settings")
         picture("09-settings")
+        tap("Look and colours", part: true)
+        tap("Light")
+        picture("12-look-light")
         tap("Home")
+        picture("13-home-light")
         tap("Search everything")
         picture("10-search")
         app.typeText("bill")

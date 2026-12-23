@@ -115,7 +115,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(if (IS_COMPUTER) 28.dp else 34.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
-                            if (on) Icon(Icons.Outlined.Check, null, tint = Color(0xFF111113), modifier = Modifier.size(18.dp))
+                            if (on) Icon(Icons.Outlined.Check, null, tint = com.lifora.app.ui.components.onColor(c), modifier = Modifier.size(18.dp))
                         }
                     }
                 }

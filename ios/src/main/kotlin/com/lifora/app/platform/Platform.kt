@@ -92,6 +92,10 @@ fun screen(): Screen {
     return Screen((s.width / d.density).toInt(), (s.height / d.density).toInt(), d.fontScale)
 }
 
+/** Whether the person set the whole iPhone to dark. */
+@Composable
+fun systemDark(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()
+
 /** Whether this iPhone writes 17:30 or 5:30 pm. */
 @Composable
 fun uses24Hours(): Boolean = androidx.compose.runtime.remember { 'a' !in NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty() }

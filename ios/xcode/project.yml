@@ -51,7 +51,6 @@ targets:
         # Compose draws at 120 pictures a second where the iPhone can
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen: { UIColorName: LaunchBackground }
-        UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes:
