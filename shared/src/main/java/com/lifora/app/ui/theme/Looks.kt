@@ -82,8 +82,8 @@ private fun darkLook(look: Look): LiforaColors = when (look) {
     Look.GLASS -> LiforaColors()
     Look.FLAT -> LiforaColors(
         bg = Color.Black, panel = Color(0xFF131315), panel2 = Color(0xFF1F1F22), panel3 = Color(0xFF2C2C30), card = Color(0xFF131315),
-        glass = Color(0xFF232327), field = Color(0xFF1B1B1E), pill = Color(0xFF3A3A40), glassClear = Color(0xFF232327), glassBar = Color(0xFF1B1B1E), glassMessage = Color(0xFF2C2C30),
-        sheet = Color(0xFF17171A), sheetClear = Color(0xFF17171A), glowA = Color.Transparent, glowB = Color.Transparent,
+        glass = Color(0xFF2A2A2E), field = Color(0xFF242428), pill = Color(0xFF414148), glassClear = Color(0xFF232327), glassBar = Color(0xFF1B1B1E), glassMessage = Color(0xFF2C2C30),
+        sheet = Color(0xFF161618), sheetClear = Color(0xFF161618), glowA = Color.Transparent, glowB = Color.Transparent,
     ).flat(rim = 0f)
     Look.LINES -> LiforaColors(
         bg = Color(0xFF0C0C0E), panel = Color(0xFF0C0C0E), panel2 = Color(0xFF1A1A1D), panel3 = Color(0xFF29292D), card = Color.Transparent, cardLine = Color(0x2EFFFFFF),
@@ -96,13 +96,13 @@ private fun darkLook(look: Look): LiforaColors = when (look) {
         ink = Color(0xFFF3EADB), muted = Color(0xFFB9AC98), faint = Color(0xFFA0937F), accent = Color(0xFFE8A06F), onAccent = Color(0xFF24150A),
         base = Color(0xFFFFEBD0), line = Color(0x17FFEBD0), line2 = Color(0x29FFEBD0),
         glass = Color(0xFF393127), field = Color(0xFF302920), pill = Color(0xFF51463A), glassClear = Color(0xFF322B23), glassBar = Color(0xFF322B23), glassMessage = Color(0xFF3E352B),
-        sheet = Color(0xFF26211B), sheetClear = Color(0xFF26211B), glowA = Color.Transparent, glowB = Color.Transparent,
+        sheet = Color(0xFF1F1A15), sheetClear = Color(0xFF1F1A15), glowA = Color.Transparent, glowB = Color.Transparent,
     ).flat(rim = .10f)
     Look.OCEAN -> LiforaColors(
         bg = Color(0xFF07161F), panel = Color(0xFF0F222E), panel2 = Color(0xFF17303E), panel3 = Color(0xFF214050), card = Color(0xC7112735),
         ink = Color(0xFFEAF6FA), muted = Color(0xFF9DB9C5), faint = Color(0xFF85A3B0), accent = Color(0xFF5FD9D0), onAccent = Color(0xFF04211F), bad = Color(0xFFFF8C8F),
         glass = Color(0x24A8E6FF), field = Color(0x17A8E6FF), pill = Color(0x3896E4F5), glassClear = Color(0x9E143242), glassBar = Color(0xFF163140), glassMessage = Color(0xD1163140),
-        sheet = Color(0xFF10252F), sheetClear = Color(0xD1102631), glowA = Color(0x6B0F7F96), glowB = Color(0x6B1B55A8),
+        sheet = Color(0xFF0A1B25), sheetClear = Color(0xD90A1B25), glowA = Color(0x6B0F7F96), glowB = Color(0x6B1B55A8),
     )
     Look.AURORA -> LiforaColors(
         bg = Color(0xFF120D1F), panel = Color(0xFF1D1730), panel2 = Color(0xFF2A2142), panel3 = Color(0xFF392D57), card = Color(0xB81F1833),
@@ -141,7 +141,7 @@ private fun lightLook(look: Look): LiforaColors = when (look) {
         ink = Color(0xFF2B2118), muted = Color(0xFF62533F), faint = Color(0xFF6D5D48), accent = Color(0xFF9A4420), onAccent = Color(0xFFFFF9EF),
         base = Color(0xFF3A2408), line = Color(0x1F3A2408), line2 = Color(0x383A2408),
         glass = Color(0xFFEADFC9), field = Color(0xFFF0E7D5), pill = Color(0xFFDCCDB0), glassClear = Color(0xFFFBF5E8), glassBar = Color(0xFFFBF5E8), glassMessage = Color(0xFFFBF5E8),
-        sheet = Color(0xFFFBF5E9), sheetClear = Color(0xFFFBF5E9), glowA = Color.Transparent, glowB = Color.Transparent,
+        sheet = Color(0xFFF4ECDD), sheetClear = Color(0xFFF4ECDD), glowA = Color.Transparent, glowB = Color.Transparent,
     ).flat(rim = .14f)
     Look.OCEAN -> DAY.copy(
         bg = Color(0xFFE3F0F5), panel = Color(0xFFF6FBFD), panel2 = Color(0xFFD5E6ED), panel3 = Color(0xFFC3D9E2),
