@@ -20,16 +20,21 @@ sdk.dir=/path/to/Android/Sdk
 
 Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 
-## Windows and Linux
+## Windows, Linux and Mac
 | Command | What it does |
 | --- | --- |
 | `./gradlew :desktop:run` | Starts the computer app from the source code |
 | `./gradlew :desktop:test` | Its tests; pictures of every page go to `desktop/build/shots` |
 | `./gradlew :desktop:packageMsi :desktop:packageExe` | Windows installers (only on Windows) |
 | `./gradlew :desktop:packageDeb :desktop:packageRpm` | Linux packages (only on Linux; needs `dpkg-deb`, `fakeroot`, `rpmbuild`) |
+| `./gradlew :desktop:packageDmg` | Mac installer (only on a Mac, for its own kind of processor) |
 
-Installers land in `desktop/build/compose/binaries/main/`. The GitHub workflow "Computer app" (`.github/workflows/desktop.yml`) makes all four.
+Installers land in `desktop/build/compose/binaries/main/`. The GitHub workflow "Computer app" (`.github/workflows/desktop.yml`) makes all of them, one Mac installer for each kind of processor, and starts each program on its own system (`.github/desktop`).
 The version is `appVersion` in `desktop/build.gradle.kts`; it must grow for Windows to replace the old one. Connecting to Google needs `google-desktop.properties` ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)).
+The program opens quickly because its classes come ready-made (`lifora.jsa`, made by `createDistributable` from the list in `desktop/startup-classes.txt`). The list only makes it quicker: a class that is not
+there is loaded the usual way. After large changes make it again: start the built program with `java-options=-Xshare:off` and `java-options=-XX:DumpLoadedClassList=/tmp/classes.txt` at the end of its `Lifora.cfg`
+(and without the `SharedArchiveFile` line).
+The Mac app is not signed with an Apple account. Drag it to Applications and open it; at the warning press Done, then System Settings, Privacy & Security, Open Anyway. Once for each version.
 The Windows installers are not signed, so Windows shows "Windows protected your PC" at the first start: More info, Run anyway.
 
 ## Trying something out next to the real app
