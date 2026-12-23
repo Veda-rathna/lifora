@@ -5,7 +5,6 @@ import com.lifora.app.ui.components.pageExit
 import com.lifora.app.ui.components.pageEnter
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Constraints
@@ -42,6 +41,7 @@ import com.lifora.app.ui.components.TileSheet
 import com.lifora.app.ui.components.LocalBottomBar
 import com.lifora.app.ui.components.LocalGlassBackdrop
 import com.lifora.app.ui.components.LocalOwnLight
+import com.lifora.app.ui.components.FADE
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.components.swell
@@ -276,10 +276,10 @@ private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
                         Modifier.fillMaxSize().clickable(role = Role.Tab, interactionSource = press, indication = null) { if (t == null) onMore() else { if (t == tab) again++; onGo(t) } }
                             .semantics { contentDescription = label; selected = i == current },
                     )
-                    Icon(icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f).graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = .66f + .34f * near(i) })
+                    Icon(icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f).graphicsLayer { compositingStrategy = FADE; alpha = .66f + .34f * near(i) })
                     Text(
                         label, color = c.ink, fontSize = textSize, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, softWrap = false,
-                        modifier = Modifier.clearAndSetSemantics {}.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; val o = (open.value * near(i)).coerceIn(0f, 1f); alpha = ((o - .6f) / .4f).coerceIn(0f, 1f) },
+                        modifier = Modifier.clearAndSetSemantics {}.graphicsLayer { compositingStrategy = FADE; val o = (open.value * near(i)).coerceIn(0f, 1f); alpha = ((o - .6f) / .4f).coerceIn(0f, 1f) },
                     )
                 }
             },

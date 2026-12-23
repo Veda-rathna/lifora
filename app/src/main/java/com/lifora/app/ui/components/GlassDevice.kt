@@ -8,6 +8,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
@@ -34,6 +35,9 @@ internal fun windowBlur(): Boolean {
     val ctx = LocalView.current.context
     return !Lc.flat && remember { CAN_BLUR && (ctx.getSystemService(android.content.Context.WINDOW_SERVICE) as? WindowManager)?.isCrossWindowBlurEnabled == true }
 }
+
+/** How something small is drawn half see-through: each line by itself, without a picture in between that would cut its edges. */
+internal val FADE = CompositingStrategy.ModulateAlpha
 
 /** Call inside a pop-up: blurs the page behind its window. */
 @Composable

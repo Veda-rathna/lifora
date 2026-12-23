@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.ui.theme.Lc
@@ -19,6 +20,8 @@ import com.lifora.app.ui.theme.Lc
 
 const val CAN_BLUR = true
 internal const val CAN_BEND = true
+/** How something small is drawn half see-through. By way of a picture: on an iPhone words do not become see-through line by line, they stay as they are. */
+internal val FADE = CompositingStrategy.Auto
 
 /** How many pop-ups are open. The page under them is blurred by the app itself ([blurredByPopups]): it is drawn apart from them. */
 private var open by mutableIntStateOf(0)

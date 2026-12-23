@@ -32,6 +32,15 @@ final class WalkTest: XCTestCase {
         return true
     }
 
+    /// The words above a field, or the button that opened its page, have its name too: the field is the last of them.
+    private func write(_ text: String, into name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
+        guard field.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        field.element(boundBy: field.count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { return XCTFail("no keyboard for \(name)", file: file, line: line) }
+        app.typeText(text)
+    }
+
     private func see(_ part: String, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.waitForExistence(timeout: wait), "no \(part); there is: \(names())", file: file, line: line)
     }
@@ -53,6 +62,9 @@ final class WalkTest: XCTestCase {
 
     private func walk() {
         picture("03-home")
+        // the name in the bottom bar goes after a moment
+        Thread.sleep(forTimeInterval: 2)
+        picture("03-home-still")
         for (n, t) in ["Calendar", "Tasks", "Money"].enumerated() { tap(t); picture("0\(n + 4)-\(t.lowercased())") }
         app.swipeUp()
         picture("07-money-down")
@@ -67,7 +79,8 @@ final class WalkTest: XCTestCase {
         picture("13-home-light")
         tap("Search everything")
         picture("10-search")
-        if app.keyboards.firstMatch.waitForExistence(timeout: 5) { app.typeText("bill") } else { XCTFail("the search has no keyboard; there is: \(names())") }
+        // on a phone the keyboard comes when the field is tapped, not before
+        write("bill", into: "Search everything")
         picture("11-search-typed")
         XCTAssertEqual(app.state, .runningForeground)
     }
@@ -80,12 +93,7 @@ final class WalkTest: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         tap("New task", part: true)
         picture("30-new-task")
-        // the words above the field have its name too: the field is the last of them
-        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "What needs doing?"))
-        guard field.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no field; there is: \(names())") }
-        field.element(boundBy: field.count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { picture("31-no-keyboard"); return XCTFail("no keyboard") }
-        app.typeText("Buy a new lamp")
+        write("Buy a new lamp", into: "What needs doing?")
         picture("31-new-task-typed")
         tap("Save", part: true)
         see("Buy a new lamp")
