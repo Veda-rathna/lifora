@@ -18,7 +18,23 @@ and works without Google.
    - SHA-1: `CA:12:84:01:DE:13:DE:8C:5B:68:C2:01:44:5F:40:AD:1A:6D:94:AB` (the Lifora upload key)
 5. [Audience](https://console.cloud.google.com/auth/audience): add the Gmail addresses that may use it as test users.
 
-No key or client ID goes into the app: Google recognises it by package name and signature.
+No key or client ID goes into the Android app: Google recognises it by package name and signature.
+
+### For Windows and Linux
+
+The computer app needs a client of its own **in the same project** as the Android one. A second project would have its own hidden folder, and the computer would not see the phone's data.
+
+1. [Clients](https://console.cloud.google.com/auth/clients), Create client, type **Desktop app**, name "Lifora for computers".
+2. Put the two values Google shows into `google-desktop.properties` in the project folder (never commit it, it is in `.gitignore`):
+   ```
+   clientId=....apps.googleusercontent.com
+   clientSecret=...
+   ```
+   For builds on GitHub: repository Settings, Secrets and variables, Actions: `LIFORA_GOOGLE_CLIENT_ID` and `LIFORA_GOOGLE_CLIENT_SECRET`.
+
+Google says itself that the "secret" of a desktop program is not secret, since it is inside every installer. What protects a sign-in is the one-time proof (PKCE) made for each one.
+
+### Notes
 
 - **Testing or published:** while the project is in "Testing", only the test users can connect, and Google asks them to sign in again every 7 days. "Publish app" on
   the Audience page ends that. `drive.appdata` is not a sensitive scope, but Google may ask for a home page and a privacy policy first.
@@ -33,12 +49,18 @@ No key or client ID goes into the app: Google recognises it by package name and 
 | `DriveCopy` | The `Remote` in Google Drive. |
 | `Drive` | The few Drive REST calls, and Google's errors in plain words. |
 | `DriveFiles` | Attached files: on the phone, sent to Drive, fetched on another phone when first opened. |
-| `GoogleAccess` | Permission from Google Play services. Tokens last an hour and are never stored by us. |
+| `GoogleAccess` | Permission from Google. Android: Play services; nothing is stored by us. Computer: Google's page in the normal browser, the answer comes back to a listener on `127.0.0.1`, and one key (refresh token) is kept with Windows DPAPI or the Linux keyring (without a keyring: a file only the person's own account can read). |
 | `Session` | Starts with or without Google, connects, signs out, `sync()`. |
 | `OldAccount` | The one-time move from 2.7 (below). |
 
-Drive documents no safe "replace only if unchanged", so **a save never replaces a file**. Each save adds a new `lifora.json.gz` with labels (appProperties):
+Drive documents no safe "replace only if unchanged", so **a save never replaces a file**. Each save adds a new `lifora.json.gz` with labels:
 `k` its key, `p` the key(s) it was made from, `g` a running number, `d` the phone, `o` the old account it came from.
+
+Labels are written twice, as `appProperties` and as `properties`. Google keeps `appProperties` private to the OAuth client that wrote them, and the phone and the computer are two clients.
+Versions up to 3.3.0 wrote only the private ones, so the phone adds the open ones once at its first start of a newer version (`Drive.openLabels`). A computer that meets a copy without labels
+it can read stops with "Open Lifora on your phone first" (`ApiError.OLD_COPY`); it never takes the folder for empty. `DriveLabelsTest`.
+
+Signing out on a computer only forgets the key there. Taking the permission back at Google would sign out the phone too: Google keeps one permission for the whole project.
 
 - The newest copy is the one nobody built upon. A phone may only build upon the copy it knows; otherwise it reads, merges (`StateMerge`, three-way) and tries again.
 - Two phones saving in the same moment leave two newest copies. Whoever sees them first merges them, with the copy both came from as the base. Both phones give that
@@ -61,4 +83,4 @@ merged, and attached files are fetched. The server is only read, never written. 
 ## Tests
 
 `FakeDrive` answers like Google. `StateStoreTest` covers two and three phones, lost answers, lagging lists and hundreds of random edits; `SessionTest` covers a whole phone, attached files
-and the update from 2.7. Real Google sign-in needs a real phone.
+and the update from 2.7. `GoogleTest` (computer) plays Google's sign-in page and answers. Real Google sign-in needs a real phone and a real computer.

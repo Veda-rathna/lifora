@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "3.3.0"
+        versionCode = 22
+        versionName = "3.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -58,6 +58,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // the code the phone and the computer app have in common (docs/ARCHITECTURE.md, "Phone and computer")
+    sourceSets["main"].java.srcDir("../shared/src/main/java")
     buildFeatures {
         compose = true
         buildConfig = true

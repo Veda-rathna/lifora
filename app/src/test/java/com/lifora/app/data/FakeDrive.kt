@@ -15,7 +15,14 @@ import java.time.Instant
 
 /** Google Drive's app data folder on this computer: the calls [Drive] makes, answered as Google documents them. */
 class FakeDrive {
-    class Stored(val id: String, val created: Instant, val props: Map<String, String>, val bytes: ByteArray)
+    class Stored(val id: String, val created: Instant, val props: Map<String, String>, val bytes: ByteArray, val client: String = "", var open: Map<String, String> = emptyMap(), val name: String = "") {
+        /** what a client sees: its own private labels, and the open ones */
+        fun seenBy(who: String) = (if (who == client) props else emptyMap()) to open
+    }
+    /** the app a token belongs to: Google gives each its own private labels. "pc-..." is the computer app */
+    private fun client(r: RecordedRequest) = r.getHeader("Authorization")!!.removePrefix("Bearer ").substringBefore('-', "")
+    /** saves like versions up to 3.3: private labels only */
+    @Volatile var oldVersion = false
 
     val files = LinkedHashMap<String, Stored>()
     var email = "asha@gmail.com"
@@ -46,6 +53,7 @@ class FakeDrive {
     fun newest(): JsonObject = DriveCopy.unpack(ofKind("state").maxBy { it.props["g"]!!.toInt() }.bytes)
 
     private fun json(s: String) = MockResponse().setHeader("content-type", "application/json").setBody(s)
+    private fun text(m: Map<String, String>) = m.entries.joinToString(",", "{", "}") { (k, v) -> "\"$k\":\"$v\"" }
     private fun notFound() = json("""{"error":{"code":404,"errors":[{"reason":"notFound"}]}}""").setResponseCode(404)
 
     private fun answer(r: RecordedRequest): MockResponse {
@@ -64,13 +72,14 @@ class FakeDrive {
                     check(u.queryParameter("spaces") == "appDataFolder")
                     val kind = Regex("value='(\\w+)'").find(u.queryParameter("q")!!)!!.groupValues[1]
                     // small pages, so paging is used too
-                    val all = files.values.filter { it.props["t"] == kind && it.id != hidden }
+                    val all = files.values.filter { f -> val (mine, open) = f.seenBy(client(r)); (mine["t"] == kind || open["t"] == kind || ("name = '" + f.name + "'") in u.queryParameter("q")!!) && f.id != hidden }
                     val from = u.queryParameter("pageToken")?.toInt() ?: 0
-                    val list = all.drop(from).take(7).joinToString(",") { f -> """{"id":"${f.id}","createdTime":"${f.created}","appProperties":{${f.props.entries.joinToString(",") { (k, v) -> "\"$k\":\"$v\"" }}}}""" }
+                    val list = all.drop(from).take(7).joinToString(",") { f -> """{"id":"${f.id}","createdTime":"${f.created}",${f.seenBy(client(r)).let { (mine, open) -> "\"appProperties\":${text(mine)},\"properties\":${text(open)}" }}}""" }
                     json("""{${if (from + 7 < all.size) "\"nextPageToken\":\"${from + 7}\"," else ""}"files":[$list]}""")
                 }
                 r.method == "DELETE" -> if (files.remove(id) != null) MockResponse().setResponseCode(204) else notFound()
                 id !in files -> notFound()
+                r.method == "PATCH" -> { files[id]!!.open = LiforaJson.parseToJsonElement(r.body.readUtf8()).jsonObject["properties"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content }; json("""{"id":"$id"}""") }
                 u.queryParameter("alt") == "media" -> MockResponse().setBody(Buffer().write(files[id]!!.bytes))
                 else -> json("""{"id":"$id"}""")
             }
@@ -94,7 +103,7 @@ class FakeDrive {
         // Google's limit for one label: 124 bytes, name and value together
         check(props.all { (k, v) -> (k + v).toByteArray().size <= 124 }) { "label too long" }
         now = now.plusSeconds(1)
-        val f = Stored("file${++n}", now, props, bytes.toByteArray())
+        val f = Stored("file${++n}", now, props, bytes.toByteArray(), client(r), if (oldVersion) emptyMap() else props, m["name"]!!.jsonPrimitive.content)
         files[f.id] = f
         if (loseAnswer) { loseAnswer = false; return MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST) }
         return json("""{"id":"${f.id}"}""")

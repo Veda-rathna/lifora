@@ -1,4 +1,4 @@
-# Building Lifora for Android
+# Building Lifora
 
 ## Needs
 - JDK 17 or newer (21 works)
@@ -19,6 +19,18 @@ sdk.dir=/path/to/Android/Sdk
 | `./gradlew bundleRelease` | Play Store bundle (`.aab`) |
 
 Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
+
+## Windows and Linux
+| Command | What it does |
+| --- | --- |
+| `./gradlew :desktop:run` | Starts the computer app from the source code |
+| `./gradlew :desktop:test` | Its tests; pictures of every page go to `desktop/build/shots` |
+| `./gradlew :desktop:packageMsi :desktop:packageExe` | Windows installers (only on Windows) |
+| `./gradlew :desktop:packageDeb :desktop:packageRpm` | Linux packages (only on Linux; needs `dpkg-deb`, `fakeroot`, `rpmbuild`) |
+
+Installers land in `desktop/build/compose/binaries/main/`. The GitHub workflow "Computer app" (`.github/workflows/desktop.yml`) makes all four.
+The version is `appVersion` in `desktop/build.gradle.kts`; it must grow for Windows to replace the old one. Connecting to Google needs `google-desktop.properties` ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)).
+The Windows installers are not signed, so Windows shows "Windows protected your PC" at the first start: More info, Run anyway.
 
 ## Trying something out next to the real app
 `./gradlew assembleLab` makes `app/build/outputs/apk/lab/app-lab.apk`: the release build under its own name ("Lifora Test", `com.lifora.app.lab`), so it

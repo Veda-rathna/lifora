@@ -1,0 +1,67 @@
+package com.lifora.app
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import com.lifora.app.data.Session
+import com.lifora.app.domain.Sample
+import com.lifora.app.model.State
+import com.lifora.app.platform.BackStack
+import com.lifora.app.platform.LocalBack
+import com.lifora.app.platform.LocalPlatform
+import com.lifora.app.platform.PlatformContext
+import com.lifora.app.ui.shell.AppController
+import com.lifora.app.ui.shell.ShellHandle
+import org.jetbrains.skia.EncodedImageFormat
+import java.awt.EventQueue
+import java.io.File
+import java.nio.file.Files
+
+/** The whole app drawn without a window, so tests can click through it and take pictures (build/shots). */
+class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null) : AutoCloseable {
+    val session: Session = onUi { session ?: Session(ctx) }
+    val handle = ShellHandle()
+    val back = BackStack()
+    val app: AppController get() = handle.app!!
+    /** what a real window gives its content */
+    private val owner = object : androidx.lifecycle.LifecycleOwner, androidx.lifecycle.ViewModelStoreOwner {
+        override val lifecycle = androidx.lifecycle.LifecycleRegistry(this)
+        override val viewModelStore = androidx.lifecycle.ViewModelStore()
+    }.also { o -> onUi { o.lifecycle.currentState = androidx.lifecycle.Lifecycle.State.RESUMED } }
+    private var clock = 0L
+    val scene: ImageComposeScene
+
+    init {
+        if (state != null) onUi { this.session.startOnPhone(); (this.session.auth.value as Session.Auth.SignedIn).store.update { state } }
+        scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale)) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }
+        settle()
+    }
+
+    fun <T> onUi(f: () -> T): T {
+        if (EventQueue.isDispatchThread()) return f()
+        var r: Result<T>? = null
+        EventQueue.invokeAndWait { r = runCatching(f) }
+        return r!!.getOrThrow()
+    }
+
+    /** Lets animations end and waiting work run. */
+    fun settle(frames: Int = 45) = repeat(frames) { onUi { clock += 16_000_000; scene.render(clock).close() }; Thread.sleep(1) }
+
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    fun click(x: Int, y: Int, right: Boolean = false) {
+        val at = androidx.compose.ui.geometry.Offset(x * scale, y * scale)
+        val b = if (right) androidx.compose.ui.input.pointer.PointerButton.Secondary else androidx.compose.ui.input.pointer.PointerButton.Primary
+        val none = androidx.compose.ui.input.pointer.PointerButtons()
+        val held = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = !right, isSecondaryPressed = right)
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at, buttons = none) }; settle(2)
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, buttons = held, button = b) }; settle(2)
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, buttons = none, button = b) }; settle()
+    }
+
+    fun save(name: String) {
+        val png = onUi { clock += 16_000_000; scene.render(clock).use { it.encodeToData(EncodedImageFormat.PNG)!!.bytes } }
+        File("build/shots").apply { mkdirs() }.let { File(it, "$name.png").writeBytes(png) }
+    }
+
+    override fun close() { onUi { scene.close() } }
+}

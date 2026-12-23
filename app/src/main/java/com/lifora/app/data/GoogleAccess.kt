@@ -33,6 +33,8 @@ interface GoogleAccess {
     suspend fun token(email: String): String
     /** Google refused [token]: the next one must be new. */
     suspend fun forget(token: String)
+    /** Signed out. Google Play services keeps the permission, there is nothing to forget here. */
+    suspend fun leave() {}
 }
 
 /** [GoogleAccess] through Google Play services. */
@@ -86,7 +88,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
             else -> ApiError(500, "Google did not answer as expected ($code). Please try again.")
         }
 
-        const val CANCELLED = 499
+        const val CANCELLED = ApiError.CANCELLED
         const val NOT_SET_UP = 501
     }
 }
