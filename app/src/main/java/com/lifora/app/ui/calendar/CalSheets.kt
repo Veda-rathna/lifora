@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -109,9 +107,6 @@ internal fun NewEventSheet(initialText: String = "", onClose: () -> Unit, onMore
     val state = appState()
     var text by remember { mutableStateOf(initialText) }
     val q = if (text.isBlank()) null else CalendarRules.parseQuickAdd(text.trim(), Dates.today(), state.categories)
-    val focus = remember { FocusRequester() }
-    val inline = LocalCalInline.current
-    LaunchedEffect(Unit) { if (!inline) runCatching { focus.requestFocus() } }
     fun add() {
         val qq = q ?: return
         if (qq.title.isEmpty()) return
@@ -134,7 +129,7 @@ internal fun NewEventSheet(initialText: String = "", onClose: () -> Unit, onMore
         GhostButton("More options", ::more)
         PrimaryButton("Add", ::add, enabled = q != null && q.title.isNotEmpty())
     }) {
-        CalField(text, { text = it }, "Gym tomorrow 7pm", "Quick add an event", Modifier.fillMaxWidth(), leading = Icons.Outlined.Add, focus = focus, onDone = ::add)
+        CalField(text, { text = it }, "Gym tomorrow 7pm", "Quick add an event", Modifier.fillMaxWidth(), leading = Icons.Outlined.Add, onDone = ::add)
         if (q != null) Text(summaryOf(q, state.categories), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     }
 }

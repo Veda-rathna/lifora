@@ -47,7 +47,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,8 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -118,8 +115,6 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
     val hits = remember(entry, found) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "Quick add", "tasks", "", 0)) + found else found }
     val tags = remember(state) { Search.allTags(state).take(12) }
     val recent = remember { readRecent(app.prefs.get(RECENT_KEY)) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     fun saveRecent(text: String) {
         val t = text.trim()
@@ -142,7 +137,7 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = Space.lg, end = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 Icon(Icons.Outlined.Search, null, tint = Lc.muted)
                 BasicTextField(
-                    q, { q = it }, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = "Search everything" }, singleLine = true,
+                    q, { q = it }, Modifier.weight(1f).semantics { contentDescription = "Search everything" }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { hits.firstOrNull()?.let(::open) }),
                     decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search everything", style = MaterialTheme.typography.bodyLarge, color = Lc.faint); inner() } },

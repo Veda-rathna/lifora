@@ -59,7 +59,8 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
 
     private var job: Job? = null
 
-    init { if (timer.running) ensureTicking() }
+    // only the app itself ends a period; the box a widget opens must not end it a second time
+    init { if (timer.running && app.inApp) ensureTicking() }
 
     private fun load(): Focus.Timer = FocusStore.load(prefs, app.user.id, app.state.settings)
 

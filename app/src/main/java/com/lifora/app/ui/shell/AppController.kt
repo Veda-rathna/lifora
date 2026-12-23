@@ -59,11 +59,15 @@ class AppController(
     val session: Session,
     user: User,
     val store: StateStore,
-    private val nav: NavHostController,
+    private val nav: NavHostController?,
     val snackbar: SnackbarHostState,
     val scope: CoroutineScope,
-    context: android.content.Context? = null,
+    private val context: android.content.Context? = null,
+    private val leave: (Tab, String?) -> Unit = { _, _ -> },
 ) {
+    /** False in the box a widget opens over the home screen (widget/WidgetAddActivity): it has the forms but no pages, so [go] leaves for the app. */
+    val inApp: Boolean get() = nav != null
+
     /** Whose data this is; changes when Google Drive is connected. */
     var user by mutableStateOf(user)
 
@@ -86,7 +90,7 @@ class AppController(
     var connectDrive: () -> Unit = {}
     var connecting by mutableStateOf(false)
 
-    /** The Add menu was opened by ?action=quick: focus its box, and start the mic when [voice]. The menu reads and clears it. */
+    /** The Add menu was opened by ?action=quick: start the mic when [voice]. The menu reads and clears it. */
     var quickStart by mutableStateOf<QuickStart?>(null)
     data class QuickStart(val voice: Boolean)
 
@@ -111,6 +115,7 @@ class AppController(
 
     /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. */
     fun go(tab: Tab, focus: String? = null) {
+        if (nav == null) return leave(tab, focus)
         val route = if (focus != null) "${tab.route}?focus=${android.net.Uri.encode(focus)}" else tab.route
         nav.navigate(route) {
             launchSingleTop = true
@@ -120,17 +125,17 @@ class AppController(
 
     /** Opens a place picked under More, always from its start: a page of the same tab that is open now is left first. */
     fun open(place: Place) {
-        if (nav.previousBackStackEntry != null && Tab.of(nav.currentDestination?.route) == place.tab) nav.popBackStack()
+        if (nav?.previousBackStackEntry != null && Tab.of(nav.currentDestination?.route) == place.tab) nav.popBackStack()
         go(place.tab, place.focus)
     }
 
-    fun back() { nav.popBackStack() }
+    fun back() { nav?.popBackStack() }
 
     /**
      * Waits until the screens exist. The NavHost is drawn inside the Scaffold, after the shell's own effects have started,
      * so a link handled at start (app opened from a notification or shortcut) must wait for it before [go].
      */
-    suspend fun awaitScreens() { nav.currentBackStackEntryFlow.first() }
+    suspend fun awaitScreens() { nav?.currentBackStackEntryFlow?.first() }
 
     /** Tasks ticked a moment ago: their rows show the tick and leave (ListRow leaving) before the data changes. */
     val finishing = androidx.compose.runtime.mutableStateMapOf<String, Unit>()
@@ -142,8 +147,9 @@ class AppController(
         scope.launch { try { kotlinx.coroutines.delay(LEAVE_MS) } finally { save(); finishing.remove(id) } }
     }
 
-    /** A short message at the bottom; with [undo] it offers an Undo button for 6 seconds. */
+    /** A short message at the bottom; with [undo] it offers an Undo button for 6 seconds. Outside the app it is Android's own, which stays when the box has closed. */
     fun toast(msg: String, undo: (() -> Unit)? = null) {
+        if (!inApp) { android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show(); return }
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             val r = snackbar.showSnackbar(msg, actionLabel = if (undo != null) "Undo" else null, duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)

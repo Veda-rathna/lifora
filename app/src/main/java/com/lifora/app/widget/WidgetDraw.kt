@@ -40,8 +40,9 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         }
     }
 
+    /** Adding opens a box over the home screen; everything else opens the app. */
     private fun opens(link: String): PendingIntent =
-        PendingIntent.getActivity(ctx, 0, WidgetClickActivity.open(ctx, link), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        PendingIntent.getActivity(ctx, 0, if (link.startsWith("action=")) WidgetAddActivity.open(ctx, link) else WidgetClickActivity.open(ctx, link), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun message() = rv(R.layout.w_message).apply {
         setTextViewText(R.id.w_title, "Open Lifora to start")

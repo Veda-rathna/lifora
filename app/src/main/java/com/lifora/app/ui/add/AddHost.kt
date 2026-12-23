@@ -32,7 +32,7 @@ fun AddHost() {
         AddKind.TRANSFER -> com.lifora.app.ui.money.more.TransferForm(null, close)
         AddKind.ACCOUNT -> com.lifora.app.ui.money.more.AccountForm(null, onClose = close)
         AddKind.TASK -> TaskForm(null, close, prefill = prefill as? Task)
-        AddKind.ASSET -> AssetForm(null, close, onSaved = { id -> app.go(Tab.ASSETS, id) })
+        AddKind.ASSET -> AssetForm(null, close, onSaved = { id -> if (app.inApp) app.go(Tab.ASSETS, id) })
         AddKind.SUB -> SubscriptionForm(null, close)
         AddKind.EXPENSE -> ExpenseForm(null, close, initial = prefill as? ManualExpense)
         AddKind.INCOME -> IncomeForm(null, close, initial = prefill as? IncomeSource)
