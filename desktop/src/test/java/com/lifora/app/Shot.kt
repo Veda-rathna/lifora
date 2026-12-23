@@ -20,7 +20,7 @@ import java.io.File
 import java.nio.file.Files
 
 /** The whole app drawn without a window, so tests can click through it and take pictures (build/shots). */
-class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null, val frame: WindowFrame = WindowFrame(WindowFrame.Kind.WINDOWS)) : AutoCloseable {
+class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null, val frame: WindowFrame = WindowFrame(WindowFrame.Kind.WINDOWS)) : AutoCloseable {
     val session: Session = onUi { session ?: Session(ctx) }
     val handle = ShellHandle()
     val back = BackStack()
@@ -49,15 +49,18 @@ class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Floa
     /** Lets animations end and waiting work run. */
     fun settle(frames: Int = 45) = repeat(frames) { onUi { clock += 16_000_000; scene.render(clock).close() }; Thread.sleep(1) }
 
+    /** [settle] in long steps, for tests that press hundreds of buttons. */
+    fun quick(frames: Int = 14) = repeat(frames) { onUi { clock += 64_000_000; scene.render(clock).close() }; Thread.sleep(1) }
+
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
-    fun click(x: Int, y: Int, right: Boolean = false) {
+    fun click(x: Int, y: Int, right: Boolean = false, frames: Int = 45) {
         val at = androidx.compose.ui.geometry.Offset(x * scale, y * scale)
         val b = if (right) androidx.compose.ui.input.pointer.PointerButton.Secondary else androidx.compose.ui.input.pointer.PointerButton.Primary
         val none = androidx.compose.ui.input.pointer.PointerButtons()
         val held = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = !right, isSecondaryPressed = right)
         onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at, buttons = none) }; settle(2)
         onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, buttons = held, button = b) }; settle(2)
-        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, buttons = none, button = b) }; settle()
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, buttons = none, button = b) }; settle(frames)
     }
 
     /** Presses at the first point, moves to the last in steps and lets go, unless [hold]. */

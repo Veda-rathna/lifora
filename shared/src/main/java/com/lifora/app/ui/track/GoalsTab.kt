@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,6 +65,8 @@ import kotlin.math.ceil
 
 /** Index in the Track list of goal [id] (for scrolling to the goal named by `focus`), or -1. */
 internal fun goalListIndex(goals: List<Goal>, id: String, showDone: Boolean, columns: Int = 1): Int {
+    // in a wide window the cards are one wall, and the card itself comes into view; only the wall of the done ones may still be out of sight
+    if (hasRoom(columns)) return if (showDone && goals.any { it.id == id && it.done == true }) (if (goals.any { it.done != true }) 2 else 1) else -1
     val active = goals.filter { it.done != true }
     val i = active.indexOfFirst { it.id == id }
     if (i >= 0) return i / columns
@@ -81,6 +84,8 @@ internal fun LazyListScope.goalsItems(columns: Int, state: State, focus: String?
         return
     }
     fun cards(list: List<Goal>) {
+        if (list.isEmpty()) return
+        if (hasRoom(columns)) return item("wall-" + (list[0].done == true)) { GoalWall(list, state, focus, columns, onEdit) }
         val rows = list.chunked(columns)
         items(rows.size, key = { "g-" + rows[it][0].id }) { k -> Columns(rows[k], columns) { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, focus == g.id) { onEdit(g.id) } } } }
     }
@@ -91,9 +96,10 @@ internal fun LazyListScope.goalsItems(columns: Int, state: State, focus: String?
         }
         if (showDone) cards(done)
     }
+    if (hasRoom(columns)) item("goals-room") { GoalsRoom(state, columns) }
 }
 
-private fun dueText(g: Goal, daysLeft: Int?): String {
+internal fun dueText(g: Goal, daysLeft: Int?): String {
     if (g.targetDate.isNullOrEmpty()) return "No target date"
     val l = daysLeft ?: 0
     return when {
@@ -156,7 +162,7 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun NextStep(app: AppController, t: Task, trailing: (@Composable () -> Unit)? = null) {
+internal fun NextStep(app: AppController, t: Task, trailing: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         val going = t.id in app.finishing
         GlassCheck(going, Modifier.padding(end = Space.sm).semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishAsking(t) })

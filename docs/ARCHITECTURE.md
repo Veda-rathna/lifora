@@ -42,6 +42,8 @@ separate product; the app began as a port of it, which is why names and rules be
   dragging to the window manager (`LinuxFrame`); a Mac lets the page reach under its own three buttons. Every box over the page calls `BlurBehind()`, which also keeps the top of the window in reach.
 - Every page starts and ends on the same two lines: `Space.pageX`, wider in a very wide window. Cards of different heights go in a `CardWall`, rows of a list in `cardRows` or `CardRows`,
   both with `pageColumns()` (1, 2 or 3). A change of layout for the computer is behind `IS_COMPUTER`: the phone's pages must not move.
+- Under its list a page of a wide window shows what comes next and what happened: `RoomCard`, `BarsCard` and `RoomLine` (`ui/components/RoomCards.kt`) in `RoomWall`, behind `hasRoom(columns)`.
+  Their numbers come from `domain/Outlook.kt`. A card without anything to say is left out. What a menu (`DropdownMenu`) holds may not use `BoxWithConstraints`: that breaks the app.
 - "Size on the screen" (`Zoom`) scales the pages, not the window's buttons. On Linux it also carries the scale of the desktop that Java does not see.
 - Mouse and keyboard: `platform/Wheel.kt` smooths the wheel for the whole window (never animate the wheel in a page). `Modifier.onWheel` lets one element use the wheel itself, `Modifier.pageKeys` gives a
   page Space and the arrow keys. What lights up under the mouse is `ClickLook`: a soft round light, so a row needs no `clip` for it.

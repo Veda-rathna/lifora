@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.theme.Lc
 
 /** Thin rounded bar (web Progress). [value] 0..1 (clamped). */
@@ -108,7 +109,8 @@ fun BarChart(
         Canvas(Modifier.fillMaxWidth().height(height)) {
             val n = values.size.coerceAtLeast(1)
             val slot = size.width / n
-            val gap = (slot * (if (n > 12) 0.2f else 0.3f)).coerceAtLeast(1f)
+            // in a wide card a few bars stay bars, not blocks
+            val gap = (slot * (if (n > 12) 0.2f else 0.3f)).coerceAtLeast(if (IS_COMPUTER) maxOf(1f, slot - 44.dp.toPx()) else 1f)
             val bw = slot - gap
             val mini = 2.dp.toPx()
             drawRect(line, Offset(0f, size.height - 1f), Size(size.width, 1f))
@@ -128,7 +130,7 @@ fun BarChart(
             }
         }
         if (labels.isNotEmpty()) {
-            if (labels.size <= 8) Row(Modifier.fillMaxWidth()) { for (l in labels) Text(l, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+            if (labels.size <= (if (IS_COMPUTER) 14 else 8)) Row(Modifier.fillMaxWidth()) { for (l in labels) Text(l, maxLines = if (IS_COMPUTER) 1 else Int.MAX_VALUE, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
             else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(labels.first(), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 Text(labels[(labels.size - 1) / 2], style = MaterialTheme.typography.bodySmall, color = Lc.muted)

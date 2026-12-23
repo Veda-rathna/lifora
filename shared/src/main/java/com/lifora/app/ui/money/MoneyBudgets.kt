@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, 
             if (row.size < cols) Box(Modifier.weight(cols - row.size.toFloat())) {}
         }
     }
+    if (hasRoom(cols)) item("bud-room") { BudgetsRoom(state, cols) }
 }
 
 /** The empty state or the "Budgets" heading with its menu; owns the suggest sheet. */

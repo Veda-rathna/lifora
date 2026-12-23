@@ -230,11 +230,11 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             )
                         }
                         DropdownMenu(popOpen, { popOpen = false }, containerColor = Lc.sheet, shape = Corners.Box, border = androidx.compose.foundation.BorderStroke(1.dp, glassRim(Lc)), modifier = Modifier.widthIn(max = 340.dp)) {
-                            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).widthIn(min = 280.dp)) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).width(312.dp)) {
                                 if (foldSearch) CalField(query, { query = it }, "Search events", "Search events", Modifier.fillMaxWidth().padding(bottom = 8.dp), leading = Icons.Outlined.Search,
                                     trailing = { if (query.isNotEmpty()) IconTap(Icons.Outlined.Close, "Clear search", { query = "" }, width = 44.dp) else Spacer(Modifier.width(8.dp)) })
                                 Text("Calendars", style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(bottom = 4.dp))
-                                CalFilters(hidden, setHidden, showDone, setShowDone)
+                                CalFilters(hidden, setHidden, showDone, setShowDone, columns = 2)
                                 ToggleRow("Show all 24 hours", full, setFull)
                             }
                         }

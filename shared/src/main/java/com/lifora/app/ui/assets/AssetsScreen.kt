@@ -1,5 +1,6 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +91,7 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     GlassPage(header = {
         PageHeader(if (renewalsTab) "Renewals" else "Assets", if (renewalsTab) "New renewal" else "New asset", { if (renewalsTab) ui.creating = true else app.add = AddKind.ASSET })
     }) { pad ->
+        val columns = pageColumns()
         if (renewalsTab) {
             val list = rememberLazyListState()
             ScrollBar(list)
@@ -99,17 +101,19 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 item("list") { RenewalsTab(ui, hl) }
+                if (hasRoom(columns) && state.renewals.isNotEmpty()) item("room") { RenewalsRoom(state, Dates.today(), columns) { ui.editing = it } }
             }
         } else {
             val grid = rememberLazyGridState()
             ScrollBar(grid)
             LazyVerticalGrid(
-                if (IS_COMPUTER) GridCells.Fixed(pageColumns()) else GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), grid,
+                if (IS_COMPUTER) GridCells.Fixed(columns) else GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), grid,
                 contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm), horizontalArrangement = Arrangement.spacedBy(if (IS_COMPUTER) Space.sm else Space.md),
             ) {
                 if (state.assets.isEmpty()) item("empty", span = { GridItemSpan(maxLineSpan) }) { AssetTip("assets", Icons.Outlined.Inventory2) { app.add = AddKind.ASSET } }
                 else items(state.assets, key = { it.id }) { a -> AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }, onEdit = { editing = a.id }) }
+                if (hasRoom(columns) && state.assets.isNotEmpty()) item("room", span = { GridItemSpan(maxLineSpan) }) { AssetsRoom(state, Dates.today(), columns) { sel = it } }
             }
         }
     }
@@ -131,13 +135,7 @@ private fun AssetCard(a: Asset, onOpen: () -> Unit, onReading: () -> Unit, onEdi
     }.firstOrNull()
     // the time fact first, so a long service name is what gets cut
     val meta = worst?.let { (s, m) ->
-        val date = m.effectiveDate
-        val left = m.remainingUnits?.let { JsCompat.round(it) }
-        val whenText = when {
-            date != null -> Dates.relative(date, ref).let { if (date < ref) Dates.diffDays(date, ref).let { n -> "$n day${if (n == 1) "" else "s"} late" } else if (Dates.diffDays(ref, date) >= 14) "Due $it" else it.replaceFirstChar(Char::uppercase) }
-            left != null -> if (left >= 0) "In $left ${a.meterUnit ?: ""}" else "${-left} ${a.meterUnit ?: ""} over"
-            else -> null
-        }
+        val whenText = dueWords(a, m, ref)
         // the service name only where both fit on the one line
         listOfNotNull(whenText, s.title.takeIf { whenText == null || whenText.length + it.length <= 30 }).joinToString(" \u00b7 ")
     } ?: "No schedules"
