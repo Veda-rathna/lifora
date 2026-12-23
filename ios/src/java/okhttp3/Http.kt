@@ -147,10 +147,10 @@ class OkHttpClient private constructor(private val b: Builder) {
         c.timeoutIntervalForRequest = b.seconds
         c.HTTPShouldSetCookies = false
         c.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData
-        NSURLSession.sessionWithConfiguration(c, if (b.redirects) null else Stay, null)
+        NSURLSession.sessionWithConfiguration(c, if (b.redirects) null else Stay(), null)
     }
 
-    private object Stay : NSObject(), NSURLSessionTaskDelegateProtocol {
+    private class Stay : NSObject(), NSURLSessionTaskDelegateProtocol {
         override fun URLSession(session: NSURLSession, task: NSURLSessionTask, willPerformHTTPRedirection: NSHTTPURLResponse, newRequest: NSURLRequest, completionHandler: (NSURLRequest?) -> Unit) = completionHandler(null)
     }
 

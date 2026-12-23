@@ -66,9 +66,12 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
 
     private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
 
-    private object Anchor : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
+    private class Anchor : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
         override fun presentationAnchorForWebAuthenticationSession(session: ASWebAuthenticationSession): ASPresentationAnchor = window() ?: UIWindow()
     }
+
+    /** The iPhone keeps only a weak hold of it. */
+    private val anchor = Anchor()
 
     override suspend fun signIn(email: String?): String {
         if (!clientId.endsWith(CLIENT_END)) throw ApiError(501, "Google sign-in is not set up for this version of Lifora yet. You can use Lifora on this phone meanwhile.")
@@ -81,7 +84,7 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
             .apply { if (email != null) addQueryParameter("login_hint", email) else addQueryParameter("prompt", "select_account") }.build().toString()
         val answer = CompletableDeferred<String?>()
         val s = ASWebAuthenticationSession(NSURL.URLWithString(url)!!, scheme) { to, _ -> answer.complete(to?.absoluteString) }
-        s.presentationContextProvider = Anchor
+        s.presentationContextProvider = anchor
         page = s
         try {
             if (!s.start()) throw ApiError(500, "Could not start signing in. Please try again.")

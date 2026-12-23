@@ -66,7 +66,7 @@ object PhoneNotes {
         private set
 
     /** The iPhone tells this one when a notification comes or is tapped. */
-    private object Listener : NSObject(), UNUserNotificationCenterDelegateProtocol {
+    private class Listener : NSObject(), UNUserNotificationCenterDelegateProtocol {
         override fun userNotificationCenter(center: UNUserNotificationCenter, willPresentNotification: UNNotification, withCompletionHandler: (UNNotificationPresentationOptions) -> Unit) =
             withCompletionHandler(UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound)
         override fun userNotificationCenter(center: UNUserNotificationCenter, didReceiveNotificationResponse: UNNotificationResponse, withCompletionHandler: () -> Unit) {
@@ -75,12 +75,14 @@ object PhoneNotes {
         }
     }
 
+    private val listener = Listener()
+
     /** Once, at the start of the app: before that a tapped notification would be lost. */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun start(context: PlatformContext, s: Session) {
         if (ctx != null) return
         ctx = context; session = s
-        center.delegate = Listener
+        center.delegate = listener
         look()
         scope.launch {
             s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.state.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { plan(it) }
