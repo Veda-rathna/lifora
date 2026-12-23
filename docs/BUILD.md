@@ -65,10 +65,11 @@ avoids Maven Central's rate limits on busy networks.
 ## README pictures
 ```
 LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'   # the screens, about a minute
+LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*ReadmeShots*'          # the computer pages
 node tools/readme-images/compose.cjs                                          # frames them, writes docs/screenshots/*.webp
 ```
 `ReadmeShots` opens the running app with the sample data, as if just synced (no "Loading" chip, no offline note; the test
-rig has no server). The second step needs Node with Playwright and Chromium. The clock, signal and battery at the top of
+rig has no server). The last step needs Node with Playwright and Chromium. The clock, signal and battery at the top of
 each phone are added there. To change which screens are shown, edit `panels` in `compose.cjs`.
 
 ## Widget pictures
