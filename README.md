@@ -117,7 +117,7 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 | `Lifora-3.4.0.aab` | Upload to the Google Play Console |
 | `Lifora-1.0.0-Windows.exe` | Install on Windows 10 or 11. It is not signed: at the warning press More info, then Run anyway |
 | `Lifora-1.0.0-Windows.msi` | The same, for people who install programs on many computers |
-| `Lifora-1.0.0-Linux.deb` | Install on Ubuntu 22.04, Debian 12, Mint 21 or newer |
+| `Lifora-1.0.0-Linux.deb` | Install on Ubuntu 22.04, Mint 21 or newer |
 | `Lifora-1.0.0-Linux.rpm` | Install on Fedora |
 
 The computer app 1.0.0 cannot connect to Google Drive yet; its data stays on that computer.
