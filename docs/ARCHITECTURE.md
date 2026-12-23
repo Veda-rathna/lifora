@@ -153,6 +153,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - No squashed pills: `tabWidths` gives tabs equal widths (long labels take what they need, none under 44dp), text buttons are at least 68dp wide
   and chips 60dp. A row whose labels are too tight moves its last ones under "More".
 - Nothing below a control may appear or go while a finger is dragging it; it follows once on release, with a short fade.
+- Picking a time by dragging is `Planner` (`ui/calendar/DragPlan.kt`). One gesture handler on the day's column does taps, new drags and changes, because only the column stands still while the
+  picked time grows. Its tests: `DragPlanTest` (finger), `CalendarDragTest` (mouse).
 - Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
