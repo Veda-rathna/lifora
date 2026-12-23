@@ -32,7 +32,7 @@ class AccountsTest {
         assertTrue(Accounts.entries(st, "bank").isEmpty())
     }
 
-    @Test fun `expenses, income, received money and subscriptions move it`() {
+    @Test fun `expenses income received money and subscriptions move it`() {
         val st = base().copy(
             manualExpenses = listOf(exp("e1", "2026-12-21", 200.0, "bank"), exp("e2", ref, 100.55, "cash")),
             incomes = listOf(IncomeSource("i", "Salary", amount = 5000.0, accountId = "bank", receipts = listOf(Payment("r", ref, 5000.0, "bank"), Payment("old", "2026-12-21", 900.0)))),
@@ -45,7 +45,7 @@ class AccountsTest {
         assertEquals(15100.45 - 1000, NetWorth.netWorth(st, ref).total, 0.0)
     }
 
-    @Test fun `a bill paid from an account takes its cost, a tick without a cost does not`() {
+    @Test fun `a bill paid from an account takes its cost a tick without a cost does not`() {
         val t = Task("t", "Rent", dueDate = ref, amount = 8000.0, accountId = "bank")
         assertEquals(2000.0, base().copy(tasks = listOf(Engine.completeTask(t, ref) { it.copy(cost = 8000.0) })).bal("bank"), 0.0)
         assertEquals(10000.0, base().copy(tasks = listOf(Engine.completeTask(t, ref))).bal("bank"), 0.0)
@@ -53,7 +53,7 @@ class AccountsTest {
         assertEquals(2000.0, auto.bal("bank"), 0.0)
     }
 
-    @Test fun `spending on a card grows what you owe, paying its bill shrinks it`() {
+    @Test fun `spending on a card grows what you owe paying its bill shrinks it`() {
         var st = base().copy(manualExpenses = listOf(exp("e", ref, 250.0, "card")))
         assertEquals(1250.0, st.bal("card"), 0.0)
         st = st.copy(transfers = listOf(Transfer("t", ref, 1250.0, "bank", "card")))

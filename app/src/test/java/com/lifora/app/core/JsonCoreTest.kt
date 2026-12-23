@@ -20,7 +20,7 @@ class JsonCoreTest {
         assertEquals(30, s.tasks[0].durationMin)
     }
 
-    @Test fun `saving keeps fields this app does not know, and drops fields it cleared`() {
+    @Test fun `saving keeps fields this app does not know and drops fields it cleared`() {
         val original = parse("""{"version":1,"tasks":[{"id":"a","title":"Old","priority":"low","status":"active","reminders":[],"history":[],"createdAt":"x","notes":"n","futureField":{"x":1}}],"assets":[],"settings":{"currency":"INR","newSetting":"yes"},"brandNewList":[1,2]}""")
         val st = original.toState()
         val edited = st.copy(tasks = listOf(st.tasks[0].copy(title = "New", notes = null)))

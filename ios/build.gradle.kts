@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
@@ -29,5 +31,17 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
             }
         }
+        iosTest {
+            kotlin.srcDir("src/test/kotlin")
+            // the rules' own tests, written once for Android
+            kotlin.srcDir("../app/src/test/java")
+            kotlin.include("org/**", "com/lifora/app/domain/*.kt", *listOf("core/JsonCoreTest", "notify/RemindersTest", "ui/calendar/CalLayoutTest", "ios/*").map { "com/lifora/app/$it.kt" }.toTypedArray())
+            // how Android names its errors
+            kotlin.exclude("com/lifora/app/domain/VoiceErrorsTest.kt")
+            dependencies { implementation(kotlin("test")) }
+        }
     }
 }
+
+// a simulator hands on what is named so to the program it starts
+tasks.withType<KotlinNativeSimulatorTest>().configureEach { environment("SIMCTL_CHILD_LIFORA_TEST_FILES", file("../app/src/test/resources").path) }

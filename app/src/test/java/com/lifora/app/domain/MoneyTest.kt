@@ -89,7 +89,7 @@ class MoneyTest {
         assertEquals("Expense · $20 · 2026-12-18", Quick.summarize(Parsed.Expense(amount = 20.0, date = "2026-12-18", categoryId = null, note = ""), style("USD")))
     }
 
-    @Test fun `search by code, name, sign and country`() {
+    @Test fun `search by code name sign and country`() {
         fun codes(q: String) = Currencies.search(q).map { it.code }
         assertEquals("USD", codes("usd").first()); assertEquals("INR", codes("indian").first()); assertTrue("EUR" in codes("germany")); assertTrue("PLN" in codes("zloty"))
         assertTrue("AED" in codes("united arab")); assertTrue("INR" in codes("₹")); assertTrue(codes("dollar").size > 15); assertTrue(codes("qqq").isEmpty())
