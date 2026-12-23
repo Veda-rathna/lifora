@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -92,6 +91,7 @@ import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.pageEnter
 import com.lifora.app.ui.components.pageExit
 import com.lifora.app.ui.screens.ScreenRegistry
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaLogo
 
@@ -205,7 +205,7 @@ private fun ColumnScope.DriveLine(app: AppController, small: Boolean) {
 @Composable
 private fun SideItem(icon: ImageVector, label: String, small: Boolean, on: Boolean = false, keys: String? = null, count: Int = 0, filled: Boolean = false, quiet: Boolean = false, tint: Color? = null, onClick: () -> Unit) {
     val c = Lc
-    val shape = RoundedCornerShape(10.dp)
+    val shape = Corners.Pill
     val fg = tint ?: if (on || filled) c.ink else c.muted
     Tip(label + (keys?.let { "  $it" } ?: ""), small) {
         Row(
@@ -215,11 +215,11 @@ private fun SideItem(icon: ImageVector, label: String, small: Boolean, on: Boole
                 .padding(horizontal = if (small) 0.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (small) Arrangement.Center else Arrangement.spacedBy(11.dp),
         ) {
-            Box { Icon(icon, null, Modifier.size(19.dp), tint = fg); if (small && count > 0) Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(c.ink, RoundedCornerShape(4.dp))) }
+            Box { Icon(icon, null, Modifier.size(19.dp), tint = fg); if (small && count > 0) Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(c.ink, Corners.Pill)) }
             if (!small) {
                 Text(label, Modifier.weight(1f), style = if (quiet) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (keys != null) Text(keys, style = MaterialTheme.typography.labelSmall, color = c.faint, maxLines = 1)
-                if (count > 0) Text(if (count > 99) "99+" else "$count", Modifier.background(c.pill, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall, color = c.ink)
+                if (count > 0) Text(if (count > 99) "99+" else "$count", Modifier.background(c.pill, Corners.Pill).padding(horizontal = 7.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall, color = c.ink)
             }
         }
     }
@@ -231,7 +231,7 @@ private fun SideItem(icon: ImageVector, label: String, small: Boolean, on: Boole
 fun Tip(text: String, on: Boolean = true, content: @Composable () -> Unit) {
     if (!on) return content()
     TooltipArea(
-        tooltip = { Text(text, Modifier.background(Lc.panel3, RoundedCornerShape(8.dp)).border(1.dp, Lc.line2, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = Lc.ink) },
+        tooltip = { Text(text, Modifier.background(Lc.panel3, Corners.Pill).border(1.dp, Lc.line2, Corners.Pill).padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = Lc.ink) },
         delayMillis = 400, tooltipPlacement = TooltipPlacement.CursorPoint(offset = DpOffset(12.dp, 12.dp)), content = content,
     )
 }

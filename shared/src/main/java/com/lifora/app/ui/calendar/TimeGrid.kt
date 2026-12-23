@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
 import com.lifora.app.domain.Dates
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -70,13 +70,14 @@ internal fun TimeGrid(
     phone: Boolean, days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, nowMin: Int, full: Boolean,
     onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onCreate: (date: String, startMin: Int, minutes: Int) -> Unit, onMany: (List<CalEvent>) -> Unit, modifier: Modifier = Modifier,
 ) {
+    val edge = Lc.line
     val density = LocalDensity.current
     val fs = density.fontScale
     // the hour labels ("10 AM", "10:40") grow with the font size, so the gutter does too
     val gut = (if (phone) 54.dp else 58.dp) * fs.coerceAtLeast(1f)
     val week = days.size > 3
     val single = days.size == 1
-    BoxWithConstraints(modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).cardFace(Lc, RoundedCornerShape(12.dp), Lc.panel)) {
+    BoxWithConstraints(modifier.fillMaxSize().clip(Corners.Box).cardFace(Lc, Corners.Box, Lc.panel)) {
         val colW = (maxWidth - gut) / days.size
         val tight = colW < 140.dp
         val slim = colW < 90.dp
@@ -92,13 +93,13 @@ internal fun TimeGrid(
 
         Column(Modifier.fillMaxSize()) {
             // day headers
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height)) }) {
                 Box(Modifier.width(gut))
                 for (d in days) DayHeader(d, d == refDate, single, narrow, onPickDay, Modifier.weight(1f))
             }
             // all-day row
             if (maxAD > 0) Row(
-                Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .45f).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, size.height), Offset(size.width, size.height)) }
+                Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .45f).drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height)) }
                     .verticalScroll(rememberScrollState()).height(androidx.compose.foundation.layout.IntrinsicSize.Min),
             ) {
                 Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 30.dp).padding(end = 8.dp), contentAlignment = Alignment.CenterEnd) {
@@ -114,7 +115,7 @@ internal fun TimeGrid(
                         val folds = allOpen && list.size > 2
                         if (nMore > 0 || folds) Text(
                             if (folds) (if (colW < 80.dp) "Less" else "Show less") else "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp), color = Lc.muted, maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { allOpen = !allOpen }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(Corners.Event).clickable(role = Role.Button) { allOpen = !allOpen }
                                 .semantics { contentDescription = if (folds) "Show fewer all-day items" else "Show $nMore more all-day" }.wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 6.dp),
                         )
                     }
@@ -200,10 +201,11 @@ internal fun TimeGrid(
 
 @Composable
 private fun DayHeader(d: String, today: Boolean, single: Boolean, narrow: Boolean, onPick: (String) -> Unit, modifier: Modifier) {
+    val edge = Lc.line
     val wk = CalLayout.isWeekend(d)
     Column(
         modifier.fillMaxHeight().heightIn(min = 48.dp).then(if (wk) Modifier.background(Lc.wash(.016f)) else Modifier)
-            .drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, 0f), Offset(0f, size.height)) }
+            .drawBehind { drawLine(edge, Offset(0f, 0f), Offset(0f, size.height)) }
             .clickable(role = Role.Button, onClickLabel = "Open day") { onPick(d) }
             .semantics { contentDescription = "Open ${CalLayout.wdName(d)} ${Dates.nice(d)}" }
             .padding(vertical = 4.dp),
@@ -213,7 +215,7 @@ private fun DayHeader(d: String, today: Boolean, single: Boolean, narrow: Boolea
         Text(
             CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (narrow) 16.sp else 19.sp, lineHeight = 24.sp, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Medium),
             color = if (today) Lc.onAccent else Lc.ink, maxLines = 1,
-            modifier = if (today) Modifier.clip(RoundedCornerShape(8.dp)).background(Lc.accent).padding(horizontal = 7.dp) else Modifier,
+            modifier = if (today) Modifier.clip(Corners.Pill).background(Lc.accent).padding(horizontal = 7.dp) else Modifier,
         )
     }
 }
@@ -223,6 +225,7 @@ private fun DayColumn(
     d: String, today: Boolean, events: List<CalEvent>, lo: Int, ppm: Float, minH: Dp, colW: Dp, tight: Boolean, week: Boolean, multi: Boolean, fontScale: Float,
     showNow: Boolean, nowMin: Int, onTapSlot: (yDp: Float) -> Unit, onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onMany: (List<CalEvent>) -> Unit, planner: Planner, onAdd: () -> Unit, modifier: Modifier,
 ) {
+    val edge = Lc.line
     val density = LocalDensity.current
     // the gesture below outlives a step to other days, so it must ask for the latest one
     val tapSlot by rememberUpdatedState(onTapSlot)
@@ -233,7 +236,7 @@ private fun DayColumn(
     val wk = CalLayout.isWeekend(d)
     val tint = if (today) Lc.wash(.038f) else if (wk) Lc.wash(.016f) else Color.Transparent
     BoxWithConstraints(
-        modifier.background(tint).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, 0f), Offset(0f, size.height)) }
+        modifier.background(tint).drawBehind { drawLine(edge, Offset(0f, 0f), Offset(0f, size.height)) }
             .pointerInput(d, planner) {
                 planGestures(d, planner, { y -> tapSlot(with(density) { y.toDp().value }) }, { add() }) { began -> touch.performHapticFeedback(if (began) HapticFeedbackType.LongPress else HapticFeedbackType.SegmentFrequentTick) }
             }
@@ -264,7 +267,7 @@ private fun DayColumn(
 @Composable
 private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: Boolean, tight: Boolean, narrow: Boolean, onClick: () -> Unit) {
     val c = hex(ev.color)
-    val shape = RoundedCornerShape(8.dp)
+    val shape = Corners.Event
     val timeText = if (bt.rangeTime) "${CalendarRules.labelTime(ev.start!!)} – ${CalendarRules.labelTime(ev.end!!)}" else CalendarRules.labelTime(ev.start!!)
     val label = "${ev.title}, ${CalendarRules.labelTime(ev.start!!)}${if (extra > 0) ", and $extra more at this time" else ""}"
     Box(

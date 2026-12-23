@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.screen
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 
 /**
@@ -119,12 +119,12 @@ fun ChoiceBox(title: String?, choices: List<Choice>, value: String?, onDismiss: 
 @Composable
 private fun ChoiceLine(c: Choice, on: Boolean, marked: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Lc.pill else if (marked) Lc.field else Color.Transparent)
+        Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(Corners.Box).background(if (on) Lc.pill else if (marked) Lc.field else Color.Transparent)
             .clickable(role = Role.RadioButton, onClick = onClick).semantics { selected = on }
             .heightIn(min = if (c.icon != null) 50.dp else 38.dp).padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (c.icon != null) Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(c.dot?.copy(alpha = .20f) ?: Lc.field), contentAlignment = Alignment.Center) {
+        if (c.icon != null) Box(Modifier.size(34.dp).clip(Corners.Pill).background(c.dot?.copy(alpha = .20f) ?: Lc.field), contentAlignment = Alignment.Center) {
             Icon(c.icon, null, Modifier.size(18.dp), tint = c.dot ?: Lc.muted)
         } else if (c.dot != null) Box(Modifier.size(10.dp).clip(CircleShape).background(c.dot))
         Column(Modifier.weight(1f)) {

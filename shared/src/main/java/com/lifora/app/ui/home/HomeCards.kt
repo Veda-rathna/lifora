@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -94,6 +93,8 @@ import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.habitKey
+import com.lifora.app.ui.theme.Corners
+import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -129,8 +130,8 @@ fun AreaNudge(nudge: Balance.NudgeArea, onAdd: () -> Unit, onDismiss: () -> Unit
 @Composable
 private fun HealthMeter(label: String, h: Health, onOpen: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onOpen)
-            .semantics { contentDescription = "$label: ${h.label}, score ${h.score} of 100. Show causes" }.padding(vertical = 10.dp, horizontal = 2.dp),
+        Modifier.fillMaxWidth().pressRow(Modifier.clickable(role = Role.Button, onClick = onOpen)
+            .semantics { contentDescription = "$label: ${h.label}, score ${h.score} of 100. Show causes" }).padding(vertical = 10.dp, horizontal = 2.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -199,12 +200,12 @@ private fun BriefSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BriefRow(lead: @Composable () -> Unit, title: String, sub: String? = null, titleColor: androidx.compose.ui.graphics.Color = Lc.ink, dim: Boolean = false, done: Boolean = false, onClick: (() -> Unit)? = null, trail: @Composable () -> Unit = {}) {
+private fun BriefRow(lead: @Composable () -> Unit, title: String, slim: Boolean = false, sub: String? = null, titleColor: androidx.compose.ui.graphics.Color = Lc.ink, dim: Boolean = false, done: Boolean = false, onClick: (() -> Unit)? = null, trail: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp).then(if (onClick != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier),
+        Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp).then(if (onClick != null) Modifier.pressRow(Modifier.clickable(role = Role.Button, onClick = onClick)) else Modifier),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Box(Modifier.width(if (IS_COMPUTER) 64.dp else 52.dp), contentAlignment = Alignment.CenterStart) { lead() }
+        Box(Modifier.width(if (slim) 24.dp else if (IS_COMPUTER) 64.dp else 52.dp), contentAlignment = Alignment.CenterStart) { lead() }
         Column(Modifier.weight(1f)) {
             StrikeText(title, done, style = MaterialTheme.typography.bodyMedium, color = if (dim) Lc.faint else titleColor)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -232,6 +233,8 @@ fun BriefCard(modifier: Modifier = Modifier) {
     val m = b.money
     val showMoney = state.settings.briefMoney != false && m.hasIncome
     val left = timed.count { it.done != true } + due.size + b.overdue.size
+    // room for a time before the names only while a row has one; an icon alone stands next to its name
+    val slim = timed.isEmpty() && (evening || b.bills.isEmpty())
     val nothing = timed.isEmpty() && due.isEmpty() && b.overdue.isEmpty() && b.habitsLeft.isEmpty()
     if (seen && !evening && !IS_COMPUTER) {
         LCard(modifier.fillMaxWidth()) {
@@ -263,15 +266,15 @@ fun BriefCard(modifier: Modifier = Modifier) {
                 if (timed.size > 4) GhostButton(if (more) "Show less" else "${timed.size - 4} more", { more = !more })
             }
             if (due.isNotEmpty() || b.overdue.isNotEmpty()) BriefSection("Tasks") {
-                if (due.isNotEmpty()) BriefRow({ Icon(Icons.Outlined.CheckBox, null, Modifier.size(16.dp), tint = Lc.muted) }, "${due.size} due today", onClick = { app.go(Tab.TASKS) }, trail = { Icon(Icons.Outlined.ChevronRight, null, Modifier.size(16.dp), tint = Lc.muted) })
+                if (due.isNotEmpty()) BriefRow({ Icon(Icons.Outlined.CheckBox, null, Modifier.size(16.dp), tint = Lc.muted) }, "${due.size} due today", slim, onClick = { app.go(Tab.TASKS) }, trail = { Icon(Icons.Outlined.ChevronRight, null, Modifier.size(16.dp), tint = Lc.muted) })
                 if (b.overdue.isNotEmpty()) BriefRow(
-                    { Icon(Icons.Outlined.WarningAmber, null, Modifier.size(16.dp), tint = Lc.bad) }, "${b.overdue.size} overdue", "Plan them into the next 3 days", titleColor = Lc.bad,
+                    { Icon(Icons.Outlined.WarningAmber, null, Modifier.size(16.dp), tint = Lc.bad) }, "${b.overdue.size} overdue", slim, "Plan them into the next 3 days", titleColor = Lc.bad,
                     onClick = { app.modal = ShellModal.AutoPlan(b.overdue.map { it.id }, 3) }, trail = { Icon(Icons.Outlined.ChevronRight, null, Modifier.size(16.dp), tint = Lc.muted) },
                 )
             }
             if (b.habitsLeft.isNotEmpty()) BriefSection("Habits left") {
                 for (h in b.habitsLeft.take(3)) BriefRow(
-                    { Icon(Icons.Outlined.LocalFireDepartment, null, Modifier.size(16.dp), tint = Lc.muted) }, h.name,
+                    { Icon(Icons.Outlined.LocalFireDepartment, null, Modifier.size(16.dp), tint = Lc.muted) }, h.name, slim,
                     done = habitKey(h.id) in app.finishing,
                     trail = { GlassCheck(habitKey(h.id) in app.finishing, (if (IS_COMPUTER) Modifier.rowCheck() else Modifier).semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) }) },
                 )
@@ -280,7 +283,7 @@ fun BriefCard(modifier: Modifier = Modifier) {
         }
         if (!evening && b.bills.isNotEmpty()) BriefSection("Bills this week") {
             for (x in b.bills.take(3)) BriefRow(
-                { Text(if (x.date == ref) "Today" else Dates.short(x.date), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, x.label, if (x.autopay) "Autopay" else null,
+                { Text(if (x.date == ref) "Today" else Dates.short(x.date), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, x.label, sub = if (x.autopay) "Autopay" else null,
                 trail = { Text(fmtMoney(x.amount, cur), style = MaterialTheme.typography.bodyMedium) },
             )
             if (b.bills.size > 3) GhostButton("${b.bills.size - 3} more", { app.go(Tab.MONEY, "bills") })
@@ -341,7 +344,7 @@ fun NowBar(modifier: Modifier = Modifier) {
     if (!f.active) return
     val task = state.tasks.find { it.id == f.timer.taskId }
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).cardFace(Lc, RoundedCornerShape(16.dp), Lc.panel).clickable(role = Role.Button) { app.go(Tab.TRACK, "timer") }.padding(start = 16.dp, end = 4.dp).heightIn(min = 56.dp),
+        modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box, Lc.panel).clickable(role = Role.Button) { app.go(Tab.TRACK, "timer") }.padding(start = 16.dp, end = 4.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Icon(Icons.Outlined.Timer, null, tint = if (f.timer.running) Lc.ink else Lc.muted)

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +57,7 @@ import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.sheets.QuickAddPanel
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -110,7 +110,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
         val maxH = minOf(cfg.screenHeightDp * 0.92f, 680f).dp
         com.lifora.app.ui.components.GlassPanel(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxH),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = if (cfg.screenWidthDp >= 600) 28.dp else 0.dp, bottomEnd = if (cfg.screenWidthDp >= 600) 28.dp else 0.dp),
+            shape = if (cfg.screenWidthDp >= 600) Corners.Window else Corners.Sheet,
         ) {
             Column(Modifier.navigationBarsPadding().padding(start = Space.lg, end = Space.lg, top = Space.sm, bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {

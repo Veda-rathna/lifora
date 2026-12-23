@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.InputsParse
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -82,7 +83,7 @@ import java.time.ZoneOffset
 @Composable
 private fun PickBox(text: String, placeholder: String, icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit, clearLabel: String?, onClear: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = Space.tap).glass(Lc, FieldShape, Lc.field),
+        modifier.fillMaxWidth().heightIn(min = Space.tap).glass(Lc, Corners.Box, Lc.field),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(

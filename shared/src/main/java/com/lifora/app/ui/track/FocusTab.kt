@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -128,6 +127,8 @@ import com.lifora.app.ui.components.turnAt
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.FocusController
 import com.lifora.app.ui.shell.finishTask
+import com.lifora.app.ui.theme.Corners
+import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -406,10 +407,10 @@ private fun FocusingOn(state: State, app: AppController) {
     LCard(Modifier.fillMaxWidth()) {
         Text("What are you focusing on?", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "Choose a task") { pickTask = true },
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).pressRow(Modifier.clickable(role = Role.Button, onClickLabel = "Choose a task") { pickTask = true }),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Lc.panel3), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).clip(Corners.Pill).background(Lc.panel3), contentAlignment = Alignment.Center) {
                 Icon(if (task == null) Icons.Outlined.Timer else Icons.Outlined.TaskAlt, null, Modifier.size(22.dp), tint = Lc.ink)
             }
             Column(Modifier.weight(1f)) {

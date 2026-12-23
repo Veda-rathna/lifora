@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -59,6 +58,7 @@ import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.components.typeAtOnce
 import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -130,7 +130,7 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
 private fun AddTile(item: AddItem, modifier: Modifier, onClick: () -> Unit) {
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        modifier.swell(press, .03f).heightIn(min = if (IS_COMPUTER) 46.dp else 60.dp).glass(Lc, RoundedCornerShape(20.dp), Lc.field)
+        modifier.swell(press, .03f).heightIn(min = if (IS_COMPUTER) 46.dp else 60.dp).glass(Lc, Corners.Pill, Lc.field)
             .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = item.sub, onClick = onClick).padding(horizontal = 14.dp, vertical = if (IS_COMPUTER) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {

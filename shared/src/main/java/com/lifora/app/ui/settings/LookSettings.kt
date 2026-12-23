@@ -40,6 +40,7 @@ import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Accent
 import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaColors
 import com.lifora.app.ui.theme.Look
@@ -76,7 +77,7 @@ internal fun LookSettings() {
 
 @Composable
 private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = Corners.Box
     Column(
         modifier.clip(shape).cardFace(Lc, shape).then(if (on) Modifier.border(2.dp, Lc.accent, shape) else Modifier)
             .clickable(role = Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { selected = on }.padding(Space.sm),

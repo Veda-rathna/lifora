@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,20 +48,18 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
-
-/** Corners of every card and list block. */
-val CardShape = RoundedCornerShape(22.dp)
 
 /** A calm, plain panel for content. Never glass: glass is only for controls. */
 @Composable
 fun LCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: PaddingValues = PaddingValues(Space.lg), content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
-            .clip(CardShape)
-            .cardFace(Lc, CardShape)
+            .clip(Corners.Box)
+            .cardFace(Lc, Corners.Box)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -229,7 +226,7 @@ fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, 
     @Suppress("NAME_SHADOWING") val done = done || leaving
     val menu = remember { RowMenu() }
     CompositionLocalProvider(LocalRowMenu provides menu) { Column(
-        modifier.leave(leaving).padding(bottom = gapBelow).fillMaxWidth().clip(RoundedCornerShape(20.dp)).cardFace(Lc, RoundedCornerShape(20.dp), if (accent != null) Lc.panel3 else Lc.card)
+        modifier.leave(leaving).padding(bottom = gapBelow).fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box, if (accent != null) Lc.panel3 else Lc.card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).rowMenu(menu),
     ) {
         Row(
@@ -306,7 +303,7 @@ data class StatItem(val label: String, val value: String, val sub: String? = nul
 @Composable
 fun StatPanel(items: List<StatItem>, modifier: Modifier = Modifier) {
     val line = Lc.line
-    Column(modifier.fillMaxWidth().clip(CardShape).cardFace(Lc, CardShape)) {
+    Column(modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box)) {
         val rows = items.chunked(if (isWide()) 4 else 2)
         for ((r, row) in rows.withIndex()) {
             if (r > 0) Box(Modifier.fillMaxWidth().padding(horizontal = Space.lg).height(1.dp).background(line))

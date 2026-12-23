@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.BackHandler
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 
 /** Between two labels: half of it belongs to each, so every point of the row is a tab. */
@@ -93,8 +94,8 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
             }
             if (hidden.isNotEmpty()) Box {
                 Tab(MORE, more + GAP, false, menu = true) { open = true }
-                DropdownMenu(open, { open = false }, containerColor = c.sheet, shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, c.line2)) {
-                    for (i in hidden) DropdownMenuItem({ Text(items[i].second, style = MaterialTheme.typography.bodyMedium) }, { open = false; onChange(items[i].first) }, Modifier.height(36.dp).padding(horizontal = 6.dp).clip(RoundedCornerShape(8.dp)),
+                DropdownMenu(open, { open = false }, containerColor = c.sheet, shape = Corners.Box, border = androidx.compose.foundation.BorderStroke(1.dp, c.line2)) {
+                    for (i in hidden) DropdownMenuItem({ Text(items[i].second, style = MaterialTheme.typography.bodyMedium) }, { open = false; onChange(items[i].first) }, Modifier.height(36.dp).padding(horizontal = 6.dp).clip(Corners.Pill),
                         trailingIcon = (counts[items[i].first] ?: 0).takeIf { it > 0 }?.let { n -> { Text("$n", style = small, color = c.faint) } })
                 }
             }
@@ -110,7 +111,7 @@ private fun Tab(label: String, width: androidx.compose.ui.unit.Dp, on: Boolean, 
     val over by mouse.collectIsHoveredAsState()
     val ink by animateColorAsState(if (on || over) c.ink else c.muted, label = "tab")
     Box(
-        Modifier.width(width).height(HIGH).hoverable(mouse).padding(start = 3.dp, end = 3.dp, bottom = 6.dp).clip(RoundedCornerShape(8.dp))
+        Modifier.width(width).height(HIGH).hoverable(mouse).padding(start = 3.dp, end = 3.dp, bottom = 6.dp).clip(Corners.Pill)
             .background(if (over && !on) c.pill.copy(alpha = c.pill.alpha * .45f) else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { selected = on; if (menu) contentDescription = "More sections" },

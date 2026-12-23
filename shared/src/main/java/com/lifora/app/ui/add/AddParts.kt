@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -41,6 +40,7 @@ import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.FormFooter
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.pressRow
 
 /** Screenshots draw the sheets inline (a real sheet is a separate window). Set true there. */
 internal val LocalInlineSheets = compositionLocalOf { false }
@@ -82,9 +82,7 @@ internal fun Grid2List(items: List<@Composable () -> Unit>) {
 internal fun MoreDetails(open: Boolean, onToggle: (Boolean) -> Unit, label: String = "More details", content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button) { onToggle(!open) }
-                .semantics { stateDescription = if (open) "Open" else "Closed" }
+            Modifier.fillMaxWidth().heightIn(min = Space.tap).pressRow(Modifier.clickable(role = Role.Button) { onToggle(!open) }.semantics { stateDescription = if (open) "Open" else "Closed" })
                 .padding(end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
