@@ -6,6 +6,13 @@
         <item name="android:navigationBarColor">@color/lifora_charcoal</item>
     </style>
 
+    <!-- the start of the app when a light look is chosen (ui/theme/PhoneWindow.kt) -->
+    <style name="Theme.Lifora.Day" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lifora_day</item>
+        <item name="android:statusBarColor">@color/lifora_day</item>
+        <item name="android:navigationBarColor">@color/lifora_day</item>
+    </style>
+
     <!-- a pop-up over the home screen: nothing of its own behind the form (widget/WidgetAddActivity) -->
     <style name="Theme.Lifora.Over" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>

@@ -103,6 +103,7 @@ private enum class SPage(val key: String, val label: String, val icon: ImageVect
     AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
     CATEGORIES("categories", "Categories", Icons.Outlined.Sell, 1),
     TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
+    LOOK("look", "Look and colours", Icons.Outlined.Palette, 2),
     CURRENCY("currency", "Currency", Icons.Outlined.Payments, 2),
     GENERAL("general", "General", Icons.Outlined.Tune, 2),
     BACKUP("backup", "Backup and export", Icons.Outlined.Backup, 2);
@@ -200,6 +201,7 @@ private fun SettingsPage(page: SPage) {
         SPage.AREAS -> AreaSettings()
         SPage.CATEGORIES -> CategorySettings()
         SPage.TEMPLATES -> TemplateSettings()
+        SPage.LOOK -> LookSettings()
         SPage.CURRENCY -> CurrencySettings()
         SPage.GENERAL -> AppSettings()
         SPage.BACKUP -> {

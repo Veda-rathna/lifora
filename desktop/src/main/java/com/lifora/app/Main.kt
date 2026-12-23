@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
@@ -47,6 +48,7 @@ import com.lifora.app.platform.OneCopy
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.Screen
 import com.lifora.app.platform.Startup
+import com.lifora.app.platform.SystemShade
 import com.lifora.app.platform.mainFrame
 import com.lifora.app.platform.prefs
 import com.lifora.app.ui.login.LoginScreen
@@ -56,7 +58,9 @@ import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.ShellHandle
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.shell.handleShortcut
+import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
+import com.lifora.app.ui.theme.Shade
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.awt.Dimension
@@ -80,7 +84,7 @@ fun main(args: Array<String>) {
     if (IS_WINDOWS) kotlin.concurrent.thread(isDaemon = true, name = "jar times") { JarTimes.setRight() }
     application(exitProcessOnExit = true) {
         val session = remember { Session(ctx) }
-        val prefs = remember { UiPrefs(ctx).also { Zoom.load(it) } }
+        val prefs = remember { UiPrefs(ctx).also { Zoom.load(it); Appearance.load(it); if (Appearance.shade == Shade.AUTO) SystemShade.ask() } }
         val scope = rememberCoroutineScope()
         val handle = remember { ShellHandle() }
         val back = remember { BackStack() }
@@ -126,7 +130,6 @@ fun main(args: Array<String>) {
             DisposableEffect(Unit) {
                 mainFrame = this@Window.window
                 this@Window.window.minimumSize = WindowMemory.least()
-                this@Window.window.background = java.awt.Color(0x15, 0x15, 0x17)
                 val native = this@Window.window
                 frame.onMinimise = { window.isMinimized = true }
                 frame.onMaximise = { if (window.placement != WindowPlacement.Fullscreen) native.extendedState = if (native.full) java.awt.Frame.NORMAL else java.awt.Frame.MAXIMIZED_BOTH }
@@ -143,6 +146,20 @@ fun main(args: Array<String>) {
                     this@Window.window.toFront(); this@Window.window.requestFocus()
                 }
                 onDispose { mainFrame = null; onShow = {}; windows?.release() }
+            }
+            // the colour of the window itself shows at its edges while it is made larger
+            val colors = Appearance.colors(SystemShade.dark)
+            LaunchedEffect(colors) {
+                this@Window.window.background = java.awt.Color(colors.bg.toArgb())
+                if (frame.kind == WindowFrame.Kind.WINDOWS) WindowsFrame.paint(this@Window.window, colors)
+            }
+            // the computer may have changed between light and dark while another program was in front
+            if (Appearance.shade == Shade.AUTO) DisposableEffect(Unit) {
+                val onFront = object : java.awt.event.WindowAdapter() {
+                    override fun windowActivated(e: java.awt.event.WindowEvent?) { kotlin.concurrent.thread(isDaemon = true, name = "light or dark") { SystemShade.ask() } }
+                }
+                this@Window.window.addWindowListener(onFront)
+                onDispose { this@Window.window.removeWindowListener(onFront) }
             }
             com.lifora.app.platform.Wheel.Smooth(this@Window.window) { Zoom.step(prefs, it) }
             FocusTitle(handle, this@Window.window)

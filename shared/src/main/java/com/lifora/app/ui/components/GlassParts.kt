@@ -56,8 +56,8 @@ val LocalBottomBar = compositionLocalOf { 0.dp }
 /** The page colour with two very soft lights near the top, so clear glass has something to catch. */
 fun Modifier.ambient(c: LiforaColors): Modifier = drawBehind {
     drawRect(c.bg)
-    drawRect(Brush.radialGradient(listOf(c.glowA, Color.Transparent), center = Offset(size.width * .08f, 0f), radius = size.minDimension * .95f))
-    drawRect(Brush.radialGradient(listOf(c.glowB, Color.Transparent), center = Offset(size.width * .98f, size.minDimension * .18f), radius = size.minDimension * .8f))
+    drawRect(Brush.radialGradient(listOf(c.glowA, c.glowA.copy(alpha = 0f)), center = Offset(size.width * .08f, 0f), radius = size.minDimension * .95f))
+    drawRect(Brush.radialGradient(listOf(c.glowB, c.glowB.copy(alpha = 0f)), center = Offset(size.width * .98f, size.minDimension * .18f), radius = size.minDimension * .8f))
 }
 
 /** False where the shell already lights the whole window (side rail beside the page), so there is no seam between the two. */
@@ -129,7 +129,7 @@ fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() 
 
 /** Light from above on a pop-up: a bright rim that fades downwards. */
 fun Modifier.popupGlass(c: LiforaColors, shape: Shape): Modifier =
-    drawBehind { drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .06f), Color.Transparent), endY = minOf(size.height, 160.dp.toPx()))) }
+    drawBehind { drawRect(Brush.verticalGradient(listOf(c.gloss.copy(alpha = c.gloss.alpha * .86f), c.gloss.copy(alpha = 0f)), endY = minOf(size.height, 160.dp.toPx()))) }
         .border(1.dp, Brush.verticalGradient(listOf(c.rimHi, c.rimLo, Color.Transparent)), shape)
 
 /** The panel of a pop-up, also used when a screenshot draws one inside the page. */

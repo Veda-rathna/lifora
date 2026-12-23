@@ -1,5 +1,6 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.ui.theme.cardFace
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -343,7 +344,7 @@ fun NowBar(modifier: Modifier = Modifier) {
     if (!f.active) return
     val task = state.tasks.find { it.id == f.timer.taskId }
     Row(
-        modifier.fillMaxWidth().clip(Corners.Box).background(Lc.panel).clickable(role = Role.Button) { app.go(Tab.TRACK, "timer") }.padding(start = 16.dp, end = 4.dp).heightIn(min = 56.dp),
+        modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box, Lc.panel).clickable(role = Role.Button) { app.go(Tab.TRACK, "timer") }.padding(start = 16.dp, end = 4.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Icon(Icons.Outlined.Timer, null, tint = if (f.timer.running) Lc.ink else Lc.muted)

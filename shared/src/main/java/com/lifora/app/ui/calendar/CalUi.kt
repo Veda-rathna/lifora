@@ -1,5 +1,8 @@
 package com.lifora.app.ui.calendar
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lifora.app.ui.theme.seen
+import com.lifora.app.ui.theme.LocalLiforaColors
 import com.lifora.app.platform.colorNumber
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
@@ -39,7 +42,9 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.glass
 
 /** "#6fd6ff" as a colour; anything unreadable falls back to grey. */
-internal fun hex(s: String?): Color = try { Color(colorNumber(s)) } catch (_: Exception) { Color(0xFF9AA8B4) }
+@Composable
+@ReadOnlyComposable
+internal fun hex(s: String?): Color = LocalLiforaColors.current.seen(try { Color(colorNumber(s)) } catch (_: Exception) { Color(0xFF9AA8B4) })
 
 /** The small red dot in front of an overdue title. */
 @Composable

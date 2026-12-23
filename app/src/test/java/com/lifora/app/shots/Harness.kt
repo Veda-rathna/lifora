@@ -12,7 +12,11 @@ import com.lifora.app.data.StateStore
 import com.lifora.app.model.State
 import com.lifora.app.model.User
 import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.theme.Accent
+import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
+import com.lifora.app.ui.theme.Look
+import com.lifora.app.ui.theme.Shade
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,6 +78,16 @@ object Harness {
     }
 
     fun session(): Session = Session(ctx)
+
+    /** Draw the README pages in another look: LIFORA_LOOK=ocean-light (or ocean-dark-pink with a main colour), into the folder looks/ocean-light. */
+    val LOOK: String? = System.getenv("LIFORA_LOOK")?.lowercase()?.takeIf { it.isNotBlank() }
+    fun wearLook() {
+        val (look, shade, accent) = (LOOK ?: "glass-dark").split("-") + listOf("", "")
+        val prefs = com.lifora.app.ui.shell.UiPrefs(ctx)
+        Appearance.set(prefs, Look.entries.first { it.id == look })
+        Appearance.set(prefs, Shade.entries.first { it.id == shade })
+        Appearance.setAccent(prefs, Accent.entries.find { it.id == accent })
+    }
 
     /** Draw only some sizes: LIFORA_SHOT_DEVICES=galaxy_360,tablet_800 (all of them when not set). */
     private val ONLY = System.getenv("LIFORA_SHOT_DEVICES")?.lowercase()?.split(",")?.filter { it.isNotBlank() }.orEmpty()

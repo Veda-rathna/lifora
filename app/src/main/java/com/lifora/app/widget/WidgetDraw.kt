@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.lifora.app.R
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Focus
-import com.lifora.app.ui.components.parseHexColor
+import com.lifora.app.ui.components.hexColor
 import com.lifora.app.ui.home.dayName
 import com.lifora.app.ui.home.minuteNow
 import com.lifora.app.widget.WidgetReceiver.Companion.putAct
@@ -127,7 +127,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         is WRow.Event -> rv(if (w < 200) R.layout.w_row_event_tall else R.layout.w_row_event).apply {
             setTextViewText(R.id.w_time, r.time)
             setTextViewText(R.id.w_title, r.title)
-            setInt(R.id.w_bar, "setColorFilter", parseHexColor(r.color).toArgb())
+            setInt(R.id.w_bar, "setColorFilter", hexColor(r.color).toArgb())
             setOnClickFillInIntent(R.id.w_row, Intent().putExtra(WidgetClickActivity.LINK, r.link))
         }
         is WRow.Bar -> rv(R.layout.w_row_bar).apply {
@@ -137,7 +137,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
             setTextViewText(R.id.w_meta, r.meta.orEmpty())
             setViewVisibility(R.id.w_meta, if (r.meta.isNullOrEmpty()) View.GONE else View.VISIBLE)
             setViewVisibility(R.id.w_dot, if (r.color != null) View.VISIBLE else View.GONE)
-            r.color?.let { setInt(R.id.w_dot, "setColorFilter", parseHexColor(it).toArgb()) }
+            r.color?.let { setInt(R.id.w_dot, "setColorFilter", hexColor(it).toArgb()) }
             bar((r.part * 100).toInt(), r.bad)
             setOnClickFillInIntent(R.id.w_row, Intent().putExtra(WidgetClickActivity.LINK, r.link))
         }
@@ -181,7 +181,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
                 setOnClickFillInIntent(R.id.w_row, open)
             }
             is Lead.Tick -> {
-                val ink = lead.color?.let { parseHexColor(it).toArgb() }
+                val ink = lead.color?.let { hexColor(it).toArgb() }
                 setImageViewResource(R.id.w_ring, if (lead.done) R.drawable.w_disc else R.drawable.w_ring)
                 setInt(R.id.w_ring, "setColorFilter", ink ?: if (lead.done) INK else FAINT)
                 setViewVisibility(R.id.w_ring, View.VISIBLE)
@@ -200,7 +200,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         setViewVisibility(R.id.w_week, if (r.week != null) View.VISIBLE else View.GONE)
         r.week?.let { w ->
             setContentDescription(R.id.w_week, "${w.count { it }} of the last 7 days done")
-            val on = (lead as? Lead.Tick)?.color?.let { parseHexColor(it).toArgb() } ?: INK
+            val on = (lead as? Lead.Tick)?.color?.let { hexColor(it).toArgb() } ?: INK
             DOTS7.forEachIndexed { n, d -> setInt(d, "setColorFilter", if (w[n]) on else OFF) }
         }
     }
@@ -396,7 +396,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         for (line in m.slices.take(lines * cols).chunked(cols)) {
             val r = rv(R.layout.w_tilerow)
             for (s in line) r.addView(R.id.w_tilerow, rv(R.layout.w_legend).apply {
-                setInt(R.id.w_icon, "setColorFilter", parseHexColor(s.color).toArgb())
+                setInt(R.id.w_icon, "setColorFilter", hexColor(s.color).toArgb())
                 setTextViewText(R.id.w_title, s.name)
                 setTextViewText(R.id.w_amount, s.text)
             })
@@ -472,7 +472,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         DOTS3.forEachIndexed { n, v ->
             val col = d.dots.getOrNull(n)
             setViewVisibility(v, if (col != null) View.VISIBLE else View.GONE)
-            if (col != null) { setInt(v, "setColorFilter", parseHexColor(col).toArgb()); setInt(v, "setImageAlpha", if (d.inMonth) 255 else 100) }
+            if (col != null) { setInt(v, "setColorFilter", hexColor(col).toArgb()); setInt(v, "setImageAlpha", if (d.inMonth) 255 else 100) }
         }
         setContentDescription(R.id.w_cell, WidgetData.cellText(d) + if (d.today) ", today" else "")
         setOnClickPendingIntent(R.id.w_cell, opens("tab=calendar&focus=${d.date}"))
