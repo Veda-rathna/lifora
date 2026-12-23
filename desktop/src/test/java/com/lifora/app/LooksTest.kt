@@ -23,7 +23,7 @@ class LooksTest {
     @Test fun everyLook() = Shot().use { s ->
         for (look in Look.entries) for (shade in listOf(Shade.DARK, Shade.LIGHT)) {
             s.onUi { Appearance.set(s.app.prefs, look); Appearance.set(s.app.prefs, shade) }
-            fun page(name: String, go: () -> Unit) { s.onUi(go); s.settle(12); s.save("look-${look.id}-${shade.id}-$name") }
+            fun page(name: String, go: () -> Unit) { s.onUi(go); s.settle(30); s.save("look-${look.id}-${shade.id}-$name") }
             page("home") { s.app.go(Tab.HOME) }
             page("calendar") { s.app.go(Tab.CALENDAR) }
             page("settings") { s.app.go(Tab.SETTINGS, "look") }
