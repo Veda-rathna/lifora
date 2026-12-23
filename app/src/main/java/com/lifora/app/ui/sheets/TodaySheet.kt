@@ -45,8 +45,6 @@ import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.home.RowLead
 import com.lifora.app.ui.home.fmtMoney
-import com.lifora.app.ui.home.greeting
-import com.lifora.app.ui.home.hourNow
 import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.checkHabit
@@ -103,7 +101,7 @@ fun TodaySheet(onClose: () -> Unit) {
         },
     )
 
-    SheetFrame(greeting(hourNow()), onClose, subtitle = Dates.nice(ref, true), maxWidth = 720, messages = true) {
+    SheetFrame("Today's summary", onClose, subtitle = Dates.nice(ref, true), maxWidth = 720, messages = true) {
         if (nothing) EmptyState("Nothing planned", "A good day to get ahead.", icon = Icons.Outlined.WbSunny)
         if (timed.isNotEmpty()) Block("Scheduled") { for (t in timed) row(t.id, t.title, ScheduleRules.niceTime(t.time)) }
         if (due.isNotEmpty() || b.overdue.isNotEmpty()) Block("Due and overdue") {

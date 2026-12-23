@@ -35,9 +35,10 @@ import androidx.compose.runtime.getValue
 /**
  * The header every page shares (App.tsx app-head): title, sync chip, search, bell with unread
  * count, and the page's own add button (a round "+" with [addLabel] as its accessible name).
+ * [voice]: a mic for money entries beside it.
  */
 @Composable
-fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, showBell: Boolean = true, onBack: (() -> Unit)? = null) {
+fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, showBell: Boolean = true, onBack: (() -> Unit)? = null, voice: Boolean = false) {
     val app = LocalApp.current
     val state = appState()
     val status by app.store.status.collectAsState()
@@ -60,6 +61,7 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
                 Text(if (unread > 99) "99+" else "$unread", fontSize = fsz, lineHeight = fsz)
             }
         } } else null)
+        if (voice) com.lifora.app.ui.voice.VoiceButton(money = true)
         if (addLabel != null && onAdd != null) GlassIconButton(Icons.Outlined.Add, addLabel, onAdd, primary = true)
     }
 }

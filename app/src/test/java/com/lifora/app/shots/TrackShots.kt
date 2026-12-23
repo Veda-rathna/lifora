@@ -79,6 +79,7 @@ class TrackShots {
     @Test fun focusPanels() {
         fun panel(name: String, content: @Composable (AppController) -> Unit) = shoot("track_focus_$name", sample) { Box(Modifier.fillMaxSize().background(Lc.bg), contentAlignment = Alignment.Center) { content(LocalApp.current) } }
         panel("dial") { GlassPanel { LengthPanel("Focus length", 37, {}, { "Ends at 12:20 PM" }) {} } }
+        panel("length") { GlassPanel { LengthPanel("Choose length", 90, {}, { "Ends 9:00 PM" }, least = 5, most = 1440, quick = listOf(45, 90, 180), hoursFirst = true) {} } }
         panel("time") { GlassPanel { TimePanel("Start time", "18:35", false, {}, {}) {} } }
         panel("stats") { GlassForm("Focus stats", {}, inline = true) { FocusStats(sample) } }
         panel("history") { a -> GlassForm("Focus history", {}, inline = true) { FocusHistory(sample, a) } }

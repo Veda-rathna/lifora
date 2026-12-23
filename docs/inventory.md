@@ -1145,6 +1145,7 @@ Other per-device (not synced) values: `localStorage` "remember.micExplained" (mi
 - Installed app back-button "Press back again to close Lifora" (§0.3).
 
 ### 13.3 Voice entry (`src/MicButton.tsx`, `src/voice.tsx`, `src/lib/voice.ts`)
+> The web's way. Since 3.3.0 the app has its own voice sheet: see "Adding by voice" in ARCHITECTURE.md.
 - Mic button (aria "Speak" / "Stop listening"), hidden while offline. Used in QuickAdd (§1.6), Search, Add menu (`&voice=1` autostart).
 - First use ever: ask "Use the microphone?" / "Your phone will ask to use the microphone. Lifora turns your words into text; on Chrome the browser's speech service (Google) does this." / ok "Continue" / cancel "Not now" (remembered in localStorage "remember.micExplained").
 - Not supported → hint "Use the mic key on your keyboard to speak" and focus the text box.

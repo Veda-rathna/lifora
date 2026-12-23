@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -491,5 +492,33 @@ class TapThroughTest {
         back()
         rule.onNode(barTab("Home")).assertIsSelected()
         assertFalse(rule.activity.isFinishing)
+    }
+
+    /** The mic in the Money header: several entries in one sentence, one corrected by hand, one more said later, one Save, one Undo. */
+    @Test fun addsMoneyByVoice() {
+        start()
+        goTab("Money")
+        tap(cd("Add money by voice"))
+        assertTrue(dialogs() > 0)
+        while (exists(button("Not now"))) tap(button("Not now"))
+        val before = state
+        fun say(t: String) { rule.onNode(inDialog(hasSetTextAction() and hasContentDescription("What you said"))).performTextReplacement(t); rule.waitForIdle() }
+        say("petrol 500 and lent Suresh 700")
+        assertTrue(words().toString(), "Petrol" in words() && "Suresh" in words())
+        tap(inDialog(cd("Remove Petrol")))
+        assertFalse("Petrol" in words()); assertTrue("Suresh" in words())
+        say("milk")
+        assertTrue("Add the amount" in words())
+        rule.onNode(inDialog(button("Save 2 entries"))).assertIsNotEnabled()
+        say("milk 60")
+        tap(inDialog(hasText("Milk") and hasClickAction() and !hasSetTextAction()))
+        assertTrue("its fields are open", "Paid from" in words())
+        tap(inDialog(button("Save 2 entries")))
+        assertEquals(0, dialogs())
+        assertEquals(before.manualExpenses.size + 1, state.manualExpenses.size)
+        assertEquals(60.0, state.manualExpenses.first().amount, 0.0)
+        assertEquals(700.0, state.people.first { it.name == "Suresh" }.entries.single().amount, 0.0)
+        tap(button("Undo"))
+        assertEquals(before.manualExpenses, state.manualExpenses); assertEquals(before.people, state.people)
     }
 }

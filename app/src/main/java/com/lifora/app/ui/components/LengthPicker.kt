@@ -47,6 +47,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Focus
+import com.lifora.app.domain.InputsParse
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlin.math.PI
@@ -73,21 +74,33 @@ internal fun dialValue(turn: Float, count: Int, label: Int, tap: Boolean): Int {
     return if (kotlin.math.abs(near - v) <= 1) near % count else v
 }
 
-/** A length of time on the app's clock face: hours and minutes, any whole minute up to 11 h 59 min. [note] explains the choice ("Ends at 12:20 PM"). */
+/**
+ * A length of time on the app's clock face: hours and minutes, any whole minute from [least] to [most]. [note] explains the
+ * choice ("Ends at 12:20 PM"). [quick] are lengths to set with one tap. [hoursFirst] starts with the hours, like the time of day.
+ * The dial has the hours 0 to 11; longer ones are reached with the plus button, which moves by an hour while the hours are chosen.
+ */
 @Composable
-fun LengthDialog(title: String, value: Int, onClose: () -> Unit, note: ((Int) -> String?)? = null, onPick: (Int) -> Unit) {
-    GlassDialog(onClose) { LengthPanel(title, value, onClose, note, onPick) }
+fun LengthDialog(
+    title: String, value: Int, onClose: () -> Unit, note: ((Int) -> String?)? = null,
+    least: Int = 0, most: Int = Focus.MAX_MIN, quick: List<Int> = emptyList(), hoursFirst: Boolean = false, onPick: (Int) -> Unit,
+) {
+    GlassDialog(onClose) { LengthPanel(title, value, onClose, note, least, most, quick, hoursFirst, onPick) }
 }
 
 /** The inside of [LengthDialog]. */
 @Composable
-fun LengthPanel(title: String, value: Int, onClose: () -> Unit, note: ((Int) -> String?)? = null, onPick: (Int) -> Unit) {
-    var min by rememberSaveable { mutableIntStateOf(value.coerceIn(0, Focus.MAX_MIN)) }
-    var hours by rememberSaveable { mutableStateOf(false) }
+fun LengthPanel(
+    title: String, value: Int, onClose: () -> Unit, note: ((Int) -> String?)? = null,
+    least: Int = 0, most: Int = Focus.MAX_MIN, quick: List<Int> = emptyList(), hoursFirst: Boolean = false, onPick: (Int) -> Unit,
+) {
+    var min by rememberSaveable { mutableIntStateOf(value.coerceIn(least, most)) }
+    var hours by rememberSaveable { mutableStateOf(hoursFirst) }
+    fun set(v: Int) { min = v.coerceIn(least, most) }
     // on a phone held sideways the numbers stand beside the dial, and what still does not fit scrolls
     val cfg = LocalConfiguration.current
-    val low = cfg.screenHeightDp < 560
-    val beside = low && cfg.screenHeightDp < cfg.screenWidthDp
+    // a short screen gets the smaller dial and no quick lengths, so OK is in sight without scrolling
+    val low = cfg.screenHeightDp < 640
+    val beside = cfg.screenHeightDp < 560 && cfg.screenHeightDp < cfg.screenWidthDp
     val numbers: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Tile("${min / 60}", "hours", hours) { hours = true }
@@ -96,11 +109,13 @@ fun LengthPanel(title: String, value: Int, onClose: () -> Unit, note: ((Int) -> 
         }
     }
     val dial: @Composable () -> Unit = {
-        if (hours) Dial(min / 60, 12, 1, "Hours", low, { h -> min = h * 60 + min % 60 }) { hours = false }
-        else Dial(min % 60, 60, 5, "Minutes", low, { m -> min = min / 60 * 60 + m }) {}
+        if (hours) Dial(min / 60 % 12, 12, 1, "Hours", low, { h -> set(h * 60 + min % 60) }) { hours = false }
+        else Dial(min % 60, 60, 5, "Minutes", low, { m -> set(min / 60 * 60 + m) }) {}
     }
     val steps: @Composable () -> Unit = {
-        MinuteSteps(Focus.fmtDuration(min), { min-- }, { min++ }, min > 1, min < Focus.MAX_MIN)
+        val by = if (hours) 60 else 1
+        val low1 = least.coerceAtLeast(1)
+        MinuteSteps(Focus.fmtDuration(min), { set(min - by) }, { set(min + by) }, min - by >= low1, min + by <= most, if (hours) "hour" else "minute")
         note?.invoke(min)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
     }
     Column(
@@ -115,6 +130,9 @@ fun LengthPanel(title: String, value: Int, onClose: () -> Unit, note: ((Int) -> 
             numbers()
             dial()
             steps()
+        }
+        if (!low && quick.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            for (q in quick) LChip(InputsParse.shortDuration(q), q == min, { set(q) })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             GhostButton("Cancel", onClose)

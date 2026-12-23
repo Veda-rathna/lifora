@@ -13,6 +13,7 @@ fun ModalHost() {
         null -> {}
         ShellModal.Search -> SearchSheet(close)
         ShellModal.Today -> TodaySheet(close)
+        is ShellModal.Voice -> VoiceSheet(m.money, close)
         is ShellModal.Quick -> QuickSheet(m.text, close)
         is ShellModal.AutoPlan -> AutoPlanSheet(m.taskIds, m.days, close)
     }

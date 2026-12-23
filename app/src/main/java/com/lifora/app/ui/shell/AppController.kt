@@ -47,6 +47,8 @@ sealed interface ShellModal {
     data object Search : ShellModal
     data object Today : ShellModal
     data class Quick(val text: String) : ShellModal
+    /** Speak to add; [money] on the money pages, where every sentence is about money. */
+    data class Voice(val money: Boolean = false) : ShellModal
     data class AutoPlan(val taskIds: List<String>? = null, val days: Int? = null) : ShellModal
 }
 
@@ -90,15 +92,11 @@ class AppController(
     var connectDrive: () -> Unit = {}
     var connecting by mutableStateOf(false)
 
-    /** The Add menu was opened by ?action=quick: start the mic when [voice]. The menu reads and clears it. */
-    var quickStart by mutableStateOf<QuickStart?>(null)
-    data class QuickStart(val voice: Boolean)
-
     /** Opens what a link, shortcut or notification asked for (App.tsx takeUrl). */
     fun handleLaunch(r: com.lifora.app.domain.LaunchRequest) {
         r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
         when (r.action) {
-            "quick" -> { quickStart = QuickStart(r.voice); add = AddKind.MENU }
+            "quick" -> if (r.voice) modal = ShellModal.Voice() else add = AddKind.MENU
             "task" -> add = AddKind.TASK
             "expense" -> add = AddKind.EXPENSE
             "income" -> add = AddKind.INCOME

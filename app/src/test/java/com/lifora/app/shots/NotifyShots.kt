@@ -65,8 +65,8 @@ private fun SettingsPage() {
 @Config(sdk = [35])
 class NotifyShots {
     private val state = State(settings = Settings(timezone = "Asia/Kolkata", briefMorning = "07:30", briefEvening = "20:30", leadMin = 15, bufferDays = 2))
-    @Before fun pin() { com.lifora.app.ui.voice.onlineOverride = true; Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun unpin() { com.lifora.app.ui.voice.onlineOverride = null; Dates.clock = { LocalDate.now() } }
+    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
+    @After fun unpin() { Dates.clock = { LocalDate.now() } }
 
     /** Alerts not yet on: the first thing a person sees ("Turn on"). */
     @Test fun settingsOff() { for (d in DEVICES) Harness.shoot(d, "notify_settings_off") { Host(state) { SettingsPage() } } }
@@ -103,6 +103,12 @@ class NotifyShots {
 
     @Test fun expenseFormWithMic() {
         for (d in DEVICES) Harness.shoot(d, "voice_expense_form") { Host(state) { com.lifora.app.ui.add.ExpenseForm(null, {}) } }
+    }
+
+    @Test fun voiceSheet() {
+        val s = com.lifora.app.domain.Sample.sampleState()
+        for (d in DEVICES) Harness.shoot(d, "voice_sheet_heard") { Host(s) { Box(Modifier.fillMaxSize().background(Lc.bg)) { com.lifora.app.ui.sheets.VoiceSheet(true, {}, "petrol 500 and milk 60 and lent Kumar two thousand and withdrew 5000", listen = false) } } }
+        for (d in DEVICES) Harness.shoot(d, "voice_sheet_empty") { Host(s) { Box(Modifier.fillMaxSize().background(Lc.bg)) { com.lifora.app.ui.sheets.VoiceSheet(true, {}, listen = false) } } }
     }
 
     @Test fun quickAddWithMic() {

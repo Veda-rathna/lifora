@@ -2,12 +2,16 @@ package com.lifora.app.domain
 
 /** Voice entry timing as a small pure state machine, ported from src/lib/voice.ts (text parsing and timing only). */
 object Voice {
-    const val SILENCE_MS = 2000L
+    /** How long a pause may be after the last word before listening ends. */
+    const val SILENCE_MS = 2500L
+    /** The same while the phone says someone is still speaking: its words can come seconds late on a slow connection. */
+    const val SPEAKING_MS = 6000L
     /** Before the first word the person gets longer to start talking. */
-    const val START_MS = 6000L
-    const val MAX_MS = 20000L
+    const val START_MS = 7000L
+    /** Long enough for several entries in one go. */
+    const val MAX_MS = 60000L
 
-    data class VoiceClock(val startedAt: Long, val lastHeard: Long, val heard: Boolean)
+    data class VoiceClock(val startedAt: Long, val lastHeard: Long, val heard: Boolean, val speaking: Boolean = false)
     enum class StopReason { SILENCE, TIMEOUT }
     enum class ErrorKind { DENIED, QUIET, OTHER, IGNORE }
 
@@ -17,10 +21,13 @@ object Voice {
     fun heard(c: VoiceClock, now: Long, text: String): VoiceClock =
         if (text.trim().isNotEmpty()) c.copy(lastHeard = now, heard = true) else c
 
+    /** The recogniser noticed that someone began or stopped speaking. */
+    fun speaking(c: VoiceClock, now: Long, on: Boolean): VoiceClock = c.copy(speaking = on, lastHeard = now)
+
     /** Why listening should stop now, if it should. */
     fun checkStop(c: VoiceClock, now: Long): StopReason? {
         if (now - c.startedAt >= MAX_MS) return StopReason.TIMEOUT
-        if (now - c.lastHeard >= (if (c.heard) SILENCE_MS else START_MS)) return StopReason.SILENCE
+        if (now - c.lastHeard >= (if (c.speaking) SPEAKING_MS else if (c.heard) SILENCE_MS else START_MS)) return StopReason.SILENCE
         return null
     }
 

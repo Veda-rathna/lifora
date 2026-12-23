@@ -75,6 +75,7 @@ class FormShots {
     @Test fun addMenu() = shoot("form_add_menu") { AddMenu({}, {}, {}) }
     @Test fun taskNew() = shoot("form_task_new") { TaskForm(null, {}) }
     @Test fun taskEdit() = shoot("form_task_edit") { TaskForm(FULL_TASK, {}) }
+    @Test fun taskLength() = shoot("form_task_length") { TaskForm(Task(id = "t2", title = "Site visit", dueDate = "2026-12-18", dueTime = "15:00", durationMin = 100), {}) }
     @Test fun complete() = shoot("form_complete") { CompleteModal(FULL_TASK, {}) }
     @Test fun expenseNew() = shoot("form_expense_new") { ExpenseForm(null, {}, initial = ManualExpense("", "2026-12-18", 1500.0, "food")) }
     @Test fun expenseEdit() = shoot("form_expense_edit") { ExpenseForm(ManualExpense("e0", "2026-12-17", 500.0, "food", "Vegetables"), {}) }

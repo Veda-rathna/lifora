@@ -71,6 +71,18 @@ amounts. `settings.money` gives the `MoneyStyle`: pass that on and call `format`
 typed numbers, `marked` for sentences. Never format from the code or write a sign by hand. `Currencies` lists every currency with its sign, decimals
 (0 to 3) and usual look. Sums are kept to a thousandth (`roundMoney`), because some currencies have three decimals.
 
+## Adding by voice
+
+Every mic (`VoiceButton`: Home, Add menu, Money header, expense form, launcher shortcut `action=quick&voice=1`) opens one sheet, `ui/sheets/VoiceSheet.kt`,
+already listening. It lists what it understood, each row can be opened and corrected, one Save adds all, one Undo takes all back.
+
+- `ui/voice/SpeechSession`: Android's recogniser ends at the first short pause whatever it is asked, so this starts it again and joins the pieces until the
+  words are a whole entry (`MoneyTalk.complete`). It asks for five guesses and takes the one that reads best (`MoneyTalk.best`), never loses words that were
+  already shown, and prefers Google's speech service over a weaker default, falling back to the phone's own.
+- `domain/Spoken`: number words to figures ("two fifty" is 250), slips like "patrol 500", Tamil words to the English ones the rules know.
+- `domain/MoneyTalk`: the rules. Several entries in one sentence; expense, income, received money, transfers and ATM cash, Owed, savings goals; accounts, days
+  and people by name. Plans and repeats go to `Quick`. When a sentence is read wrongly, add it to `MoneyTalkTest` first, in the words the phone wrote.
+
 ## Porting rules (for everyone working on this)
 
 1. **What was ported follows the web app; new things need not.** The web app is no longer changed along with this one. Ported: behaviour, wording and numbers exactly from `src/` of
@@ -148,6 +160,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   break of a fifth of the time). `Focus.Timer.kind`, the Timer length, saved lengths and the chosen life area stay on the
   phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
+- Lengths in forms (`DurationField`) are never typed: "Custom" opens the same `LengthDialog`, 5 minutes to 24 hours.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
 - Accounts and Google Calendar: the web's sign-in, server and Google Calendar sync do not exist here since 3.0.0. Tasks that once came from Google Calendar stay as ordinary tasks.

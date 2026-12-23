@@ -1,17 +1,20 @@
 package com.lifora.app.ui.voice
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
+import android.speech.RecognitionService
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.lifora.app.domain.Voice
 
-/** What went wrong, as the web's `Problem` ('denied' | 'quiet' | 'other'). */
-enum class Problem { DENIED, QUIET, OTHER }
+/** What went wrong. [LANGUAGE]: the phone's speech service does not know the chosen language. */
+enum class Problem { DENIED, QUIET, OTHER, LANGUAGE }
 
 /** Maps an android.speech.SpeechRecognizer.ERROR_* code to the web's recogniser error names (see [Voice.errorKind]). */
 fun recognizerErrorName(code: Int): String = when (code) {
@@ -26,13 +29,27 @@ fun recognizerErrorName(code: Int): String = when (code) {
 fun problemOf(code: Int): Problem? = when (Voice.errorKind(recognizerErrorName(code))) {
     Voice.ErrorKind.DENIED -> Problem.DENIED
     Voice.ErrorKind.QUIET -> Problem.QUIET
-    Voice.ErrorKind.OTHER -> Problem.OTHER
+    Voice.ErrorKind.OTHER -> if (code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) Problem.LANGUAGE else Problem.OTHER
     Voice.ErrorKind.IGNORE -> null
 }
 
 /**
- * One listening turn (src/voice.tsx `listen`): words stream to [onText] while the person speaks (interim results); it
- * stops by itself 2 s after speech, 6 s if nothing is heard at the start and 20 s at most ([Voice.checkStop]).
+ * How the caller helps the listening along. [hints]: words worth listening for (Android 13+). [enough]: the words so far are a whole
+ * entry, so a pause may end it. [best]: picks one of the phone's guesses, given the words before it.
+ */
+class SpeechHelp(
+    val hints: () -> List<String> = { emptyList() },
+    val enough: (String) -> Boolean = { true },
+    val best: (List<String>, String) -> String = { l, _ -> l.firstOrNull().orEmpty() },
+)
+
+/**
+ * One listening turn: words stream to [onText] while the person speaks (interim results).
+ *
+ * Android's recogniser ends by itself at the first short pause, whatever it is asked. When the words so far are not [SpeechHelp.enough]
+ * ("Petrol..." without an amount) this starts it again and joins the pieces, so a pause to think does not cut the sentence off. It ends after a
+ * pause of [Voice.SILENCE_MS], when nothing is said at the start, or after [Voice.MAX_MS].
+ * Google's own speech service is used when the phone has it (some phones are set to a weaker one); if it does not start, the phone's choice is.
  * [onEnd] is called exactly once. Must be used on the main thread.
  */
 class SpeechSession(
@@ -42,69 +59,136 @@ class SpeechSession(
     private val onEnd: () -> Unit,
     private val onProblem: (Problem) -> Unit,
     private val now: () -> Long = System::currentTimeMillis,
+    private val help: SpeechHelp = SpeechHelp(),
+    /** how loud it is, 0 to 1, for the picture around the mic */
+    private val onLevel: (Float) -> Unit = {},
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var rec: SpeechRecognizer? = null
+    /** what the recogniser talks to; tests do too */
+    internal var listener: RecognitionListener? = null
+        private set
+    private var turn = 0
     private var clock = Voice.startClock(now())
-    private val parts = mutableListOf<List<String>>()
+    /** the finished pieces */
+    private var done = ""
+    /** the piece being said */
+    private var live = ""
     private var ended = false
     private var stopping = false
+    private val services: MutableList<ComponentName?> = (listOfNotNull(google(context)) + null).toMutableList()
+    private var retries = 0
 
     private val tick = object : Runnable {
         override fun run() {
-            if (ended) return
+            if (ended || stopping) return
             if (Voice.checkStop(clock, now()) != null) stop() else handler.postDelayed(this, 250)
         }
     }
 
+    private fun joined() = "$done $live".trim()
+
     fun start() {
-        val r = try { SpeechRecognizer.createSpeechRecognizer(context) } catch (_: Exception) { null }
-        if (r == null) { onProblem(Problem.OTHER); finish(); return }
+        clock = Voice.startClock(now())
+        listen()
+        if (!ended) handler.postDelayed(tick, 250)
+    }
+
+    /** Starts the recogniser, also for the next piece of the same sentence. */
+    private fun listen() {
+        val my = ++turn
+        try { rec?.destroy() } catch (_: Exception) { /* ignore */ }
+        val r = try {
+            services.first()?.let { SpeechRecognizer.createSpeechRecognizer(context, it) } ?: SpeechRecognizer.createSpeechRecognizer(context)
+        } catch (_: Exception) { null }
+        if (r == null) { if (!nextService()) { onProblem(Problem.OTHER); finish() }; return }
         rec = r
-        r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {}
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+        val l = object : RecognitionListener {
+            private val old get() = my != turn || ended
+            override fun onReadyForSpeech(params: Bundle?) { if (!old && !clock.heard) clock = clock.copy(lastHeard = now()) }
+            override fun onBeginningOfSpeech() { if (!old) clock = Voice.speaking(clock, now(), true) }
+            override fun onRmsChanged(rmsdB: Float) { if (!old) onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f)) }
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
+            override fun onEndOfSpeech() { if (!old) clock = Voice.speaking(clock, now(), false) }
             override fun onEvent(eventType: Int, params: Bundle?) {}
-            override fun onPartialResults(partialResults: Bundle?) { heard(partialResults, final = false) }
-            override fun onResults(results: Bundle?) { heard(results, final = true); finish() }
+            override fun onPartialResults(partialResults: Bundle?) {
+                if (old) return
+                val t = Voice.joinTranscript(listOf(guesses(partialResults)))
+                if (t.isEmpty()) return // some phones send empty ones in between
+                live = t
+                clock = Voice.heard(clock, now(), t)
+                onText(joined())
+            }
+            override fun onResults(results: Bundle?) {
+                if (old) return
+                val l = guesses(results).filter { it.isNotBlank() }
+                // an empty result after words were shown: the words count
+                commit(if (l.isEmpty()) live else help.best(l, done))
+                goOn()
+            }
             override fun onError(error: Int) {
-                // after a stop on purpose, "no match" just means nothing more was heard
-                problemOf(error)?.let { if (!(stopping && it == Problem.QUIET && parts.isNotEmpty())) onProblem(it) }
+                if (old) return
+                val p = problemOf(error)
+                if (live.isNotEmpty()) { commit(live); if (p == Problem.QUIET || p == Problem.OTHER || p == null) { goOn(canRestart = p != Problem.OTHER); return } }
+                if (stopping || (done.isNotEmpty() && p != Problem.DENIED)) { if (done.isEmpty() && p == Problem.QUIET) onProblem(p); finish(); return }
+                if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY && retries++ < 2) { handler.postDelayed({ if (!ended && !stopping && my == turn) listen() }, 300); return }
+                // the service itself cannot listen: try the other one before giving up
+                if (p != Problem.QUIET && nextService()) return
+                onProblem(p ?: Problem.OTHER)
                 finish()
             }
-        })
+        }
+        listener = l
+        r.setRecognitionListener(l)
+        try { r.startListening(intent()) } catch (_: Exception) { if (!nextService()) { onProblem(Problem.OTHER); finish() } }
+    }
+
+    private fun nextService(): Boolean {
+        if (services.size < 2) return false
+        services.removeAt(0)
+        listen()
+        return true
+    }
+
+    private fun intent(): Intent {
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, Voice.SILENCE_MS)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, Voice.SILENCE_MS)
-        try { r.startListening(i) } catch (_: Exception) { onProblem(Problem.OTHER); finish(); return }
-        clock = Voice.startClock(now())
-        handler.postDelayed(tick, 250)
+        if (Build.VERSION.SDK_INT >= 33) help.hints().takeIf { it.isNotEmpty() }?.let { i.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(it)) }
+        return i
     }
 
-    private fun heard(b: Bundle?, final: Boolean) {
-        val list = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
-        if (list.isEmpty() && !final) return
-        val text = Voice.joinTranscript(parts + listOf(list))
-        clock = Voice.heard(clock, now(), text)
-        if (final && list.isNotEmpty()) parts += listOf(list)
-        if (text.isNotEmpty()) onText(text)
+    private fun guesses(b: Bundle?): List<String> = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+
+    private fun commit(t: String) {
+        live = ""
+        if (t.isBlank()) return
+        done = Voice.joinTranscript(listOf(listOf(done), listOf(t)))
+        clock = Voice.heard(clock, now(), t).copy(speaking = false)
+        onText(done)
+    }
+
+    /** A piece has ended: listen for the rest, or stop here. */
+    private fun goOn(canRestart: Boolean = true) {
+        clock = clock.copy(speaking = false)
+        if (stopping || !canRestart || done.isEmpty() || help.enough(done) || Voice.checkStop(clock, now()) == Voice.StopReason.TIMEOUT) finish() else listen()
     }
 
     /** Stops listening; what was heard so far still arrives. */
     fun stop() {
-        if (ended) return
+        if (ended || stopping) return
         stopping = true
         try { rec?.stopListening() } catch (_: Exception) { finish() }
-        // a recogniser that never answers must not keep the button stuck
-        handler.postDelayed({ finish() }, 1500)
+        // the last words can take a moment on a slow connection; a recogniser that never answers must not keep the button stuck
+        handler.postDelayed({ if (live.isNotEmpty()) commit(live); finish() }, 2500)
     }
+
+    /** Stops at once and says nothing more: the page is closing. */
+    fun cancel() { stopping = true; finish() }
 
     private fun finish() {
         if (ended) return
@@ -112,6 +196,17 @@ class SpeechSession(
         handler.removeCallbacksAndMessages(null)
         try { rec?.destroy() } catch (_: Exception) { /* ignore */ }
         rec = null
+        onLevel(0f)
         onEnd()
+    }
+
+    companion object {
+        private const val GOOGLE = "com.google.android.googlequicksearchbox"
+
+        /** Google's speech service, the one behind voice search, or null when the phone does not have it. */
+        fun google(context: Context): ComponentName? = try {
+            context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE).setPackage(GOOGLE), 0)
+                .firstOrNull()?.serviceInfo?.let { ComponentName(it.packageName, it.name) }
+        } catch (_: Exception) { null }
     }
 }

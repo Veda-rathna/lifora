@@ -108,7 +108,7 @@ class MessageShots {
     /** The day summary is a window of its own: its message has to float inside it. */
     @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickInTheDaySummary() {
         open("home")
-        rule.onAllNodes(hasContentDescription("summary", substring = true) and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
+        rule.onAllNodes(hasText("Summary") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         rule.onAllNodes(hasContentDescription("Mark ", substring = true) and hasClickAction()).onLast().performClick()
         rule.mainClock.advanceTimeBy(1600)
