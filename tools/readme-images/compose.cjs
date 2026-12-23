@@ -1,10 +1,11 @@
-// Puts the screens drawn by ReadmeShots into phone and tablet frames and writes the README pictures.
+// Puts the screens drawn by the two ReadmeShots (phone and computer) into phone, tablet and window frames and writes the README pictures.
 //   node tools/readme-images/compose.cjs        (needs Playwright with Chromium, see docs/BUILD.md)
 const fs = require('fs'), path = require('path')
 const { chromium } = require('playwright')
 
 const root = path.resolve(__dirname, '../..')
 const shots = path.join(root, 'app/build/outputs/roborazzi/readme')
+const deskShots = path.join(root, 'desktop/build/shots')
 const out = path.join(root, 'docs/screenshots')
 const data = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`
 const font = data(path.join(root, 'app/src/main/res/font/inter.ttf'), 'font/ttf')
@@ -27,6 +28,8 @@ const phone = (name, w, down = 0) => {
 }
 const tablet = (name, w) => `<div class="tablet" style="--w:${w}px"><img src="${data(path.join(shots, name + '.png'), 'image/png')}"></div>`
 
+const desk = (name, w) => `<div class="desk" style="width:${w}px"><img src="${data(path.join(deskShots, 'readme-' + name + '.png'), 'image/png')}"></div>`
+
 const css = `
 @font-face { font-family: Inter; src: url(${font}); font-weight: 100 900 }
 * { box-sizing: border-box; margin: 0 }
@@ -42,18 +45,21 @@ body { background: transparent; font-family: Inter; color: #f4f4f6; width: 1800p
 .status svg { width: calc(var(--w) * .125); height: auto }
 .tablet { width: var(--w); flex: none; padding: 15px; border-radius: 42px; background: linear-gradient(145deg, #5b5b64, #26262b 28%, #1b1b1f 70%, #45454d); box-shadow: 0 40px 70px -18px #000c, 0 0 0 1px #0008 }
 .tablet img { width: 100%; display: block; border-radius: 28px }
+.desk { flex: none; border-radius: 14px; overflow: hidden; box-shadow: 0 40px 70px -18px #000c, 0 0 0 1px #ffffff2e }
+.desk img { width: 100%; display: block }
 .hero { height: 900px; justify-content: flex-start }
-.words { width: 700px; padding: 0 0 0 100px; align-self: center }
+.words { width: 560px; padding: 0 0 0 90px; align-self: center }
 .words img { width: 132px; display: block; margin-bottom: 40px }
 h1 { font-size: 124px; font-weight: 700; letter-spacing: -.045em; line-height: 1 }
-.words p { font-size: 39px; line-height: 1.35; color: #c3c3cc; margin-top: 30px; letter-spacing: -.01em }
+.words p { font-size: 35px; line-height: 1.35; color: #c3c3cc; margin-top: 30px; letter-spacing: -.01em }
 `
 const page = body => `<!doctype html><meta charset="utf-8"><style>${css}</style>${body}`
 
 async function main() {
   const html = {
-    hero: `<div class="panel hero" style="--glow:#4a55c9"><div class="words"><img src="${icon}"><h1>Lifora</h1><p>Tasks, bills, habits, money<br>and reminders in one place.</p></div>
-      <div style="display:flex;align-items:flex-start;gap:30px;position:absolute;left:716px;top:0">${phone('home', 318, 120)}${phone('money', 318, 56)}${phone('focus-running', 318, 120)}</div></div>`,
+    hero: `<div class="panel hero" style="--glow:#4a55c9"><div class="words"><img src="${icon}"><h1>Lifora</h1><p>Tasks, bills, habits,<br>money and reminders<br>in one place.</p></div>
+      <div style="position:absolute;left:570px;top:110px">${desk('home', 1090)}</div><div style="position:absolute;left:1440px;top:222px">${phone('money', 290)}</div></div>`,
+    computer: `<div class="panel" style="--glow:#2f7d95;gap:36px;padding:70px 0 80px">${desk('calendar', 846)}${desk('money', 846)}</div>`,
     tablet: `<div class="panel" style="--glow:#3b5bdb;gap:40px;padding:70px 0 80px">${tablet('tablet-calendar', 830)}${tablet('tablet-money', 830)}</div>`,
   }
   for (const [name, p] of Object.entries(panels)) {
