@@ -7,7 +7,7 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 Fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-2.5.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-3.0.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](https://developer.android.com/compose)
@@ -24,8 +24,9 @@ Fully native, built with Kotlin and Jetpack Compose.
 Lifora answers the everyday questions in one app: what is due today, which bills are coming, where the money went this
 month, which habits are on track, and when the bike needs its next service.
 
+- **Yours alone.** There is no Lifora server and no Lifora account. The data is on your phone and, if you like, in your own Google Drive.
 - **Works offline.** Everything opens at once from the phone and syncs when the connection is back.
-- **Same data everywhere.** It uses the same Lifora account as the web app and merges edits made on two devices.
+- **Same data on every phone.** Sign in with the same Google account; edits made on two phones are merged.
 - **Quick to fill.** Type or say *"Pay rent 15k on 5th every month"* and the bill is ready to save.
 - **Truly native.** No WebView and no web code. Every screen is drawn in Jetpack Compose.
 
@@ -105,8 +106,8 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `Lifora-2.5.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
-| `Lifora-2.5.0.aab` | Upload to the Google Play Console |
+| `Lifora-3.0.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `Lifora-3.0.0.aab` | Upload to the Google Play Console |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -116,7 +117,11 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**2.5.0**](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.5.0) | 13 more home screen widgets for 4 and 5 columns, and options for all 22 |
+| **3.0.0** | Your data on your phone and in your own Google Drive; no Lifora account or server any more |
+| [2.7.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.7.1) | All task lists in five tabs |
+| [2.7.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.7.0) | Simpler More, Money and Settings |
+| [2.6.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.6.0) | Wallet cash, bank accounts and transfers |
+| [2.5.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.5.0) | 13 more home screen widgets for 4 and 5 columns, and options for all 22 |
 | [2.4.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.4.0) | Nine home screen widgets: Today, Quick add, My day, Focus, Habits, Money, Bills, Coming up and Calendar |
 | [2.3.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.3.1) | Even, full-size buttons on every page and a smoother Focus ring |
 | [2.3.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.3.0) | New Focus page: Timer, Pomodoro and Flowtime, any length to the minute |
@@ -135,8 +140,8 @@ Every version is signed with the same key, so a new one installs as an update an
 | :-- | :-- |
 | Android | 8.0 (API 26) or newer, built for API 36 |
 | Screens | 320 dp phones to tablets, sideways phones, and large text (font scale 1.3) |
-| Account | A Lifora account (the same one as the web app) |
-| Internet | Needed the first time on a new device; after that the app works offline |
+| Account | None. A Google account if you want a copy in Google Drive (needs Google Play services) |
+| Internet | Only for Google Drive |
 
 ## Build from source
 
@@ -186,16 +191,16 @@ flowchart LR
     UI["ui/<br>Compose screens"] -->|"update { state -> ... }"| Store["data/StateStore<br>one copy of the data"]
     Store -->|"StateFlow"| UI
     UI --> Domain["domain/<br>rules, pure Kotlin"]
-    Store <-->|"offline copy"| Disk[("phone storage")]
-    Store <-->|"/api/state<br>rev + merge"| Server[("Lifora server<br>shared with the web app")]
+    Store <-->|"every edit"| Disk[("phone storage")]
+    Store <-->|"copies + merge"| Drive[("the person's own<br>Google Drive")]
     Domain --> Notify["notify/<br>Android reminders"]
 ```
 
 | Package | What lives there |
 | :-- | :-- |
-| `model/` | `State` and every data class, field for field with the web app's data |
-| `core/` | JSON setup, unknown-field keeping, and the two-device merge |
-| `data/` | Server calls, cookie sign-in, `StateStore` (data, offline copy, saving, merge) |
+| `model/` | `State` and every data class |
+| `core/` | JSON setup, unknown-field keeping, and the two-phone merge |
+| `data/` | `StateStore` (the data on the phone, saving, merge), Google Drive, attached files |
 | `domain/` | The app's rules: dates, repeats, bills, finance, calendar, quick add and more. No Android imports |
 | `ui/` | Theme, shared widgets, the app shell, and one package per tab |
 | `widget/` | Home screen widgets, drawn with RemoteViews |
@@ -213,7 +218,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules every change fol
 | Language | Kotlin 2.2.21, coroutines, kotlinx.serialization |
 | UI | Jetpack Compose (BOM 2025.11), Material 3, Navigation Compose |
 | Glass | Backdrop 1.0.6 (`io.github.kyant0:backdrop`) |
-| Networking | OkHttp 4 |
+| Google Drive | Drive REST API with OkHttp 4, Google Identity (`play-services-auth` 22) |
 | Background work | WorkManager, AlarmManager |
 | Storage | JSON file cache, SharedPreferences |
 | Tests | JUnit 4, Robolectric 4.16, Roborazzi 1.50 |
@@ -223,8 +228,8 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules every change fol
 
 ## Testing
 
-The rules in `domain/` are ported from the web app together with their tests, so both apps give the same answers for
-dates, repeats, bills and budgets. Run them with:
+The rules in `domain/` cover dates, repeats, bills and budgets, each with its tests. Saving to Google Drive is tested against a
+stand-in for Drive, with several phones at once. Run them with:
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -245,15 +250,13 @@ with sample data; [docs/BUILD.md](docs/BUILD.md#readme-pictures) shows how to dr
 
 ## Status
 
-- [x] All tabs, forms and settings of the web app
-- [x] Offline use, sync and two-device merge
+- [x] Offline use, and a copy in the person's own Google Drive with two-phone merge ([how it works and setup](docs/GOOGLE_DRIVE.md))
 - [x] Reminders as Android notifications
-- [ ] "Continue with Google" and connecting Google Calendar from the app (needs server work, see [docs/GOOGLE_SIGNIN.md](docs/GOOGLE_SIGNIN.md))
 - [ ] Play Store listing
 
 > [!NOTE]
-> Saved names on the server and in the data keep the app's old name, **remember** (for example the `remember_session`
-> cookie). This is on purpose, so existing accounts keep working.
+> Some saved names on the phone keep the app's old name, **remember** (for example `remember.focus`). This is on purpose, so
+> updates keep people's settings.
 
 ---
 

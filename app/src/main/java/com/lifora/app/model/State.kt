@@ -1,5 +1,5 @@
-// The Lifora data model. One State document per user lives on the server (GET/PUT /api/state) and is
-// shared with the web app, so every class here mirrors src/lib/types.ts of the web app field by field.
+// The Lifora data model. One State document per person lives on the phone, with a copy in their Google Drive (data/). It was
+// ported from src/lib/types.ts of the web app, field by field.
 //
 // Rules (see docs/ARCHITECTURE.md):
 //  - Field names must match the JSON exactly. Optional fields are nullable with a null default.
@@ -458,5 +458,5 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val settings: Settings = Settings(),
 )
 
-/** The User from /api/me and the sign-in routes. */
+/** Whose data this is: [id] names it on this phone only, [email] is the connected Google account (empty without one). */
 @Serializable data class User(val id: String, val email: String, val name: String = "")

@@ -1,8 +1,9 @@
 # Lifora Android
 
-Native Kotlin + Jetpack Compose rewrite of the Lifora web app (repo Veda-rathna/remember-app).
+Native Kotlin + Jetpack Compose app. Since 3.0.0 it is separate from the web app (repo Veda-rathna/remember-app): no shared account, server or data.
+The data is on the phone and, when connected, in the person's own Google Drive (docs/GOOGLE_DRIVE.md).
 Read docs/ARCHITECTURE.md before changing anything; docs/inventory.md is the feature checklist; docs/BUILD.md has the commands.
 
 - No emojis in the UI. No WebView.
-- Persisted names on the server and in the data keep the old name "remember" (cookie remember_session, etc.). Never rename them.
+- Persisted names on the phone and in the data keep the old name "remember" (preference keys such as remember.focus). Never rename them.
 - Build and run tests before committing: ./gradlew testDebugUnitTest assembleDebug

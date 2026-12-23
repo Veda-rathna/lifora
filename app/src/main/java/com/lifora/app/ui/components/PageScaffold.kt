@@ -22,6 +22,10 @@ import com.lifora.app.data.SyncStatus
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -41,11 +45,12 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
     Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 12.dp else 20.dp, end = 13.dp, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (onBack != null) GlassIconButton(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack, Modifier.padding(end = 6.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        val chip = when (status) { SyncStatus.LOADING -> "Loading"; SyncStatus.SAVING -> "Saving"; SyncStatus.OFFLINE -> "Offline"; SyncStatus.ERROR -> "Not saved"; SyncStatus.SAVED -> null }
+        // the data is always safe on this phone, so ordinary saving to Google Drive says nothing; only trouble does
+        val chip = if (status == SyncStatus.ERROR || status == SyncStatus.SIGN_IN) "Not saved" else null
         // offline shows as a cloud instead of the chip
         val offline = com.lifora.app.ui.shell.isOffline(app)
         com.lifora.app.ui.shell.OfflineCloud()
-        if (chip != null && !offline) Pill(chip, color = if (status == SyncStatus.OFFLINE || status == SyncStatus.ERROR) Lc.warn else Lc.muted)
+        if (chip != null && !offline) Box(Modifier.heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = "Open Settings") { app.go(Tab.SETTINGS) }, contentAlignment = Alignment.Center) { Pill(chip, color = Lc.warn) }
         // a page opened from another one keeps to Back, its name and its own action
         if (onBack == null) GlassIconButton(Icons.Outlined.Search, "Search everything", { app.modal = ShellModal.Search })
         if (showBell && onBack == null) GlassIconButton(Icons.Outlined.Notifications, "Notifications, $unread unread", { app.go(Tab.NOTIFICATIONS) }, badge = if (unread > 0) { {

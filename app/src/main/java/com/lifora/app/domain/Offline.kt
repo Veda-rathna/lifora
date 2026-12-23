@@ -8,8 +8,7 @@ import java.time.ZoneId
 
 /**
  * Small pure helpers for working offline, ported from src/lib/offline.ts: counting unsaved edits,
- * saying when we last synced, and the offline / sign-out wording. (The service worker part,
- * shouldAdoptSw, is kept for parity.)
+ * saying when we last synced, and the offline / sign-out wording.
  */
 object Offline {
     /** Edits made since the last successful save: one more per edit, back to 0 once everything is saved. */
@@ -54,19 +53,8 @@ object Offline {
         return "${plural(h / 24, "day")} ago"
     }
 
-    /** Warning shown before signing out when some edits have not reached the server. */
+    /** Warning shown before signing out when some edits have not reached Google Drive. */
     fun lostChangesBody(pending: Int): String =
-        if (pending > 0) "${plural(pending, "change")} ${if (pending == 1) "has" else "have"} not reached the server yet. Maybe there is no internet. If you sign out now, ${if (pending == 1) "it is" else "they are"} lost."
-        else "Some changes have not reached the server yet. Maybe there is no internet. If you sign out now, they are lost."
-
-    /** A copy of the data the service worker pushed while the app was closed. */
-    data class SwEntry<T>(val data: T, val rev: Int, val dirty: Boolean, val syncedBySw: Boolean? = null)
-    data class LocalRev(val rev: Int, val dirty: Boolean)
-
-    /**
-     * Adopt the service worker's push only when this device still has unsaved edits at an older
-     * revision, the worker saved them all, and the stored copy is the very same data.
-     */
-    fun <T> shouldAdoptSw(local: LocalRev, entry: SwEntry<T>?, sameData: Boolean): Boolean =
-        entry != null && entry.syncedBySw == true && !entry.dirty && local.dirty && entry.rev > local.rev && sameData
+        if (pending > 0) "${plural(pending, "change")} ${if (pending == 1) "has" else "have"} not reached Google Drive yet. Maybe there is no internet. If you sign out now, ${if (pending == 1) "it is" else "they are"} lost."
+        else "Some changes have not reached Google Drive yet. Maybe there is no internet. If you sign out now, they are lost."
 }

@@ -22,7 +22,7 @@ Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/
 
 ## Trying something out next to the real app
 `./gradlew assembleLab` makes `app/build/outputs/apk/lab/app-lab.apk`: the release build under its own name ("Lifora Test", `com.lifora.app.lab`), so it
-installs beside the real app. It signs in to the same account and changes the same data.
+installs beside the real app. It has its own data on the phone, and needs its own Android client to connect Google Drive.
 
 ## Signing
 `keystore.properties` (never commit it, it is in `.gitignore`):
@@ -34,9 +34,8 @@ keyPassword=...
 ```
 Keep the key file and passwords safe: every Play Store update must be signed with the same key.
 
-## Server
-The app talks to `API_BASE` in `app/build.gradle.kts` (the Lifora server on Vercel, the same one the web app uses).
-Accounts and data are shared with the web app.
+## Google Drive
+The signed app needs a one-time setup in Google Cloud before "Continue with Google" works: [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md).
 
 ## Network note
 Dependencies come from Google's Maven and Google's mirror of Maven Central (see `settings.gradle.kts`), which

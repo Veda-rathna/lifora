@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
@@ -57,12 +56,14 @@ import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Offline
 import com.lifora.app.core.toJson
 import com.lifora.app.domain.StateRules
+import com.lifora.app.BuildConfig
 import com.lifora.app.model.Category
 import com.lifora.app.model.Settings
 import com.lifora.app.ui.add.parseOffsets
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
+import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.shell.Ask
 import com.lifora.app.ui.shell.LocalApp
@@ -78,7 +79,6 @@ import kotlinx.coroutines.withContext
 private enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int) {
     NOTIFY("notifications", "Notifications", Icons.Outlined.Notifications, 0),
     PLANNING("planning", "Planning", Icons.Outlined.Schedule, 0),
-    GOOGLE("google", "Google Calendar", Icons.Outlined.CalendarMonth, 0),
     AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
     CATEGORIES("categories", "Categories", Icons.Outlined.Sell, 1),
     TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
@@ -124,7 +124,7 @@ private fun SettingsHome(open: (SPage) -> Unit) {
         SCard { for (p in card) ActionRow(p.label, { open(p) }, icon = p.icon) }
     }
     Text(
-        "Lifora \u00b7 signed in as ${app.user.email} \u00b7 ${Dates.nice(Dates.today(), true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted,
+        "Lifora ${BuildConfig.VERSION_NAME} \u00b7 ${Dates.nice(Dates.today(), true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
     )
 }
@@ -144,7 +144,6 @@ private fun SettingsPage(page: SPage) {
             }
         }
         SPage.PLANNING -> PlanSettings()
-        SPage.GOOGLE -> SCard { Column(Modifier.padding(vertical = Space.xs)) { GoogleSettings() } }
         SPage.AREAS -> AreaSettings()
         SPage.CATEGORIES -> CategorySettings()
         SPage.TEMPLATES -> TemplateSettings()
@@ -157,32 +156,47 @@ private fun SettingsPage(page: SPage) {
     }
 }
 
-/** Who is signed in, whether everything is saved, Sync now and Sign out. */
+/** Where the data is: only on this phone (with the button to connect Google Drive), or in Google Drive (state, Sync now, Sign out). */
 @Composable
 private fun AccountCard() {
     val app = LocalApp.current
     val status by app.store.status.collectAsState()
+    val problem by app.store.problem.collectAsState()
     val lastSynced by app.store.lastSynced.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
     var syncing by remember { mutableStateOf(false) }
+    val connecting = if (app.connecting) "Please wait" else null
     SCard {
         SBlock {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(app.user.name.ifEmpty { app.user.email }, style = MaterialTheme.typography.titleSmall)
-                if (app.user.name.isNotEmpty()) Text(app.user.email, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val text = when (status) {
-                    SyncStatus.SAVED -> "Saved"; SyncStatus.SAVING -> "Saving\u2026"; SyncStatus.LOADING -> "Loading\u2026"
-                    SyncStatus.OFFLINE -> "Offline, changes wait on this device"; SyncStatus.ERROR -> "Could not save, retrying soon"
+                if (status == SyncStatus.PHONE) {
+                    Text("On this phone only", style = MaterialTheme.typography.titleSmall)
+                    Text("Connect Google Drive to keep a safe copy and use Lifora on another phone.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                } else {
+                    Text("Google Drive", style = MaterialTheme.typography.titleSmall)
+                    Text(app.user.email, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val ago = "last saved ${Offline.agoText(lastSynced, now)}"
+                    val text = when (status) {
+                        SyncStatus.SAVING -> "Saving\u2026"; SyncStatus.LOADING -> "Checking\u2026"
+                        SyncStatus.OFFLINE -> "Offline, changes wait on this phone \u00b7 $ago"
+                        SyncStatus.SIGN_IN -> "Google needs you to sign in again. Your changes are safe on this phone."
+                        SyncStatus.ERROR -> problem ?: "Could not save, trying again soon"
+                        else -> "Saved ${Offline.agoText(lastSynced, now)}"
+                    }
+                    Text(text, style = MaterialTheme.typography.bodySmall, color = if (status == SyncStatus.ERROR || status == SyncStatus.SIGN_IN) Lc.warn else Lc.muted)
                 }
-                Text("$text \u00b7 synced ${Offline.agoText(lastSynced, now)}", style = MaterialTheme.typography.bodySmall, color = if (status == SyncStatus.ERROR) Lc.bad else Lc.muted)
             }
             BtnRow {
-                SecondaryButton(if (syncing) "Syncing\u2026" else "Sync now", {
-                    syncing = true
-                    app.scope.launch { try { app.store.load() } finally { syncing = false } }
-                }, enabled = !syncing && status != SyncStatus.LOADING)
-                SecondaryButton("Sign out", { app.signOut() })
+                when (status) {
+                    SyncStatus.PHONE -> PrimaryButton(connecting ?: "Connect Google Drive", { app.connectDrive() }, enabled = connecting == null)
+                    SyncStatus.SIGN_IN -> PrimaryButton(connecting ?: "Sign in again", { app.connectDrive() }, enabled = connecting == null)
+                    else -> SecondaryButton(if (syncing) "Syncing\u2026" else "Sync now", {
+                        syncing = true
+                        app.scope.launch { try { app.session.sync() } finally { syncing = false } }
+                    }, enabled = !syncing)
+                }
+                if (status != SyncStatus.PHONE) SecondaryButton("Sign out", { app.signOut() })
             }
         }
     }
@@ -263,9 +277,8 @@ private fun BackupSection(onExport: (String) -> Unit) {
         }
         ActionRow("Erase all data", {
             app.scope.launch {
-                if (app.ask("Erase all data?", "Everything in your account is erased, on every device. This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
-                    // replace, not update: an update would keep fields of the old data that this app does not know
-                    app.store.replaceRaw(StateRules.emptyState().toJson())
+                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in Lifora is erased from this phone." else "Everything in Lifora is erased, here, in your Google Drive and on your other phones.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
+                    app.session.erase()
                     app.toast("All data erased")
                 }
             }
@@ -282,8 +295,8 @@ private suspend fun restore(app: com.lifora.app.ui.shell.AppController, ctx: Con
         app.ask(Ask("This file cannot be restored", e.message?.ifEmpty { null } ?: "This file is not a Lifora backup.", ok = "OK", cancel = null))
         return
     }
-    if (app.ask("Restore this backup?", "All current data in your account is replaced with the data in the file.", ok = "Replace my data", danger = true)) {
-        // as the web's replace(file): the file's own fields are kept and nothing of the current data is mixed in
+    if (app.ask("Restore this backup?", "All current data is replaced with the data in the file.", ok = "Replace my data", danger = true)) {
+        // the file's own fields are kept and nothing of the current data is mixed in
         app.store.replaceRaw(restored)
         app.toast("Backup restored")
     }

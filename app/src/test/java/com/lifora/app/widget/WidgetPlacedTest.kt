@@ -33,7 +33,7 @@ class WidgetPlacedTest {
             val id = shadowOf(mgr).createWidget(k.provider, R.layout.w_loading)
             WidgetViews.update(ctx, mgr, k, id, i, WidgetOptions(look = "clear", text = "large"))
             val text = shadowOf(mgr).getViewFor(id).findViewById<TextView>(R.id.w_title)?.text.toString()
-            if (i == null) assertEquals(k.name, "Open Lifora to sign in", text) else assertNotEquals(k.name, "Open Lifora to sign in", text)
+            if (i == null) assertEquals(k.name, "Open Lifora to start", text) else assertNotEquals(k.name, "Open Lifora to sign in", text)
         }
     }
 

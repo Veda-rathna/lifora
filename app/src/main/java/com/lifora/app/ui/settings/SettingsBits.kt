@@ -76,7 +76,7 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
 // Building blocks of the Settings page (More.tsx / SettingsMore.tsx): SHead, SRow, SwitchRow.
-// They are internal to the app module so the notification and Google Calendar sections can use the same rows.
+// They are internal to the app module so the notification section can use the same rows.
 
 /** Section heading (the web's `SHead`). */
 @Composable

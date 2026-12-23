@@ -1,0 +1,63 @@
+# Google Drive: how the data is kept, and the one-time setup
+
+Since 3.0.0 Lifora has no server and no Lifora account. The data is on the phone. When the person connects their Google account, a copy also goes to
+their own Google Drive, into the hidden app data folder that only Lifora can open (scope `drive.appdata`; the app cannot see their other files).
+The web app (`remember-app`) is a separate product now: nothing is shared with it.
+
+## One-time setup in Google Cloud (needed before "Continue with Google" works)
+
+Google only answers an app it knows. Until this is done the app says "Google sign-in is not set up for this version of Lifora yet"
+and works without Google.
+
+1. [Google Cloud Console](https://console.cloud.google.com/projectcreate): make a new project, for example "Lifora Android". Keep it apart from the web app's project.
+2. [Enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) for it.
+3. [Google Auth Platform](https://console.cloud.google.com/auth/overview): app name Lifora, your email, audience **External**.
+   Under Data access add the scope `https://www.googleapis.com/auth/drive.appdata`.
+4. [Clients](https://console.cloud.google.com/auth/clients), Create client, type **Android**:
+   - Package name: `com.lifora.app`
+   - SHA-1: `CA:12:84:01:DE:13:DE:8C:5B:68:C2:01:44:5F:40:AD:1A:6D:94:AB` (the Lifora upload key)
+5. [Audience](https://console.cloud.google.com/auth/audience): add the Gmail addresses that may use it as test users.
+
+No key or client ID goes into the app: Google recognises it by package name and signature.
+
+- **Testing or published:** while the project is in "Testing", only the test users can connect, and Google asks them to sign in again every 7 days. "Publish app" on
+  the Audience page ends that. `drive.appdata` is not a sensitive scope, but Google may ask for a home page and a privacy policy first.
+- **Google Play:** Play signs the app with its own key. Add a second Android client with the SHA-1 from Play Console, App integrity.
+- **Debug and "Lifora Test" builds** have another signature or package name, so they need clients of their own to connect.
+
+## How saving works (`data/`)
+
+| File | What it does |
+| --- | --- |
+| `StateStore` | The data on the phone. Every edit is written there at once, and 2.5 s later to the `Remote` when there is one. |
+| `DriveCopy` | The `Remote` in Google Drive. |
+| `Drive` | The few Drive REST calls, and Google's errors in plain words. |
+| `DriveFiles` | Attached files: on the phone, sent to Drive, fetched on another phone when first opened. |
+| `GoogleAccess` | Permission from Google Play services. Tokens last an hour and are never stored by us. |
+| `Session` | Starts with or without Google, connects, signs out, `sync()`. |
+| `OldAccount` | The one-time move from 2.7 (below). |
+
+Drive documents no safe "replace only if unchanged", so **a save never replaces a file**. Each save adds a new `lifora.json.gz` with labels (appProperties):
+`k` its key, `p` the key(s) it was made from, `g` a running number, `d` the phone, `o` the old account it came from.
+
+- The newest copy is the one nobody built upon. A phone may only build upon the copy it knows; otherwise it reads, merges (`StateMerge`, three-way) and tries again.
+- Two phones saving in the same moment leave two newest copies. Whoever sees them first merges them, with the copy both came from as the base. Both phones give that
+  merge the same key, so doing it twice is harmless.
+- A save whose answer got lost is recognised by the phone's own name, so something deleted since does not come back.
+- A list from Google that lags behind is recognised by `g` and ignored.
+- At least 20 copies stay; older ones are deleted oldest first. "Erase all data" deletes them all, and the files.
+- Someone deleted Lifora's data in Drive (Drive settings, Manage apps): the phone puts its copy back.
+
+Connecting a phone that already has data keeps everything from both sides; where both have the same item, Drive's version is taken.
+
+It syncs at start, when the app comes back, every minute while open, when the connection returns, when the app is left with unsaved edits, and about every 6 hours.
+
+## The move from 2.7
+
+An updated phone opens with the data it has, without asking anything (`Session.moveFromAccount`). Then, once, with the old sign-in: the latest copy is read from the old server and
+merged, and attached files are fetched. The server is only read, never written. After that (or after two weeks without success) the old sign-in is deleted and the app never contacts it again.
+
+## Tests
+
+`FakeDrive` answers like Google. `StateStoreTest` covers two and three phones, lost answers, lagging lists and hundreds of random edits; `SessionTest` covers a whole phone, attached files
+and the update from 2.7. Real Google sign-in needs a real phone.

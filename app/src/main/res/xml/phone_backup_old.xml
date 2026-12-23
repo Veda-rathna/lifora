@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup (before 12), see phone_backup.xml -->
+<full-backup-content><exclude domain="file" path="attachments/" /></full-backup-content>

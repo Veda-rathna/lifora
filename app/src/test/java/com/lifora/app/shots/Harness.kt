@@ -7,8 +7,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.lifora.app.data.Api
-import com.lifora.app.data.PrefsCookieJar
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
 import com.lifora.app.model.State
@@ -29,10 +27,18 @@ object Harness {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     val user = User("shot-user", "asha@example.com", "Asha")
 
-    /** A store that never reaches a server (an address that refuses at once) holding [state]. */
-    fun store(state: State, synced: Boolean = CLEAN): StateStore {
-        val s = StateStore(Api("http://127.0.0.1:9", PrefsCookieJar(ctx)), File.createTempFile("shot", ".json").apply { delete() },
-            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), saveDelayMs = Long.MAX_VALUE / 4)
+    /** Drive as seen from a phone that never gets an answer. */
+    private object NoDrive : com.lifora.app.data.Remote {
+        override suspend fun read(known: String?) = throw com.lifora.app.data.ApiError.offline()
+        override suspend fun write(data: kotlinx.serialization.json.JsonObject, known: String?, origin: String?) = throw com.lifora.app.data.ApiError.offline()
+        override suspend fun forgetOld(known: String, keepFiles: Set<String>) = Unit
+    }
+
+    /** A store holding [state], with a Google Drive that never answers (or none, when [phoneOnly]). */
+    fun store(state: State, synced: Boolean = CLEAN, phoneOnly: Boolean = false): StateStore {
+        val s = StateStore(File.createTempFile("shot", ".json").apply { delete() }, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            if (phoneOnly) null else NoDrive, saveDelayMs = Long.MAX_VALUE / 4)
+        s.startEmpty()
         s.replace(state)
         if (synced) showAsSynced(s)
         return s
@@ -53,21 +59,21 @@ object Harness {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun showAsSynced(s: StateStore) {
+    fun showAsSynced(s: StateStore, shown: SyncStatus = SyncStatus.SAVED) {
         fun <T> flow(name: String) = StateStore::class.java.getDeclaredField(name).apply { isAccessible = true }.get(s) as MutableStateFlow<T>
         val status = flow<SyncStatus>("_status")
         val pending = flow<Int>("_pending")
-        status.value = SyncStatus.SAVED; pending.value = 0
+        status.value = shown; pending.value = 0
         flow<String?>("_lastSynced").value = java.time.Instant.now().minusSeconds(60).toString()
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
-            status.collect { if (it != SyncStatus.SAVED) status.value = SyncStatus.SAVED }
+            status.collect { if (it != shown) status.value = shown }
         }
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
             pending.collect { if (it != 0) pending.value = 0 }
         }
     }
 
-    fun session(): Session = Session(ctx, Api("http://127.0.0.1:9", PrefsCookieJar(ctx)), PrefsCookieJar(ctx))
+    fun session(): Session = Session(ctx)
 
     /** Draw only some sizes: LIFORA_SHOT_DEVICES=galaxy_360,tablet_800 (all of them when not set). */
     private val ONLY = System.getenv("LIFORA_SHOT_DEVICES")?.lowercase()?.split(",")?.filter { it.isNotBlank() }.orEmpty()
@@ -83,8 +89,7 @@ object Harness {
     }
 
     /** The whole app on [route] (a tab route, e.g. "money") with [state]. */
-    fun shootApp(device: Device, name: String, state: State, route: String) {
-        val st = store(state)
+    fun shootApp(device: Device, name: String, state: State, route: String, st: StateStore = store(state), user: User = this.user) {
         val ses = session()
         shoot(device, name) { AppShell(ses, user, st, startRoute = route) }
     }

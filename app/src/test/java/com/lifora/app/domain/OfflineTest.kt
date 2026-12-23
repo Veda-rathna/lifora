@@ -1,9 +1,6 @@
 package com.lifora.app.domain
 
-import com.lifora.app.domain.Offline.LocalRev
-import com.lifora.app.domain.Offline.SwEntry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -21,7 +18,7 @@ class OfflineTest {
         assertTrue(Offline.offlineText(3).contains("3 changes"))
         assertTrue(Offline.offlineShort(2).contains("2 changes"))
         assertEquals("Offline. Changes will sync later.", Offline.offlineShort(0))
-        assertTrue(Offline.lostChangesBody(3).startsWith("3 changes have not reached the server yet"))
+        assertTrue(Offline.lostChangesBody(3).startsWith("3 changes have not reached Google Drive yet"))
         assertTrue(Offline.lostChangesBody(1).startsWith("1 change has not"))
         assertTrue(Offline.lostChangesBody(0).startsWith("Some changes"))
         assertTrue(Offline.lostChangesBody(1).endsWith("If you sign out now, it is lost."))
@@ -39,21 +36,4 @@ class OfflineTest {
         assertEquals("3 days ago", Offline.agoText("2025-12-29T12:00:00Z", now))
         assertEquals("2 minutes ago", Offline.agoText("2026-01-01T11:58:00.000Z", now))
     }
-
-    private val entry = SwEntry(data = Unit, rev = 5, dirty = false, syncedBySw = true)
-
-    @Test fun adoptsWhenTheWorkerSavedNewerIdenticalData() {
-        assertTrue(Offline.shouldAdoptSw(LocalRev(4, true), entry, true))
-    }
-
-    @Test fun doesNotAdoptOtherwise() {
-        assertFalse(Offline.shouldAdoptSw(LocalRev(4, true), null as SwEntry<Unit>?, true))
-        assertFalse(Offline.shouldAdoptSw(LocalRev(4, true), entry.copy(syncedBySw = false), true))
-        assertFalse(Offline.shouldAdoptSw(LocalRev(4, true), entry.copy(dirty = true), true))
-        assertFalse(Offline.shouldAdoptSw(LocalRev(5, true), entry, true))
-        assertFalse(Offline.shouldAdoptSw(LocalRev(4, false), entry, true))
-        assertFalse(Offline.shouldAdoptSw(LocalRev(4, true), entry, false))
-    }
-    // outbox tests in the web offline.test.ts belong to outbox.ts and are ported with it.
-
 }

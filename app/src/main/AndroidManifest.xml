@@ -17,6 +17,8 @@
     <application
         android:name=".LiforaApplication"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/phone_backup"
+        android:fullBackupContent="@xml/phone_backup_old"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -34,25 +36,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- launcher shortcuts (res/xml/shortcuts.xml): the same actions as the web manifest shortcuts -->
+            <!-- launcher shortcuts (res/xml/shortcuts.xml) -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <!-- lifora://open?action=expense, lifora://google?result=connected (Google Calendar return), lifora://auth?code=... (Google sign-in return) -->
+            <!-- lifora://open?action=expense: launcher shortcuts and widgets -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="lifora" android:host="open" />
-                <data android:scheme="lifora" android:host="google" />
-                <data android:scheme="lifora" android:host="auth" />
-            </intent-filter>
-            <!-- the website's own links (?tab=, ?action=, ?view=): verified App Links need /.well-known/assetlinks.json on the site -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="remember-life-app.vercel.app" android:path="/" />
             </intent-filter>
         </activity>
+
+        <!-- lets another app show an attached file the person taps (ui/add/Attachments.kt) -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/shared_files" />
+        </provider>
 
         <receiver android:name=".notify.ReminderReceiver" android:exported="false" />
         <receiver android:name=".notify.FocusReceiver" android:exported="false" />

@@ -44,7 +44,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         PendingIntent.getActivity(ctx, 0, WidgetClickActivity.open(ctx, link), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun message() = rv(R.layout.w_message).apply {
-        setTextViewText(R.id.w_title, "Open Lifora to sign in")
+        setTextViewText(R.id.w_title, "Open Lifora to start")
         setViewVisibility(R.id.w_logo, if (box.h < 90) View.GONE else View.VISIBLE)
         setOnClickPendingIntent(android.R.id.background, opens("tab=home"))
     }

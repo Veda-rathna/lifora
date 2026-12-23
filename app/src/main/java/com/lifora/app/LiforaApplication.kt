@@ -2,11 +2,9 @@ package com.lifora.app
 
 import android.app.Application
 import android.content.Context
-import com.lifora.app.data.Api
-import com.lifora.app.data.PrefsCookieJar
 import com.lifora.app.data.Session
 
-/** Holds the app-wide pieces (server client, sign-in) for the life of the process. */
+/** Holds the app-wide pieces (the data, Google Drive) for the life of the process. */
 class LiforaApplication : Application() {
     lateinit var session: Session
         private set
@@ -17,8 +15,7 @@ class LiforaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        val jar = PrefsCookieJar(this)
-        session = Session(this, Api(BuildConfig.API_BASE, jar), jar)
+        session = Session(this)
         inbox = LaunchInbox(this)
         // reminder alarms follow the data, also when the process was started by the phone (boot, alarm)
         com.lifora.app.notify.NotifyRuntime.start(this, session)

@@ -44,6 +44,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Offline
 import com.lifora.app.launchInbox
+import com.lifora.app.ui.login.rememberGoogleConnect
+import com.lifora.app.widget.Widgets
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -55,13 +57,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun isOffline(app: AppController): Boolean {
     val status by app.store.status.collectAsState()
+    if (status == SyncStatus.PHONE) return false // nothing to sync, so the connection does not matter
     val online by app.net.online.collectAsState()
     return status == SyncStatus.OFFLINE || !online
 }
 
 /**
  * What the floating note says right now: "Offline" for a few seconds when the connection is really gone (short gaps say nothing),
- * and "All changes saved" for 3 seconds when changes made offline have reached the server. The cloud in the page header stays for as long as the phone is offline.
+ * and "All changes saved" for 3 seconds when changes made offline have reached Google Drive. The cloud in the page header stays for as long as the phone is offline.
  */
 @Composable
 fun syncNote(app: AppController): Offline.Bar {
@@ -103,9 +106,8 @@ fun OfflineCloud() {
 }
 
 /**
- * Background work the web app runs from App.tsx while it is open: watch the connection, open links and shortcuts,
- * upload files waiting in the outbox, save or load data when the connection returns or the app comes back, and the Google Calendar sync.
- * Draws nothing.
+ * Background work while the app is open: watch the connection, open links and shortcuts, keep the data in step with Google Drive
+ * (when the connection returns, when the app comes back, and every minute), and connect Drive when a screen asks. Draws nothing.
  */
 @Composable
 fun ShellHooks() {
@@ -121,21 +123,27 @@ fun ShellHooks() {
         LaunchedEffect(pending) { pending?.let { app.awaitScreens(); app.handleLaunch(it); inbox.clearPending() } }
     }
 
-    // files attached while offline: at start and whenever the connection returns
+    val google = rememberGoogleConnect(app.session) { e -> app.toast(e?.message ?: "Google Drive connected") }
+    app.connectDrive = { google.start(app.user.email.ifEmpty { null }) }
+    LaunchedEffect(google.busy) { app.connecting = google.busy }
+
+    // the first start after the update from the old, account-based Lifora
     LaunchedEffect(app) {
-        suspend fun drain() {
-            if (app.net.online.value) app.outbox.drainTo(app.user.id, app.store, onDropped = { e, why -> app.toast("${e.name} could not be uploaded: $why") })
-        }
-        app.outbox.refreshCount(app.user.id)
-        drain()
-        app.net.backOnline.collect { drain() }
+        if (!app.session.justMoved) return@LaunchedEffect
+        val yes = app.ask(
+            "Your data is now on this phone", "Lifora no longer uses a Lifora account or the website. Connect your Google Drive to keep a safe copy there and to use Lifora on another phone.",
+            ok = "Connect Google Drive", cancel = "Not now",
+        )
+        app.session.justMoved = false
+        if (yes) app.connectDrive()
     }
 
-    // like the web store: back online or back in the app, save what is waiting or load what changed
-    LaunchedEffect(app) { app.net.backOnline.collect { syncData(app) } }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { syncData(app) }
-    // web store.ts: every 60 s while on screen, and 20 s after a save or load failed (offline, server trouble), so
-    // waiting edits do not sit unsaved when the connection itself never dropped
+    LaunchedEffect(app) { app.net.backOnline.collect { app.session.sync() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { app.scope.launch { app.session.sync() } }
+    // what was changed just before leaving is sent in the background, so it is there when another phone is picked up
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (app.user.email.isNotEmpty() && (app.store.pending.value > 0 || app.session.files.waiting.value.isNotEmpty())) Widgets.saveWhenOnline(ctx) }
+    // every 60 s while on screen, and 20 s after a save or load failed, so waiting edits do not sit unsaved when the
+    // connection itself never dropped
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(app) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -143,42 +151,11 @@ fun ShellHooks() {
             while (true) {
                 delay(RETRY_MS); since += RETRY_MS
                 val failing = app.store.status.value.let { it == SyncStatus.OFFLINE || it == SyncStatus.ERROR }
-                if (failing || since >= PULL_MS) { since = 0; syncNow(app) }
+                if (failing || since >= PULL_MS) { since = 0; app.session.sync() }
             }
         }
     }
-
-    GoogleAutoSync(app)
 }
 
 private const val RETRY_MS = 20_000L
 private const val PULL_MS = 60_000L
-
-private fun syncData(app: AppController) {
-    app.scope.launch { syncNow(app) }
-}
-
-private suspend fun syncNow(app: AppController) { if (app.store.pending.value > 0) app.store.flush() else app.store.load() }
-
-/** Google auto-sync (App.tsx): status at start, then a sync when started, every 5 minutes while the app is on screen, when back online, and 6 seconds after tasks change once saved. */
-@Composable
-private fun GoogleAutoSync(app: AppController) {
-    val g by app.google.status.collectAsState()
-    val on = g?.syncing == true
-    val saveStatus by app.store.status.collectAsState()
-    val tasks = appState().tasks
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-
-    LaunchedEffect(app) { app.google.reload() }
-    LaunchedEffect(on, saveStatus, tasks) {
-        if (on && saveStatus == SyncStatus.SAVED) { delay(6000); app.google.syncOnce() }
-    }
-    LaunchedEffect(on) {
-        if (!on) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            app.google.syncOnce() // when started, and each time the app comes back to the screen
-            while (true) { delay(5 * 60_000L); app.google.syncOnce() }
-        }
-    }
-    LaunchedEffect(on) { if (on) app.net.backOnline.collect { app.google.syncOnce() } }
-}

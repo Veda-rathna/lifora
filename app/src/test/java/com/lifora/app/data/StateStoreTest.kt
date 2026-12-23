@@ -1,145 +1,252 @@
 package com.lifora.app.data
 
+import com.lifora.app.core.LiforaJson
+import com.lifora.app.core.toJson
+import com.lifora.app.core.toState
+import com.lifora.app.model.State
 import com.lifora.app.model.Task
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import okhttp3.CookieJar
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.io.File
 
-/** Sync against a fake server: first load, saving, and a clash with another device. */
+/** The data on the phone and its copy in Google Drive: saving, two phones at once, lost answers, and joining. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StateStoreTest {
-    private val server = MockWebServer()
-    private var doc = """{"version":1,"tasks":[{"id":"a","title":"From web","priority":"medium","status":"active","reminders":[],"history":[],"createdAt":"x","webOnly":true}],"assets":[]}"""
-    private var rev = 5
-    private val puts = mutableListOf<String>()
+    private val drive = FakeDrive()
+    @After fun stop() = drive.server.shutdown()
 
-    /** a Wi-Fi sign-in page answers every request with 200 and HTML */
-    @Volatile private var portal = false
-    /** when set, the first PUT waits here (a slow network) after counting down [putArrived] */
-    @Volatile private var holdPut: java.util.concurrent.CountDownLatch? = null
-    private val putArrived = java.util.concurrent.CountDownLatch(1)
+    private fun file() = File.createTempFile("phone", ".json").apply { delete() }
+    private fun remote(device: String) = DriveCopy(drive.drive(), device)
+    /** Saves by itself nowhere: the tests say when a phone saves. */
+    private val still = CoroutineScope(Job().apply { cancel() })
+    private fun phone(device: String, cache: File = file()) = StateStore(cache, still) to remote(device)
+    private suspend fun joined(device: String, cache: File = file()): StateStore { val (s, r) = phone(device, cache); s.connect(r); return s }
 
-    @Before fun start() {
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse = if (portal) MockResponse().setBody("<html><body>Sign in to the Wi-Fi</body></html>") else when (request.method + " " + request.path) {
-                "GET /api/state" -> MockResponse().setBody("""{"data":$doc,"rev":$rev}""")
-                "PUT /api/state" -> {
-                    val body = request.body.readUtf8(); puts += body
-                    holdPut?.let { holdPut = null; putArrived.countDown(); it.await(10, java.util.concurrent.TimeUnit.SECONDS) }
-                    val base = Regex("\"baseRev\":(\\d+)").find(body)!!.groupValues[1].toInt()
-                    if (base != rev) MockResponse().setResponseCode(409).setBody("""{"error":"Changed on another device","data":$doc,"rev":$rev}""")
-                    else { rev += 1; doc = Regex("\"data\":(\\{.*\\}),\"baseRev\"").find(body)!!.groupValues[1]; MockResponse().setBody("""{"rev":$rev}""") }
-                }
-                else -> MockResponse().setResponseCode(404)
-            }
+    private fun StateStore.add(id: String, title: String = id) = update { it.copy(tasks = it.tasks + Task(id = id, title = title)) }
+    private fun StateStore.drop(id: String) = update { st -> st.copy(tasks = st.tasks.filter { it.id != id }) }
+    private fun StateStore.rename(id: String, title: String) = update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) it.copy(title = title) else it }) }
+    private fun StateStore.ids() = state.value.tasks.map { it.id }.toSet()
+    private fun inDrive() = drive.newest().toState().tasks.map { it.id }.toSet()
+    private fun obj(s: String) = LiforaJson.parseToJsonElement(s).jsonObject
+
+    @Test fun `without Google the data stays on the phone and survives a restart`() = runTest(StandardTestDispatcher()) {
+        val cache = file()
+        val (s, _) = phone("a", cache)
+        s.startEmpty(); s.add("t"); advanceUntilIdle()
+        assertEquals(SyncStatus.PHONE, s.status.value); assertEquals(0, s.pending.value); assertTrue(s.flush())
+        assertEquals(setOf("t"), StateStore(cache, still).ids())
+        assertEquals(0, drive.calls.size)
+    }
+
+    @Test fun `a damaged file falls back to the copy of the last start`() = runTest(StandardTestDispatcher()) {
+        val cache = file()
+        StateStore(cache, still).apply { startEmpty(); add("t") }
+        StateStore(cache, still) // a start keeps a second copy
+        cache.writeText("{\"local\":{\"tas")
+        assertEquals(setOf("t"), StateStore(cache, still).ids())
+    }
+
+    @Test fun `saves a moment after an edit, and another phone gets it`() = runTest(StandardTestDispatcher()) {
+        val a = StateStore(file(), this, saveDelayMs = 10); a.connect(remote("a"))
+        a.add("t"); assertEquals(1, a.pending.value)
+        advanceTimeBy(50); withContext(Dispatchers.Default) { withTimeout(10_000) { a.status.first { it == SyncStatus.SAVED && a.pending.value == 0 } } }
+        assertEquals(SyncStatus.SAVED, a.status.value); assertEquals(0, a.pending.value)
+        val b = joined("b")
+        assertEquals(setOf("t"), b.ids()); assertEquals(SyncStatus.SAVED, b.status.value)
+        val before = drive.files.size
+        b.load(); a.load()
+        assertEquals("looking saves nothing", before, drive.files.size)
+    }
+
+    @Test fun `edits on two phones are merged, field by field`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a"); a.add("t", "Old"); a.flush()
+        val b = joined("b")
+        a.rename("t", "New name"); a.add("fromA"); a.flush()
+        b.update { st -> st.copy(tasks = st.tasks.map { it.copy(notes = "note from b") }) }; b.add("fromB"); b.flush()
+        a.load()
+        for (s in listOf(a, b)) {
+            assertEquals(setOf("t", "fromA", "fromB"), s.ids())
+            val t = s.state.value.tasks.first { it.id == "t" }
+            assertEquals("New name", t.title); assertEquals("note from b", t.notes)
         }
-        server.start()
-    }
-    @After fun stop() = server.shutdown()
-
-    private fun store(scope: TestScope, cache: File = File.createTempFile("cache", ".json").apply { delete() }) =
-        StateStore(Api(server.url("/").toString(), CookieJar.NO_COOKIES), cache, scope, saveDelayMs = 10)
-
-    @Test fun `loads, saves edits, and keeps web-only fields`() = runTest(StandardTestDispatcher()) {
-        val s = store(this)
-        s.load()
-        assertEquals("From web", s.state.value.tasks[0].title)
-        s.update { it.copy(tasks = it.tasks + Task(id = "b", title = "From phone")) }
-        s.flush()
-        assertEquals(SyncStatus.SAVED, s.status.value)
-        assertEquals(6, rev)
-        assertTrue(doc.contains("\"webOnly\":true"))
-        assertTrue(doc.contains("From phone"))
     }
 
-    @Test fun `a clash with another device merges both`() = runTest(StandardTestDispatcher()) {
-        val s = store(this)
-        s.load()
-        // the web app saves meanwhile
-        doc = doc.replace("\"tasks\":[", "\"tasks\":[{\"id\":\"w\",\"title\":\"Added on web\",\"priority\":\"low\",\"status\":\"active\",\"reminders\":[],\"history\":[],\"createdAt\":\"x\"},"); rev = 9
-        s.update { it.copy(tasks = it.tasks + Task(id = "b", title = "From phone")) }
-        s.flush()
-        val titles = s.state.value.tasks.map { it.title }.toSet()
-        assertEquals(setOf("Added on web", "From web", "From phone"), titles)
-        assertEquals(10, rev)
+    @Test fun `two phones saving in the same moment lose nothing, and a delete stays deleted`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a"); a.add("t"); a.add("gone"); a.flush()
+        val b = joined("b")
+        a.add("fromA"); a.drop("gone")
+        // b looked at the list before a's file arrived, so both build on the same copy
+        b.add("fromB")
+        drive.before = { runBlocking { a.flush() } }
+        b.flush()
+        a.load(); b.load(); a.load()
+        assertEquals(setOf("t", "fromA", "fromB"), a.ids()); assertEquals(a.ids(), b.ids()); assertEquals(a.ids(), inDrive())
+        assertEquals(SyncStatus.SAVED, a.status.value)
     }
 
-    @Test fun `an edit while a save is on its way does not cancel it, so a quick delete is not undone`() = runTest(StandardTestDispatcher()) {
-        val s = store(this)
-        s.load()
-        val release = java.util.concurrent.CountDownLatch(1)
-        holdPut = release
-        s.update { it.copy(tasks = it.tasks + Task(id = "b", title = "From phone")) }
-        advanceTimeBy(50); runCurrent() // the save of the new task starts and waits for the server
-        assertTrue(putArrived.await(10, java.util.concurrent.TimeUnit.SECONDS))
-        s.update { st -> st.copy(tasks = st.tasks.filter { it.id != "b" }) } // deleted again right away
-        release.countDown()
-        s.flush()
-        advanceUntilIdle()
-        assertEquals(SyncStatus.SAVED, s.status.value)
-        assertTrue(doc, !doc.contains("From phone"))
-        assertEquals(listOf("a"), s.state.value.tasks.map { it.id })
-        assertTrue("no clash with itself", puts.size == 2)
+    @Test fun `a save whose answer got lost is recognised, so what was deleted since does not come back`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a")
+        a.add("x"); drive.loseAnswer = true
+        assertFalse(a.flush()); assertEquals(SyncStatus.OFFLINE, a.status.value)
+        a.drop("x"); a.add("y")
+        assertTrue(a.flush()); assertEquals(setOf("y"), a.ids()); assertEquals(setOf("y"), inDrive())
+        // the same when it only looks first
+        a.add("z"); drive.loseAnswer = true; a.flush(); a.drop("z"); a.load()
+        assertEquals(setOf("y"), a.ids()); assertEquals(setOf("y"), inDrive())
     }
 
-    @Test fun `a Wi-Fi sign-in page is not taken for a new, empty account`() = runTest(StandardTestDispatcher()) {
-        val cache = File.createTempFile("cache", ".json").apply { delete() }
-        val s = store(this, cache)
-        s.load()
-        portal = true
-        s.load()
-        advanceUntilIdle()
-        assertEquals(SyncStatus.OFFLINE, s.status.value)
-        assertEquals(0, puts.size)
-        assertEquals(0, s.pending.value)
-        // the copy on the phone still knows the server's revision
-        portal = false
-        s.update { it.copy(tasks = it.tasks + Task(id = "b", title = "From phone")) }
-        s.flush()
-        assertEquals(1, puts.size)
-        assertEquals(6, rev)
+    @Test fun `a list that lags behind does not bring old data back`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a"); a.add("one"); a.flush(); a.add("two"); a.flush()
+        drive.hidden = drive.files.keys.last()
+        a.load(); assertEquals(setOf("one", "two"), a.ids())
+        a.add("three"); a.flush(); drive.hidden = null
+        assertEquals(setOf("one", "two", "three"), joined("b").ids())
     }
 
-    @Test fun `data this version cannot read is never overwritten by an edit`() = runTest(StandardTestDispatcher()) {
-        // JSON.stringify(NaN) is null: a number the app needs is missing
-        doc = doc.replace("\"assets\":[]", "\"assets\":[],\"netWorthSnaps\":[{\"id\":\"n1\",\"date\":\"2026-01-01\",\"total\":null,\"assets\":1,\"liabilities\":0}]")
-        val before = doc
-        val s = store(this)
-        s.load()
-        assertEquals(SyncStatus.ERROR, s.status.value)
-        s.update { it.copy(settings = it.settings.copy(timezone = "Asia/Kolkata")) } // what the app does by itself at start
-        s.flush()
-        advanceUntilIdle()
-        assertEquals(0, puts.size)
-        assertEquals(before, doc)
+    @Test fun `offline edits wait, also over a restart`() = runTest(StandardTestDispatcher()) {
+        val cache = file()
+        val a = joined("a", cache)
+        drive.offline = true
+        a.add("t"); assertFalse(a.flush()); assertEquals(SyncStatus.OFFLINE, a.status.value)
+        drive.offline = false
+        val again = StateStore(cache, still, remote("a"))
+        assertEquals(setOf("t"), again.ids()); assertEquals(1, again.pending.value)
+        again.load(); assertEquals(setOf("t"), inDrive()); assertEquals(0, again.pending.value)
     }
 
-    @Test fun `restoring a backup keeps the file's unknown fields and drops the old ones`() = runTest(StandardTestDispatcher()) {
-        val s = store(this)
-        s.load()
-        val file = kotlinx.serialization.json.Json.parseToJsonElement(
-            """{"version":1,"tasks":[{"id":"a","title":"From file","priority":"low","status":"active","reminders":[],"history":[],"createdAt":"x","fileOnly":1}],"assets":[],"subscriptions":[],"newTopLevel":[1]}""",
-        ) as kotlinx.serialization.json.JsonObject
-        s.replaceRaw(file)
+    @Test fun `joining keeps what is on both sides, and Drive's version of the same thing`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a"); a.add("same", "In Drive"); a.add("onlyDrive"); a.flush()
+        val (b, r) = phone("b")
+        b.startEmpty(); b.add("same", "On phone"); b.add("onlyPhone")
+        b.connect(r)
+        assertEquals(setOf("same", "onlyDrive", "onlyPhone"), b.ids())
+        assertEquals("In Drive", b.state.value.tasks.first { it.id == "same" }.title)
+        assertEquals(b.ids(), inDrive())
+    }
+
+    @Test fun `joining without a connection changes nothing`() = runTest(StandardTestDispatcher()) {
+        val (b, r) = phone("b"); b.startEmpty(); b.add("t")
+        drive.offline = true
+        assertEquals(0, runCatching { b.connect(r) }.exceptionOrNull().let { (it as ApiError).status })
+        assertEquals(SyncStatus.PHONE, b.status.value); assertEquals(setOf("t"), b.ids())
+    }
+
+    @Test fun `two phones from the same old account do not bring back what one deleted or an old version`() = runTest(StandardTestDispatcher()) {
+        val old = State(tasks = listOf(Task(id = "t", title = "Old"), Task(id = "gone", title = "x"))).toJson()
+        val (a, ra) = phone("a"); a.startFrom(old, old, "acc"); a.rename("t", "New"); a.drop("gone"); a.connect(ra)
+        val (b, rb) = phone("b"); b.startFrom(old, old, "acc"); b.add("fromB"); b.connect(rb)
+        assertEquals(setOf("t", "fromB"), b.ids()); assertEquals("New", b.state.value.tasks.first { it.id == "t" }.title)
+    }
+
+    @Test fun `what the old account had last is added to the edits since the update`() = runTest(StandardTestDispatcher()) {
+        val old = State(tasks = listOf(Task(id = "t", title = "Old"), Task(id = "u", title = "U")))
+        val (a, r) = phone("a"); a.startFrom(old.toJson(), old.toJson(), "acc"); a.rename("t", "Edited here")
+        a.addFromOldAccount(old.copy(tasks = old.tasks.map { if (it.id == "u") it.copy(title = "Edited on the web") else it } + Task(id = "w", title = "New on the web")).toJson())
+        assertEquals(listOf("Edited here", "Edited on the web", "New on the web"), a.state.value.tasks.map { it.title })
+        a.connect(r); assertEquals(setOf("t", "u", "w"), inDrive())
+    }
+
+    @Test fun `Google wanting a new sign-in and a full Drive are told, and nothing is lost`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a")
+        drive.refuse = 401 to """{"error":{"code":401}}"""
+        a.add("t"); a.flush(); assertEquals(SyncStatus.SIGN_IN, a.status.value)
+        drive.refuse = 403 to """{"error":{"code":403,"errors":[{"reason":"storageQuotaExceeded"}]}}"""
+        a.flush(); assertEquals(SyncStatus.ERROR, a.status.value); assertTrue(a.problem.value!!.contains("Drive is full"))
+        drive.refuse = null
+        assertTrue(a.flush()); assertNull(a.problem.value); assertEquals(setOf("t"), inDrive())
+    }
+
+    @Test fun `a refused token is replaced once`() = runTest(StandardTestDispatcher()) {
+        drive.badTokens += "old"
+        val asked = ArrayDeque(listOf("old", "new", "new", "new", "new"))
+        val thrown = mutableListOf<String>()
+        val d = drive.drive({ asked.removeFirst() }, { thrown += it })
+        assertEquals("Asha Menon" to "asha@gmail.com", d.about()); assertEquals(listOf("old"), thrown)
+    }
+
+    @Test fun `when Lifora's data was deleted in Drive, the phone puts it back`() = runTest(StandardTestDispatcher()) {
+        var wiped = 0
+        val a = StateStore(file(), still, onWiped = { wiped++ }); a.connect(remote("a")); a.add("t"); a.flush()
+        drive.files.clear()
+        a.load()
+        assertEquals(setOf("t"), a.ids()); assertEquals(setOf("t"), inDrive()); assertEquals(1, wiped)
+    }
+
+    @Test fun `erase empties every phone and leaves no older copy or file in Drive`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a"); a.add("t"); a.flush()
+        val b = joined("b")
+        drive.drive().create("bill.pdf", "application/pdf", byteArrayOf(1), mapOf("t" to "file", "a" to "x"))
+        a.erase(State()); a.flush()
+        assertEquals(1, drive.files.size); assertTrue(inDrive().isEmpty())
+        b.load(); assertTrue(b.ids().isEmpty())
+        b.add("new"); b.flush(); a.load(); assertEquals(setOf("new"), a.ids())
+    }
+
+    @Test fun `old copies are cleaned up`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a")
+        repeat(60) { a.add("t$it"); drive.now = drive.now.plusSeconds(60); a.flush() }
+        assertTrue("${drive.files.size}", drive.files.size in DriveCopy.KEEP..DriveCopy.KEEP + 2)
+        assertEquals(60, joined("b").ids().size)
+    }
+
+    @Test fun `data this version cannot read is never overwritten`() = runTest(StandardTestDispatcher()) {
+        val bad = obj("""{"version":1,"tasks":[],"netWorthSnaps":[{"id":"n1","date":"2026-01-01","total":null,"assets":1,"liabilities":0}]}""")
+        remote("x").write(bad, null, null)
+        val a = joined("a")
+        assertEquals(SyncStatus.ERROR, a.status.value); assertFalse(a.readable)
+        a.add("t"); a.flush(); advanceUntilIdle()
+        assertEquals(1, drive.files.size); assertEquals(bad, drive.newest())
+    }
+
+    @Test fun `unknown fields are kept, and restoring a backup drops the old ones`() = runTest(StandardTestDispatcher()) {
+        remote("x").write(obj("""{"version":1,"tasks":[{"id":"a","title":"A","priority":"medium","status":"active","reminders":[],"history":[],"createdAt":"x","newer":true}]}"""), null, null)
+        val s = joined("a"); s.rename("a", "B"); s.flush()
+        assertTrue(drive.newest().toString().contains("\"newer\":true"))
+        s.replaceRaw(obj("""{"version":1,"tasks":[{"id":"a","title":"From file","priority":"low","status":"active","reminders":[],"history":[],"createdAt":"x","fileOnly":1}],"newTop":[1]}"""))
         s.flush()
-        assertEquals("From file", s.state.value.tasks[0].title)
-        assertTrue(doc.contains("\"fileOnly\":1"))
-        assertTrue(doc.contains("\"newTopLevel\":[1]"))
-        assertTrue(!doc.contains("webOnly"))
+        val now = drive.newest().toString()
+        assertTrue(now.contains("\"fileOnly\":1") && now.contains("\"newTop\":[1]") && !now.contains("newer"))
+    }
+
+    /** Three phones, hundreds of random edits, saves at the same moment, dropped connections and lost answers: in the end all agree and nothing is missing. */
+    @Test fun `many random edits on three phones end up the same everywhere`() = runTest(StandardTestDispatcher()) {
+        for (seed in 1..6) {
+            synchronized(drive) { drive.files.clear() }
+            val rnd = java.util.Random(seed.toLong())
+            val phones = listOf("a", "b", "c").map { joined("$it$seed") }
+            val alive = mutableSetOf<String>()
+            var n = 0
+            repeat(80) {
+                val p = phones[rnd.nextInt(3)]
+                when (rnd.nextInt(8)) {
+                    0, 1, 2 -> { val id = "s$seed-${n++}"; p.add(id); alive += id }
+                    3 -> p.ids().filter { it in alive }.minOrNull()?.let { p.drop(it); alive -= it }
+                    4 -> p.load()
+                    5 -> { val q = phones[rnd.nextInt(3)]; if (q !== p) drive.before = { runBlocking { q.flush() } }; p.flush(); drive.before = null }
+                    6 -> { drive.loseAnswer = true; p.flush(); drive.loseAnswer = false }
+                    else -> { drive.offline = true; p.flush(); drive.offline = false }
+                }
+            }
+            repeat(3) { phones.forEach { it.load() } }
+            for (p in phones) assertEquals("seed $seed", alive, p.ids())
+            assertEquals(alive, inDrive())
+        }
     }
 }
