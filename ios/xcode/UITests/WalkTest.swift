@@ -18,17 +18,22 @@ final class WalkTest: XCTestCase {
         add(a)
     }
 
+    /// What the page offers, for the message when something is missing.
+    private func names() -> String {
+        app.descendants(matching: .any).allElementsBoundByIndex.prefix(80).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
+    }
+
     /// Whatever has this name: Compose gives its buttons and texts to the iPhone's screen reader, and so to this test.
     @discardableResult
     private func tap(_ name: String, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let e = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
-        guard e.waitForExistence(timeout: wait) else { XCTFail("no \(name)", file: file, line: line); return false }
+        guard e.waitForExistence(timeout: wait) else { XCTFail("no \(name); there is: \(names())", file: file, line: line); return false }
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         return true
     }
 
     private func see(_ part: String, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.waitForExistence(timeout: wait), "no \(part)", file: file, line: line)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.waitForExistence(timeout: wait), "no \(part); there is: \(names())", file: file, line: line)
     }
 
     func testPages() {

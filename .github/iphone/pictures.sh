@@ -13,6 +13,7 @@ for t in json.load(open('all/manifest.json')):
 P
 ls "$2"
 for f in "$2"/*; do
+  [ -f "$f" ] || continue
   sips -s format jpeg -s formatOptions 55 -Z 900 "$f" --out small.jpg > /dev/null
   echo "PICTURE $(basename "$f")"; base64 -i small.jpg; echo "END"
 done

@@ -84,6 +84,7 @@ targets:
   LiforaUITests:
     type: bundle.ui-testing
     platform: iOS
+    deploymentTarget: "17.0"
     sources: [UITests]
     settings:
       base:
