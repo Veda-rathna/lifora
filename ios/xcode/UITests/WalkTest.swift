@@ -37,7 +37,9 @@ final class WalkTest: XCTestCase {
     }
 
     func testPages() {
+        // whichever test comes first finds an empty phone
         app.launch()
+        guard app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 40) else { return walk() }
         see("Keep your data in your Google Drive", wait: 30)
         picture("01-start")
         // this build machine has no Google account: signing in is only opened where a client is set up
@@ -45,7 +47,11 @@ final class WalkTest: XCTestCase {
         see("Try with sample data")
         picture("02-guide")
         tap("Try with sample data")
-        Thread.sleep(forTimeInterval: 2)
+        tap("Skip")
+        walk()
+    }
+
+    private func walk() {
         picture("03-home")
         for (n, t) in ["Calendar", "Tasks", "Money"].enumerated() { tap(t); picture("0\(n + 4)-\(t.lowercased())") }
         app.swipeUp()
@@ -61,16 +67,40 @@ final class WalkTest: XCTestCase {
         picture("13-home-light")
         tap("Search everything")
         picture("10-search")
-        app.typeText("bill")
+        if app.keyboards.firstMatch.waitForExistence(timeout: 5) { app.typeText("bill") } else { XCTFail("the search has no keyboard; there is: \(names())") }
         picture("11-search-typed")
         XCTAssertEqual(app.state, .runningForeground)
     }
 
+    /// The buttons and forms the app draws itself: a task is written, saved and found.
+    func testTask() {
+        app.launch()
+        see("Home", wait: 40)
+        app.open(URL(string: "lifora://open?tab=tasks")!)
+        Thread.sleep(forTimeInterval: 1)
+        tap("New task", part: true)
+        picture("30-new-task")
+        // the words above the field have its name too: the field is the last of them
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "What needs doing?"))
+        guard field.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no field; there is: \(names())") }
+        field.element(boundBy: field.count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { picture("31-no-keyboard"); return XCTFail("no keyboard") }
+        app.typeText("Buy a new lamp")
+        picture("31-new-task-typed")
+        tap("Save", part: true)
+        see("Buy a new lamp")
+        picture("32-tasks-after")
+        for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Assets", "Renewals"].enumerated() {
+            tap("More"); tap(t)
+            picture("4\(n)-\(t.lowercased())")
+        }
+    }
+
     /// The data is still there after the app was ended, and a widget's link opens its page.
-    func testLinkAndRestart() {
+    func testRestartAndLink() {
         app.launch()
         if app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 10) {
-            tap("Use without Google"); tap("Try with sample data")
+            tap("Use without Google"); tap("Try with sample data"); tap("Skip")
             Thread.sleep(forTimeInterval: 3)
         }
         app.terminate()
