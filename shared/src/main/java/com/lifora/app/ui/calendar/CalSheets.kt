@@ -152,7 +152,7 @@ private fun summaryOf(q: CalendarRules.QuickAdd, categories: List<com.lifora.app
 private val FILTER_KINDS = listOf("task" to "Tasks", "habit" to "Habits", "subscription" to "Subscriptions", "income" to "Income", "maintenance" to "Servicing", "warranty" to "Warranties")
 
 @Composable
-internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, modifier: Modifier = Modifier, columns: Int? = null) {
     val state = appState()
     val usedCats = state.categories.filter { c -> state.tasks.any { it.categoryId == c.id } || state.subscriptions.any { it.categoryId == c.id } }
     val usedAreas = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } || state.habits.any { it.areaId == a.id } }
@@ -161,8 +161,7 @@ internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit,
         for ((k, l) in FILTER_KINDS) add(Triple("kind:$k", l, CalendarRules.KIND_COLOR.getValue(k)))
         for (c in usedCats) add(Triple("cat:${c.id}", c.name, c.color))
     }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val cols = if (maxWidth >= 300.dp) 2 else 1
+    val list = @Composable { cols: Int ->
         Column(Modifier.fillMaxWidth()) {
             FilterGrid(items, cols, hidden, ::toggle)
             if (usedAreas.isNotEmpty()) {
@@ -174,6 +173,9 @@ internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit,
             FilterItem("Show completed", null, showDone, { setShowDone(!showDone) }, Modifier.fillMaxWidth())
         }
     }
+    // a menu asks its content how large it wants to be, which BoxWithConstraints cannot answer (it breaks the app): there the caller names the columns
+    if (columns != null) Box(modifier.fillMaxWidth()) { list(columns) }
+    else BoxWithConstraints(modifier.fillMaxWidth()) { list(if (maxWidth >= 300.dp) 2 else 1) }
 }
 
 @Composable

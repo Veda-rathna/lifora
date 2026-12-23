@@ -23,7 +23,7 @@ class Look(private val s: Shot) {
     }
 
     /** One thing that can be pressed. */
-    data class Button(val name: String, val box: Rect, val layer: Int, val enabled: Boolean, val field: Boolean)
+    data class Button(val name: String, val box: Rect, val layer: Int, val enabled: Boolean, val field: Boolean, val chosen: Boolean)
 
     private fun walk(n: SemanticsNode, f: (SemanticsNode) -> Unit) { f(n); n.children.forEach { walk(it, f) } }
 
@@ -41,7 +41,7 @@ class Look(private val s: Shot) {
             val out = mutableListOf<Button>()
             walk(o.rootSemanticsNode) { n ->
                 val c = n.config
-                if (SemanticsActions.OnClick in c) out += Button(nameOf(n), n.boundsInWindow.let { Rect(it.left / s.scale, it.top / s.scale, it.right / s.scale, it.bottom / s.scale) }, i, SemanticsProperties.Disabled !in c, SemanticsActions.SetText in c)
+                if (SemanticsActions.OnClick in c) out += Button(nameOf(n), n.boundsInWindow.let { Rect(it.left / s.scale, it.top / s.scale, it.right / s.scale, it.bottom / s.scale) }, i, SemanticsProperties.Disabled !in c, SemanticsActions.SetText in c, c.getOrNull(SemanticsProperties.Selected) == true)
             }
             out
         }

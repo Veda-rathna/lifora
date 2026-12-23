@@ -1,6 +1,5 @@
 package com.lifora.app.ui.components
 
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +70,7 @@ fun BarsCard(title: String, note: String, values: List<Double>, labels: List<Str
                     over = if (e.type == PointerEventType.Exit || values.isEmpty()) null else (x / size.width * values.size).toInt().coerceIn(values.indices)
                 }
             }
-        }) { BarChart(values.map { it.toFloat() }, labels = labels, color = lerp(Lc.panel2, Lc.accent, 0.55f), height = height, description = "$title: " + tips.joinToString()) }
+        }) { BarChart(values.map { it.toFloat() }, labels = labels, color = com.lifora.app.ui.money.barTone(), height = height, description = "$title: " + tips.joinToString()) }
     }
 }
 
