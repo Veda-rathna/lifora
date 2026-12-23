@@ -45,7 +45,6 @@ import com.lifora.app.ui.components.LocalOwnLight
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.components.swell
-import com.lifora.app.ui.theme.LiforaColors
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -141,7 +140,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
     androidx.compose.runtime.CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides null) { MessagePill(d) } } }) {
         // the page fills the whole screen and the glass bar floats over it, bending the rows that pass underneath
-        val page = rememberLayerBackdrop(onDraw = remember { { drawRect(LiforaColors().bg); drawContent() } })
+        val bg = Lc.bg
+        val page = rememberLayerBackdrop(onDraw = remember(bg) { { drawRect(bg); drawContent() } })
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val showBar = !wide && !typing
