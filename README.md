@@ -7,7 +7,7 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 Fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-3.4.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-3.4.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](https://developer.android.com/compose)
@@ -109,7 +109,7 @@ The rules behind it are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#look-liqu
 
 ## Download
 
-Get the latest signed build from the [**Releases**](https://github.com/Veda-rathna/lifora-android/releases/latest) page.
+Get the latest signed build from the [**Releases**](https://github.com/Veda-rathna/lifora/releases/latest) page.
 
 | File | Use it to |
 | :-- | :-- |
@@ -135,22 +135,22 @@ Every Android version is signed with the same key, so a new one installs as an u
 | **3.2.2** | Bug fixes from a full check of every page: safer sync, Undo in more places, forms that keep what you type |
 | **3.2.1** | Every page fades in, Settings too; tapping the open tab no longer makes the page blink |
 | **3.2.0** | Add money, tasks and more from the widgets without opening the app |
-| [3.1.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v3.1.0) | Every currency of the world, written the way you like (Settings > Currency) |
-| [3.0.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v3.0.1) | Syncs by itself while the app is closed too |
-| [3.0.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v3.0.0) | Your data on your phone and in your own Google Drive; no Lifora account or server any more |
-| [2.7.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.7.1) | All task lists in five tabs |
-| [2.7.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.7.0) | Simpler More, Money and Settings |
-| [2.6.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.6.0) | Wallet cash, bank accounts and transfers |
-| [2.5.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.5.0) | 13 more home screen widgets for 4 and 5 columns, and options for all 22 |
-| [2.4.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.4.0) | Nine home screen widgets: Today, Quick add, My day, Focus, Habits, Money, Bills, Coming up and Calendar |
-| [2.3.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.3.1) | Even, full-size buttons on every page and a smoother Focus ring |
-| [2.3.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.3.0) | New Focus page: Timer, Pomodoro and Flowtime, any length to the minute |
-| [2.2.2](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.2.2) | Steady pop-ups, a floating sync note, Undo on everything you tick |
-| [2.2.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.2.1) | Polish after the redesign |
-| [2.2.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.2.0) | Liquid glass redesign of every page |
-| [2.1.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.1.0) | Inter font, glass buttons, floating tab bar |
-| [2.0.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.0.0) | First fully native app |
-| [1.0.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v1.0.0) | First build, a thin wrapper around the web app |
+| [3.1.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.1.0) | Every currency of the world, written the way you like (Settings > Currency) |
+| [3.0.1](https://github.com/Veda-rathna/lifora/releases/tag/v3.0.1) | Syncs by itself while the app is closed too |
+| [3.0.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.0.0) | Your data on your phone and in your own Google Drive; no Lifora account or server any more |
+| [2.7.1](https://github.com/Veda-rathna/lifora/releases/tag/v2.7.1) | All task lists in five tabs |
+| [2.7.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.7.0) | Simpler More, Money and Settings |
+| [2.6.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.6.0) | Wallet cash, bank accounts and transfers |
+| [2.5.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.5.0) | 13 more home screen widgets for 4 and 5 columns, and options for all 22 |
+| [2.4.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.4.0) | Nine home screen widgets: Today, Quick add, My day, Focus, Habits, Money, Bills, Coming up and Calendar |
+| [2.3.1](https://github.com/Veda-rathna/lifora/releases/tag/v2.3.1) | Even, full-size buttons on every page and a smoother Focus ring |
+| [2.3.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.3.0) | New Focus page: Timer, Pomodoro and Flowtime, any length to the minute |
+| [2.2.2](https://github.com/Veda-rathna/lifora/releases/tag/v2.2.2) | Steady pop-ups, a floating sync note, Undo on everything you tick |
+| [2.2.1](https://github.com/Veda-rathna/lifora/releases/tag/v2.2.1) | Polish after the redesign |
+| [2.2.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.2.0) | Liquid glass redesign of every page |
+| [2.1.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.1.0) | Inter font, glass buttons, floating tab bar |
+| [2.0.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.0.0) | First fully native app |
+| [1.0.0](https://github.com/Veda-rathna/lifora/releases/tag/v1.0.0) | First build, a thin wrapper around the web app |
 
 </details>
 
@@ -169,8 +169,8 @@ Every Android version is signed with the same key, so a new one installs as an u
 > You need **JDK 17 or newer** and the **Android SDK** with platform 36 and build tools 36 (Android Studio installs these).
 
 ```bash
-git clone https://github.com/Veda-rathna/lifora-android.git
-cd lifora-android
+git clone https://github.com/Veda-rathna/lifora.git
+cd lifora
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 
 ./gradlew testDebugUnitTest assembleDebug        # test, then build a debug APK
