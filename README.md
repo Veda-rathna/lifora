@@ -119,7 +119,7 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| **3.3.0** | Add by voice: say several money entries at once, in English or Tamil, check the list, save |
+| **3.3.0** | Add by voice: say several money entries at once, in English or Tamil, check the list, save; lengths picked on a clock; "Summary" button on Home |
 | **3.2.2** | Bug fixes from a full check of every page: safer sync, Undo in more places, forms that keep what you type |
 | **3.2.1** | Every page fades in, Settings too; tapping the open tab no longer makes the page blink |
 | **3.2.0** | Add money, tasks and more from the widgets without opening the app |

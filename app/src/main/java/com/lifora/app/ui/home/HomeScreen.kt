@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +53,6 @@ import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.ui.components.CardShape
 import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.PageHeader
@@ -155,15 +153,15 @@ private fun HomeBody() {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         // greeting
         val facts = listOfNotNull("$overdue overdue".takeIf { overdue > 0 }, "$week this week".takeIf { week > 0 }, "$inbox to sort".takeIf { inbox > 0 })
-        Row(Modifier.fillMaxWidth().padding(top = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Column(Modifier.weight(1f)) {
-                Text("$hello${if (first != null) ", $first" else ""}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Column(Modifier.fillMaxWidth().padding(top = Space.xs)) {
+            Text("$hello${if (first != null) ", $first" else ""}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Box(
-                    if (inbox > 0) Modifier.heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") } else Modifier.heightIn(min = Space.tap),
+                    (if (inbox > 0) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") } else Modifier).weight(1f).heightIn(min = Space.tap),
                     contentAlignment = Alignment.CenterStart,
-                ) { Text(if (facts.isEmpty()) "Nothing urgent. Enjoy your day." else facts.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+                ) { Text(if (facts.isEmpty()) "Nothing urgent. Enjoy your day." else facts.joinToString(", ") { it.replace(' ', '\u00A0') }, style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+                GhostButton("Summary", { app.modal = ShellModal.Today })
             }
-            GlassIconButton(Icons.Outlined.WbSunny, "Today's summary", { app.modal = ShellModal.Today })
         }
 
         NowBar(Modifier.padding(top = Space.xs))

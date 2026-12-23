@@ -198,13 +198,13 @@ fun TimePanel(title: String, start: String, h24: Boolean, onClose: () -> Unit, o
     }
 }
 
-/** Minus, [text], plus: moves a clock face by exactly one minute. */
+/** Minus, [text], plus: moves a clock face by exactly one minute, or one [unit]. */
 @Composable
-internal fun MinuteSteps(text: String, onLess: () -> Unit, onMore: () -> Unit, canLess: Boolean = true, canMore: Boolean = true) {
+internal fun MinuteSteps(text: String, onLess: () -> Unit, onMore: () -> Unit, canLess: Boolean = true, canMore: Boolean = true, unit: String = "minute") {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        StepButton(Icons.Outlined.Remove, "1 minute less", canLess, onLess)
+        StepButton(Icons.Outlined.Remove, "1 $unit less", canLess, onLess)
         Text(text, Modifier.widthIn(min = 96.dp), style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        StepButton(Icons.Outlined.Add, "1 minute more", canMore, onMore)
+        StepButton(Icons.Outlined.Add, "1 $unit more", canMore, onMore)
     }
 }
 
@@ -213,45 +213,39 @@ internal fun MinuteSteps(text: String, onLess: () -> Unit, onMore: () -> Unit, c
 val DurationPresets = listOf(15, 30, 60, 120)
 private const val CUSTOM = -1
 
+/** Lengths offered in the clock behind "Custom", next to the ones already in the track. */
+private val MoreLengths = listOf(45, 90, 180)
+
 /**
- * A length of time in minutes: 15m, 30m, 1h, 2h or "Custom" (type "45", "1h30", "1.5h") in one track. Tapping the chosen one
- * again clears it when [optional]. Min 5, max 1440 like the web. With [start] ('HH:mm') shows "Ends 7:30 PM".
+ * A length of time in minutes: 15m, 30m, 1h, 2h or "Custom" in one track. Custom opens the clock face ([LengthDialog]) for any
+ * minute from [min] to [max]; the length picked there stands in a box below, and a tap on it opens the clock again. Nothing is
+ * typed. Tapping the chosen ready length again clears it when [optional]. With [start] ('HH:mm') shows "Ends 7:30 PM".
  */
 @Composable
 fun DurationField(
     value: Int?, onChange: (Int?) -> Unit, modifier: Modifier = Modifier, label: String? = null, hint: String? = null, error: String? = null,
     start: String? = null, min: Int = 5, max: Int = 1440, presets: List<Int> = DurationPresets, optional: Boolean = true,
 ) {
-    var typing by remember { mutableStateOf(false) }
-    val custom = typing || (value != null && value !in presets)
-    var text by remember { mutableStateOf(if (value != null && value !in presets) InputsParse.formatDuration(value) else "") }
-    var bad by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
+    val custom = value != null && value !in presets
+    fun ends(v: Int) = start?.takeIf { it.isNotEmpty() }?.let { "Ends ${InputsParse.formatTime(InputsParse.minToHm(InputsParse.hmToMin(it) + v))}" }
     val box: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             GlassTabs<Int?>(
                 presets.filter { it in min..max }.map { it to InputsParse.shortDuration(it) } + (CUSTOM to "Custom"), if (custom) CUSTOM else value,
-                { p ->
-                    bad = false
-                    if (p == CUSTOM) {
-                        if (custom) { if (optional) { typing = false; text = ""; onChange(null) } }
-                        else { typing = true; text = value?.let { InputsParse.formatDuration(it) } ?: "" }
-                    } else { typing = false; onChange(if (value == p && !custom && optional) null else p) }
-                },
+                { p -> if (p == CUSTOM) open = true else onChange(if (value == p && optional) null else p) },
                 Modifier.fillMaxWidth().semantics { contentDescription = "${label ?: "Length"}, ${if (value == null) "not set" else InputsParse.formatDuration(value)}" },
                 stretch = true, tabRole = Role.RadioButton,
             )
-            if (custom) {
-                LTextField(text, { t ->
-                    text = t; typing = true
-                    val v = InputsParse.parseDurationText(t)
-                    if (t.isBlank()) { bad = false; onChange(null) }
-                    else if (v != null && v > 0) { bad = false; onChange(v.coerceIn(min, max)) } else bad = true
-                }, placeholder = "Length, like 1h 30m or 90", description = "Custom length", error = if (bad) "Try 45, 1h30 or 1.5h" else null)
-            }
-            if (start != null && value != null) Text("Ends ${InputsParse.formatTime(InputsParse.minToHm(InputsParse.hmToMin(start) + value))}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            if (custom) PickBox(InputsParse.formatDuration(value), "", Icons.Outlined.Schedule, "Custom length", { open = true }, if (optional) "Clear length" else null, { onChange(null) })
+            if (value != null) ends(value)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
         }
     }
     if (label != null) Field(label, modifier, hint, error, box) else Column(modifier) { box() }
+    if (open) LengthDialog(
+        "Choose length", value ?: 60, { open = false }, if (start.isNullOrEmpty()) null else ({ ends(it) }),
+        least = min, most = max, quick = MoreLengths.filter { it in min..max }, hoursFirst = true,
+    ) { onChange(it) }
 }
 
 // ---------- amount ----------
