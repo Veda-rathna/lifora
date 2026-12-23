@@ -41,7 +41,8 @@ jobs:
           ID=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$ID" || true
           cd ios/xcode
-          xcodebuild test -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" LIFORA_GOOGLE_IOS_CLIENT_ID="$LIFORA_GOOGLE_IOS_CLIENT_ID" | grep -E "error:|warning: .*ios/xcode|Test |failed|passed|BUILD|FAILED|^e:|Undefined|ld:|crash" || true
+          set +e
+          xcodebuild test -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" LIFORA_GOOGLE_IOS_CLIENT_ID="$LIFORA_GOOGLE_IOS_CLIENT_ID" | grep -E "error:|warning: .*ios/xcode|Test |failed|passed|BUILD|FAILED|^e:|Undefined|ld:|crash"
           exit "${PIPESTATUS[0]}"
       - name: Pictures
         if: always()
