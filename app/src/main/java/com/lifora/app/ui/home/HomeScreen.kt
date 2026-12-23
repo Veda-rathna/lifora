@@ -1,5 +1,7 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,7 +120,7 @@ private fun HomeBody() {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val width = LocalConfiguration.current.screenWidthDp
     val phone = width < PHONE_DP
     val narrow = width < NARROW_DP
@@ -250,7 +252,7 @@ private fun HomeBody() {
 
 /** "This month": income, spent, left (or over) and the monthly budget. Tap opens Money. Hidden while there is nothing to show. */
 @Composable
-private fun StatStrip(inc: Double, out: Double, cur: String, budget: Triple<Double, String, String>?) {
+private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<Double, String, String>?) {
     val app = LocalApp.current
     if (inc == 0.0 && out == 0.0) return
     ShelfHeader("This month")

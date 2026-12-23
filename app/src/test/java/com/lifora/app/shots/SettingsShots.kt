@@ -108,6 +108,10 @@ class SettingsShots {
     @Test fun settingsCategories() = shoot("settings_categories", data) { SettingsScreen("categories") }
     @Test fun settingsTemplates() = shoot("settings_templates", data) { SettingsScreen("templates") }
     @Test fun settingsGeneral() = shoot("settings_general", data) { SettingsScreen("general") }
+    @Test fun settingsCurrency() = shoot("settings_currency", data) { SettingsScreen("currency") }
+    @Test fun settingsCurrencyOwn() = shoot("settings_currency_own", data.copy(settings = data.settings.copy(currency = "SEK", moneySign = "code", moneyDecimals = "always")), listOf(Device.GALAXY_360, Device.SMALL_320)) { SettingsScreen("currency") }
+    @Test fun currencyList() = shoot("settings_currency_list", data) { page { com.lifora.app.ui.settings.CurrencyList("INR", {}) } }
+    @Test fun currencySearch() = shoot("settings_currency_search", data, listOf(Device.GALAXY_360)) { page { com.lifora.app.ui.settings.CurrencyList("INR", {}, "dollar") } }
     @Test fun settingsBackup() = shoot("settings_backup", data) { SettingsScreen("backup:2026-12") }
 
     @Test fun pdfModal() = shoot("settings_pdf_modal", data) { SettingsScreen(null); PdfModal({}) }

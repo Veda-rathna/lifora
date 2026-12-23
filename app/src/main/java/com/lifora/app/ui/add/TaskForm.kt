@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.money
 import com.lifora.app.domain.Areas
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Buffer
@@ -227,7 +228,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                 AttachmentsField(t.attachments.orEmpty(), { t = t.copy(attachments = it) })
             }
             Section(5, "Bill") {
-                AmountField(t.amount, { t = t.copy(amount = it) }, label = "Bill amount (optional)", currency = s.currency, placeholder = "e.g. 1,200")
+                AmountField(t.amount, { t = t.copy(amount = it) }, label = "Bill amount (optional)", currency = s.money, placeholder = "e.g. 1,200")
                 if ((t.amount ?: 0.0) != 0.0) AccountField(state, t.accountId, { t = t.copy(accountId = it) }, "Paid from", com.lifora.app.domain.Accounts.payable(state))
                 if ((t.amount ?: 0.0) != 0.0) ToggleRow("Autopay", t.autopay == true, { t = t.copy(autopay = if (it) true else null) }, sub = "Marked paid on the due date")
             }
@@ -239,7 +240,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                     for (p in task?.pushes.orEmpty()) Note(Pushes.describePush(p) { Dates.nice(it, true) })
                     for (c in task?.history.orEmpty()) Note(
                         "${if (c.skipped == true) "Skipped" else "Done"} ${Dates.nice(c.doneDate, true)} (due ${Dates.nice(c.dueDate, true)})" +
-                            (if ((c.cost ?: 0.0) != 0.0) " \u00B7 ${money(c.cost, s.currency)}" else "") +
+                            (if ((c.cost ?: 0.0) != 0.0) " \u00B7 ${money(c.cost, s.money)}" else "") +
                             (if ((c.missed ?: 0) != 0) " \u00B7 missed ${c.missed}" else "") + (if (!c.notes.isNullOrEmpty()) " \u00B7 ${c.notes}" else ""),
                     )
                 }

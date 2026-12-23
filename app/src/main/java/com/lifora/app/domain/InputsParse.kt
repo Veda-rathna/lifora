@@ -1,7 +1,5 @@
 package com.lifora.app.domain
 
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import kotlin.math.floor
 
@@ -242,52 +240,25 @@ object InputsParse {
 
     // ---------- amounts ----------
 
-    private val STRIP_RE = Regex("[₹$€£,\\s]|\\brs\\.?|\\binr\\b")
-    private val AMOUNT_RE = Regex("^(-?\\d*\\.?\\d+)(k|thousand|l|lac|lakh|lakhs|cr|crore|crores|m|mn)?$")
+    private val STRIP_RE = Regex("[₹$€£\\s\u00a0]|\\brs\\.?|\\binr\\b")
+    private val AMOUNT_RE = Regex("^(-?[\\d.,'\u2019]*\\d)(k|thousand|l|lac|lakh|lakhs|cr|crore|crores|m|mn)?$")
     private val MULT = mapOf(
         "k" to 1e3, "thousand" to 1e3, "l" to 1e5, "lac" to 1e5, "lakh" to 1e5, "lakhs" to 1e5,
         "cr" to 1e7, "crore" to 1e7, "crores" to 1e7, "m" to 1e6, "mn" to 1e6,
     )
 
     /**
-     * Reads an amount: "45000", "45,000", "45k", "1.2 lakh", "1.5L", "2 cr", "₹ 1,200.50".
+     * Reads an amount: "45000", "45,000", "45k", "1.2 lakh", "1.5L", "2 cr", "₹ 1,200.50"; [style] says which decimal mark is meant.
      * Empty box -> [ParsedAmount.Empty]; text it cannot read -> [ParsedAmount.Invalid].
      */
-    fun parseAmountText(input: String): ParsedAmount {
+    fun parseAmountText(input: String, style: MoneyStyle = MoneyStyle.INR): ParsedAmount {
         val s = input.trim().lowercase().replace(STRIP_RE, "")
         if (s.isEmpty()) return ParsedAmount.Empty
         val m = AMOUNT_RE.find(s) ?: return ParsedAmount.Invalid
-        val v = m.groupValues[1].toDouble() * (m.groups[2]?.value?.let { MULT[it] } ?: 1.0)
-        return ParsedAmount.Value(jsRound(v * 100) / 100)
+        val v = style.read(m.groupValues[1]) ?: return ParsedAmount.Invalid
+        return ParsedAmount.Value(style.round(v * (m.groups[2]?.value?.let { MULT[it] } ?: 1.0)))
     }
 
-    /** 4500000 -> "45,00,000" for INR (Indian grouping), "4,500,000" for others; up to 2 decimals. */
-    fun groupAmount(n: Double?, currency: String = "INR"): String {
-        if (n == null || !n.isFinite()) return ""
-        val bd = BigDecimal(n.toString()).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros()
-        val neg = bd.signum() < 0
-        val plain = bd.abs().toPlainString()
-        val whole = plain.substringBefore('.')
-        val frac = if ('.' in plain) "." + plain.substringAfter('.') else ""
-        val grouped = if (currency == "INR" && whole.length > 3) {
-            val head = whole.dropLast(3)
-            head.reversed().chunked(2).joinToString(",").reversed() + "," + whole.takeLast(3)
-        } else {
-            whole.reversed().chunked(3).joinToString(",").reversed()
-        }
-        return (if (neg) "-" else "") + grouped + frac
-    }
-    fun groupAmount(n: Int, currency: String = "INR"): String = groupAmount(n.toDouble(), currency)
-
-    /** Narrow currency symbols, as `Intl.NumberFormat(..., { currencyDisplay: 'narrowSymbol' })` gives them. */
-    private val SYMBOLS = mapOf(
-        "INR" to "₹", "USD" to "$", "EUR" to "€", "GBP" to "£", "JPY" to "¥", "CNY" to "¥", "KRW" to "₩",
-        "AUD" to "$", "CAD" to "$", "NZD" to "$", "SGD" to "$", "HKD" to "$", "MXN" to "$", "BRL" to "R$",
-        "RUB" to "₽", "ZAR" to "R", "THB" to "฿", "PHP" to "₱", "VND" to "₫", "ILS" to "₪", "TRY" to "₺",
-        "UAH" to "₴", "NGN" to "₦", "BDT" to "৳", "PLN" to "zł", "CZK" to "Kč", "SEK" to "kr", "NOK" to "kr",
-        "DKK" to "kr", "IDR" to "Rp", "TWD" to "$", "EGP" to "E£", "PKR" to "Rs", "LKR" to "Rs", "NPR" to "Rs",
-    )
-
-    /** The symbol for a currency code, e.g. INR -> "₹". Unknown codes come back as the code. */
-    fun currencySymbol(code: String = "INR"): String = SYMBOLS[code.uppercase()] ?: code
+    /** A plain number with Indian grouping (meter readings and the like): 45000 -> "45,000", up to 2 decimals. */
+    fun groupAmount(n: Double?): String = MoneyStyle.INR.plain(n)
 }

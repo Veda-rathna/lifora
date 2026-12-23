@@ -1,5 +1,6 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.domain.money
 import com.lifora.app.ui.components.IntervalField
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -153,7 +154,7 @@ fun RecordServiceModal(scheduleId: String, onClose: () -> Unit) {
         Grid2(
             { DateField(date, { v -> if (v != null) date = v }, label = "Date", max = Dates.today()) },
             if (unit != null) ({ MeterField(reading, { reading = it }, unit, "Reading") }) else null,
-            { AmountField(cost, { cost = it }, label = "Cost", currency = state.settings.currency) },
+            { AmountField(cost, { cost = it }, label = "Cost", currency = state.settings.money) },
             { LTextField(provider, { provider = it }, label = "Service provider", placeholder = "Garage or technician") },
         )
         LTextField(notes, { notes = it }, label = "Notes")

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.Spa
@@ -82,6 +83,7 @@ private enum class SPage(val key: String, val label: String, val icon: ImageVect
     AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
     CATEGORIES("categories", "Categories", Icons.Outlined.Sell, 1),
     TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
+    CURRENCY("currency", "Currency", Icons.Outlined.Payments, 2),
     GENERAL("general", "General", Icons.Outlined.Tune, 2),
     BACKUP("backup", "Backup and export", Icons.Outlined.Backup, 2);
 
@@ -147,6 +149,7 @@ private fun SettingsPage(page: SPage) {
         SPage.AREAS -> AreaSettings()
         SPage.CATEGORIES -> CategorySettings()
         SPage.TEMPLATES -> TemplateSettings()
+        SPage.CURRENCY -> CurrencySettings()
         SPage.GENERAL -> AppSettings()
         SPage.BACKUP -> {
             var exp by remember { mutableStateOf<String?>(null) }

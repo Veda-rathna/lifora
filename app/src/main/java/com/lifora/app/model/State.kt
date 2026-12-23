@@ -282,6 +282,14 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 
 @Serializable data class Settings(
     val currency: String = "INR",
+    /** Settings > Currency; null = the usual way for the currency (see domain/Money.kt). "code": INR instead of the sign. */
+    val moneySign: String? = null,
+    /** "before" or "after" the number */
+    val moneyPlace: String? = null,
+    /** a NumberStyle id */
+    val moneyNumbers: String? = null,
+    /** "always" or "never"; null = only when an amount has them */
+    val moneyDecimals: String? = null,
     val taskReminders: List<JInt> = listOf(0),
     val subReminders: List<JInt> = listOf(7, 1),
     val dismissedWarranty: List<String> = emptyList(),

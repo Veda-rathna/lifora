@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.material.icons.outlined.Edit
 import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.SelectField
@@ -61,7 +63,7 @@ private val ENTRY_LINE = mapOf(PersonEntryKind.LENT to "You gave", PersonEntryKi
 private val KINDS = listOf(PersonEntryKind.LENT, PersonEntryKind.REPAID, PersonEntryKind.BORROWED, PersonEntryKind.PAID)
 
 /** "Ravi owes you 3,000" / "You owe Ravi 500" / "All settled". */
-internal fun balanceText(name: String, b: Double, cur: String): String =
+internal fun balanceText(name: String, b: Double, cur: MoneyStyle): String =
     if (b > 0) "$name owes you ${fmtMoney(b, cur)}" else if (b < 0) "You owe $name ${fmtMoney(-b, cur)}" else "All settled"
 
 private fun today() = Dates.today()
@@ -71,7 +73,7 @@ private fun today() = Dates.today()
 @Composable
 fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val people = state.people
     var showSettled by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -124,7 +126,7 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
 internal fun PersonForm(onClose: () -> Unit, onSaved: ((String) -> Unit)? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var name by remember { mutableStateOf("") }
     var owesMe by remember { mutableStateOf(true) }
     var amount by remember { mutableStateOf<Double?>(null) }
@@ -166,7 +168,7 @@ internal fun PersonForm(onClose: () -> Unit, onSaved: ((String) -> Unit)? = null
 @Composable
 internal fun EntryForm(person: MoneyPerson, entry: PersonEntry?, startKind: String?, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     val scope = rememberCoroutineScope()
     var kind by remember { mutableStateOf(entry?.kind ?: startKind ?: PersonEntryKind.LENT) }
     var amount by remember { mutableStateOf(entry?.amount) }
@@ -233,7 +235,7 @@ internal fun PersonEdit(person: MoneyPerson, onClose: () -> Unit, onDeleted: () 
 internal fun PersonDetail(personId: String, onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val person = state.people.firstOrNull { it.id == personId } ?: return
     var entry by remember { mutableStateOf<Pair<PersonEntry?, String?>?>(null) }
     var editing by remember { mutableStateOf(false) }

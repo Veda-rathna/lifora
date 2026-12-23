@@ -2,8 +2,6 @@ package com.lifora.app.domain
 
 import com.lifora.app.domain.JsRegex.re
 import com.lifora.app.model.State
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.text.Normalizer
 
 /** One search result (web `Hit`). [kind] and [tab] are the web strings. */
@@ -34,21 +32,6 @@ object Search {
         return m.map { TagCount(it.key, it.value) }.sortedWith { a, b ->
             if (a.count != b.count) b.count - a.count else JsCompat.localeCompare(a.tag, b.tag)
         }
-    }
-
-    /** Number.prototype formatting of Intl.NumberFormat('en-IN', { style: 'currency', maximumFractionDigits: n % 1 ? 2 : 0 }). */
-    private fun fmtAmount(n: Double, currency: String = "INR"): String {
-        if (n.isNaN()) return InputsParse.currencySymbol(currency) + "NaN"
-        if (n.isInfinite()) return (if (n < 0) "-" else "") + InputsParse.currencySymbol(currency) + "\u221e"
-        val frac = n % 1.0 != 0.0
-        val bd = BigDecimal(n.toString()).abs().setScale(if (frac) 2 else 0, RoundingMode.HALF_UP)
-        val plain = bd.toPlainString()
-        val whole = plain.substringBefore('.')
-        val fr = if ('.' in plain) "." + plain.substringAfter('.') else ""
-        val grouped = if (whole.length > 3) whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed() + "," + whole.takeLast(3) else whole
-        val sym = InputsParse.currencySymbol(currency)
-        val sign = if (n < 0 && bd.signum() != 0) "-" else ""
-        return sign + (if (sym == currency.uppercase() && sym.length > 1) "$sym\u00a0" else sym) + grouped + fr
     }
 
     private val SPACES = re("""\s+""")
@@ -84,7 +67,7 @@ object Search {
         }
         // [a, b, undefined].join(' ') turns null/undefined into ''
         fun join(vararg xs: String?): String = xs.joinToString(" ") { it ?: "" }
-        val currency = st.settings.currency
+        val currency = st.settings.money
         val cat = st.categories.associate { it.id to it.name }
         for (t in st.tasks) {
             val sub = listOfNotNull(
@@ -102,24 +85,24 @@ object Search {
         for (r in st.received) {
             val word = RECEIVED_WORD[r.kind]
             val title = if (!r.from.isNullOrEmpty()) (if (r.kind == "onetime" || word == null) "From ${r.from}" else "${word ?: "Received"} from ${r.from}") else word ?: "Received money"
-            add("received", r.id, title, "Received · ${Dates.nice(r.date, true)} · ${fmtAmount(r.amount, currency)}", "money", r.id, join(r.note, r.kind, "received"))
+            add("received", r.id, title, "Received · ${Dates.nice(r.date, true)} · ${currency.format(r.amount)}", "money", r.id, join(r.note, r.kind, "received"))
         }
-        for (e in st.manualExpenses) add("expense", e.id, e.note?.takeIf { it.isNotEmpty() } ?: "Expense", "Expense · ${Dates.nice(e.date, true)} · ${fmtAmount(e.amount, currency)}", "money", e.id, cat[e.categoryId ?: ""] ?: "")
+        for (e in st.manualExpenses) add("expense", e.id, e.note?.takeIf { it.isNotEmpty() } ?: "Expense", "Expense · ${Dates.nice(e.date, true)} · ${currency.format(e.amount)}", "money", e.id, cat[e.categoryId ?: ""] ?: "")
         for (p in st.plans) add("plan", p.id, p.name, "Plan", "tasks", "plans", "")
         for (r in st.renewals) add("renewal", r.id, r.title, "Renewal · ${if (r.notRenewing == true) "not renewing" else "expires ${Dates.nice(r.expires, true)}"}", "assets", r.id, join(r.provider, r.number, r.notes, r.kind))
         val moved = Accounts.moved(st)
-        for (a in st.accounts) if (a.archived != true) add("account", a.id, a.name, "${if (a.liability) "Owed" else "Account"} · ${fmtAmount(Accounts.balance(a, moved), currency)}", "money", a.id, a.kind)
+        for (a in st.accounts) if (a.archived != true) add("account", a.id, a.name, "${if (a.liability) "Owed" else "Account"} · ${currency.format(Accounts.balance(a, moved))}", "money", a.id, a.kind)
         for (g in st.goals) add("lifegoal", g.id, g.name, if (g.done == true) "Goal · done" else if (!g.targetDate.isNullOrEmpty()) "Goal · by ${Dates.nice(g.targetDate, true)}" else "Goal", "track", g.id, g.note ?: "")
         for (h in st.habits) add("habit", h.id, h.name, "Habit", "track", h.id, "")
         for (g in st.savingsGoals) add("goal", g.id, g.name, "Savings goal", "money", g.id, "")
         for (p in st.people) {
             val b = Ledger.personBalance(p)
-            add("person", p.id, p.name, if (b > 0) "Owes you ${fmtAmount(b, currency)}" else if (b < 0) "You owe ${fmtAmount(-b, currency)}" else "Settled", "money", p.id,
+            add("person", p.id, p.name, if (b > 0) "Owes you ${currency.format(b)}" else if (b < 0) "You owe ${currency.format(-b)}" else "Settled", "money", p.id,
                 (listOf(p.note) + p.entries.map { it.note }).joinToString(" ") { it ?: "" })
         }
         for (g in st.groups) {
             add("group", g.id, g.name, "Group · ${g.members.size} people", "money", g.id, g.members.joinToString(" ") { it.name })
-            for (x in g.expenses) if (x.kind == "expense") add("expense", x.id, x.title, "${g.name} · ${Dates.nice(x.date, true)} · ${fmtAmount(x.amount, currency)}", "money", x.id, g.name)
+            for (x in g.expenses) if (x.kind == "expense") add("expense", x.id, x.title, "${g.name} · ${Dates.nice(x.date, true)} · ${currency.format(x.amount)}", "money", x.id, g.name)
         }
         for (t in st.trades) add("trade", t.id, t.symbol, "Trade · ${if (t.exitPrice == null) "open" else "closed"} · ${Dates.nice(t.entryDate, true)}", "money", t.id, join(t.strategy, t.notes, t.market))
         // stable sort, like Array#sort

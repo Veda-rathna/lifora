@@ -73,6 +73,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Hit
 import com.lifora.app.domain.Quick
 import com.lifora.app.domain.Search
+import com.lifora.app.domain.money
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.shell.LocalApp
@@ -113,7 +114,7 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
     var q by remember { mutableStateOf(initialQuery) }
     val found = remember(state, q) { Search.searchAll(state, q) }
     // a sentence that reads like an entry gets "Add: ..." as the first result
-    val entry = remember(state, q) { if (Quick.looksLikeEntry(q)) Quick.summarize(Quick.parseEntry(q, Dates.today(), state)).replace(Regex("\\d{4}-\\d{2}-\\d{2}")) { Dates.nice(it.value).replace(' ', '\u00a0') } else "" }
+    val entry = remember(state, q) { if (Quick.looksLikeEntry(q, state.settings.money)) Quick.summarize(Quick.parseEntry(q, Dates.today(), state), state.settings.money).replace(Regex("\\d{4}-\\d{2}-\\d{2}")) { Dates.nice(it.value).replace(' ', '\u00a0') } else "" }
     val hits = remember(entry, found) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "Quick add", "tasks", "", 0)) + found else found }
     val tags = remember(state) { Search.allTags(state).take(12) }
     val recent = remember { readRecent(app.prefs.get(RECENT_KEY)) }

@@ -420,13 +420,28 @@ class TapThroughTest {
         assertEquals(was, state.settings.areaNudge != false)
     }
 
+    @Test fun `choose another currency`() {
+        start(); goTab("Settings"); tap(button("Currency"))
+        tap(button("Indian rupee"))
+        tap(button("US dollar"))
+        assertEquals("USD", state.settings.currency)
+        assertEquals(0, dialogs())
+        assertTrue(exists(hasText("$123,456.50")))
+        // a choice of one's own, then a new currency starts from its usual look
+        tap(hasText("After") and hasClickAction())
+        assertEquals("after", state.settings.moneyPlace)
+        tap(button("US dollar")); tap(button("Euro"))
+        assertEquals("EUR" to null, state.settings.currency to state.settings.moneyPlace)
+    }
+
     @Test fun `every page of Settings opens, and Back returns to the list`() {
         start(); goTab("Settings")
         val pages = mapOf(
             "Notifications" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Finish early", "Alert before timed tasks", "Tasks", "Bills"),
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Use my real task lengths"),
             "Life areas" to listOf("Career", "Add area"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
-            "General" to listOf("Currency", "Home screen widgets", "Quick guide", "Voice language", "Estimate asset values", "Life area nudges", "Monthly review"),
+            "Currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals"),
+            "General" to listOf("Home screen widgets", "Quick guide", "Voice language", "Estimate asset values", "Life area nudges", "Monthly review"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )
         for ((page, has) in pages) {

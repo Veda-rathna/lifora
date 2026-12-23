@@ -1,5 +1,6 @@
 package com.lifora.app.ui.sheets
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,7 @@ fun TodaySheet(onClose: () -> Unit) {
     val ref = Dates.today()
     val b = remember(state, ref) { Brief.dailyBrief(state, ref) }
     LaunchedEffect(ref) { app.prefs.set(TODAY_SEEN_KEY, ref) }
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val m = b.money
     val tasksById = state.tasks.associateBy { it.id }
     fun tomorrow(id: String) {

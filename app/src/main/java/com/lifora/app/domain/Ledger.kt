@@ -41,8 +41,8 @@ data class TradeStats(
 object Ledger {
     const val ME = "me"
 
-    private fun cents(n: Double): Long = floor(n * 100 + 0.5).toLong()
-    private fun round2(n: Double): Double = floor(n * 100 + 0.5) / 100
+    /** Thousandths, so that currencies with three decimals add up too. */
+    private fun mills(n: Double): Long = floor(n * 1000 + 0.5).toLong()
 
     /* ---------- people ---------- */
 
@@ -50,7 +50,7 @@ object Ledger {
     val ENTRY_SIGN: Map<String, Int> = mapOf(PersonEntryKind.LENT to 1, PersonEntryKind.PAID to 1, PersonEntryKind.REPAID to -1, PersonEntryKind.BORROWED to -1)
 
     /** > 0: they owe you. < 0: you owe them. */
-    fun personBalance(p: MoneyPerson): Double = round2(p.entries.fold(0.0) { n, e -> n + (ENTRY_SIGN[e.kind] ?: 0) * e.amount })
+    fun personBalance(p: MoneyPerson): Double = roundMoney(p.entries.fold(0.0) { n, e -> n + (ENTRY_SIGN[e.kind] ?: 0) * e.amount })
 
     /** Totals over everyone: what people owe you and what you owe people. */
     fun peopleTotals(people: List<MoneyPerson>): OwedTotals {
@@ -60,7 +60,7 @@ object Ledger {
             val b = personBalance(p)
             if (b > 0) owedToMe += b else iOwe -= b
         }
-        return OwedTotals(round2(owedToMe), round2(iOwe))
+        return OwedTotals(roundMoney(owedToMe), roundMoney(iOwe))
     }
 
     /** The entry kind that clears a balance: they pay you back, or you pay them back. */
@@ -76,7 +76,7 @@ object Ledger {
 
     /**
      * How an expense is shared, member id -> amount. Exact shares win; otherwise an equal split
-     * among `among` (all members when empty), worked out in paise so the parts add up exactly.
+     * among `among` (all members when empty), worked out in whole hundredths (thousandths when the amount has them) so the parts add up exactly.
      */
     fun expenseShares(x: GroupExpense, members: List<String>): Map<String, Double> {
         if (x.kind == "settle") return emptyMap()
@@ -88,12 +88,13 @@ object Ledger {
         }
         val who = (if (!x.among.isNullOrEmpty()) x.among else members).filter { it in members }
         if (who.isEmpty()) return emptyMap()
-        val total = cents(x.amount)
-        val base = Math.floorDiv(total, who.size.toLong())
-        var extra = total - base * who.size
+        val total = mills(x.amount)
+        val unit = if (total % 10 == 0L) 10L else 1L
+        val base = Math.floorDiv(total / unit, who.size.toLong())
+        var extra = total / unit - base * who.size
         val out = LinkedHashMap<String, Double>()
         for (m in who) {
-            out[m] = (base + (if (extra > 0) 1 else 0)) / 100.0
+            out[m] = (base + (if (extra > 0) 1 else 0)) * unit / 1000.0
             if (extra > 0) extra--
         }
         return out
@@ -110,27 +111,27 @@ object Ledger {
                 val to = x.to
                 if (to.isNullOrEmpty()) continue
                 if (to !in net) net[to] = 0L
-                net[x.paidBy] = net.getValue(x.paidBy) + cents(x.amount)
-                net[to] = net.getValue(to) - cents(x.amount)
+                net[x.paidBy] = net.getValue(x.paidBy) + mills(x.amount)
+                net[to] = net.getValue(to) - mills(x.amount)
                 continue
             }
-            net[x.paidBy] = net.getValue(x.paidBy) + cents(x.amount)
-            for ((m, v) in expenseShares(x, ids)) net[m] = (net[m] ?: 0L) - cents(v)
+            net[x.paidBy] = net.getValue(x.paidBy) + mills(x.amount)
+            for ((m, v) in expenseShares(x, ids)) net[m] = (net[m] ?: 0L) - mills(v)
         }
-        return net.mapValuesTo(LinkedHashMap<String, Double>()) { it.value / 100.0 }
+        return net.mapValuesTo(LinkedHashMap<String, Double>()) { it.value / 1000.0 }
     }
 
     /** The fewest simple payments that settle everyone up (largest debtor pays largest creditor). */
     fun settleUp(net: Map<String, Double>): List<Transfer> {
         class Row(val id: String, var c: Long)
-        val cred = net.map { (id, v) -> Row(id, cents(v)) }.filter { it.c > 0 }.sortedByDescending { it.c }
-        val debt = net.map { (id, v) -> Row(id, -cents(v)) }.filter { it.c > 0 }.sortedByDescending { it.c }
+        val cred = net.map { (id, v) -> Row(id, mills(v)) }.filter { it.c > 0 }.sortedByDescending { it.c }
+        val debt = net.map { (id, v) -> Row(id, -mills(v)) }.filter { it.c > 0 }.sortedByDescending { it.c }
         val out = mutableListOf<Transfer>()
         var i = 0
         var j = 0
         while (i < debt.size && j < cred.size) {
             val pay = minOf(debt[i].c, cred[j].c)
-            if (pay > 0) out += Transfer(debt[i].id, cred[j].id, pay / 100.0)
+            if (pay > 0) out += Transfer(debt[i].id, cred[j].id, pay / 1000.0)
             debt[i].c -= pay
             cred[j].c -= pay
             if (debt[i].c == 0L) i++
@@ -140,12 +141,12 @@ object Ledger {
     }
 
     /** Spent by the whole group (settlements not counted). */
-    fun groupTotal(g: ExpenseGroup): Double = round2(g.expenses.fold(0.0) { n, x -> n + (if (x.kind == "expense") x.amount else 0.0) })
+    fun groupTotal(g: ExpenseGroup): Double = roundMoney(g.expenses.fold(0.0) { n, x -> n + (if (x.kind == "expense") x.amount else 0.0) })
 
     /** Your own part of every expense. */
     fun myGroupShare(g: ExpenseGroup): Double {
         val ids = g.members.map { it.id }
-        return round2(g.expenses.fold(0.0) { n, x -> n + (expenseShares(x, ids)[ME] ?: 0.0) })
+        return roundMoney(g.expenses.fold(0.0) { n, x -> n + (expenseShares(x, ids)[ME] ?: 0.0) })
     }
 
     /** Per member: how much they paid and how much of the spending was theirs. */
@@ -155,8 +156,8 @@ object Ledger {
         val share = LinkedHashMap<String, Double>()
         for (x in g.expenses) {
             if (x.kind != "expense") continue
-            paid[x.paidBy] = round2((paid[x.paidBy] ?: 0.0) + x.amount)
-            for ((m, v) in expenseShares(x, ids)) share[m] = round2((share[m] ?: 0.0) + v)
+            paid[x.paidBy] = roundMoney((paid[x.paidBy] ?: 0.0) + x.amount)
+            for ((m, v) in expenseShares(x, ids)) share[m] = roundMoney((share[m] ?: 0.0) + v)
         }
         return MemberSummary(paid, share)
     }
@@ -165,18 +166,17 @@ object Ledger {
     fun memberInUse(g: ExpenseGroup, id: String): Boolean =
         g.expenses.any { x -> x.paidBy == id || x.to == id || x.among?.contains(id) == true || (x.shares != null && id in x.shares) }
 
-    private val RS_RE = Regex("(₹|\\brs\\.?|\\binr)\\s+(?=\\d)", RegexOption.IGNORE_CASE)
     private val SUFFIX_RE = Regex("(\\d)\\s+(k|thousand|l|lac|lakh|lakhs|cr|crore|crores)\\b", RegexOption.IGNORE_CASE)
 
     /**
      * Reads a quick entry like "Dinner 1800", "1800 dinner", "Petrol 2.5k" or just "450".
      * The amount is the first or last word that reads as an amount.
      */
-    fun parseQuickExpense(text: String): QuickExpense? {
-        val clean = text.trim().replace(RS_RE, "").replace(SUFFIX_RE, "$1$2")
+    fun parseQuickExpense(text: String, style: MoneyStyle = MoneyStyle.INR): QuickExpense? {
+        val clean = style.marked(text.trim()).replace(SUFFIX_RE, "$1$2")
         val words = clean.split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.isEmpty()) return null
-        fun amt(w: String): Double? = InputsParse.parseAmountText(w).valueOrNull?.takeIf { it > 0 }
+        fun amt(w: String): Double? = InputsParse.parseAmountText(w, style).valueOrNull?.takeIf { it > 0 }
         val last = amt(words.last())
         if (last != null) return QuickExpense(words.dropLast(1).joinToString(" ").ifEmpty { "Expense" }, last)
         val first = amt(words.first())
@@ -188,12 +188,12 @@ object Ledger {
 
     private fun dir(t: Trade): Int = if (t.side == "short") -1 else 1
     fun isOpen(t: Trade): Boolean = t.exitPrice == null
-    fun invested(t: Trade): Double = round2(t.entryPrice * t.qty)
+    fun invested(t: Trade): Double = roundMoney(t.entryPrice * t.qty)
 
     /** Profit after charges: booked for closed trades, on paper (last price) for open ones. Null when there is no price. */
     fun tradePnl(t: Trade): Double? {
         val price = (if (isOpen(t)) t.lastPrice else t.exitPrice) ?: return null
-        return round2((price - t.entryPrice) * t.qty * dir(t) - (t.fees ?: 0.0))
+        return roundMoney((price - t.entryPrice) * t.qty * dir(t) - (t.fees ?: 0.0))
     }
 
     fun tradeReturn(t: Trade): Double? {
@@ -209,12 +209,12 @@ object Ledger {
      */
     fun closeTrade(t: Trade, qty: Double, price: Double, date: String, exitFees: Double, newId: String): CloseResult {
         val q = minOf(qty, t.qty)
-        if (q >= t.qty) return CloseResult(t.copy(exitPrice = price, exitDate = date, fees = round2((t.fees ?: 0.0) + exitFees), lastPrice = null))
+        if (q >= t.qty) return CloseResult(t.copy(exitPrice = price, exitDate = date, fees = roundMoney((t.fees ?: 0.0) + exitFees), lastPrice = null))
         val part = q / t.qty
-        val feesPart = round2((t.fees ?: 0.0) * part)
+        val feesPart = roundMoney((t.fees ?: 0.0) * part)
         return CloseResult(
-            closed = t.copy(id = newId, qty = q, exitPrice = price, exitDate = date, fees = round2(feesPart + exitFees), lastPrice = null),
-            open = t.copy(qty = round2(t.qty - q), fees = round2((t.fees ?: 0.0) - feesPart)),
+            closed = t.copy(id = newId, qty = q, exitPrice = price, exitDate = date, fees = roundMoney(feesPart + exitFees), lastPrice = null),
+            open = t.copy(qty = roundMoney(t.qty - q), fees = roundMoney((t.fees ?: 0.0) - feesPart)),
         )
     }
 
@@ -224,17 +224,17 @@ object Ledger {
         val pnls = closed.map { tradePnl(it) ?: 0.0 }
         val wins = pnls.filter { it > 0 }
         val losses = pnls.filter { it < 0 }
-        fun sum(xs: List<Double>): Double = round2(xs.fold(0.0) { n, x -> n + x })
+        fun sum(xs: List<Double>): Double = roundMoney(xs.fold(0.0) { n, x -> n + x })
         val byMonth = LinkedHashMap<String, Double>()
         for (t in closed) {
             val m = (t.exitDate ?: t.entryDate).take(7)
-            byMonth[m] = round2((byMonth[m] ?: 0.0) + (tradePnl(t) ?: 0.0))
+            byMonth[m] = roundMoney((byMonth[m] ?: 0.0) + (tradePnl(t) ?: 0.0))
         }
         val bySymbol = LinkedHashMap<String, Pair<Double, Int>>()
         for (t in closed) {
             val k = t.symbol.uppercase()
             val r = bySymbol[k] ?: (0.0 to 0)
-            bySymbol[k] = round2(r.first + (tradePnl(t) ?: 0.0)) to (r.second + 1)
+            bySymbol[k] = roundMoney(r.first + (tradePnl(t) ?: 0.0)) to (r.second + 1)
         }
         val unpriced = open.count { it.lastPrice == null }
         return TradeStats(

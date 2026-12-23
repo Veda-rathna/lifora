@@ -54,6 +54,13 @@ received money, a subscription payment and a paid bill; `State.transfers` moves 
 income. Always show `Accounts.balance(...)`, never `account.balance`; to type in a new figure use `Accounts.withBalance`.
 Not linked: service costs, Owed, Groups and savings deposits.
 
+## Currency
+
+`domain/Money.kt`. One currency for the whole app (`Settings.currency`) plus four optional choices about how amounts look; changing it never converts
+amounts. `settings.money` gives the `MoneyStyle`: pass that on and call `format` (or `fmtMoney`), `short` for widgets, `full` for reports, `read` for
+typed numbers, `marked` for sentences. Never format from the code or write a sign by hand. `Currencies` lists every currency with its sign, decimals
+(0 to 3) and usual look. Sums are kept to a thousandth (`roundMoney`), because some currencies have three decimals.
+
 ## Porting rules (for everyone working on this)
 
 1. **What was ported follows the web app; new things need not.** The web app is no longer changed along with this one. Ported: behaviour, wording and numbers exactly from `src/` of
@@ -114,7 +121,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   Expenses/Report, Bills/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
 - Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
   Done (Done/Archived).
-- Settings is a list of seven pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
+- Settings is a list of eight pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
 - A new feature goes into the page it belongs to. A seventh tile needs a very good reason.
 
 ## Not the same as the web (on purpose)

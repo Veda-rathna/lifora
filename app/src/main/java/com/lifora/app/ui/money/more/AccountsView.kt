@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,7 @@ internal fun accountIcon(kind: String): ImageVector = when (kind) {
 @Composable
 fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val moved = remember(state) { Accounts.moved(state) }
     val live = Accounts.live(state)
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
@@ -125,7 +126,7 @@ private const val PAGE = 40
 @Composable
 private fun AccountDetail(a: Account, balance: Double, onBack: () -> Unit) {
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val rows = remember(state, a.id) { Accounts.entries(state, a.id) }
     var shown by remember(a.id) { mutableIntStateOf(PAGE) }
     var edit by remember { mutableStateOf(false) }
@@ -213,7 +214,7 @@ internal fun TransferForm(item: Transfer?, onClose: () -> Unit, from: String? = 
             onClose()
         },
     ) {
-        AmountField(if (t.amount == 0.0) null else t.amount, { t = t.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.currency)
+        AmountField(if (t.amount == 0.0) null else t.amount, { t = t.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.money)
         // choosing the other side's account swaps the two
         Grid2(
             { SelectField(names, t.from, { v -> t = if (v == t.to) t.copy(from = v, to = t.from) else t.copy(from = v) }, label = "From") },

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.MoneyStyle
+import com.lifora.app.domain.money
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +46,7 @@ private fun today() = Dates.today()
 @Composable
 internal fun TradeForm(trade: Trade?, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     val scope = rememberCoroutineScope()
     var t by remember { mutableStateOf(trade ?: Trade(Ids.uid(), "", "stocks", "long", 0.0, 0.0, today(), createdAt = today())) }
     var closed by remember { mutableStateOf(trade != null && !Ledger.isOpen(trade)) }
@@ -68,7 +70,7 @@ internal fun TradeForm(trade: Trade?, onClose: () -> Unit) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
         Field("Direction") { Segmented(listOf("long" to "Buy (long)", "short" to "Sell (short)"), t.side, { t = t.copy(side = it) }) }
         SelectField(TradeMarket.ALL.map { it to MARKET_LABEL.getValue(it) }, t.market, { t = t.copy(market = it) }, label = "Market")
-        AmountField(if (t.qty == 0.0) null else t.qty, { t = t.copy(qty = it ?: 0.0) }, label = "Quantity", currency = "", placeholder = "e.g. 10")
+        AmountField(if (t.qty == 0.0) null else t.qty, { t = t.copy(qty = it ?: 0.0) }, label = "Quantity", currency = MoneyStyle.NONE, placeholder = "e.g. 10")
         AmountField(if (t.entryPrice == 0.0) null else t.entryPrice, { t = t.copy(entryPrice = it ?: 0.0) }, label = if (long) "Buy price" else "Sell price", currency = cur)
         DateField(t.entryDate, { v -> if (v != null) t = t.copy(entryDate = v) }, label = "Date", max = today())
         AmountField(t.fees, { t = t.copy(fees = it) }, label = "Charges (optional)", hint = "Brokerage, taxes, fees", currency = cur)
@@ -89,7 +91,7 @@ internal fun TradeForm(trade: Trade?, onClose: () -> Unit) {
 @Composable
 internal fun CloseForm(trade: Trade, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     var qty by remember { mutableStateOf<Double?>(trade.qty) }
     var price by remember { mutableStateOf(trade.lastPrice) }
     var date by remember { mutableStateOf(if (today() < trade.entryDate) trade.entryDate else today()) }
@@ -113,7 +115,7 @@ internal fun CloseForm(trade: Trade, onClose: () -> Unit) {
         }
         app.toast("${trade.symbol} closed: ${signed(Ledger.tradePnl(r.closed) ?: 0.0, cur)}"); onClose()
     }, saveEnabled = ok, saveLabel = "Close trade") {
-        AmountField(qty, { qty = it }, label = "Quantity (of ${qtyText(trade.qty)})", currency = "")
+        AmountField(qty, { qty = it }, label = "Quantity (of ${qtyText(trade.qty)})", currency = MoneyStyle.NONE)
         AmountField(price, { price = it }, label = if (long) "Sell price" else "Buy back price", currency = cur)
         DateField(date, { v -> if (v != null) date = v }, label = "Date", min = trade.entryDate, max = today())
         AmountField(fees, { fees = it }, label = "Exit charges (optional)", currency = cur)
@@ -126,7 +128,7 @@ internal fun CloseForm(trade: Trade, onClose: () -> Unit) {
 @Composable
 internal fun PriceForm(trade: Trade, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     var price by remember { mutableStateOf(trade.lastPrice) }
     val pnl = price?.takeIf { it != 0.0 }?.let { Ledger.tradePnl(trade.copy(lastPrice = it)) }
     AddSheet("${trade.symbol} price now", onClose, onSave = {

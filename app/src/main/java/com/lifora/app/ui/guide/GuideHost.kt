@@ -59,6 +59,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.lifora.app.ui.settings.CurrencyField
 import com.lifora.app.domain.Guide
 import com.lifora.app.domain.Sample
 import com.lifora.app.model.State
@@ -110,7 +111,8 @@ internal fun GuideSheet(onClose: () -> Unit) {
     fun finish() { app.update { it.copy(settings = it.settings.copy(guideDone = true)) }; onClose() }
     fun trySample() {
         val sample = Sample.sampleState()
-        app.update { sample.copy(settings = sample.settings.copy(guideDone = false, guideStep = 1)) }
+        val s = state.settings
+        app.update { sample.copy(settings = sample.settings.copy(currency = s.currency, moneySign = s.moneySign, moneyPlace = s.moneyPlace, moneyNumbers = s.moneyNumbers, moneyDecimals = s.moneyDecimals, guideDone = false, guideStep = 1)) }
     }
     val ctx = LocalContext.current
     var alertsOn by remember { mutableStateOf(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
@@ -142,6 +144,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
                         0 -> {
                             Heading("Welcome to Lifora")
                             Text("Tasks, bills, habits, money and renewals in one place, with a reminder before things are due.", style = MaterialTheme.typography.bodyLarge)
+                            CurrencyField()
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
                                 if (Guide.isEmptyAccount(state)) SecondaryButton("Try with sample data", { trySample() })
                                 PrimaryButton("Start fresh", { go(1) })

@@ -32,7 +32,7 @@ import java.time.LocalDate
 
 private val DEVICES = Device.entries.toList()
 
-private fun dataState(): State {
+internal fun dataState(): State {
     val s = Sample.sampleState()
     val people = listOf(
         MoneyPerson("p1", "Ravi Kumar", dueDate = "2026-12-10", note = "Lent for the bike repair", entries = listOf(

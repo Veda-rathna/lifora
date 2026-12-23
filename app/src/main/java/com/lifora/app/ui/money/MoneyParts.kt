@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
@@ -48,7 +49,7 @@ import com.lifora.app.ui.theme.Space
 @Composable
 internal fun barTone(): Color = lerp(Lc.panel2, Lc.accent, 0.55f)
 
-internal fun fm(n: Double, state: State): String = fmtMoney(n, state.settings.currency)
+internal fun fm(n: Double, state: State): String = fmtMoney(n, state.settings.money)
 
 /** Minus sign the web uses in front of money that goes out (U+2212). */
 internal const val MINUS = "\u2212"

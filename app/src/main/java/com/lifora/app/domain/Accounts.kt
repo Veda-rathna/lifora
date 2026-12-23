@@ -16,7 +16,6 @@ import kotlin.math.floor
  * or deleted, so two devices adding expenses at the same time never overwrite each other's balance.
  */
 object Accounts {
-    private fun round2(n: Double): Double = floor(n * 100 + 0.5) / 100
 
     /** Kinds you pay from day to day. */
     val SPEND = listOf("cash", "bank", "card", "other")
@@ -68,7 +67,7 @@ object Accounts {
     /** The balance now. For money you owe (a card, a loan) spending makes it bigger. */
     fun balance(a: Account, moved: Map<String, Double>): Double {
         val since = (moved[a.id] ?: 0.0) - (a.counted?.takeIf { a.countedOn == a.asOf } ?: 0.0)
-        return round2(if (a.liability) a.balance - since else a.balance + since)
+        return roundMoney(if (a.liability) a.balance - since else a.balance + since)
     }
 
     fun balance(st: State, a: Account, ref: String = Dates.today()): Double = balance(a, moved(st, ref))
@@ -76,7 +75,7 @@ object Accounts {
     /** [a] with the balance typed in as [value]: what is linked to it on or before [asOf] is part of that figure. */
     fun withBalance(st: State, a: Account, value: Double, asOf: String): Account {
         val sameDay = all(st, asOf).filter { it.accountId == a.id && it.date.take(10) == asOf }.sumOf { it.delta }
-        val counted = round2(sameDay).takeIf { it != 0.0 }
+        val counted = roundMoney(sameDay).takeIf { it != 0.0 }
         return a.copy(balance = value, asOf = asOf, counted = counted, countedOn = asOf.takeIf { counted != null })
     }
 
@@ -89,7 +88,7 @@ object Accounts {
     fun receivable(st: State): List<Account> = payable(st).filter { !it.liability }
 
     /** What you can spend: cash, banks and wallets. */
-    fun inHand(st: State, ref: String = Dates.today()): Double { val m = moved(st, ref); return round2(receivable(st).sumOf { balance(it, m) }) }
+    fun inHand(st: State, ref: String = Dates.today()): Double { val m = moved(st, ref); return roundMoney(receivable(st).sumOf { balance(it, m) }) }
 
     /** The account a new expense starts with: the one used last, else the first. Null when there is none. */
     fun defaultFrom(st: State): String? {

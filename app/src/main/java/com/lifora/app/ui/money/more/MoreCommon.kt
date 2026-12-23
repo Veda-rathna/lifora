@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,7 +93,7 @@ internal fun MoreColumn(content: @Composable ColumnScope.() -> Unit) {
 internal const val MINUS = "\u2212"
 
 /** "+₹1,200" / "−₹300" / "₹0" (the web's `signed`). */
-internal fun signed(n: Double, cur: String): String = (if (n > 0) "+" else if (n < 0) MINUS else "") + fmtMoney(Math.abs(n), cur)
+internal fun signed(n: Double, cur: MoneyStyle): String = (if (n > 0) "+" else if (n < 0) MINUS else "") + fmtMoney(Math.abs(n), cur)
 
 /** "+12.5%" / "−3.0%"; empty when there is nothing to show (the web's `pctText`). */
 internal fun pctText(r: Double?): String =

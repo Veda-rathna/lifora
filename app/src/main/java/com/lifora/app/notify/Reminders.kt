@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import com.lifora.app.domain.money
 import com.lifora.app.domain.Brief
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.Engine
@@ -115,7 +116,7 @@ object Reminders {
             if (morning.isNotEmpty() && "brief:$ref" !in fired) {
                 val m = ScheduleRules.toMin(morning)
                 fireAt(d, m, m + 240)?.let { t ->
-                    val txt = Brief.briefText(Brief.dailyBrief(st, ref), "morning", minuteOf(t), s.currency, s.briefMoney != false)
+                    val txt = Brief.briefText(Brief.dailyBrief(st, ref), "morning", minuteOf(t), s.money, s.briefMoney != false)
                     if (txt != null) brief = Reminder("brief:$ref", Kind.BRIEF, t, txt.title, txt.body, "/?view=today", "brief")
                 }
             }
@@ -129,7 +130,7 @@ object Reminders {
                 val b = brief
                 val briefCovers = b != null && b.atMs >= dayAt
                 val show = if (briefCovers) emptyList() else fresh.take(if (fresh.size > 3) 2 else 3)
-                for (n in show) dayReminders += Reminder("n:${n.key}", Kind.DAY, dayAt, n.title, n.body, "/?tab=${tabFor(n.ref.kind)}&focus=${n.ref.id}", n.key)
+                for (n in show) dayReminders += Reminder("n:${n.key}", Kind.DAY, dayAt, n.title, s.money.inSentence(n.body), "/?tab=${tabFor(n.ref.kind)}&focus=${n.ref.id}", n.key)
                 val rest = fresh.drop(show.size)
                 if (briefCovers && b != null) brief = b.copy(alsoMark = rest.map { "n:${it.key}" })
                 else if (rest.isNotEmpty() && !briefCovers) {
@@ -146,7 +147,7 @@ object Reminders {
             if (evening.isNotEmpty() && "eve:$ref" !in fired) {
                 val m = ScheduleRules.toMin(evening)
                 fireAt(d, m, m + 180)?.let { t ->
-                    Brief.briefText(Brief.dailyBrief(st, ref), "evening", minuteOf(t), s.currency)?.let {
+                    Brief.briefText(Brief.dailyBrief(st, ref), "evening", minuteOf(t), s.money)?.let {
                         out += Reminder("eve:$ref", Kind.EVENING, t, it.title, it.body, "/?tab=home", "evening")
                     }
                 }

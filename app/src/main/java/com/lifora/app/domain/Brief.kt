@@ -121,18 +121,10 @@ object Brief {
     private fun list(xs: List<String>, max: Int = 3): String =
         xs.take(max).joinToString(", ") + if (xs.size > max) " and ${xs.size - max} more" else ""
 
-    /** `new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n)`: Indian grouping, no decimals. */
-    private fun money(n: Double, cur: String = "INR"): String {
-        if (!n.isFinite()) return JsCompat.num(n)
-        val abs = Math.floor(Math.abs(n) + 0.5) // halves round away from zero
-        val sign = if (n < 0 && abs != 0.0) "-" else ""
-        return sign + InputsParse.currencySymbol(cur) + InputsParse.groupAmount(abs, "INR")
-    }
-
     data class BriefText(val title: String, val body: String)
 
     /** Notification text. kind is 'morning' or 'evening'. Evening returns null when nothing is left. */
-    fun briefText(b: DailyBrief, kind: String, nowMin: Int = 18 * 60, currency: String = "INR", showMoney: Boolean = true): BriefText? {
+    fun briefText(b: DailyBrief, kind: String, nowMin: Int = 18 * 60, currency: MoneyStyle = MoneyStyle.INR, showMoney: Boolean = true): BriefText? {
         val lines = mutableListOf<String>()
         if (kind == "morning") {
             val todo = b.timed.filter { it.done != true }
@@ -142,11 +134,11 @@ object Brief {
             if (b.overdue.isNotEmpty()) lines += "${b.overdue.size} overdue: ${list(b.overdue.map { it.title }, 2)}"
             val manual = b.bills.filter { !it.autopay }
             if (b.bills.isNotEmpty()) {
-                lines += "Bills this week: ${list(b.bills.map { "${it.label} ${money(it.amount, currency)} ${if (it.date == b.date) "today" else Dates.nice(it.date)}" }, 2)}" +
+                lines += "Bills this week: ${list(b.bills.map { "${it.label} ${currency.whole(it.amount)} ${if (it.date == b.date) "today" else Dates.nice(it.date)}" }, 2)}" +
                     if (manual.size < b.bills.size) " (${b.bills.size - manual.size} on autopay)" else ""
             }
             if (showMoney && (b.money.hasIncome || b.money.spent > 0)) {
-                lines += if (b.money.hasIncome) "Money left this month: ${money(b.money.left, currency)}" else "Spent this month: ${money(b.money.spent, currency)}"
+                lines += if (b.money.hasIncome) "Money left this month: ${currency.whole(b.money.left)}" else "Spent this month: ${currency.whole(b.money.spent)}"
             }
             val bud = b.budgets.find { it.state != "pace" } ?: b.budgets.firstOrNull()
             if (bud != null) {

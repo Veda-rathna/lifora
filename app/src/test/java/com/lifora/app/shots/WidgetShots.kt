@@ -55,7 +55,7 @@ private fun FormFieldsA() {
     SelectField(listOf("food" to "Food and groceries", "rent" to "Rent", "fun" to "Entertainment"), cat, { cat = it }, label = "Category")
     DateField(due, { due = it }, label = "Due date", optional = true)
     TimeField(time, { time = it }, label = "Time", optional = true, is24Hour = false)
-    AmountField(amount, { amount = it }, label = "Amount")
+    AmountField(amount, { amount = it }, currency = com.lifora.app.domain.MoneyStyle.INR, label = "Amount")
     DurationField(dur, { dur = it }, label = "Length", start = "19:30")
 }
 

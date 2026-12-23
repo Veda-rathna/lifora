@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -99,7 +100,7 @@ private sealed interface FormTarget {
 internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val group = state.groups.firstOrNull { it.id == groupId }
     if (group == null) { LaunchedEffect(Unit) { onBack() }; return }
     val scope = rememberCoroutineScope()
@@ -116,7 +117,7 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val mine = Ledger.myGroupShare(group)
     val sum = Ledger.memberSummary(group)
     val myNet = net[Ledger.ME] ?: 0.0
-    val parsed = Ledger.parseQuickExpense(text)
+    val parsed = Ledger.parseQuickExpense(text, cur)
     val list = group.expenses.withIndex().sortedWith { a, b -> if (a.value.date == b.value.date) b.index - a.index else if (a.value.date < b.value.date) 1 else -1 }.map { it.value }
     val days = list.fold(mutableListOf<Pair<String, MutableList<GroupExpense>>>()) { acc, x ->
         val last = acc.lastOrNull()
@@ -129,7 +130,7 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val mineT = transfers.filter { it.from == Ledger.ME || it.to == Ledger.ME }
 
     fun quickAdd() {
-        val p = Ledger.parseQuickExpense(text)
+        val p = Ledger.parseQuickExpense(text, cur)
         if (p == null) { bad = true; return }
         val x = GroupExpense(Ids.uid(), Dates.today(), p.title, p.amount, Ledger.ME, "expense")
         app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses + x) else it }) }

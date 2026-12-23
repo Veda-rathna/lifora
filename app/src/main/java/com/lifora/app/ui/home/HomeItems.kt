@@ -1,5 +1,6 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -173,7 +174,7 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compos
             if (task != null && !isFollow) GlassCheck(leaving, Modifier.rowCheck().semantics { contentDescription = "Mark ${item.title} done" }, onChange = { doneItem(app, item) })
             else Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { if (leaving) GlassCheck(true) else Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = Lc.muted) }
         },
-        amount = item.amount?.let { fmtMoney(it, state.settings.currency) }, amountColor = if (item.kind == "income") Lc.ok else Color.Unspecified,
+        amount = item.amount?.let { fmtMoney(it, state.settings.money) }, amountColor = if (item.kind == "income") Lc.ok else Color.Unspecified,
         trailing = {
             if (high && item.amount == null) Pill("High")
             MoreMenu(

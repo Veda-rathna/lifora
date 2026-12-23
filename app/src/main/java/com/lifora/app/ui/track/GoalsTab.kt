@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.domain.money
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.Icons
@@ -101,7 +102,7 @@ private fun dueText(g: Goal, daysLeft: Int?): String {
 /** Money, steps and habits of a goal in words: the card joins them, the edit form lists them with the monthly amount. */
 internal fun progressLines(state: State, goal: Goal, monthly: Boolean = true): List<String> {
     val p = Goals.goalProgress(state, goal, Dates.today())
-    val cur = state.settings.currency
+    val cur = state.settings.money
     return listOfNotNull(
         p.money?.let { m ->
             "${fmtMoney(m.saved, cur)} of ${fmtMoney(m.target, cur)}" +

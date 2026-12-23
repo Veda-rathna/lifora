@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
@@ -134,17 +135,17 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
 @Composable
 internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start: GroupExpense?, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     val scope = rememberCoroutineScope()
     val ids = group.members.map { it.id }
     var x by remember { mutableStateOf(expense ?: start ?: GroupExpense(Ids.uid(), Dates.today(), "", 0.0, Ledger.ME, "expense", among = ids)) }
     var exact by remember { mutableStateOf(!expense?.shares.isNullOrEmpty()) }
     val among = if (!x.among.isNullOrEmpty()) x.among!! else ids
     val shares = x.shares ?: emptyMap()
-    val assigned = Math.round(shares.values.sum() * 100) / 100.0
-    val left = Math.round((x.amount - assigned) * 100) / 100.0
+    val assigned = cur.round(shares.values.sum())
+    val left = cur.round(x.amount - assigned)
     val settle = x.kind == "settle"
-    val ok = x.amount > 0 && (if (settle) !x.to.isNullOrEmpty() && x.to != x.paidBy else if (exact) Math.abs(left) < 0.005 && assigned > 0 else among.isNotEmpty())
+    val ok = x.amount > 0 && (if (settle) !x.to.isNullOrEmpty() && x.to != x.paidBy else if (exact) Math.abs(left) < 0.0005 && assigned > 0 else among.isNotEmpty())
     val each = if (!exact && among.isNotEmpty()) Ledger.expenseShares(x.copy(shares = null, among = among), ids) else emptyMap()
     val title = if (expense != null) (if (settle) "Edit payment" else "Edit expense") else if (settle) "Record a payment" else "Add to ${group.name}"
     AddSheet(title, onClose, onSave = {

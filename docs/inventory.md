@@ -1001,7 +1001,7 @@ Order of sections on the page (top → bottom):
 - Switch "Use my real task lengths" desc "Auto-plan stretches estimates by how long tasks really take" + second line `ratioLine(state)` (lib/estimates.ts, e.g. ratio of actual/estimate) → `estimatePad`.
 
 ### 8.4 Money and reminders
-- "Currency" desc "Used for every amount" → Select INR, USD, EUR, GBP, AED, SGD, AUD, CAD, LKR, MYR → `currency` (default INR).
+- (Android since 3.1.0: a page of its own with every currency and how amounts look, see docs/ARCHITECTURE.md "Currency".) "Currency" desc "Used for every amount" → Select INR, USD, EUR, GBP, AED, SGD, AUD, CAD, LKR, MYR → `currency` (default INR).
 - "Task reminders" desc "Days before the due date, e.g. 1 or 3, 1" → OffsetsInput → `taskReminders`.
 - "Bill reminders" desc "Days before a subscription renews, e.g. 7, 1" → OffsetsInput → `subReminders`.
 

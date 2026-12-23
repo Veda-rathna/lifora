@@ -1,5 +1,7 @@
 package com.lifora.app.ui.notifications
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +70,7 @@ fun NotificationsScreen(focus: String?) {
     val list = Engine.visibleNotifications(state.notifications, nowIsoString())
         .sortedWith(compareBy<AppNotification> { it.read }.thenByDescending { it.createdAt })
     val unread = list.count { !it.read }
-    val currency = state.settings.currency
+    val currency = state.settings.money
     val shown = list.take(60)
     val entries = buildList {
         val fresh = shown.filter { !it.read }
@@ -113,19 +115,10 @@ fun NotificationsScreen(focus: String?) {
 
 private fun snoozeIso(hours: Long): String = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC).format(Instant.now().plusSeconds(hours * 3600))
 
-/** The stored sentence with money in the person's currency and dates written out (the stored text stays as it is). */
-private fun readable(body: String, currency: String): String {
-    fun money(v: String) = v.toDoubleOrNull()?.let { fmtMoney(it, currency) } ?: v
-    return body
-        .replace(Regex("""^(\d+(?:\.\d+)?)(?= due on | left for | will be charged)""")) { money(it.value) }
-        .replace(Regex("""(?<=^Spent |spend )(\d+) of (\d+)$""")) { "${money(it.groupValues[1])} of ${money(it.groupValues[2])}" }
-        .replace(Regex("""\d{4}-\d{2}-\d{2}""")) { Dates.nice(it.value) }
-}
-
 @Composable
-private fun NotifRow(n: AppNotification, currency: String, onOpen: () -> Unit, onSnooze: (Long) -> Unit, onRead: () -> Unit) {
+private fun NotifRow(n: AppNotification, currency: MoneyStyle, onOpen: () -> Unit, onSnooze: (Long) -> Unit, onRead: () -> Unit) {
     val day = n.createdAt.take(10)
-    val body = readable(n.body, currency)
+    val body = currency.inSentence(n.body)
     // shaped like ListRow, but the message may take two lines: it is the content and is shown nowhere else
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = onOpen)

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -223,7 +224,7 @@ fun BriefCard(modifier: Modifier = Modifier) {
     val due = b.dueToday.filter { it.done != true }
     val total = b.timed.size + b.dueToday.size
     val done = b.timed.count { it.done == true } + b.dueToday.count { it.done == true }
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val seen = remember(app.modal) { app.prefs.get(TODAY_SEEN_KEY) == ref }
     val m = b.money
     val showMoney = state.settings.briefMoney != false && m.hasIncome
