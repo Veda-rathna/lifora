@@ -59,7 +59,7 @@ Not linked: service costs, Owed, Groups and savings deposits.
 
 1. **The web app is the spec.** Port behaviour, wording and numbers exactly from `src/` of
    `Veda-rathna/remember-app` (checked out at `/home/user/remember-app`). `docs/inventory.md` lists every screen,
-   button, label and rule; tick off what you port. Same user-facing text, same defaults, same order of tabs.
+   button, label and rule; tick off what you port. Same user-facing text and defaults; for where things are, see "Where things are" below.
 2. **Domain functions keep the web names** (`taskStatus`, `completeTask`, `nextDue`...) in an `object` named after the
    file (`engine.ts` -> `object Engine`). Pure functions taking and returning `State`/model values (immutable `copy`).
 3. **Port the tests too.** Every `src/lib/*.test.ts` case becomes a JUnit test in `app/src/test/.../domain/`.
@@ -102,6 +102,19 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are
   `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
 - `TapThroughTest` opens every page, menu and add form; keep it passing.
+
+## Where things are (More, Money, Settings)
+
+Nothing the web can do is left out, but it is reached in fewer steps. Never put a "More" inside a page that was opened from More.
+
+- The bar has Home, Calendar, Tasks, Money and More, on tablets too. More is a sheet of six tiles and Settings: `Place` (`ui/shell/Places.kt`).
+  Each place is a page about one thing. Behind them are the old routes (`track`, `assets`) with a `focus`, so links, widgets and notifications
+  keep working. `app.open(place)` starts a place afresh; `app.go(tab, focus)` is for links to one item.
+- Habits, Goals, Focus and Progress (Week review, Balance, Insights) are the web's Track tab. Assets and Renewals are its Assets tab.
+- Money has nine tabs (`MONEY_TABS`) for the web's 14 sections. Sections that belong together share a tab with a `Segmented` switch on top:
+  Expenses/Report, Bills/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
+- Settings is a list of eight pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
+- A new feature goes into the page it belongs to. A seventh tile needs a very good reason.
 
 ## Not the same as the web (on purpose)
 

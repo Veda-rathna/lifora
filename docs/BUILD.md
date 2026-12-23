@@ -20,6 +20,10 @@ sdk.dir=/path/to/Android/Sdk
 
 Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 
+## Trying something out next to the real app
+`./gradlew assembleLab` makes `app/build/outputs/apk/lab/app-lab.apk`: the release build under its own name ("Lifora Test", `com.lifora.app.lab`), so it
+installs beside the real app. It signs in to the same account and changes the same data.
+
 ## Signing
 `keystore.properties` (never commit it, it is in `.gitignore`):
 ```

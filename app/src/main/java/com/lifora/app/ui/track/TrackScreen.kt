@@ -29,11 +29,12 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Space
 
-private val VIEWS = listOf("habits" to "Habits", "goals" to "Goals", "focus" to "Focus", "review" to "Week review", "balance" to "Balance", "insights" to "Insights")
+/** The page "Progress": three ways to look back. Habits, Goals and Focus are pages of their own (see Place). */
+private val PROGRESS = listOf("review" to "Week review", "balance" to "Balance", "insights" to "Insights")
 
 /**
- * The Track tab (Track.tsx): Habits, Goals, Focus, Week review, Balance and Insights.
- * [focus] as the web: "insights", "timer", "review", "goals", a goal id (opens Goals on that goal) or a habit id (Habits, heatmap on it).
+ * What the web has in its Track tab (Track.tsx), as four pages: Habits, Goals, Focus and Progress.
+ * [focus] as the web: "habits", "insights", "timer", "review", "goals", a goal id (opens Goals on that goal) or a habit id (Habits, heatmap on it).
  */
 @Composable
 fun TrackScreen(focus: String?, initialView: String? = null) {
@@ -71,12 +72,13 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
 
     GlassPage(header = {
         when {
-            view == "habits" && !showArchived -> PageHeader("Track", "New habit", { editHabit = NEW })
-            view == "goals" -> PageHeader("Track", "New goal", { editGoal = NEW })
-            else -> PageHeader("Track")
+            view == "habits" && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW })
+            view == "goals" -> PageHeader("Goals", "New goal", { editGoal = NEW })
+            view == "habits" -> PageHeader("Habits")
+            view == "focus" -> PageHeader("Focus")
+            else -> PageHeader("Progress")
         }
-        // like the web's SubNav `show`: what does not fit goes behind "More"
-        Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(VIEWS, view, { view = it }, tabletCap = 6, wideCap = 6) }
+        if (PROGRESS.any { it.first == view }) Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(PROGRESS, view, { view = it }) }
     }) { pad ->
         LazyColumn(
             Modifier.widthIn(max = TrackMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),

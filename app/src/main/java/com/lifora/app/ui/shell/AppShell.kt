@@ -34,7 +34,9 @@ import androidx.compose.ui.platform.LocalDensity
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.lifora.app.ui.components.GlassAsk
-import com.lifora.app.ui.components.GlassSheet
+import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.Tile
+import com.lifora.app.ui.components.TileSheet
 import com.lifora.app.ui.components.LocalBottomBar
 import com.lifora.app.ui.components.LocalGlassBackdrop
 import com.lifora.app.ui.components.LocalOwnLight
@@ -65,8 +67,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -123,7 +123,7 @@ val Tab.icon: ImageVector
 
 /**
  * The signed-in app: bottom bar on phones (Home, Calendar, Tasks, Money, More), a side rail on wider
- * screens and phones turned sideways. Android's back button walks the screen history; on Home it asks
+ * screens and phones turned sideways. More opens the [Place]s. Android's back button walks the screen history; on Home it asks
  * for a second press before closing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -182,15 +182,10 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
             }
         }
 
-        if (moreOpen) GlassSheet({ moreOpen = false }) {
-            Column(Modifier.navigationBarsPadding()) {
-                Text("More", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-                for (t in Tab.MORE) ListItem(
-                    headlineContent = { Text(t.label) }, supportingContent = { Text(MORE_HINT[t].orEmpty(), color = Lc.muted) },
-                    leadingContent = { Icon(t.icon, null) },
-                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    modifier = Modifier.padding(horizontal = 8.dp).clickable { moreOpen = false; app.go(t) },
-                )
+        if (moreOpen) {
+            fun open(p: Place) { moreOpen = false; app.open(p) }
+            TileSheet("More", Place.TILES.map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
+                ListRow(Place.SETTINGS.label, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
             }
         }
 
@@ -203,8 +198,6 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
         }
     }
 }
-
-private val MORE_HINT = mapOf(Tab.TRACK to "Habits, goals, focus timer and week review", Tab.ASSETS to "Bike, car, appliances and renewals", Tab.SETTINGS to "Account, alerts, categories and backups")
 
 /** A short message, with Undo when there is one: one pill of the same glass, width and side gaps as the tab bar under it. */
 @Composable
@@ -235,14 +228,13 @@ private val MessageShape = RoundedCornerShape(26.dp)
 /** Height of the floating tab bar with the gaps around it. */
 private val TAB_BAR = 82.dp
 
-/** Tablets and phones turned sideways: a floating glass column of tabs. A short screen shows the four main tabs and More, icons only. */
+/** Tablets and phones turned sideways: a floating glass column of tabs. The same five as on phones; a short screen shows icons only. */
 @Composable
 private fun SideRail(tab: Tab, short: Boolean, onGo: (Tab) -> Unit, onMore: () -> Unit) {
-    val items = if (short) Tab.PHONE_MAIN else Tab.NAV
-    Box(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.glass(Lc, RoundedCornerShape(34.dp), Lc.glassBar).padding(6.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (t in items) RailItem(t.icon, t.label, tab == t, !short) { onGo(t) }
-            if (short) { val inMore = tab in Tab.MORE; RailItem(if (inMore) tab.icon else Icons.Outlined.Menu, "More", inMore, false, onMore) }
+            for (t in Tab.PHONE_MAIN) RailItem(t.icon, t.label, tab == t, !short) { onGo(t) }
+            RailItem(Icons.Outlined.Menu, "More", tab in Tab.MORE, !short, onMore)
         }
     }
 }
@@ -290,7 +282,7 @@ internal fun tabEdges(n: Int, width: Float, pos: Float, open: Float): FloatArray
 private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
     val c = Lc
     val inMore = tab in Tab.MORE
-    val items = Tab.PHONE_MAIN.map { Triple(it, it.icon, it.label) } + Triple(if (inMore) tab else null, if (inMore) tab.icon else Icons.Outlined.Menu, if (inMore) tab.label else "More")
+    val items = Tab.PHONE_MAIN.map { Triple(it, it.icon, it.label) } + Triple(null, Icons.Outlined.Menu, "More")
     val n = items.size
     val current = if (inMore) items.lastIndex else Tab.PHONE_MAIN.indexOf(tab)
     var saying by remember { mutableStateOf(false) }

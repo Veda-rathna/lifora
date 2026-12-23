@@ -64,7 +64,6 @@ fun TemplateSettings(initialEditing: String? = null) {
         app.toast("Template deleted")
     }
 
-    SHead("Templates")
     SCard {
         if (list.isEmpty()) SBlock { Text("No templates yet. Open a task and choose Save as template.", style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
         for (tpl in list) key(tpl.id) {

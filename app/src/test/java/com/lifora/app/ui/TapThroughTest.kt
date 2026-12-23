@@ -109,10 +109,14 @@ class TapThroughTest {
         return out
     }
 
+    /** Every place under More, by name. */
+    private val PLACES = listOf("Habits", "Goals", "Focus", "Progress", "Assets", "Renewals", "Settings")
+
+    /** A tab of the bar, or a place under More. */
     private fun goTab(label: String) {
         closeAll()
-        if (label in listOf("Track", "Assets", "Settings")) {
-            tap(isTab and (hasContentDescription("More") or hasContentDescription("Track") or hasContentDescription("Assets") or hasContentDescription("Settings")))
+        if (label in PLACES) {
+            tap(barTab("More"))
             tap(inDialog(hasText(label) and hasClickAction()))
         } else tap(barTab(label))
         assertEquals("sheet still open after going to $label", 0, dialogs())
@@ -130,6 +134,13 @@ class TapThroughTest {
         }
         assertEquals("More sections sheet still open after $label", 0, dialogs())
         rule.onNode(isTab and hasText(label)).assertIsSelected()
+    }
+
+    /** The switch at the top of a page that holds two sections, like Bills and Subscriptions. */
+    private fun switchTo(label: String) {
+        val side = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasText(label)
+        tap(side)
+        rule.onNode(side).assertIsSelected()
     }
 
     /** Every "..." on the page (first two of a kind) and the header button open something that Back closes. */
@@ -166,7 +177,8 @@ class TapThroughTest {
         start()
         val pages = listOf(
             "Home" to listOf("Add"), "Calendar" to listOf("New event"), "Tasks" to listOf("New task"), "Money" to listOf("Add to Money"),
-            "Track" to listOf("New habit"), "Assets" to listOf("New asset"), "Settings" to emptyList(), "Home" to emptyList(),
+            "Habits" to listOf("New habit"), "Goals" to listOf("New goal"), "Focus" to emptyList(), "Progress" to emptyList(),
+            "Assets" to listOf("New asset"), "Renewals" to listOf("New renewal"), "Settings" to emptyList(), "Home" to emptyList(),
         )
         var last = emptyList<String>()
         for ((page, header) in pages) {
@@ -197,28 +209,35 @@ class TapThroughTest {
 
     @Test fun `money sections`() {
         start(); goTab("Money")
-        val adds = mapOf(
-            "Overview" to "Add to Money", "Accounts" to "New account", "Expenses" to "Add expense", "Budgets" to "New budget", "Bills" to "New bill", "Subscriptions" to "New subscription",
-            "Income" to "Add income", "Received" to "Add received money", "Savings" to "New savings goal", "Net worth" to "New account", "Report" to "Add expense",
-            "Owed" to "Add money owed", "Groups" to "New group", "Trading" to "New trade",
+        // tab, then its two sections when it has a switch; all 14 sections of the web are here
+        val adds = listOf(
+            "Overview" to listOf(null to "Add to Money"), "Expenses" to listOf("Expenses" to "Add expense", "Report" to "Add expense"),
+            "Bills" to listOf("Bills" to "New bill", "Subscriptions" to "New subscription"), "Budgets" to listOf(null to "New budget"),
+            "Income" to listOf("Income" to "Add income", "Received" to "Add received money"), "Accounts" to listOf("Accounts" to "New account", "Net worth" to "New account"),
+            "Savings" to listOf(null to "New savings goal"), "Shared" to listOf("Owed" to "Add money owed", "Groups" to "New group"), "Trading" to listOf(null to "New trade"),
         )
-        for ((s, add) in adds) { goSection(s); pokePage("Money/$s", listOf(add)) }
+        assertEquals(14, adds.sumOf { it.second.size })
+        for ((tab, sides) in adds) {
+            goSection(tab)
+            for ((side, add) in sides) { if (side != null) switchTo(side); pokePage("Money/$tab/${side.orEmpty()}", listOf(add)) }
+        }
         report()
     }
 
-    @Test fun `track and assets sections`() {
-        start(); goTab("Track")
-        for ((s, add) in listOf("Goals" to "New goal", "Focus" to null, "Week review" to null, "Balance" to null, "Insights" to null, "Habits" to "New habit")) {
-            goSection(s)
-            pokePage("Track/$s", listOfNotNull(add))
-        }
-        goTab("Assets")
-        for ((s, add) in listOf("Renewals" to "New renewal", "Assets" to "New asset")) { goSection(s); pokePage("Assets/$s", listOf(add)) }
+    @Test fun `places under More`() {
+        start(); goTab("Progress")
+        for (s in listOf("Balance", "Insights", "Week review")) { goSection(s); pokePage("Progress/$s", emptyList()) }
+        // from one place to another of the same kind, and Back goes Home, not through each of them
+        goTab("Goals"); goTab("Habits")
+        assertTrue(exists(cd("New habit")))
+        back()
+        rule.onNode(barTab("Home")).assertIsSelected()
+        goTab("Renewals"); goTab("Assets")
         // one asset's own page, and back
         tap(hasText("Swift car") and hasClickAction())
         pokePage("Asset page", listOf("New schedule"))
         back()
-        assertTrue("Back from an asset page did not return to the list", exists(isTab and hasText("Renewals")))
+        assertTrue("Back from an asset page did not return to the list", exists(cd("New asset")))
         report()
     }
 
@@ -273,17 +292,17 @@ class TapThroughTest {
 
     @Test fun `ticks on Tasks and Goals`() {
         start(); goTab("Tasks"); tickAndUndo("Tasks", Regex("Mark .* done"), 4)
-        goTab("Track"); goSection("Goals"); tickAndUndo("Goals", Regex("Mark .* done"))
+        goTab("Goals"); tickAndUndo("Goals", Regex("Mark .* done"))
     }
 
     @Test fun `ticks on Habits`() {
-        start(); goTab("Track"); goSection("Habits"); tickAndUndo("Habits", Regex("Mark (?!Drink).* done today"))
+        start(); goTab("Habits"); tickAndUndo("Habits", Regex("Mark (?!Drink).* done today"))
     }
 
     @Test fun `ticks on Money`() {
         start(); goTab("Money")
         goSection("Bills"); tickAndUndo("Bills", Regex("Mark .* paid"))
-        goSection("Subscriptions"); tickAndUndo("Subscriptions", Regex("Mark .* paid"))
+        switchTo("Subscriptions"); tickAndUndo("Subscriptions", Regex("Mark .* paid"))
         goSection("Income"); tickAndUndo("Income", Regex("Mark .* received"))
     }
 
@@ -370,7 +389,7 @@ class TapThroughTest {
     }
 
     @Test fun `tick a habit and mark a bill paid`() {
-        start(); goTab("Track")
+        start(); goTab("Habits")
         val log = state.habits.map { it.log }
         val tick = SemanticsMatcher("habit tick") { n -> n.descriptions.any { it.startsWith("Mark ") && it.endsWith(" done today") } } and hasClickAction()
         tap(tick)
@@ -387,7 +406,7 @@ class TapThroughTest {
     }
 
     @Test fun `toggle a settings switch`() {
-        start(); goTab("Settings")
+        start(); goTab("Settings"); tap(button("General"))
         val was = state.settings.areaNudge != false
         val row = hasText("Life area nudges") and hasClickAction()
         // bring the row up from under the floating tab bar, as a thumb would
@@ -398,6 +417,26 @@ class TapThroughTest {
         assertEquals(!was, state.settings.areaNudge != false)
         tap(row)
         assertEquals(was, state.settings.areaNudge != false)
+    }
+
+    @Test fun `every page of Settings opens, and Back returns to the list`() {
+        start(); goTab("Settings")
+        val pages = mapOf(
+            "Notifications" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Finish early", "Alert before timed tasks", "Tasks", "Bills"),
+            "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Use my real task lengths"),
+            "Google Calendar" to emptyList(), "Life areas" to listOf("Career", "Add area"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
+            "General" to listOf("Currency", "Home screen widgets", "Quick guide", "Voice language", "Estimate asset values", "Life area nudges", "Monthly review"),
+            "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
+        )
+        for ((page, has) in pages) {
+            tap(button(page))
+            assertTrue("$page has no way back", exists(cd("Back")))
+            for (x in has) assertTrue("Settings/$page has no \"$x\"", exists(hasText(x)))
+            pokePage("Settings/$page", emptyList())
+            back()
+            assertTrue("Back from $page did not return to the list", exists(button("Backup and export")) && !exists(cd("Back")))
+        }
+        report()
     }
 
     @Test fun `change calendar through all views`() {

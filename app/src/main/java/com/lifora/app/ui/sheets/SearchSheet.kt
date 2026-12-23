@@ -77,6 +77,7 @@ import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
+import com.lifora.app.ui.shell.Place
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.icon
@@ -150,7 +151,8 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
             if (q.isBlank()) LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = !wide), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.sm, vertical = Space.md)) {
                 item { Label("Go to") }
-                items(Tab.MORE + Tab.NOTIFICATIONS) { t -> RecentRow(t.icon, t.label) { onClose(); app.go(t) } }
+                items(Place.entries) { p -> RecentRow(p.icon, p.label) { onClose(); app.open(p) } }
+                item { RecentRow(Tab.NOTIFICATIONS.icon, Tab.NOTIFICATIONS.label) { onClose(); app.go(Tab.NOTIFICATIONS) } }
                 if (recent.isNotEmpty()) {
                     item { Label("Recent") }
                     items(recent) { r -> RecentRow(Icons.Outlined.Search, r) { q = r } }

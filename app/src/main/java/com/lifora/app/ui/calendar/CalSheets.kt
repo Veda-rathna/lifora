@@ -340,7 +340,7 @@ private fun HabitDetail(ev: CalEvent, hb: com.lifora.app.model.Habit, refDate: S
     val future = ev.date > refDate
     CalSheet(hb.name, onClose, footer = {
         Spacer(Modifier.weight(1f))
-        GhostButton("Open in Track", onGo)
+        GhostButton("Open in Habits", onGo)
         if (!future && target > 1 && c > 0) GhostButton("Undo one", { onHabit(-1) })
         if (!future) {
             if (target > 1) PrimaryButton("Add one", { onHabit(1) }, enabled = !done, icon = Icons.Outlined.Add)

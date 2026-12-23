@@ -23,7 +23,6 @@ fun PlanSettings() {
     val days = s.workDays?.takeIf { it.isNotEmpty() } ?: (0..6).toList()
     val ratio = Estimates.ratioLine(state)
     fun set(f: (com.lifora.app.model.Settings) -> com.lifora.app.model.Settings) = app.update { it.copy(settings = f(it.settings)) }
-    SHead("Planning")
     SCard {
         SRow("Day starts", controlWidth = CONTROL_W) { TimeField(s.workStart ?: "09:00", { v -> if (v != null) set { it.copy(workStart = v) } }) }
         SRow("Day ends", controlWidth = CONTROL_W) { TimeField(s.workEnd ?: "21:00", { v -> if (v != null) set { it.copy(workEnd = v) } }) }

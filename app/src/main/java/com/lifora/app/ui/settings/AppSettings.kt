@@ -12,8 +12,10 @@ import com.lifora.app.ui.guide.GuideLauncher
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 
+private val CURRENCIES = listOf("INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD", "LKR", "MYR")
+
 /**
- * Settings > App and Extras (SettingsMore.tsx AppSettings). The install row of the web is left out: the app is always installed.
+ * Settings > General: currency, App and Extras (SettingsMore.tsx AppSettings). The install row of the web is left out: the app is always installed.
  */
 @Composable
 fun AppSettings() {
@@ -22,9 +24,11 @@ fun AppSettings() {
     fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
     var widgets by remember { mutableStateOf(false) }
     if (widgets) WidgetsSheet { widgets = false }
-    SHead("App")
     SCard {
-        ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more", line = false)
+        SRow("Currency", controlWidth = CONTROL_W) {
+            SelectField(CURRENCIES.map { it to it }, s.currency, { v -> set { it.copy(currency = v) } }, sheetTitle = "Currency")
+        }
+        ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more")
         SRow("Quick guide") {
             SecondaryButton("Show guide", {
                 set { it.copy(guideDone = false, guideStep = 0) }

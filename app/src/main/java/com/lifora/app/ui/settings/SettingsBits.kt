@@ -153,11 +153,12 @@ internal fun SRow(
 
 /** A row that does something when tapped: label, optional small line, chevron. */
 @Composable
-internal fun ActionRow(label: String, onClick: () -> Unit, desc: String? = null, danger: Boolean = false, line: Boolean = true) {
+internal fun ActionRow(label: String, onClick: () -> Unit, desc: String? = null, danger: Boolean = false, line: Boolean = true, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Row(
         Modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
+        if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = Lc.muted)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = if (danger) Lc.bad else Lc.ink)
             if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)

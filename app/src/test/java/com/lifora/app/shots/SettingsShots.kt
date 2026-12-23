@@ -101,29 +101,29 @@ class SettingsShots {
 
     private fun shoot(name: String, state: State, devices: List<Device> = DEVICES, content: @Composable () -> Unit) { for (d in devices) Harness.shoot(d, name) { Host(state, content) } }
 
-    // Settings top to bottom: one shot per screenful (px offsets for 360dp at 3x are about 2000 px per step)
-    @Test fun settingsTop() = shoot("settings_0", data) { SettingsScreen(null) }
-    @Test fun settingsPage2() = shoot("settings_1", data) { SettingsScreen(null, 1900) }
-    @Test fun settingsPage3() = shoot("settings_2", data) { SettingsScreen(null, 3800) }
-    @Test fun settingsPage4() = shoot("settings_3", data) { SettingsScreen(null, 5700) }
-    @Test fun settingsPage5() = shoot("settings_4", data) { SettingsScreen(null, 7600) }
-    @Test fun settingsBottom() = shoot("settings_end", data) { SettingsScreen(null, 99999) }
-    @Test fun settingsEmptyEnd() = shoot("settings_empty_end", empty, listOf(Device.GALAXY_360)) { SettingsScreen(null, 99999) }
+    @Test fun settingsHome() = shoot("settings_home", data) { SettingsScreen(null) }
+    @Test fun settingsNotifications() = shoot("settings_notifications", data) { SettingsScreen("notifications") }
+    @Test fun settingsPlanning() = shoot("settings_planning", data) { SettingsScreen("planning") }
+    @Test fun settingsAreas() = shoot("settings_areas", data) { SettingsScreen("areas") }
+    @Test fun settingsCategories() = shoot("settings_categories", data) { SettingsScreen("categories") }
+    @Test fun settingsTemplates() = shoot("settings_templates", data) { SettingsScreen("templates") }
+    @Test fun settingsGeneral() = shoot("settings_general", data) { SettingsScreen("general") }
+    @Test fun settingsBackup() = shoot("settings_backup", data) { SettingsScreen("backup:2026-12") }
 
     @Test fun pdfModal() = shoot("settings_pdf_modal", data) { SettingsScreen(null); PdfModal({}) }
     @Test fun pdfModalTasks() = shoot("settings_pdf_modal_tasks", data, listOf(Device.GALAXY_360)) { SettingsScreen(null); PdfModal({}, "tasks") }
     @Test fun excelModal() = shoot("settings_excel_modal", data) { SettingsScreen(null); ExcelModal({}) }
     @Test fun excelModalCustom() = shoot("settings_excel_modal_custom", data, listOf(Device.GALAXY_360, Device.SMALL_320)) { SettingsScreen(null); ExcelModal({}, "custom") }
     @Test fun restoreConfirm() = shoot("settings_restore_confirm", data) {
-        SettingsScreen(null, 99999)
+        SettingsScreen("backup")
         AskReplica("Restore this backup?", "All current data in your account is replaced with the data in the file.", "Replace my data")
     }
     @Test fun restoreError() = shoot("settings_restore_error", data, listOf(Device.GALAXY_360)) {
-        SettingsScreen(null, 99999)
+        SettingsScreen("backup")
         AskReplica("This file cannot be restored", "This file is not a Lifora backup.", "OK", danger = false)
     }
     @Test fun eraseConfirm() = shoot("settings_erase_confirm", data, listOf(Device.GALAXY_360)) {
-        SettingsScreen(null, 99999)
+        SettingsScreen("backup")
         AskReplica("Erase all data?", "Everything in your account is erased, on every device. This cannot be undone. Download a backup first if you may need it.", "Erase everything")
     }
 
