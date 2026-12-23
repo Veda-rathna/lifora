@@ -113,7 +113,7 @@ internal fun TimeGrid(
                         val folds = allOpen && list.size > 2
                         if (nMore > 0 || folds) Text(
                             if (folds) (if (colW < 80.dp) "Less" else "Show less") else "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp), color = Lc.muted, maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { allOpen = !allOpen }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(Corners.Event).clickable(role = Role.Button) { allOpen = !allOpen }
                                 .semantics { contentDescription = if (folds) "Show fewer all-day items" else "Show $nMore more all-day" }.wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 6.dp),
                         )
                     }
