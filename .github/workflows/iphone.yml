@@ -6,12 +6,9 @@ on:
     paths: ['ios/**', 'phone/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/iphone.yml', '.github/iphone/**']
 permissions:
   contents: read
-concurrency:
-  group: iphone-${{ github.ref }}
-  cancel-in-progress: true
 env:
-  # the last step of the Kotlin compiler needs more memory than the other builds
-  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g
+  # the last step of the Kotlin compiler needs more memory than the other builds, and a collector that wastes less of the time
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx5g -XX:+UseParallelGC'"
   # the Google client of type "iOS": not a secret, only kept out of the code
   LIFORA_GOOGLE_IOS_CLIENT_ID: ${{ vars.LIFORA_GOOGLE_IOS_CLIENT_ID || secrets.LIFORA_GOOGLE_IOS_CLIENT_ID }}
 jobs:
