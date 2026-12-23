@@ -1,0 +1,187 @@
+package com.lifora.app.ui.money
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Accounts
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Engine
+import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Ledger
+import com.lifora.app.domain.Outlook
+import com.lifora.app.domain.Range
+import com.lifora.app.domain.roundMoney
+import com.lifora.app.model.PersonEntryKind
+import com.lifora.app.model.State
+import com.lifora.app.ui.components.BarsCard
+import com.lifora.app.ui.components.RoomCard
+import com.lifora.app.ui.components.RoomLine
+import com.lifora.app.ui.components.RoomWall
+import com.lifora.app.ui.components.monthName
+import com.lifora.app.ui.theme.Lc
+
+// What the Money pages of the computer app show under their lists (see ui/components/RoomCards.kt).
+
+private const val LINES = 6
+
+private fun whole(n: Double, state: State) = fm(Math.round(n).toDouble(), state)
+
+/** Bars of months, each with its amount under the mouse. */
+@Composable
+internal fun MonthsCard(title: String, note: String, months: List<Outlook.Month>, state: State) =
+    BarsCard(title, note, months.map { maxOf(0.0, it.amount) }, months.map { monthName(it.month) }, months.map { "${monthName(it.month)} ${it.month.take(4)}, ${whole(it.amount, state)}" })
+
+/** Names with a bar and an amount, the largest first. */
+@Composable
+internal fun SharesCard(title: String, note: String?, rows: List<Pair<String, Double>>, state: State) = RoomCard(title, note) {
+    val most = maxOf(1.0, rows.maxOf { it.second })
+    val w = columnWidth(rows.map { whole(it.second, state) }, MaterialTheme.typography.bodyMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { rows.forEachIndexed { k, (name, n) -> BarRow(name, n / most, whole(n, state), w, top = k == 0) } }
+}
+
+/** Bills and subscriptions: when the money leaves, what a year of it looks like, and the last payments. */
+@Composable
+internal fun BillsRoom(state: State, ref: String, columns: Int, tasks: Boolean) {
+    val from = if (tasks) state else state.copy(tasks = emptyList())
+    val soon = remember(state, ref) { Outlook.billsUntil(from, Dates.addDays(ref, 30), ref) }
+    val months = remember(state, ref) { Outlook.billMonths(from, 12, ref) }
+    val paid = remember(state) { Engine.expenses(state).filter { it.source == "subscription" || tasks && it.source == "task" }.take(LINES) }
+    RoomWall(columns, buildList {
+        if (soon.isNotEmpty()) add {
+            RoomCard("Next 30 days", whole(soon.sumOf { it.amount }, state)) { for (o in soon.take(LINES)) RoomLine(o.label, day(o.date, ref), fm(o.amount, state)) }
+        }
+        if (months.any { it.amount > 0 }) add { MonthsCard("By month", "Next 12 months, ${whole(months.sumOf { it.amount }, state)}", months, state) }
+        if (paid.isNotEmpty()) add { RoomCard("Last payments") { for (e in paid) RoomLine(e.label, Dates.nice(e.date), fm(e.amount, state)) } }
+    })
+}
+
+private fun day(date: String, ref: String): String = if (Dates.diffDays(ref, date) in 0..1) Dates.relative(date, ref).replaceFirstChar { it.uppercase() } else Dates.nice(date)
+
+/** Income: a year of it, where it came from, and what is on its way. */
+@Composable
+internal fun IncomeRoom(state: State, ref: String, columns: Int) {
+    val months = remember(state, ref) { Outlook.incomeMonths(state, 12, ref) }
+    val year = Finance.monthsBack(12, ref).let { Range(it.first().from, it.last().to) }
+    val by = remember(state, ref) { Finance.incomeIn(state, year).groupBy { it.name }.map { (n, l) -> n to l.sumOf { it.amount } }.sortedByDescending { it.second }.take(8) }
+    val next = remember(state, ref) { Finance.expectedIncome(state, Range(ref, Dates.addDays(ref, 90))) }
+    RoomWall(columns, buildList {
+        if (months.any { it.amount > 0 }) add { MonthsCard("Income by month", "Last 12 months, ${whole(months.sumOf { it.amount }, state)}", months, state) }
+        if (by.isNotEmpty()) add { SharesCard("Where it came from", "Last 12 months", by, state) }
+        if (next.isNotEmpty()) add { RoomCard("Expected", "Next 3 months") { for (e in next.take(LINES)) RoomLine(e.name, day(e.date, ref), fm(e.amount, state)) } }
+    })
+}
+
+/** Accounts: what moved last, and what came in and went out. */
+@Composable
+internal fun AccountsRoom(state: State, columns: Int, onOpen: (String) -> Unit) {
+    val rows = remember(state) { Accounts.latest(state) }
+    if (rows.isEmpty()) return
+    val names = state.accounts.associate { it.id to it.name }
+    val months = Finance.monthsBack(6)
+    val real = rows.filter { it.kind != "transfer" }
+    fun by(sign: Int) = months.map { r -> Outlook.Month(Dates.monthKey(r.from), roundMoney(real.filter { Finance.inRange(it.date.take(10), r) && it.delta * sign > 0 }.sumOf { it.delta * sign })) }
+    val came = by(1); val went = by(-1)
+    RoomWall(columns, buildList {
+        add {
+            RoomCard("Latest activity") {
+                for (e in rows.take(8)) RoomLine(e.title, "${Dates.nice(e.date)} \u00b7 ${names[e.accountId] ?: ""}", (if (e.delta > 0) "+" else MINUS) + fm(Math.abs(e.delta), state), if (e.delta > 0) Lc.ok else Lc.ink) { onOpen(e.accountId) }
+            }
+        }
+        if (went.any { it.amount > 0 }) add { MonthsCard("Money out", "Last 6 months", went, state) }
+        if (came.any { it.amount > 0 }) add { MonthsCard("Money in", "Last 6 months", came, state) }
+    })
+}
+
+/** Budgets: what no budget watches, and how the spending went by day and by month. */
+@Composable
+internal fun BudgetsRoom(state: State, columns: Int) {
+    val ref = Dates.today()
+    val free = remember(state, ref) { Outlook.unbudgeted(state, ref) }
+    val spent = remember(state, ref) { Engine.expenses(state) }
+    val month = Finance.periodRange("month", ref)
+    val days = (0 until Dates.diffDays(month.from, month.to) + 1).map { Dates.addDays(month.from, it) }
+    val byDay = spent.groupBy { it.date.take(10) }.mapValues { (_, l) -> l.sumOf { it.amount } }
+    val months = Finance.monthsBack(6, ref).map { r -> Outlook.Month(Dates.monthKey(r.from), roundMoney(spent.filter { Finance.inRange(it.date.take(10), r) }.sumOf { it.amount })) }
+    RoomWall(columns, buildList {
+        if (days.any { (byDay[it] ?: 0.0) > 0 }) add {
+            BarsCard("Spending this month", whole(months.last().amount, state), days.map { byDay[it] ?: 0.0 }, days.map { Dates.short(it) }, days.map { "${Dates.short(it)}, ${whole(byDay[it] ?: 0.0, state)}" })
+        }
+        if (months.any { it.amount > 0 }) add { MonthsCard("All spending by month", "Last 6 months", months, state) }
+        if (free.isNotEmpty()) add { SharesCard("Without a budget", "This month", free.take(8).map { it.name to it.amount }, state) }
+    })
+}
+
+/** Savings: how the total grew, and the last money in and out. */
+@Composable
+internal fun SavingsRoom(state: State, columns: Int) {
+    val ref = Dates.today()
+    val months = remember(state, ref) { Outlook.savedMonths(state, 12, ref) }
+    val last = remember(state) { state.savingsGoals.flatMap { g -> g.deposits.map { it to g.name } }.sortedByDescending { it.first.date }.take(LINES) }
+    if (last.isEmpty()) return
+    val grew = months.last().amount - months.first().amount
+    RoomWall(columns, listOf(
+        { MonthsCard("Saved in all", if (grew > 0) "${whole(grew, state)} more in 11 months" else "Last 12 months", months, state) },
+        {
+            RoomCard("Last money in and out") {
+                for ((p, name) in last) RoomLine(name, Dates.nice(p.date, true), (if (p.amount >= 0) "+" else MINUS) + fm(Math.abs(p.amount), state), if (p.amount >= 0) Lc.ok else Lc.ink)
+            }
+        },
+    ))
+}
+
+/** Owed: what was given and paid back last, whoever it was. */
+@Composable
+internal fun OwedRoom(state: State, columns: Int, onOpen: (String) -> Unit) {
+    val last = remember(state.people) { state.people.flatMap { p -> p.entries.map { p to it } }.sortedByDescending { it.second.date }.take(8) }
+    val back = state.people.filter { !it.dueDate.isNullOrEmpty() && Ledger.personBalance(it) != 0.0 }.sortedBy { it.dueDate }.take(LINES)
+    val ref = Dates.today()
+    RoomWall(columns, buildList {
+        if (last.isNotEmpty()) add {
+            RoomCard("Latest") {
+                for ((p, e) in last) {
+                    val into = e.kind == PersonEntryKind.REPAID || e.kind == PersonEntryKind.BORROWED
+                    val what = when (e.kind) { PersonEntryKind.LENT -> "You gave"; PersonEntryKind.REPAID -> "Paid you back"; PersonEntryKind.BORROWED -> "You borrowed"; else -> "You paid back" }
+                    RoomLine(p.name, listOfNotNull(what, Dates.nice(e.date), e.note?.takeIf { it.isNotEmpty() }).joinToString(" \u00b7 "), (if (into) "+" else MINUS) + fm(e.amount, state), if (into) Lc.ok else Lc.ink) { onOpen(p.id) }
+                }
+            }
+        }
+        if (back.isNotEmpty()) add {
+            RoomCard("To be settled by") {
+                for (p in back) {
+                    val b = Ledger.personBalance(p)
+                    val late = p.dueDate!! < ref
+                    RoomLine(p.name, (if (late) "Was due " else "") + Dates.nice(p.dueDate, true), fm(Math.abs(b), state), if (b > 0) Lc.ok else Lc.bad, if (late) Lc.bad else Lc.muted) { onOpen(p.id) }
+                }
+            }
+        }
+    })
+}
+
+/** Groups: the last shared expenses, and who should pay whom. */
+@Composable
+internal fun GroupsRoom(state: State, columns: Int, onOpen: (String) -> Unit) {
+    val live = state.groups.filter { it.archived != true }
+    val last = remember(state.groups) { live.flatMap { g -> g.expenses.map { g to it } }.sortedByDescending { it.second.date }.take(8) }
+    val pay = remember(state.groups) { live.flatMap { g -> Ledger.settleUp(Ledger.groupBalances(g)).map { g to it } }.take(8) }
+    RoomWall(columns, buildList {
+        if (last.isNotEmpty()) add {
+            RoomCard("Latest shared expenses") {
+                for ((g, x) in last) {
+                    val who = if (x.paidBy == Ledger.ME) "You" else g.members.find { it.id == x.paidBy }?.name ?: "Someone"
+                    RoomLine(if (x.kind == "expense") x.title else x.title.ifEmpty { "Settled up" }, listOf(Dates.nice(x.date), g.name, if (x.kind == "expense") "$who paid" else "$who settled").distinct().joinToString(" \u00b7 "), fm(x.amount, state)) { onOpen(g.id) }
+                }
+            }
+        }
+        if (pay.isNotEmpty()) add {
+            RoomCard("To settle up") {
+                for ((g, t) in pay) {
+                    fun name(id: String, first: Boolean) = if (id == Ledger.ME) (if (first) "You" else "you") else g.members.find { it.id == id }?.name ?: "Someone"
+                    RoomLine("${name(t.from, true)} ${if (t.from == Ledger.ME) "pay" else "pays"} ${name(t.to, false)}", g.name, fm(t.amount, state), if (t.to == Ledger.ME) Lc.ok else if (t.from == Ledger.ME) Lc.bad else Lc.ink) { onOpen(g.id) }
+                }
+            }
+        }
+    })
+}

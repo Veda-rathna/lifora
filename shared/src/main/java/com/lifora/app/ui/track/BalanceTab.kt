@@ -1,5 +1,8 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.monthName
+import com.lifora.app.ui.components.BarChart
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +69,7 @@ internal fun LazyListScope.balanceItems(columns: Int, state: State, app: AppCont
         return
     }
     item("bal-how") { HowItWorks() }
-    cardRows(active, columns, { "b-" + it.id }) { a -> BalanceRow(a) { app.go(Tab.TASKS, "area:" + a.id) } }
+    cardRows(active, columns, { "b-" + it.id }) { a -> BalanceRow(a, if (hasRoom(columns)) state else null) { app.go(Tab.TASKS, "area:" + a.id) } }
     if (idle.isNotEmpty()) item("bal-idle") { IdleList(idle, app) }
 }
 
@@ -99,7 +102,7 @@ private fun IdleList(idle: List<Balance.AreaBalance>, app: AppController) {
 }
 
 @Composable
-private fun BalanceRow(r: Balance.AreaBalance, onClick: () -> Unit) {
+private fun BalanceRow(r: Balance.AreaBalance, open: State? = null, onClick: () -> Unit) {
     val col = parseHexColor(r.color)
     ListRow(
         r.name, meta = if (r.daysSince == null) "No activity yet" else "Last activity ${ago(r.daysSince)}", onClick = onClick,
@@ -110,6 +113,33 @@ private fun BalanceRow(r: Balance.AreaBalance, onClick: () -> Unit) {
             if (r.score == null) Text("Nothing planned", Modifier.padding(start = Space.sm), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             Spacer(Modifier.width(Space.md))
         }) else null,
-        below = { ProgressBar((r.score ?: 0) / 100f, col, description = if (r.score == null) "No score" else "Score ${r.score} of 100") },
+        below = {
+            ProgressBar((r.score ?: 0) / 100f, col, description = if (r.score == null) "No score" else "Score ${r.score} of 100")
+            if (open != null) ScoreParts(r, open, col)
+        },
     )
+}
+
+/** In a wide window: what the score is made of, and the area's last six months. */
+@Composable
+private fun ScoreParts(r: Balance.AreaBalance, state: State, color: androidx.compose.ui.graphics.Color) {
+    val p = r.parts
+    val parts = listOfNotNull(
+        if (p.tasks.due > 0) "Tasks on time" to "${p.tasks.onTime} of ${p.tasks.due}" else null,
+        if (p.habits.planned > 0) "Habits kept" to "${p.habits.done} of ${p.habits.planned}" else null,
+        if (p.goals.count > 0) "Goals reached" to "${Math.round(p.goals.avgPct * 100)}%" else null,
+    )
+    val months = androidx.compose.runtime.remember(state, r.id) { Balance.balanceHistory(state).find { it.id == r.id }?.points.orEmpty() }
+    Row(Modifier.fillMaxWidth().padding(top = Space.md), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((name, value) in parts) Row(Modifier.fillMaxWidth()) {
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
+                Text(value, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+        }
+        if (months.count { it.score != null } > 1) BarChart(
+            months.map { (it.score ?: 0).toFloat() }, Modifier.weight(1f), months.map { monthName(it.month) }, color = color.copy(alpha = .8f), height = 44.dp,
+            description = "Score by month: " + months.joinToString { "${monthName(it.month)} ${it.score ?: "none"}" },
+        )
+    }
 }

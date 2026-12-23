@@ -97,7 +97,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             when (at) {
-                "habits" -> habitsItems(columns.coerceAtMost(2), state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
+                "habits" -> habitsItems(columns, state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
                 "goals" -> goalsItems(columns, state, focus, showDone, { showDone = it }, { editGoal = it })
                 "focus" -> focusItems(columns, state, app)
                 "review" -> reviewItems(state, app, from, { from = it }, { picking = it })

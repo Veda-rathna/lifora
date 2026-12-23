@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.GroupsRoom
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.wideButton
 import com.lifora.app.ui.components.pageColumns
@@ -65,6 +67,7 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
                 else Text("No open groups.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                 if (done.isNotEmpty()) SecondaryButton("${if (showDone) "Hide" else "Show"} finished (${done.size})", { showDone = !showDone }, Modifier.wideButton())
                 if (showDone) GroupGrid(done, cur, { setOpenId(it) })
+                if (hasRoom(pageColumns())) GroupsRoom(state, pageColumns()) { setOpenId(it) }
             }
         }
     }

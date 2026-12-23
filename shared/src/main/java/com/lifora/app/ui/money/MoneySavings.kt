@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.domain.money
@@ -77,6 +78,7 @@ private fun GoalsBody(state: State, goalId: String?, setGoalId: (String?) -> Uni
             for (g in row) Box(Modifier.weight(1f)) { GoalCard(g, state, { setGoalId(g.id) }, { dep = g.id to false }, { dep = g.id to true }) }
             if (row.size < cols) Box(Modifier.weight(cols - row.size.toFloat())) {}
         }
+        if (hasRoom(cols)) SavingsRoom(state, cols)
     }
     val editing = goals.find { it.id == goalId }
     if (adding || editing != null) GoalForm(editing, { setAdding(false); setGoalId(null) })

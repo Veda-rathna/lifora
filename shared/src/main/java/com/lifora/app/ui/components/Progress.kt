@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.theme.Lc
 
 /** Thin rounded bar (web Progress). [value] 0..1 (clamped). */
@@ -127,7 +128,7 @@ fun BarChart(
             }
         }
         if (labels.isNotEmpty()) {
-            if (labels.size <= 8) Row(Modifier.fillMaxWidth()) { for (l in labels) Text(l, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+            if (labels.size <= (if (IS_COMPUTER) 14 else 8)) Row(Modifier.fillMaxWidth()) { for (l in labels) Text(l, maxLines = if (IS_COMPUTER) 1 else Int.MAX_VALUE, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
             else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(labels.first(), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 Text(labels[(labels.size - 1) / 2], style = MaterialTheme.typography.bodySmall, color = Lc.muted)
