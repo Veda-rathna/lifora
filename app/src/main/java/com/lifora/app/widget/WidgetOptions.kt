@@ -47,7 +47,7 @@ data class WidgetOptions(
 
         val LOOKS = listOf(GLASS to "Glass", SOLID to "Solid", CLEAR to "See-through")
         val SIZES = listOf(SMALL to "Small", NORMAL to "Normal", LARGE to "Large")
-        val TASK_LISTS = listOf("today" to "Today", "week" to "Next 7 days", "overdue" to "Overdue", "all" to "All tasks", "inbox" to "Inbox", "waiting" to "Waiting")
+        val TASK_LISTS = WidgetData.TASK_LISTS
         val SIDES = listOf("habits" to "Habits", "agenda" to "Coming up", "bills" to "Bills")
         val PERIODS = listOf("week" to "Week", "month" to "Month", "year" to "Year")
         val CHARTS = listOf("category" to "Categories", "day" to "Days", "month" to "Months")

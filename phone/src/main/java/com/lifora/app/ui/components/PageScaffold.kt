@@ -42,7 +42,7 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
     val app = LocalApp.current
     val state = appState()
     val status by app.store.status.collectAsState()
-    val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= java.time.LocalDate.now().toString()) }
+    val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= com.lifora.app.domain.Dates.today()) }
     Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 12.dp else 20.dp, end = 13.dp, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (onBack != null) GlassIconButton(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack, Modifier.padding(end = 6.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

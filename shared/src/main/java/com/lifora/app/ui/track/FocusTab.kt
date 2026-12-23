@@ -217,7 +217,7 @@ private fun FocusCard(state: State, app: AppController) {
                     for (i in 0 until Focus.ROUNDS) Box(Modifier.size(22.dp, 4.dp).clip(CircleShape).background(if (i < t.round % Focus.ROUNDS) tone else Lc.muted.copy(alpha = .4f)))
                 }
                 if (!f.active) {
-                    if (mode == Focus.FOCUS) GlassTabs(KINDS, t.kind, { settle(); f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
+                    if (mode == Focus.FOCUS) GlassTabs(KINDS, t.kind, { settle(); f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, radio = true)
                     if (t.countsUp) Text("Counts up until you finish, then offers a break to match.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
                     else Lengths(mode, length, drag != null, f) { picking = true }
                 }
@@ -354,7 +354,7 @@ private fun Lengths(mode: String, value: Int, dragging: Boolean, f: FocusControl
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         GlassTabs(
             picks.map { it to "$it" } + (0 to "Custom"), if (value in picks && !dragging) value else 0, { if (it == 0) onCustom() else f.setLength(it) },
-            Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton, description = { if (it == 0) "Custom length" else "$it min" },
+            Modifier.fillMaxWidth(), stretch = true, radio = true, description = { if (it == 0) "Custom length" else "$it min" },
         )
         val saved = if (mode == Focus.FOCUS) f.saved.filter { it !in picks } else emptyList()
         val canSave = mode == Focus.FOCUS && value !in picks

@@ -60,6 +60,8 @@ android {
     }
     // the code the phone and the computer app have in common (docs/ARCHITECTURE.md, "Phone and computer")
     sourceSets["main"].java.srcDir("../shared/src/main/java")
+    // and what only the phones have in common: Android and iPhone
+    sourceSets["main"].java.srcDir("../phone/src/main/java")
     buildFeatures {
         compose = true
         buildConfig = true

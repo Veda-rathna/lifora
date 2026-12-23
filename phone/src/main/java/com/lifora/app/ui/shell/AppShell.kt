@@ -46,8 +46,6 @@ import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.theme.LiforaColors
-import android.app.Activity
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
@@ -74,21 +72,21 @@ import com.lifora.app.domain.Offline
 import com.lifora.app.ui.components.LocalMessages
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.savedstate.read
+import com.lifora.app.platform.platformContext
+import com.lifora.app.platform.screen
 import com.lifora.app.data.Session
 import com.lifora.app.model.User
 import com.lifora.app.data.StateStore
@@ -111,8 +109,7 @@ import androidx.compose.foundation.layout.Arrangement
 
 /**
  * The signed-in app: bottom bar on phones (Home, Calendar, Tasks, Money, More), a side rail on wider
- * screens and phones turned sideways. More opens the [Place]s. Android's back button walks the screen history; on Home it asks
- * for a second press before closing.
+ * screens and phones turned sideways. More opens the [Place]s.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,23 +117,17 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val context = platformContext
     val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope, context.applicationContext) }
     androidx.compose.runtime.SideEffect { if (app.user != user) app.user = user }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
-    val config = LocalConfiguration.current
+    val config = screen()
     val wide = config.screenWidthDp >= 600
     val short = config.screenHeightDp < 500
     var moreOpen by remember { mutableStateOf(false) }
 
-    // Home with nothing open: first back press warns, a second one within 2 seconds closes the app
-    val activity = LocalContext.current as? Activity
-    var armed by remember { mutableLongStateOf(0L) }
-    BackHandler(enabled = tab == Tab.HOME && nav.previousBackStackEntry == null) {
-        if (System.currentTimeMillis() < armed) activity?.finish()
-        else { armed = System.currentTimeMillis() + 2000; app.toast("Press back again to close Lifora") }
-    }
+    LeaveOnBack(app, atStart = tab == Tab.HOME && nav.previousBackStackEntry == null)
 
     androidx.compose.runtime.CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides null) { MessagePill(d) } } }) {
         // the page fills the whole screen and the glass bar floats over it, bending the rows that pass underneath
@@ -156,7 +147,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                                 ) { e ->
                                     // starts as the route's focus; AppController.go changes it while the tab stays open
                                     val sent by remember(e) { e.savedStateHandle.getStateFlow<String?>("go", null) }.collectAsState()
-                                    val at = FocusSent.of(sent, e.arguments?.getString("focus"))
+                                    val at = FocusSent.of(sent, e.arguments?.read { getStringOrNull("focus") })
                                     CompositionLocalProvider(LocalFocusNo provides at.no) { ScreenRegistry.Screen(t, at.focus) }
                                 }
                             }

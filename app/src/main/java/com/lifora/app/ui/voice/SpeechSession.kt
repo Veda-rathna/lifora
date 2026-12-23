@@ -1,20 +1,26 @@
 package com.lifora.app.ui.voice
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognitionService
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import com.lifora.app.domain.Voice
-
-/** What went wrong. [LANGUAGE]: the phone's speech service does not know the chosen language. */
-enum class Problem { DENIED, QUIET, OTHER, LANGUAGE }
 
 /** Maps an android.speech.SpeechRecognizer.ERROR_* code to the web's recogniser error names (see [Voice.errorKind]). */
 fun recognizerErrorName(code: Int): String = when (code) {
@@ -32,16 +38,6 @@ fun problemOf(code: Int): Problem? = when (Voice.errorKind(recognizerErrorName(c
     Voice.ErrorKind.OTHER -> if (code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) Problem.LANGUAGE else Problem.OTHER
     Voice.ErrorKind.IGNORE -> null
 }
-
-/**
- * How the caller helps the listening along. [hints]: words worth listening for (Android 13+). [enough]: the words so far are a whole
- * entry, so a pause may end it. [best]: picks one of the phone's guesses, given the words before it.
- */
-class SpeechHelp(
-    val hints: () -> List<String> = { emptyList() },
-    val enough: (String) -> Boolean = { true },
-    val best: (List<String>, String) -> String = { l, _ -> l.firstOrNull().orEmpty() },
-)
 
 /**
  * One listening turn: words stream to [onText] while the person speaks (interim results).
@@ -210,3 +206,25 @@ class SpeechSession(
         } catch (_: Exception) { null }
     }
 }
+
+/** False when the phone has no speech service at all. */
+internal fun canListen(context: Context): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+
+/** Asks for the microphone; [onResult] says whether it may be used, at once when that is known already. */
+@Composable
+internal fun rememberMicPermission(onResult: (Boolean) -> Unit): () -> Unit {
+    val ctx = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onResult(it) }
+    return { if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) onResult(true) else launcher.launch(Manifest.permission.RECORD_AUDIO) }
+}
+
+/** The phone's page with this app's permissions. */
+internal fun openAppSettings(context: Context) {
+    runCatching {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** The parts of the mic's texts that name Android's own things. */
+internal const val MIC_EXPLAIN = "Your phone will ask to use the microphone. Lifora turns your words into text; the phone's speech service (usually Google) does this."
+internal const val MIC_LANGUAGE = "Your phone cannot listen in this language yet. Add it in the Google app under Settings, Voice, or pick the other one."

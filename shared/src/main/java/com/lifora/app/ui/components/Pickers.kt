@@ -237,7 +237,7 @@ fun DurationField(
                 presets.filter { it in min..max }.map { it to InputsParse.shortDuration(it) } + (CUSTOM to "Custom"), if (custom) CUSTOM else value,
                 { p -> if (p == CUSTOM) open = true else onChange(if (value == p && optional) null else p) },
                 Modifier.fillMaxWidth().semantics { contentDescription = "${label ?: "Length"}, ${if (value == null) "not set" else InputsParse.formatDuration(value)}" },
-                stretch = true, tabRole = Role.RadioButton,
+                stretch = true, radio = true,
             )
             if (custom) PickBox(InputsParse.formatDuration(value), "", Icons.Outlined.Schedule, "Custom length", { open = true }, if (optional) "Clear length" else null, { onChange(null) })
             if (value != null) ends(value)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }

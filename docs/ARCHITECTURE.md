@@ -23,11 +23,12 @@ separate product; the app began as a port of it, which is why names and rules be
 | Folder | What it is |
 | --- | --- |
 | `shared/` | The code both apps have in common: rules, data, sync, and the pages. A plain source folder that `app` and `desktop` each compile; not a module of its own. |
+| `phone/` | The code only the phones have in common (Android and the iPhone app being built): tab bar, glass, voice sheet, what the widgets say. Also a plain folder, compiled by `app`; the same rules as `shared/`. |
 | `app/` | The Android app: its shell (tab bar, rail), glass that bends the page behind it, widgets, alarms, voice, Google Play services. |
 | `desktop/` | The Windows, Linux and Mac app: its window with a side bar, shortcuts, tray, reminders, sign-in through the browser. Compose Multiplatform for desktop; no browser inside. |
 
 - `shared/` never imports `android.*` or `java.awt.*`. What differs between the devices has the same name in both apps: `platform/Platform.kt`, `platform/Mouse.kt`,
-  `ui/components/Glass.kt`, `ui/components/PageScaffold.kt`, `ui/shell/AppShell.kt`, `ui/settings/DeviceRows.kt`, `data/GoogleAccess.kt` and a few more. Add a function to both or neither,
+  `ui/components/Glass.kt` and `GlassDevice.kt`, `ui/components/PageScaffold.kt`, `ui/shell/AppShell.kt`, `ui/settings/DeviceRows.kt`, `data/GoogleAccess.kt` and a few more. Add a function to both or neither,
   and compile both: `./gradlew :app:compileDebugKotlin :desktop:compileKotlin`.
 - `Space.tap` and `Space.row` are smaller on a computer and text is one step smaller (`TOUCH`, `ROW`, `TEXT_STEP`). Use them, not 48.dp.
 - Read the size with `screen()`. On a computer it is the room beside the side bar and follows the window.

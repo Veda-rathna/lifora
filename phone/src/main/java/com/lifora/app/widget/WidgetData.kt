@@ -74,6 +74,9 @@ data class MonthModel(val month: String, val year: String, val weeks: List<List<
  * The rules are the app's own ([Engine], [Bills], [Habits]...): a widget never has a rule of its own.
  */
 object WidgetData {
+    /** The task lists a widget can show, beside those of the life areas. */
+    val TASK_LISTS = listOf("today" to "Today", "week" to "Next 7 days", "overdue" to "Overdue", "all" to "All tasks", "inbox" to "Inbox", "waiting" to "Waiting")
+
     /** More rows than anyone scrolls in a widget; the phone limits how much one may send. */
     const val MAX_ROWS = 30
     private const val MAX_SLICES = 6
@@ -129,10 +132,10 @@ object WidgetData {
         )
     }
 
-    /** One of the task lists of [WidgetOptions.TASK_LISTS], or a life area's tasks. A list that is gone falls back to Today. */
+    /** One of the task lists of [TASK_LISTS], or a life area's tasks. A list that is gone falls back to Today. */
     fun tasks(state: State, list: String, shown: State = state, ticked: Set<String> = emptySet(), ref: String = Dates.today(), hide: Boolean = false): ListModel {
         val area = Areas.areaById(state, list.removePrefix("area:").takeIf { list.startsWith("area:") })
-        val name = area?.name ?: WidgetOptions.TASK_LISTS.find { it.first == list }?.second
+        val name = area?.name ?: TASK_LISTS.find { it.first == list }?.second
         if (list == "today" || name == null) return today(state, shown, ticked, ref, hide)
         val st = settled(shown, ref)
         val rows: List<WRow.Line>
