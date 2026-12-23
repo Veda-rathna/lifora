@@ -8,6 +8,8 @@ import com.lifora.app.domain.Sample
 import com.lifora.app.model.State
 import com.lifora.app.platform.BackStack
 import com.lifora.app.platform.LocalBack
+import com.lifora.app.platform.LocalFrame
+import com.lifora.app.platform.WindowFrame
 import com.lifora.app.platform.LocalPlatform
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.ui.shell.AppController
@@ -18,7 +20,7 @@ import java.io.File
 import java.nio.file.Files
 
 /** The whole app drawn without a window, so tests can click through it and take pictures (build/shots). */
-class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null) : AutoCloseable {
+class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null, val frame: WindowFrame = WindowFrame(WindowFrame.Kind.WINDOWS)) : AutoCloseable {
     val session: Session = onUi { session ?: Session(ctx) }
     val handle = ShellHandle()
     val back = BackStack()
@@ -33,7 +35,7 @@ class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Floa
 
     init {
         if (state != null) onUi { this.session.startOnPhone(); (this.session.auth.value as Session.Auth.SignedIn).store.update { state } }
-        scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale)) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }
+        scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale)) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides frame, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }
         settle()
     }
 

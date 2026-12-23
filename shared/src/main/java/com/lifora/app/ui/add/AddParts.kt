@@ -1,5 +1,6 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
 import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.clickable
@@ -68,7 +69,8 @@ internal fun Grid2List(items: List<@Composable () -> Unit>) {
     if (screen().screenWidthDp >= WIDE_DP) {
         for (pair in items.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             for (it in pair) Column(Modifier.weight(1f)) { it() }
-            if (pair.size == 1) Column(Modifier.weight(1f)) {}
+            // a lone field: half the width beside pairs, all of it when it is the only one
+            if (pair.size == 1 && (!IS_COMPUTER || items.size > 1)) Column(Modifier.weight(1f)) {}
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) { for (it in items) it() }

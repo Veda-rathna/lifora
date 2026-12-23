@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.CardWall
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.width
@@ -63,9 +66,10 @@ internal fun SubTitle(text: String, modifier: Modifier = Modifier, gap: Dp = Spa
     Text(text, modifier.padding(bottom = gap), style = MaterialTheme.typography.titleSmall)
 }
 
-/** Cards side by side from 820dp, stacked below it (web .two-col). */
+/** Cards side by side from 820dp, stacked below it (web .two-col). On a computer each card moves up under the one above it (see [CardWall]). */
 @Composable
 internal fun TwoCol(items: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
+    if (IS_COMPUTER) return CardWall(items, pageColumns(), modifier)
     if (screenWidthDp() >= 820) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             for (pair in items.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.Top) {
@@ -94,12 +98,16 @@ internal fun DatedLine(date: String, dateWidth: Dp, name: String, amount: String
     }
 }
 
+/** How a line of name, bar and amount shares its room: a computer has room for a longer bar. */
+internal val BAR_NAME = if (IS_COMPUTER) 1f else 1.5f
+internal val BAR = if (IS_COMPUTER) 1.6f else 0.8f
+
 /** label, bar, value (web .bar-row). [valueWidth] comes from [columnWidth], so all bars of a card start and end in line. */
 @Composable
 internal fun BarRow(label: String, pct: Double, value: String, valueWidth: Dp, top: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Text(label, Modifier.weight(1.5f), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = Modifier.weight(0.8f), height = 6.dp)
+        Text(label, Modifier.weight(BAR_NAME), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = Modifier.weight(BAR), height = 6.dp)
         Text(value, Modifier.width(valueWidth), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }
@@ -113,7 +121,7 @@ internal fun Dot(hex: String?, size: Int = 8) {
 /** The trailing check of a row ("Mark Rent paid"). [on]: it was ticked a moment ago. */
 @Composable
 internal fun RowCheck(description: String, on: Boolean, onCheck: () -> Unit) =
-    GlassCheck(on, Modifier.semantics { contentDescription = description }, onChange = { onCheck() })
+    GlassCheck(on, (if (IS_COMPUTER) Modifier.size(36.dp) else Modifier).semantics { contentDescription = description }, onChange = { onCheck() })
 
 /** The width of [RowCheck], for rows without one, so the amounts stay in one column. */
 @Composable

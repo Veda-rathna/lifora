@@ -1,5 +1,7 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,9 +104,9 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
             val grid = rememberLazyGridState()
             ScrollBar(grid)
             LazyVerticalGrid(
-                GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), grid,
+                if (IS_COMPUTER) GridCells.Fixed(pageColumns()) else GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), grid,
                 contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
-                verticalArrangement = Arrangement.spacedBy(Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.sm), horizontalArrangement = Arrangement.spacedBy(if (IS_COMPUTER) Space.sm else Space.md),
             ) {
                 if (state.assets.isEmpty()) item("empty", span = { GridItemSpan(maxLineSpan) }) { AssetTip("assets", Icons.Outlined.Inventory2) { app.add = AddKind.ASSET } }
                 else items(state.assets, key = { it.id }) { a -> AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }, onEdit = { editing = a.id }) }
@@ -141,7 +143,7 @@ private fun AssetCard(a: Asset, onOpen: () -> Unit, onReading: () -> Unit, onEdi
     } ?: "No schedules"
     ListRow(
         a.name, meta = meta, metaColor = if (worst?.second?.status == "overdue") Lc.bad else Color.Unspecified, onClick = onOpen,
-        leading = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(typeIcon(a.type, a.name), null, Modifier.size(22.dp), tint = Lc.muted) } },
+        leading = { Box(Modifier.size(if (IS_COMPUTER) 30.dp else 40.dp), contentAlignment = Alignment.Center) { Icon(typeIcon(a.type, a.name), null, Modifier.size(22.dp), tint = Lc.muted) } },
         trailing = {
             MoreMenu("More for ${a.name}", listOf(
                 MoreItem("Log reading", Icons.Outlined.Schedule, onReading, hidden = a.meterUnit.isNullOrEmpty()),

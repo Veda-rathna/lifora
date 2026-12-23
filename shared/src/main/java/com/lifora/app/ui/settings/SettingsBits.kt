@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.MoreItem
@@ -198,6 +199,12 @@ internal fun SStepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, u
 internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, desc: String? = null) {
     Box(Modifier.fillMaxWidth().topLine()) { ToggleRow(label, checked, onChange, sub = desc, modifier = Modifier.padding(vertical = Space.xs)) }
 }
+
+/** A few choices as the control of a [SRow]: on the right, where every control ends. */
+@Composable
+internal fun <T> SettingChoice(options: List<Pair<T, String>>, value: T, onChange: (T) -> Unit) =
+    if (IS_COMPUTER) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { com.lifora.app.ui.components.Segmented(options, value, onChange) }
+    else com.lifora.app.ui.components.Segmented(options, value, onChange)
 
 /** Buttons in a row; they wrap onto more lines when the row is narrow. */
 @OptIn(ExperimentalLayoutApi::class)

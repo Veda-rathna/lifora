@@ -1,5 +1,6 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,8 +130,8 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
 private fun AddTile(item: AddItem, modifier: Modifier, onClick: () -> Unit) {
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        modifier.swell(press, .03f).heightIn(min = 60.dp).glass(Lc, RoundedCornerShape(20.dp), Lc.field)
-            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = item.sub, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier.swell(press, .03f).heightIn(min = if (IS_COMPUTER) 46.dp else 60.dp).glass(Lc, RoundedCornerShape(20.dp), Lc.field)
+            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = item.sub, onClick = onClick).padding(horizontal = 14.dp, vertical = if (IS_COMPUTER) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Icon(item.icon, null, Modifier.size(22.dp), tint = Lc.ink)

@@ -232,7 +232,7 @@ fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, 
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).rowMenu(menu),
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.row + 4.dp).padding(start = if (leading != null) Space.md else Space.lg, end = if (trailing != null) Space.xs else Space.lg, top = Space.sm, bottom = Space.sm),
+            Modifier.fillMaxWidth().heightIn(min = Space.row + 4.dp).padding(start = if (leading != null) Space.md else Space.lg, end = if (trailing != null) Space.xs else Space.lg, top = if (IS_COMPUTER) 6.dp else Space.sm, bottom = if (IS_COMPUTER) 6.dp else Space.sm),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             leading?.invoke()
@@ -247,9 +247,30 @@ fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, 
     } }
 }
 
-/** How many cards stand beside each other on a page: two in a wide window on a computer. */
+/** How many cards stand beside each other on a page: two in a usual window on a computer, three in a wide one. */
 @Composable
-fun pageColumns(): Int = if (IS_COMPUTER && screen().screenWidthDp >= 860) 2 else 1
+fun pageColumns(): Int = if (!IS_COMPUTER) 1 else screen().screenWidthDp.let { if (it >= 1280) 3 else if (it >= 780) 2 else 1 }
+
+/**
+ * Cards of different heights in [columns], each put where the wall is lowest, so no holes are left between them. The order still reads from the left:
+ * the first cards stand on top.
+ */
+@Composable
+fun CardWall(items: List<@Composable () -> Unit>, columns: Int, modifier: Modifier = Modifier) {
+    androidx.compose.ui.layout.Layout({ for (i in items) Box { i() } }, modifier.fillMaxWidth()) { cards, room ->
+        val gap = Space.md.roundToPx()
+        val n = columns.coerceIn(1, items.size.coerceAtLeast(1))
+        val w = ((room.maxWidth - gap * (n - 1)) / n).coerceAtLeast(0)
+        val low = IntArray(n)
+        val at = cards.map { c ->
+            val p = c.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w))
+            // a few pixels lower is not worth a jump to another column
+            val col = low.indices.first { low[it] <= low.min() + gap }
+            Triple(p, col * (w + gap), low[col]).also { if (p.height > 0) low[col] += p.height + gap }
+        }
+        layout(room.maxWidth, (low.max() - gap).coerceAtLeast(0)) { for ((p, x, y) in at) p.place(x, y) }
+    }
+}
 
 /** One line of [columns] cards; a short line keeps its cards as wide as the others. */
 @Composable
@@ -259,6 +280,23 @@ fun <T> Columns(items: List<T>, columns: Int, card: @Composable (T) -> Unit) {
         for (i in 0 until columns) Box(Modifier.weight(1f)) { items.getOrNull(i)?.let { card(it) } }
     }
 }
+
+/** The rows of [list] in lines of [columns]; each row keeps its own state when the others move. */
+fun <T : Any> androidx.compose.foundation.lazy.LazyListScope.cardRows(list: List<T>, columns: Int, key: (T) -> Any, card: @Composable (T) -> Unit) {
+    val lines = list.chunked(columns.coerceAtLeast(1))
+    items(lines.size, key = { key(lines[it][0]) }) { n -> Columns(lines[n], columns) { androidx.compose.runtime.key(key(it)) { card(it) } } }
+}
+
+/** [cardRows] for a page that is not a list itself. */
+@Composable
+fun <T : Any> CardRows(list: List<T>, columns: Int, key: (T) -> Any, card: @Composable (T) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        for (line in list.chunked(columns.coerceAtLeast(1))) Columns(line, columns) { androidx.compose.runtime.key(key(it)) { card(it) } }
+    }
+}
+
+/** A button across the page on a phone; on a computer as wide as its words. */
+fun Modifier.wideButton(): Modifier = if (IS_COMPUTER) this else fillMaxWidth()
 
 /** One number of a [StatPanel]. */
 data class StatItem(val label: String, val value: String, val sub: String? = null, val color: Color = Color.Unspecified)

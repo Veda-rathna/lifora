@@ -1,8 +1,10 @@
 package com.lifora.app.platform
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
@@ -21,3 +23,8 @@ fun BoxScope.ScrollBar(state: ScrollableState) = Unit
 
 /** The most a page's column takes: [phone] on phones and tablets. */
 fun pageWidth(phone: Dp): Dp = phone
+
+/** The room left and right of a page's content. */
+@Composable
+@ReadOnlyComposable
+fun pageEdge(): Dp = 16.dp

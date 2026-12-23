@@ -24,7 +24,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | --- | --- |
 | `shared/` | The code both apps have in common: rules, data, sync, and the pages. A plain source folder that `app` and `desktop` each compile; not a module of its own. |
 | `app/` | The Android app: its shell (tab bar, rail), glass that bends the page behind it, widgets, alarms, voice, Google Play services. |
-| `desktop/` | The Windows and Linux app: its window with a side bar, shortcuts, tray, reminders, sign-in through the browser. Compose Multiplatform for desktop; no browser inside. |
+| `desktop/` | The Windows, Linux and Mac app: its window with a side bar, shortcuts, tray, reminders, sign-in through the browser. Compose Multiplatform for desktop; no browser inside. |
 
 - `shared/` never imports `android.*` or `java.awt.*`. What differs between the devices has the same name in both apps: `platform/Platform.kt`, `platform/Mouse.kt`,
   `ui/components/Glass.kt`, `ui/components/PageScaffold.kt`, `ui/shell/AppShell.kt`, `ui/settings/DeviceRows.kt`, `data/GoogleAccess.kt` and a few more. Add a function to both or neither,
@@ -34,8 +34,14 @@ separate product; the app began as a port of it, which is why names and rules be
 - Texts say `$DEVICE` where they would say "phone".
 - A computer page is not a stretched phone page: two columns (`pageColumns()`, `Columns`), a `ScrollBar`, Settings with its pages on the left. `ListRow` opens the menu of its three
   dots with a right click; other rows get that with `LocalRowMenu` and `Modifier.rowMenu`.
+- The window has no title bar of its own; the app starts at its very top and `WindowBar` draws the three buttons there. How that is done differs (`WindowFrame.Kind`):
+  Windows keeps its real window and only the bar goes (`WindowsFrame`: `WM_NCCALCSIZE`, `WM_NCHITTEST`), so window layouts, shadows and snapping stay; Linux opens without a frame and hands
+  dragging to the window manager (`LinuxFrame`); a Mac lets the page reach under its own three buttons. Every box over the page calls `BlurBehind()`, which also keeps the top of the window in reach.
+- Every page starts and ends on the same two lines: `Space.pageX`, wider in a very wide window. Cards of different heights go in a `CardWall`, rows of a list in `cardRows` or `CardRows`,
+  both with `pageColumns()` (1, 2 or 3). A change of layout for the computer is behind `IS_COMPUTER`: the phone's pages must not move.
+- "Size on the screen" (`Zoom`) scales the pages, not the window's buttons. On Linux it also carries the scale of the desktop that Java does not see.
 - Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
-- Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux. Uninstalling leaves it there.
+- Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux, `~/Library/Application Support/Lifora` on a Mac. Uninstalling leaves it there.
 
 ## How data flows
 

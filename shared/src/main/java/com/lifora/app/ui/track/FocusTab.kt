@@ -150,18 +150,29 @@ private fun clockIn(ms: Long, h24: Boolean): String {
 }
 
 /** Focus sub-tab, driven by the app's [FocusController]: the timer, what it is for, then what was done. */
-internal fun LazyListScope.focusItems(state: State, app: AppController) {
+internal fun LazyListScope.focusItems(columns: Int, state: State, app: AppController) {
+    if (columns > 1) return item("focus-both") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            Box(Modifier.weight(1f)) { FocusCard(state, app) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                FocusingOn(state, app)
+                if (state.focusSessions.isNotEmpty()) FocusTotals(state)
+                if (app.focus.timer.kind == Focus.POMODORO) TimerLengths(state, app)
+            }
+        }
+    }
     item("focus-card") { FocusCard(state, app) }
     item("focus-on") { FocusingOn(state, app) }
     // nothing to count before the first session
-    if (state.focusSessions.isNotEmpty()) item("focus-stats") {
-        StatPanel(listOf(
-            StatItem("Focused today", Focus.fmtDuration(Focus.focusToday(state.focusSessions, Dates.today()))),
-            StatItem("This week", Focus.fmtDuration(weekMinutes(state))),
-        ))
-    }
+    if (state.focusSessions.isNotEmpty()) item("focus-stats") { FocusTotals(state) }
     if (app.focus.timer.kind == Focus.POMODORO) item("focus-lengths") { TimerLengths(state, app) }
 }
+
+@Composable
+private fun FocusTotals(state: State) = StatPanel(listOf(
+    StatItem("Focused today", Focus.fmtDuration(Focus.focusToday(state.focusSessions, Dates.today()))),
+    StatItem("This week", Focus.fmtDuration(weekMinutes(state))),
+))
 
 private fun weekMinutes(state: State): Int {
     val from = CalendarRules.weekStart(Dates.today())
@@ -189,7 +200,7 @@ private fun FocusCard(state: State, app: AppController) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (mode != Focus.FOCUS) Text(if (mode == Focus.SHORT) "Short break" else "Long break", style = MaterialTheme.typography.titleSmall, color = tone)
-                Ring(f, drag, { drag = it }, { f.setLength(it); drag = null }, if (small) 196.dp else 232.dp, tone, h24) { ending = true }
+                Ring(f, drag, { drag = it }, { f.setLength(it); drag = null }, if (IS_COMPUTER && screen().screenHeightDp < 620) 176.dp else if (small) 196.dp else 232.dp, tone, h24) { ending = true }
                 if (t.kind == Focus.POMODORO) Row(Modifier.semantics { contentDescription = "Round ${(t.round % Focus.ROUNDS) + 1} of ${Focus.ROUNDS}" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in 0 until Focus.ROUNDS) Box(Modifier.size(22.dp, 4.dp).clip(CircleShape).background(if (i < t.round % Focus.ROUNDS) tone else Lc.muted.copy(alpha = .4f)))
                 }
@@ -198,7 +209,7 @@ private fun FocusCard(state: State, app: AppController) {
                     if (t.countsUp) Text("Counts up until you finish, then offers a break to match.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
                     else Lengths(mode, length, drag != null, f) { picking = true }
                 }
-                val big = Modifier.fillMaxWidth().heightIn(min = 58.dp)
+                val big = Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 44.dp else 58.dp)
                 if (t.running) PrimaryButton("Pause", { f.pause() }, big, icon = Icons.Outlined.Pause)
                 else PrimaryButton(
                     if (f.active) "Resume" else if (t.countsUp) "Start session" else "Start ${if (mode == Focus.FOCUS) "session" else "break"} \u00b7 ${Focus.fmtDuration(drag ?: length)}",
@@ -222,7 +233,7 @@ private fun FocusCard(state: State, app: AppController) {
         val m = Focus.minutesUntil(nowMinutes(), InputsParse.hmToMin(hm))
         if (m <= Focus.MAX_MIN) f.setLength(m) else app.toast("Pick a time within the next 12 hours")
     }
-    if (sheet == "stats") GlassForm("Focus stats", { sheet = "" }) { FocusStats(state) }
+    if (sheet == "stats") GlassForm("Focus stats", { sheet = "" }) { FocusTotals(state) }
     if (sheet == "history") GlassForm("Focus history", { sheet = "" }, messages = true) { FocusHistory(state, app) }
 }
 

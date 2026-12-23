@@ -1,5 +1,10 @@
 package com.lifora.app.ui.settings
 
+import androidx.compose.ui.unit.dp
+import com.lifora.app.platform.IS_MAC
+import com.lifora.app.platform.Zoom
+import com.lifora.app.ui.components.SelectField
+import com.lifora.app.ui.shell.keyText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +25,11 @@ internal fun DeviceRows() {
     var keep by remember { mutableStateOf(app.prefs.get(KEEP_RUNNING) != "0") }
     var start by remember { mutableStateOf(Startup.on) }
     var keys by remember { mutableStateOf(false) }
-    if (hasTray) SwitchRow("Keep running when closed", keep, { keep = it; app.prefs.set(KEEP_RUNNING, if (it) null else "0") }, desc = "Lifora stays in the tray, so reminders still come")
-    if (Startup.program != null) SwitchRow("Start with the computer", start, { Startup.on = it; start = Startup.on }, desc = if (hasTray) "Quietly, in the tray" else null)
+    SRow("Size on the screen", desc = keyText("Ctrl++") + " and " + keyText("Ctrl+-") + " change it too", controlWidth = 120.dp) {
+        SelectField(Zoom.STEPS.map { "$it" to "$it %" }, "${Zoom.percent}", { Zoom.set(app.prefs, it.toInt()) }, sheetTitle = "Size on the screen")
+    }
+    if (hasTray || IS_MAC) SwitchRow("Keep running when closed", keep, { keep = it; app.prefs.set(KEEP_RUNNING, if (it) null else "0") }, desc = if (IS_MAC) "Lifora stays in the Dock, so reminders still come" else "Lifora stays in the tray, so reminders still come")
+    if (Startup.program != null) SwitchRow("Start with the computer", start, { Startup.on = it; start = Startup.on }, desc = if (IS_MAC) "Quietly, without its window" else if (hasTray) "Quietly, in the tray" else null)
     ActionRow("Keyboard shortcuts", { keys = true })
     if (keys) ShortcutsDialog { keys = false }
 }

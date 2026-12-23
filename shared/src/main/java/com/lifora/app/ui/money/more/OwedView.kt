@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.wideButton
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.ui.components.CardRows
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
 import androidx.compose.material.icons.outlined.Edit
@@ -95,8 +98,8 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
                 if (totals.iOwe != 0.0) StatItem("You owe", fmtMoney(totals.iOwe, cur), peopleText(active.count { it.b < 0 }), Lc.bad) else null,
             )
             if (stats.isNotEmpty()) StatPanel(stats)
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                for ((p, b, last) in active) {
+            CardRows(active, pageColumns(), { it.p.id }) { (p, b, last) ->
+                run {
                     val late = b > 0 && !p.dueDate.isNullOrEmpty() && p.dueDate < ref
                     val time = when {
                         late -> "Was due ${Dates.nice(p.dueDate)}"
@@ -109,9 +112,9 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
                 }
             }
             if (active.isEmpty()) Text("Everyone is settled up.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            if (settled.isNotEmpty()) SecondaryButton("${if (showSettled) "Hide" else "Show"} settled (${settled.size})", { showSettled = !showSettled }, Modifier.fillMaxWidth())
-            if (showSettled) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                for ((p, _, last) in settled) ListRow(p.name, meta = (if (last != null) "Last ${Dates.nice(last)} \u00B7 " else "") + "Settled", onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
+            if (settled.isNotEmpty()) SecondaryButton("${if (showSettled) "Hide" else "Show"} settled (${settled.size})", { showSettled = !showSettled }, Modifier.wideButton())
+            if (showSettled) CardRows(settled, pageColumns(), { it.p.id }) { (p, _, last) ->
+                ListRow(p.name, meta = (if (last != null) "Last ${Dates.nice(last)} \u00B7 " else "") + "Settled", onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
             }
         }
     }

@@ -37,6 +37,7 @@ val ROW: Dp = 44.dp
 const val TEXT_STEP = 1
 
 val IS_WINDOWS = System.getProperty("os.name").orEmpty().startsWith("Windows")
+val IS_MAC = System.getProperty("os.name").orEmpty().startsWith("Mac")
 
 /** Where this app keeps its things. Tests give a folder of their own. */
 class PlatformContext(val filesDir: File, val cacheDir: File = File(filesDir, "cache")) {
@@ -50,6 +51,7 @@ class PlatformContext(val filesDir: File, val cacheDir: File = File(filesDir, "c
             val home = System.getProperty("user.home")
             fun env(k: String) = System.getenv(k)?.takeIf { it.isNotBlank() }
             return if (IS_WINDOWS) File(env("LOCALAPPDATA") ?: "$home\\AppData\\Local", "LiforaData").let { PlatformContext(it) }
+            else if (IS_MAC) PlatformContext(File("$home/Library/Application Support/Lifora"), File("$home/Library/Caches/Lifora"))
             else PlatformContext(File(env("XDG_DATA_HOME") ?: "$home/.local/share", "lifora"), File(env("XDG_CACHE_HOME") ?: "$home/.cache", "lifora"))
         }
     }
@@ -148,7 +150,7 @@ fun showFile(ctx: PlatformContext, file: File, type: String): Boolean = openOuts
 /** Opens a web page or a file with the system's own command. */
 fun openOutside(target: String): Boolean = try {
     if (IS_WINDOWS) { if (target.startsWith("http")) Desktop.getDesktop().browse(java.net.URI(target)) else Desktop.getDesktop().open(File(target)); true }
-    else ProcessBuilder("xdg-open", target).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().let { p -> !p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() == 0 }
+    else ProcessBuilder(if (IS_MAC) "open" else "xdg-open", target).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().let { p -> !p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() == 0 }
 } catch (_: Exception) { false }
 
 /** A pop-up that lays itself out over the whole window. */

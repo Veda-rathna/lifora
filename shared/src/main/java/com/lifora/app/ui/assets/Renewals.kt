@@ -1,5 +1,6 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -205,7 +206,7 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
     if (hl) LaunchedEffect(Unit) { req.bringIntoView() }
     ListRow(
         r.title, Modifier.bringIntoViewRequester(req), meta = meta, metaColor = if (expired) Lc.bad else Color.Unspecified, onClick = onEdit,
-        leading = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(renewalIcon(kind.icon), null, Modifier.size(20.dp), tint = Lc.muted) } },
+        leading = { Box(Modifier.size(if (IS_COMPUTER) 30.dp else 40.dp), contentAlignment = Alignment.Center) { Icon(renewalIcon(kind.icon), null, Modifier.size(20.dp), tint = Lc.muted) } },
         accent = if (hl) Lc.accent else null,
         trailing = {
             MoreMenu("More for ${r.title}", listOf(

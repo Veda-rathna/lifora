@@ -1,5 +1,7 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.screen
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
@@ -114,7 +116,7 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
 
     val showTime = r.byCategory.isNotEmpty() || r.spent != 0.0 || r.prevSpent != 0.0
     if (showTime || r.missed.isNotEmpty()) item("rv-cols") {
-        val two = screen().screenWidthDp >= 820 && showTime && r.missed.isNotEmpty()
+        val two = (if (IS_COMPUTER) pageColumns() > 1 else screen().screenWidthDp >= 820) && showTime && r.missed.isNotEmpty()
         val time: @Composable () -> Unit = { if (showTime) TimeCard(r, cur) }
         val missed: @Composable () -> Unit = {
             if (r.missed.isNotEmpty()) MissedList(r, ref, ::move, ::someday, ::done, { id, title -> setPicking(id to title) }, app)

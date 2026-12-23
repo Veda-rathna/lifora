@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,7 +85,7 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
                     text = { Text(it.label, color = if (it.danger) Lc.bad else Lc.ink) },
                     leadingIcon = it.icon?.let { ic -> { Icon(ic, null, tint = if (it.danger) Lc.bad else Lc.muted) } },
                     onClick = { open = false; it.onClick() },
-                    modifier = Modifier.heightIn(min = Space.tap),
+                    modifier = if (IS_COMPUTER) Modifier.height(Space.tap) else Modifier.heightIn(min = Space.tap),
                 )
             }
         }

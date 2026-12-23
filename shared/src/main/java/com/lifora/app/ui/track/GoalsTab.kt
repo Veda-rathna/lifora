@@ -63,13 +63,13 @@ import com.lifora.app.ui.theme.Space
 import kotlin.math.ceil
 
 /** Index in the Track list of goal [id] (for scrolling to the goal named by `focus`), or -1. */
-internal fun goalListIndex(goals: List<Goal>, id: String, showDone: Boolean): Int {
+internal fun goalListIndex(goals: List<Goal>, id: String, showDone: Boolean, columns: Int = 1): Int {
     val active = goals.filter { it.done != true }
     val i = active.indexOfFirst { it.id == id }
-    if (i >= 0) return i
+    if (i >= 0) return i / columns
     val done = goals.filter { it.done == true }
     val j = done.indexOfFirst { it.id == id }
-    return if (j >= 0 && showDone) active.size + 1 + j else -1
+    return if (j >= 0 && showDone) (active.size + columns - 1) / columns + 1 + j / columns else -1
 }
 
 /** Goals sub-tab (Goals.tsx `Goals`): goal cards, then the "Done N" toggle. */
@@ -82,7 +82,7 @@ internal fun LazyListScope.goalsItems(columns: Int, state: State, focus: String?
     }
     fun cards(list: List<Goal>) {
         val rows = list.chunked(columns)
-        items(rows.size, key = { "g-" + rows[it][0].id }) { k -> Columns(rows[k], columns) { g -> GoalCard(g, focus == g.id) { onEdit(g.id) } } }
+        items(rows.size, key = { "g-" + rows[it][0].id }) { k -> Columns(rows[k], columns) { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, focus == g.id) { onEdit(g.id) } } } }
     }
     cards(active)
     if (done.isNotEmpty()) {

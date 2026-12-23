@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Notification
@@ -31,7 +32,15 @@ import com.lifora.app.data.Session
 import com.lifora.app.notify.SystemNotes
 import com.lifora.app.platform.BackStack
 import com.lifora.app.platform.IS_WINDOWS
+import com.lifora.app.platform.LinuxFrame
 import com.lifora.app.platform.LocalBack
+import com.lifora.app.platform.LocalFrame
+import com.lifora.app.platform.MouseMove
+import com.lifora.app.platform.WindowFrame
+import com.lifora.app.platform.WindowsFrame
+import com.lifora.app.platform.Zoom
+import com.lifora.app.platform.IS_MAC
+import com.lifora.app.platform.JarTimes
 import com.lifora.app.platform.LocalPlatform
 import com.lifora.app.platform.LocalScreen
 import com.lifora.app.platform.OneCopy
@@ -63,10 +72,11 @@ fun main(args: Array<String>) {
     val ctx = PlatformContext.ofSystem()
     // two copies writing the same data would undo each other: a second start only shows the window of the first
     val only = OneCopy.claim(ctx.filesDir) { java.awt.EventQueue.invokeLater { showWindow() } } ?: return
-    if (!IS_WINDOWS) nameWindows()
+    if (!IS_WINDOWS && !IS_MAC) nameWindows()
+    if (IS_WINDOWS) kotlin.concurrent.thread(isDaemon = true, name = "jar times") { JarTimes.setRight() }
     application(exitProcessOnExit = true) {
         val session = remember { Session(ctx) }
-        val prefs = remember { UiPrefs(ctx) }
+        val prefs = remember { UiPrefs(ctx).also { Zoom.load(it) } }
         val scope = rememberCoroutineScope()
         val handle = remember { ShellHandle() }
         val back = remember { BackStack() }
@@ -74,35 +84,74 @@ fun main(args: Array<String>) {
         var visible by remember { mutableStateOf(!(Startup.QUIET in args && hasTray)) }
         val window = remember { WindowMemory.load(prefs) }
 
-        fun quit() {
+        fun quit(end: () -> Unit = ::exitApplication) {
             visible = false
             scope.launch {
                 // what was just changed is safe on this computer already; give Drive a moment too
                 withTimeoutOrNull(4_000) { runCatching { session.sync() } }
-                WindowMemory.save(prefs, window); only.close(); exitApplication()
+                WindowMemory.save(prefs, window); only.close(); end()
             }
         }
         fun close() {
             WindowMemory.save(prefs, window)
-            if (!hasTray || prefs.get(KEEP_RUNNING) == "0" || session.auth.value !is Session.Auth.SignedIn) return quit()
-            visible = false
-            if (prefs.get(TOLD) == null) { prefs.set(TOLD, "1"); SystemNotes.show("Lifora is still running", "It stays here so your reminders come. Settings, General can change this.") }
+            if (!hasTray && !IS_MAC || prefs.get(KEEP_RUNNING) == "0" || session.auth.value !is Session.Auth.SignedIn) return quit()
+            if (IS_MAC && window.placement == WindowPlacement.Fullscreen) scope.launch {
+                window.placement = WindowPlacement.Floating
+                // the Mac's own animation; a window hidden during it leaves a black screen behind
+                kotlinx.coroutines.delay(900)
+                visible = false
+            } else visible = false
+            if (prefs.get(TOLD) == null) { prefs.set(TOLD, "1"); SystemNotes.show("Lifora is still running", (if (IS_MAC) "It stays in the Dock" else "It stays here") + " so your reminders come. Settings, General can change this.") }
         }
 
-        if (hasTray) LiforaTray(icon, onOpen = { showWindow() }, onAdd = { showWindow(); handle.app?.add = AddKind.MENU }, onQuit = ::quit)
+        if (IS_MAC) DisposableEffect(Unit) {
+            // written again, so it stays right after Lifora was moved to another folder
+            if (Startup.on) Startup.on = true
+            MacApp.connect(onQuit = { end -> quit(end) }, onOpen = { showWindow() }, onSettings = { showWindow(); handle.app?.open(com.lifora.app.ui.shell.Place.SETTINGS) })
+            onDispose { }
+        }
+        if (hasTray) LiforaTray(icon, onOpen = { showWindow() }, onAdd = { showWindow(); handle.app?.add = AddKind.MENU }, onQuit = { quit() })
 
-        Window(onCloseRequest = ::close, state = window, visible = visible, title = "Lifora", icon = icon, onKeyEvent = { e -> handle.app?.let { handleShortcut(e, it, back) } == true }) {
+        val frame = remember { WindowFrame(WindowFrame.ofSystem) }
+        // when Windows does not let go of its title bar, the app starts below it
+        var fused by remember { mutableStateOf(true) }
+        Window(onCloseRequest = ::close, state = window, visible = visible, title = "Lifora", icon = icon, undecorated = frame.kind == WindowFrame.Kind.LINUX, onKeyEvent = { e -> handle.app?.let { handleShortcut(e, it, back) } == true }) {
             DisposableEffect(Unit) {
                 mainFrame = this@Window.window
-                this@Window.window.minimumSize = Dimension(720, 520)
+                this@Window.window.minimumSize = WindowMemory.least()
                 this@Window.window.background = java.awt.Color(0x15, 0x15, 0x17)
-                onShow = { visible = true; window.isMinimized = false; this@Window.window.toFront(); this@Window.window.requestFocus() }
-                onDispose { mainFrame = null; onShow = {} }
+                val native = this@Window.window
+                frame.onMinimise = { window.isMinimized = true }
+                frame.onMaximise = { if (window.placement != WindowPlacement.Fullscreen) native.extendedState = if (native.full) java.awt.Frame.NORMAL else java.awt.Frame.MAXIMIZED_BOTH }
+                frame.onClose = ::close
+                frame.onMove = { frame.kind == WindowFrame.Kind.LINUX && LinuxFrame.move(native) || MouseMove.start(native) }
+                if (frame.kind == WindowFrame.Kind.MAC) for (k in listOf("apple.awt.fullWindowContent", "apple.awt.transparentTitleBar")) native.rootPane.putClientProperty(k, true)
+                if (frame.kind == WindowFrame.Kind.MAC) native.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
+                val windows = if (frame.kind == WindowFrame.Kind.WINDOWS) WindowsFrame.fuse(native, frame) else null
+                if (frame.kind == WindowFrame.Kind.WINDOWS) fused = windows != null
+                onShow = {
+                    visible = true; window.isMinimized = false
+                    // from the menu bar another program is in front, and a Mac brings only the whole program back
+                    if (IS_MAC) runCatching { java.awt.Desktop.getDesktop().requestForeground(true) }
+                    this@Window.window.toFront(); this@Window.window.requestFocus()
+                }
+                onDispose { mainFrame = null; onShow = {}; windows?.release() }
             }
-            CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back) { LiforaApp(session, handle) }
+            if (IS_MAC) MacMenu(handle, onClose = ::close, onMinimise = { window.isMinimized = true })
+            if (frame.kind != WindowFrame.Kind.WINDOWS) DisposableEffect(Unit) {
+                val native = this@Window.window
+                fun follow() { frame.maximised = native.full; if (frame.kind == WindowFrame.Kind.LINUX) native.undecoratedResizerThickness = if (native.full) 0.dp else 8.dp }
+                val onState = java.awt.event.WindowStateListener { follow() }
+                native.addWindowStateListener(onState); follow()
+                onDispose { native.removeWindowStateListener(onState) }
+            }
+            CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides if (fused) frame else remember { WindowFrame(WindowFrame.Kind.SYSTEM) }) { LiforaApp(session, handle) }
         }
     }
 }
+
+/** As large as the screen both ways: a window in one half of the screen says it is as high as the screen, which is not the same. */
+private val java.awt.Frame.full get() = extendedState and java.awt.Frame.MAXIMIZED_BOTH == java.awt.Frame.MAXIMIZED_BOTH
 
 /** Linux finds a window's icon by the name of its menu entry (lifora-Lifora.desktop); Java would use the name of this class. */
 private fun nameWindows() {
@@ -114,7 +163,12 @@ private const val TOLD = "desktop.toldAboutTray"
 /** The content of the window: the first screen, or the app. */
 @Composable
 fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }) {
-    LiforaTheme {
+    val real = androidx.compose.ui.platform.LocalDensity.current
+    // the window's buttons keep the size of the system; the app itself follows the person's choice
+    val bar = Density(real.density * Zoom.system, real.fontScale)
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides Density(bar.density * Zoom.percent / 100f, bar.fontScale),
+        // a mouse needs no 48dp around every button; with it, rows with a button would be higher than the others
+        androidx.compose.material3.LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified) { LiforaTheme {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalScreen provides Screen(maxWidth.value.toInt(), maxHeight.value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)) {
                 val auth by session.auth.collectAsState()
@@ -122,9 +176,10 @@ fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }
                     is Session.Auth.SignedOut -> LoginScreen(session)
                     is Session.Auth.SignedIn -> androidx.compose.runtime.key(a.user.id) { AppShell(session, a.user, a.store, handle) }
                 }
+                CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides bar) { com.lifora.app.ui.shell.WindowBar(Modifier.align(Alignment.TopCenter)) }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -146,18 +201,25 @@ private fun androidx.compose.ui.window.ApplicationScope.LiforaTray(icon: Painter
 /** Opens the window where and as large as it was. */
 internal object WindowMemory {
     private const val KEY = "desktop.window"
+    /** What the main screen has for windows, without the desktop's own bars. */
+    private fun room(): java.awt.Rectangle = runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrDefault(java.awt.Rectangle(0, 0, 1240, 820))
+    /** The smallest window the app fits in. Java counts in points of the screen here, which [Zoom.system] makes larger. */
+    fun least(): Dimension = room().let { Dimension(minOf((720 * Zoom.system).toInt(), it.width), minOf((520 * Zoom.system).toInt(), it.height)) }
     fun load(prefs: UiPrefs): WindowState {
         val n = prefs.get(KEY)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 5 }
-        val size = if (n == null) DpSize(1240.dp, 820.dp) else DpSize(n[2].dp.coerceAtLeast(720.dp), n[3].dp.coerceAtLeast(520.dp))
+        val least = least(); val room = room()
+        val size = if (n == null) DpSize(minOf(1240 * Zoom.system, room.width.toFloat()).dp, minOf(820 * Zoom.system, room.height.toFloat()).dp) else DpSize(n[2].dp.coerceAtLeast(least.width.dp), n[3].dp.coerceAtLeast(least.height.dp))
         // a screen that is not connected any more must not swallow the window
         val seen = n != null && runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.any { it.defaultConfiguration.bounds.contains(n[0].toInt() + 60, n[1].toInt() + 20) } }.getOrDefault(false)
         return WindowState(if (n != null && n[4] == 1f) WindowPlacement.Maximized else WindowPlacement.Floating, position = if (seen) WindowPosition(n!![0].dp, n[1].dp) else WindowPosition(Alignment.Center), size = size)
     }
     fun save(prefs: UiPrefs, w: WindowState) {
-        val max = w.placement == WindowPlacement.Maximized
+        val max = w.placement != WindowPlacement.Floating
         // the size of a maximised window is the screen's: keep the one from before
         val old = prefs.get(KEY)?.split(',')?.takeIf { it.size == 5 }
         if (max && old != null) prefs.set(KEY, (old.take(4) + "1").joinToString(","))
+        // never seen in its usual size: a place on no screen makes load() put it in the middle, with the usual size
+        else if (max) prefs.set(KEY, "-99999,-99999,${1240 * Zoom.system},${820 * Zoom.system},1")
         else if (w.position is WindowPosition.Absolute) prefs.set(KEY, listOf(w.position.x.value, w.position.y.value, w.size.width.value, w.size.height.value, if (max) 1f else 0f).joinToString(","))
     }
 }

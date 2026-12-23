@@ -20,7 +20,7 @@ and works without Google.
 
 No key or client ID goes into the Android app: Google recognises it by package name and signature.
 
-### For Windows and Linux
+### For Windows, Linux and Mac
 
 The computer app needs a client of its own **in the same project** as the Android one. A second project would have its own hidden folder, and the computer would not see the phone's data.
 

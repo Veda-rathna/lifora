@@ -1,5 +1,7 @@
 package com.lifora.app.ui.track
 
+import androidx.compose.foundation.layout.width
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,11 +110,11 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
                     val on = hex.equals(h.color, ignoreCase = true)
                     val c = parseHexColor(hex)
                     Box(
-                        Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.RadioButton) { h = h.copy(color = hex) }
+                        (if (IS_COMPUTER) Modifier.width(44.dp) else Modifier.weight(1f)).heightIn(min = Space.tap).clickable(role = Role.RadioButton) { h = h.copy(color = hex) }
                             .semantics { selected = on; contentDescription = "Colour $hex" },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(34.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(if (IS_COMPUTER) 28.dp else 34.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
                             if (on) Icon(Icons.Outlined.Check, null, tint = Color(0xFF111113), modifier = Modifier.size(18.dp))
                         }
                     }

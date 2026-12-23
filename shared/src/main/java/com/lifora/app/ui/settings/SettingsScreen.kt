@@ -138,7 +138,7 @@ fun SettingsScreen(focus: String?) {
 @Composable
 private fun SettingsBeside(page: SPage?, open: (SPage?) -> Unit) = GlassPage(header = { PageHeader("Settings") }) { pad ->
     Row(Modifier.fillMaxSize().padding(start = Space.pageX, top = pad.calculateTopPadding() + Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-        Column(Modifier.width(220.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.width(220.dp).verticalScroll(rememberScrollState()).padding(bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             @Composable fun name(p: SPage?, label: String, icon: ImageVector) = Row(
                 Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(10.dp)).background(if (p == page) Lc.pill else Color.Transparent).clickable(role = Role.Tab) { open(p) }
                     .semantics { selected = p == page }.padding(horizontal = Space.md),
@@ -154,7 +154,7 @@ private fun SettingsBeside(page: SPage?, open: (SPage?) -> Unit) = GlassPage(hea
             val scroll = rememberScrollState()
             Box(Modifier.fillMaxSize()) {
                 ScrollBar(scroll)
-                Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(scroll).padding(end = Space.pageX, bottom = pad.calculateBottomPadding() + 32.dp)) {
+                Column(Modifier.padding(end = Space.pageX).widthIn(max = 860.dp).fillMaxWidth().verticalScroll(scroll).padding(bottom = pad.calculateBottomPadding() + 32.dp)) {
                     if (at == null) { AccountCard(); VersionLine() } else SettingsPage(at)
                 }
             }

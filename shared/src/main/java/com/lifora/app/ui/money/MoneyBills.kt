@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money
 
+import androidx.compose.foundation.layout.widthIn
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.cardRows
 import com.lifora.app.ui.components.LegendDot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +69,7 @@ internal fun dueText(date: String, ref: String, word: String = "Due"): String {
     return if (late > 0) "Overdue $late ${if (late == 1) "day" else "days"}" else "$word ${Dates.nice(date)}"
 }
 
-internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit) {
+internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit, columns: Int = 1) {
     val list = Bills.bills(state)
     val weekEnd = Dates.addDays(ref, 7)
     if (list.isEmpty()) { item("bill-empty") { TipEmpty("money-bills", onAddBill) }; return }
@@ -81,7 +84,7 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
         if (items.isNotEmpty()) StatPanel(items)
     }
     val anyCheck = list.any { checkable(it, weekEnd) }
-    items(list, key = { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
+    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
 }
 
 private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd
@@ -144,8 +147,9 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ m = months[i + 1] }, enabled = i < months.size - 1) { Icon(Icons.Outlined.ChevronLeft, "Older month") }
-            Text(rangeLabel("$m-01", "$m-28", "month"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
+            Text(rangeLabel("$m-01", "$m-28", "month"), if (IS_COMPUTER) Modifier.widthIn(min = 120.dp) else Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
             IconButton({ m = months[i - 1] }, enabled = i > 0) { Icon(Icons.Outlined.ChevronRight, "Newer month") }
+            if (IS_COMPUTER) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             MoreMenu("More for the report", listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true })))
         }
         if (exporting) ExcelDialog("month") { exporting = false }
@@ -174,8 +178,8 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
                         val amountWidth = maxOf(columnWidth(r.byCat.map { f(it.amount) }, MaterialTheme.typography.bodyMedium), columnWidth(r.byCat.map { change(it.amount, it.prev) }, MaterialTheme.typography.bodySmall))
                         r.byCat.forEachIndexed { k, c ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(c.name, Modifier.weight(1.5f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Column(Modifier.weight(0.8f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(c.name, Modifier.weight(BAR_NAME), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Column(Modifier.weight(BAR), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     ProgressBar((c.amount / maxCat).toFloat(), if (k == 0) Lc.accent else barTone(), height = 6.dp)
                                     // last month: a lighter bar that still shows on the track
                                     ProgressBar((c.prev / maxCat).toFloat(), Lc.faint.copy(alpha = 0.55f), height = 4.dp)

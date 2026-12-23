@@ -1,5 +1,9 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.wideButton
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.ui.components.CardRows
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +96,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
         if (live.isEmpty()) {
             val tip = Tips.TIPS.getValue("money-accounts")
             EmptyState(tip.title, tip.text, tip.example, "Add wallet cash", { adding = "cash" }, Icons.Outlined.AccountBalanceWallet)
-            SecondaryButton("Add a bank account", { adding = "bank" }, Modifier.fillMaxWidth(), icon = Icons.Outlined.AccountBalance)
+            SecondaryButton("Add a bank account", { adding = "bank" }, Modifier.wideButton(), icon = Icons.Outlined.AccountBalance)
         } else {
             val mine = Accounts.receivable(state)
             fun sum(l: List<Account>) = fmtMoney(l.sumOf { Accounts.balance(it, moved) }, cur)
@@ -103,28 +107,25 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                 val rest = mine - cash.toSet()
                 if (cash.isNotEmpty() && rest.isNotEmpty()) Text("Cash ${sum(cash)} \u00B7 Bank ${sum(rest)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             }
-            if (live.size > 1) SecondaryButton("Transfer between accounts", { transfer = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.SwapHoriz)
-            for ((name, list) in listOf(
+            if (live.size > 1) SecondaryButton("Transfer between accounts", { transfer = true }, Modifier.wideButton(), icon = Icons.Outlined.SwapHoriz)
+            CardGroups(listOf(
                 "Cash and bank" to mine,
                 "Cards and loans" to live.filter { it.liability },
                 "Deposits and gold" to live.filter { !it.liability && it !in mine },
-            )) if (list.isNotEmpty()) {
-                SubTitle(name)
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    for (a in list) ListRow(
-                        a.name, meta = if (a.liability) "${KIND_LABEL[a.kind]} \u00B7 you owe" else KIND_LABEL[a.kind], amount = fmtMoney(Accounts.balance(a, moved), cur),
-                        leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
-                    )
-                }
-            }
+            ).filter { it.second.isNotEmpty() }.map { (name, list) -> name to @Composable {
+                for (a in list) ListRow(
+                    a.name, meta = if (a.liability) "${KIND_LABEL[a.kind]} \u00B7 you owe" else KIND_LABEL[a.kind], amount = fmtMoney(Accounts.balance(a, moved), cur),
+                    leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
+                )
+            } })
         }
         val away = state.accounts.filter { it.archived == true }
         if (away.isNotEmpty()) {
             GhostButton(if (archived) "Hide archived" else "Show archived (${away.size})", { archived = !archived })
-            if (archived) for (a in away) ListRow(
+            if (archived) CardRows(away, pageColumns(), { it.id }) { a -> ListRow(
                 a.name, meta = KIND_LABEL[a.kind], amount = fmtMoney(Accounts.balance(a, moved), cur),
                 leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
-            )
+            ) }
         }
     }
     adding?.let { AccountForm(null, kind = it) { adding = null } }
@@ -157,14 +158,15 @@ private fun AccountDetail(a: Account, balance: Double, onBack: () -> Unit) {
             Text("Counted from ${fmtMoney(a.balance, cur)} on ${Dates.nice(a.asOf, true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            SecondaryButton("Set balance", { set = true }, Modifier.weight(1f))
-            if (Accounts.live(state).size > 1) SecondaryButton("Transfer", { move = true }, Modifier.weight(1f))
+            SecondaryButton("Set balance", { set = true }, if (IS_COMPUTER) Modifier else Modifier.weight(1f))
+            if (Accounts.live(state).size > 1) SecondaryButton("Transfer", { move = true }, if (IS_COMPUTER) Modifier else Modifier.weight(1f))
         }
         SubTitle("Activity")
         if (rows.isEmpty()) Hint("Nothing yet. Choose ${a.name} when you add an expense or income, and it shows here.")
         val (since, before) = rows.take(shown).partition { !Accounts.beforeBalance(a, it.date) }
-        @Composable fun list(l: List<Accounts.Entry>) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            for (e in l) ListRow(
+        val columns = pageColumns()
+        @Composable fun list(l: List<Accounts.Entry>) = CardRows(l, columns, { it.kind + it.id }) { e ->
+            ListRow(
                 e.title, meta = "${Dates.nice(e.date, true)} \u00B7 ${MOVE_LABEL[e.kind]}", amount = signed(e.delta, cur), amountColor = if (e.delta > 0) Lc.ok else Lc.ink,
                 onClick = when (e.kind) {
                     "expense" -> ({ expense = state.manualExpenses.find { it.id == e.id } })
@@ -176,7 +178,7 @@ private fun AccountDetail(a: Account, balance: Double, onBack: () -> Unit) {
         }
         list(since)
         if (before.isNotEmpty()) { Hint("Before ${Dates.nice(a.asOf, true)}, already in the balance you set"); list(before) }
-        if (rows.size > shown) SecondaryButton("Show more", { shown += PAGE }, Modifier.fillMaxWidth())
+        if (rows.size > shown) SecondaryButton("Show more", { shown += PAGE }, Modifier.wideButton())
     }
     if (edit) AccountForm(a) { edit = false }
     if (set) UpdateModal(a) { set = false }

@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.ui.components.CardRows
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
 import androidx.compose.material.icons.outlined.Check
@@ -91,7 +94,7 @@ fun TradingView() {
             if (stats.isNotEmpty()) StatPanel(stats)
             Segmented(listOf(TradeFilter.OPEN to "Open (${s.openCount})", TradeFilter.CLOSED to "Closed (${s.closedCount})", TradeFilter.ALL to "All"), filter, { filterName = it.name })
             if (list.isEmpty()) Text(if (filter == TradeFilter.OPEN) "No open trades." else "No closed trades yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) { for (t in list) TradeRow(t, cur, onEdit = { edit = t }, onPrice = { pricing = t }, onClose = { closing = t }) }
+            else CardRows(list, pageColumns(), { it.id }) { t -> TradeRow(t, cur, onEdit = { edit = t }, onPrice = { pricing = t }, onClose = { closing = t }) }
             if (s.closedCount > 0) {
                 val insights: @Composable (Modifier) -> Unit = { m -> MoreCard(m) { HowYouTrade(s, cur) } }
                 val bars: @Composable (Modifier) -> Unit = { m ->
@@ -183,7 +186,7 @@ private fun MonthBars(data: List<MonthPnl>, cur: MoneyStyle) {
     val up = Lc.ok; val down = Lc.bad; val axis = Lc.line2
     val desc = "Profit by month: " + rows.joinToString(", ") { "${label(it.month)} ${signed(it.pnl, cur)}" }
     Column(Modifier.fillMaxWidth().semantics { contentDescription = desc }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(if (MoreWide) 180.dp else 140.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(if (IS_COMPUTER) 226.dp else if (MoreWide) 180.dp else 140.dp)) {
             val n = rows.size.coerceAtLeast(1)
             val slot = size.width / n
             val gap = slot * 0.3f

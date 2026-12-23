@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,7 +98,7 @@ internal fun LazyListScope.habitsItems(
         }
     } else {
         val rows = habits.chunked(columns)
-        items(rows.size, key = { rows[it][0].id }) { k -> Columns(rows[k], columns) { HabitRow(it, ref, week, onEdit) } }
+        items(rows.size, key = { rows[it][0].id }) { k -> Columns(rows[k], columns) { androidx.compose.runtime.key(it.id) { HabitRow(it, ref, week, onEdit) } } }
         item("habits-heat") { HeatCard(habits, ref, pick, setPick) }
     }
 }
@@ -142,11 +143,11 @@ private fun HabitCheck(h: Habit, c: Int, done: Boolean, enabled: Boolean, onTap:
     val col = parseHexColor(h.color)
     val touch = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled) { if (!done) touch.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); onTap() }
+        Modifier.size(if (IS_COMPUTER) 40.dp else 48.dp).clip(CircleShape).clickable(enabled = enabled) { if (!done) touch.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); onTap() }
             .clearAndSetSemantics { role = Role.Button; contentDescription = if (done) "Undo ${h.name} today" else "Mark ${h.name} done today" },
         contentAlignment = Alignment.Center,
     ) {
-        if (h.target > 1) RingProgress(c.toFloat() / h.target, "$c", size = 40.dp, stroke = 4.dp, color = col)
+        if (h.target > 1) RingProgress(c.toFloat() / h.target, "$c", size = if (IS_COMPUTER) 34.dp else 40.dp, stroke = 4.dp, color = col)
         else Box(
             Modifier.size(24.dp).clip(CircleShape).background(if (done) col else Color.Transparent).border(1.5.dp, col, CircleShape),
             contentAlignment = Alignment.Center,
@@ -164,7 +165,7 @@ private fun WeekStrip(h: Habit, week: List<String>, onTap: (String) -> Unit) {
             val rest = !Habits.plannedOn(h, d)
             val today = d == week.last()
             Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Checkbox) { onTap(d) }
+                Modifier.weight(1f).heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp).clip(CircleShape).clickable(role = Role.Checkbox) { onTap(d) }
                     .semantics { contentDescription = "${Dates.nice(d)}: ${if (on) "done" else "not done"}"; stateDescription = if (on) "Done" else "Not done" },
                 contentAlignment = Alignment.Center,
             ) {
@@ -186,7 +187,7 @@ private fun heatColor(level: Int): Color = when (level) { 0 -> Color(0xFF303035)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeatCard(habits: List<Habit>, ref: String, pick: String?, setPick: (String?) -> Unit) {
-    val weeks = if (screen().screenWidthDp >= 600) 18 else 12
+    val weeks = if (IS_COMPUTER) ((screen().screenWidthDp - 2 * Space.pageX.value - 48) / 30).toInt().coerceIn(12, 52) else if (screen().screenWidthDp >= 600) 18 else 12
     val shown = if (pick != null && habits.any { it.id == pick }) pick else null
     val heatFor = if (shown != null) habits.filter { it.id == shown } else habits
     val cols = remember(heatFor, ref, weeks) {

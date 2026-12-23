@@ -75,10 +75,10 @@ internal fun CurrencySettings() {
     SHead("How amounts look")
     SCard {
         if (c.symbol != c.code) SRow("Show", controlWidth = CONTROL_W) {
-            Segmented(listOf("symbol" to c.symbol, "code" to c.code), if (s.moneySign == "code") "code" else "symbol", { v -> set { it.copy(moneySign = v.takeIf { v == "code" }) } })
+            SettingChoice(listOf("symbol" to c.symbol, "code" to c.code), if (s.moneySign == "code") "code" else "symbol", { v -> set { it.copy(moneySign = v.takeIf { v == "code" }) } })
         }
         SRow("Place", desc = "Beside the number", controlWidth = CONTROL_W) {
-            Segmented(listOf(false to "Before", true to "After"), m.after, { v -> set { it.copy(moneyPlace = if (v == c.after) null else if (v) "after" else "before") } })
+            SettingChoice(listOf(false to "Before", true to "After"), m.after, { v -> set { it.copy(moneyPlace = if (v == c.after) null else if (v) "after" else "before") } })
         }
         SRow("Numbers", controlWidth = CONTROL_W) {
             SelectField(

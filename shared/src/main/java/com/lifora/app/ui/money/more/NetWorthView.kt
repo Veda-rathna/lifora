@@ -108,36 +108,20 @@ fun NetWorthView() {
                 }
             }
 
-            SubTitle("Accounts")
             @Composable fun account(r: NetWorth.NetRow) { state.accounts.firstOrNull { it.id == r.key }?.let { a -> AccountRow(a, r.amount, r.stale == true, cur, { edit = a }, { upd = a }) } }
-            if (accountRows.isNotEmpty()) NwList { accountRows.forEach { account(it) } }
-            else Hint("No accounts yet.")
-
-            if (loanRows.isNotEmpty()) {
-                SubTitle("Loans and cards")
-                NwList { loanRows.forEach { account(it) } }
-            }
-
-            if (other("savings") != null || other("trading") != null || other("owedToYou") != null || other("youOwe") != null) {
-                SubTitle("From the rest of Lifora")
-                NwList {
-                    other("savings")?.let { ListRow(it.label, meta = "Goals not kept in an account", amount = f(it.amount)) }
-                    other("trading")?.let { ListRow(it.label, meta = "Open trades at the last price", amount = f(it.amount)) }
-                    other("owedToYou")?.let { ListRow(it.label, amount = f(it.amount)) }
-                    other("youOwe")?.let { ListRow(it.label, amount = f(it.amount)) }
-                }
-            }
-
-            if (assetRows.isNotEmpty()) {
-                SubTitle("Assets")
-                NwList {
+            val rest = listOf("savings" to "Goals not kept in an account", "trading" to "Open trades at the last price", "owedToYou" to null, "youOwe" to null).mapNotNull { (k, meta) -> other(k)?.let { it to meta } }
+            CardGroups(buildList {
+                add("Accounts" to { if (accountRows.isNotEmpty()) accountRows.forEach { account(it) } else Hint("No accounts yet.") })
+                if (loanRows.isNotEmpty()) add("Loans and cards" to { loanRows.forEach { account(it) } })
+                if (rest.isNotEmpty()) add("From the rest of Lifora" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = f(r.amount)) })
+                if (assetRows.isNotEmpty()) add("Assets" to {
                     assetRows.forEach { r ->
                         val a = state.assets.firstOrNull { it.id == r.key } ?: return@forEach
                         val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "As of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"
                         ListRow(a.name, meta = sub, amount = f(r.amount), onClick = { value = a })
                     }
-                }
-            }
+                })
+            })
         }
     }
     if (adding) AccountForm(null) { adding = false }
@@ -145,11 +129,6 @@ fun NetWorthView() {
     upd?.let { UpdateModal(it) { upd = null } }
     value?.let { AssetValueModal(it) { value = null } }
     if (older) OlderFigure { older = false }
-}
-
-@Composable
-private fun NwList(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { content() }
 }
 
 /** An account: tap to update the balance; "..." also edits it. */
