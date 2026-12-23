@@ -37,7 +37,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # the Intel Mac machine needs more than half an hour for them; the other Mac runs the same ones
       - name: Test
+        if: matrix.name != 'mac-intel'
         run: ./gradlew :desktop:test
       - name: Google sign-in is in the build
         run: |
