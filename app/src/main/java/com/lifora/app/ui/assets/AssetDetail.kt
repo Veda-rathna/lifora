@@ -66,6 +66,7 @@ internal sealed interface DetailModal {
     data object Reading : DetailModal
     data object NewSchedule : DetailModal
     data object NewTask : DetailModal
+    data class EditTask(val id: String) : DetailModal
     data class EditSchedule(val id: String) : DetailModal
     data class Record(val id: String) : DetailModal
 }
@@ -161,7 +162,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
             if (tasks.isNotEmpty()) {
                 item("tasks-h") { SectionHeader("Tasks") }
                 items(tasks.size, key = { "t" + tasks[it].id }) { k ->
-                    ListRow(tasks[k].title, meta = "Due ${Dates.nice(tasks[k].dueDate)}", leading = { RowIcon(Icons.Outlined.Check) })
+                    ListRow(tasks[k].title, meta = "Due ${Dates.nice(tasks[k].dueDate)}", leading = { RowIcon(Icons.Outlined.Check) }, onClick = { modal = DetailModal.EditTask(tasks[k].id) })
                 }
             }
 
@@ -191,7 +192,9 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                         trailing = {
                             MoreMenu("More actions for reading of ${Dates.nice(r.date, true)}", listOf(
                                 MoreItem("Remove", Icons.Outlined.Close, {
-                                    app.update { st -> st.copy(assets = st.assets.map { a -> if (a.id == asset.id) a.copy(readings = a.readings.filter { it.id != r.id }) else a }) }
+                                    fun put(f: (List<com.lifora.app.model.Reading>) -> List<com.lifora.app.model.Reading>) = app.update { st -> st.copy(assets = st.assets.map { a -> if (a.id == asset.id) a.copy(readings = f(a.readings)) else a }) }
+                                    put { l -> l.filter { it.id != r.id } }
+                                    app.toast("Reading removed") { put { it + r } }
                                 }, danger = true),
                             ))
                         },
@@ -207,6 +210,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
         DetailModal.Reading -> ReadingModal(asset) { modal = null }
         DetailModal.NewSchedule -> ScheduleForm(asset.id, null) { modal = null }
         DetailModal.NewTask -> TaskForm(null, { modal = null }, presetAssetId = asset.id)
+        is DetailModal.EditTask -> state.tasks.find { it.id == m.id }?.let { TaskForm(it, { modal = null }) }
         is DetailModal.EditSchedule -> state.schedules.find { it.id == m.id }?.let { ScheduleForm(asset.id, it) { modal = null } }
         is DetailModal.Record -> RecordServiceModal(m.id) { modal = null }
     }

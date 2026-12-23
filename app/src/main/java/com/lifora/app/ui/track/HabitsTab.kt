@@ -60,6 +60,7 @@ import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.archiveHabit
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -125,7 +126,7 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
                 MoreItem("One less", Icons.Outlined.Remove, { tap(app, h, ref, -1) }, hidden = !(h.target > 1 && planned && c > 0)),
                 MoreItem("Edit", Icons.Outlined.Edit, { onEdit(h.id) }),
                 MoreItem(if (h.archived == true) "Restore" else "Archive", Icons.Outlined.Inventory2, {
-                    app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(archived = !(it.archived == true)) else it }) }
+                    app.archiveHabit(h)
                 }),
             ))
         },

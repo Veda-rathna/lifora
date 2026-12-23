@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.core.toJson
+import com.lifora.app.core.toState
 import com.lifora.app.model.Attachment
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
@@ -139,6 +140,14 @@ class SessionTest {
         drive.offline = false; assertTrue(run { s.sync() }); assertEquals(1, drive.ofKind("file").size)
     }
 
+    @Test fun `a file whose content is gone does not block signing out`() {
+        val s = session(); run { s.connect("t") }
+        val a = s.attach("p.jpg", "image/jpeg", byteArrayOf(1, 2))
+        s.store().update { it.copy(tasks = listOf(Task(id = "t", title = "T", attachments = listOf(a)))) }
+        assertTrue(File(ctx.filesDir, "attachments/${a.id}.bin").delete())
+        assertTrue(run { s.sync() }); assertTrue(s.files.waiting.value.isEmpty()); assertTrue(run { s.signOut() })
+    }
+
     // ---- the update from 2.7 ----
 
     private fun at(id: String, pending: Boolean? = null) = Attachment(id, "$id.pdf", "application/pdf", 3, "2026-12-01", pending)
@@ -168,6 +177,18 @@ class SessionTest {
         run { again.sync() }
         assertEquals(setOf("From the account", "Added on the web", "Added offline"), again.titles().toSet())
         assertEquals("fff", run { again.files.open(at("f1"), null) }.readText())
+    }
+
+    @Test fun `what the old account had newer still comes in when Drive was connected first`() {
+        oldPhone(); oldDown = true
+        val s = session(); s.store().update { it.copy(tasks = it.tasks + Task(id = "gone", title = "Deleted later") + Task(id = "n", title = "New here")) }
+        run { s.connect("t") }
+        s.store().update { it.copy(tasks = it.tasks.filter { t -> t.id != "gone" }) }
+        val again = session()
+        oldDown = false; oldDoc = oldState.copy(tasks = oldState.tasks + Task(id = "w", title = "Added on the web")).toJson().toString()
+        run { again.sync() }; run { again.sync() }
+        assertEquals(setOf("From the account", "Added on the web", "New here"), again.titles().toSet())
+        assertEquals(again.titles().toSet(), drive.newest().toState().tasks.map { it.title }.toSet())
     }
 
     @Test fun `the old account is only read, once, and then forgotten`() {

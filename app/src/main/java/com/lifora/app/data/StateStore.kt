@@ -45,12 +45,14 @@ class StateStore(
     /**
      * @property base the last copy this phone and Google Drive agreed on (before Drive is connected: the last copy of the old account)
      * @property origin see [Copy.Doc.origin]
+     * @property oldBase the last copy of the old account, kept when Drive was connected before that account could be read once more
      * @property forget "Erase all data" was used: the older copies in Drive must go too
      */
     @Serializable
     private data class Cache(
         val local: JsonObject, val base: JsonObject, val rev: String? = null, val dirty: Boolean, val pending: Int = 0, val lastSynced: String? = null,
         val origin: String? = null, val forget: Boolean = false,
+        val oldBase: JsonObject? = null,
     )
 
     private val _state = MutableStateFlow(State())
@@ -76,6 +78,7 @@ class StateStore(
     private var dirty = false
     private var origin: String? = null
     private var forget = false
+    private var oldBase: JsonObject? = null
     private val mutex = Mutex()
     /** the wait before saving; null once the save itself has started (an edit then must not cancel it) */
     private var saveJob: Job? = null
@@ -89,7 +92,7 @@ class StateStore(
 
     init {
         readCache()?.let { c ->
-            local = c.local; base = c.base; rev = c.rev; dirty = c.dirty; origin = c.origin; forget = c.forget
+            local = c.local; base = c.base; rev = c.rev; dirty = c.dirty; origin = c.origin; forget = c.forget; oldBase = c.oldBase
             _pending.value = if (c.dirty && remote != null) maxOf(1, c.pending) else 0
             _lastSynced.value = c.lastSynced
             show()
@@ -109,9 +112,19 @@ class StateStore(
         show(); writeCache()
     }
 
-    /** What the old account had last, fetched once after the update. Edits made on this phone since are kept. Nothing happens once Google Drive is connected. */
+    /** What the old account had last, fetched once after the update. Edits made on this phone since are kept. */
     fun addFromOldAccount(data: JsonObject) {
-        if (rev != null || unreadable) return
+        if (unreadable) return
+        if (rev != null) {
+            // Drive was connected while the old account could not be reached
+            val was = oldBase ?: return
+            oldBase = null
+            val next = StateMerge.merge(was, local, data)
+            if (next == local) { writeCache(); return }
+            local = next; dirty = true; _pending.value += 1
+            show(); writeCache(); scheduleSave()
+            return
+        }
         local = StateMerge.merge(base, local, data); base = data
         show(); writeCache()
     }
@@ -152,11 +165,12 @@ class StateStore(
 
     /**
      * Joins this phone's data with the copy in Google Drive and keeps them in step from now on. Throws [ApiError] when Drive cannot
-     * be read; then nothing has changed. A phone without data simply takes what is there.
+     * be read; then nothing has changed. A phone without data simply takes what is there. [oldAccountWaits]: [addFromOldAccount] is still to come.
      */
-    suspend fun connect(to: Remote) {
+    suspend fun connect(to: Remote, oldAccountWaits: Boolean = false) {
         mutex.withLock {
             val copy = to.read(null)
+            if (oldAccountWaits) oldBase = base
             remote = to; rev = null
             apply(copy)
         }
@@ -273,12 +287,15 @@ class StateStore(
     }
 
     private fun writeCache() {
+        if (closed) return
         runCatching {
             val tmp = File(cacheFile.path + ".tmp")
-            tmp.writeText(LiforaJson.encodeToString(Cache.serializer(), Cache(local, base, rev, dirty, _pending.value, _lastSynced.value, origin, forget)))
+            tmp.writeText(LiforaJson.encodeToString(Cache.serializer(), Cache(local, base, rev, dirty, _pending.value, _lastSynced.value, origin, forget, oldBase)))
             tmp.renameTo(cacheFile)
         }
     }
 
-    fun clearCache() { saveJob?.cancel(); remote = null; cacheFile.delete(); lastGood.delete() }
+    /** Removes the data from this phone. A save that is still running must not write the file again. */
+    fun clearCache() { closed = true; saveJob?.cancel(); remote = null; for (f in listOf(cacheFile, lastGood, File(cacheFile.path + ".tmp"))) f.delete() }
+    private var closed = false
 }

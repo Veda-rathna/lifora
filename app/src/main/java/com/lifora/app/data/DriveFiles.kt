@@ -97,7 +97,9 @@ class DriveFiles(private val dir: File) {
             }
             for (m in toSend()) {
                 if (m.id !in there) {
-                    val bytes = withContext(Dispatchers.IO) { bin(m.id).takeIf { it.exists() }?.readBytes() } ?: continue
+                    val bytes = withContext(Dispatchers.IO) { bin(m.id).takeIf { it.exists() }?.readBytes() }
+                    // its content is gone from this phone, so there is nothing to send and nothing to wait for
+                    if (bytes == null) { meta(m.id).delete(); refresh(); continue }
                     drive.create(m.name, m.type, bytes, mapOf(Drive.KIND to Drive.FILE, ID to m.id))
                 }
                 // removed while it was being sent: its marker deletes it next time

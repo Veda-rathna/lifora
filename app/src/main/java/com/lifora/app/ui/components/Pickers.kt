@@ -41,6 +41,8 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TimePickerLayoutType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -163,28 +165,35 @@ fun TimeField(
 }
 
 /** The app's clock face for a time of day. [fine] adds buttons for one minute less and more. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeDialog(title: String, start: String, h24: Boolean, onClose: () -> Unit, onNone: (() -> Unit)? = null, fine: Boolean = false, onPick: (String) -> Unit) {
+    GlassDialog(onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) { TimePanel(title, start, h24, onClose, onNone, fine, onPick) }
+}
+
+/** The inside of [TimeDialog]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePanel(title: String, start: String, h24: Boolean, onClose: () -> Unit, onNone: (() -> Unit)? = null, fine: Boolean = false, onPick: (String) -> Unit) {
     val state = rememberTimePickerState(InputsParse.hmToMin(start) / 60, InputsParse.hmToMin(start) % 60, h24)
-    GlassDialog(onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.widthIn(max = 360.dp).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
-            TimePicker(state, colors = TimePickerDefaults.colors(
-                clockDialColor = Lc.panel2, clockDialSelectedContentColor = Lc.onAccent, clockDialUnselectedContentColor = Lc.ink, selectorColor = Lc.accent,
-                containerColor = Color.Transparent, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
-                periodSelectorSelectedContentColor = Lc.ink, periodSelectorUnselectedContentColor = Lc.muted,
-                timeSelectorSelectedContainerColor = Lc.panel3, timeSelectorUnselectedContainerColor = Lc.panel2, timeSelectorSelectedContentColor = Lc.ink, timeSelectorUnselectedContentColor = Lc.ink,
-            ))
-            if (fine) {
-                val step = { d: Int -> val v = (state.hour * 60 + state.minute + d + 1440) % 1440; state.hour = v / 60; state.minute = v % 60 }
-                MinuteSteps(InputsParse.minToHm(state.hour * 60 + state.minute).let { if (h24) it else InputsParse.formatTime(it) }, { step(-1) }, { step(1) })
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (onNone != null) GhostButton("No time", { onNone(); onClose() })
-                GhostButton("Cancel", onClose)
-                PrimaryButton("OK", { onPick(InputsParse.minToHm(state.hour * 60 + state.minute)); onClose() })
-            }
+    // on a phone held sideways the numbers stand beside the clock, and what still does not fit scrolls
+    val cfg = LocalConfiguration.current
+    val beside = cfg.screenHeightDp < cfg.screenWidthDp && cfg.screenHeightDp < 560
+    Column(Modifier.widthIn(max = if (beside) 600.dp else 360.dp).verticalScroll(rememberScrollState()).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+        TimePicker(state, layoutType = if (beside) TimePickerLayoutType.Horizontal else TimePickerLayoutType.Vertical, colors = TimePickerDefaults.colors(
+            clockDialColor = Lc.panel2, clockDialSelectedContentColor = Lc.onAccent, clockDialUnselectedContentColor = Lc.ink, selectorColor = Lc.accent,
+            containerColor = Color.Transparent, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
+            periodSelectorSelectedContentColor = Lc.ink, periodSelectorUnselectedContentColor = Lc.muted,
+            timeSelectorSelectedContainerColor = Lc.panel3, timeSelectorUnselectedContainerColor = Lc.panel2, timeSelectorSelectedContentColor = Lc.ink, timeSelectorUnselectedContentColor = Lc.ink,
+        ))
+        if (fine) {
+            val step = { d: Int -> val v = (state.hour * 60 + state.minute + d + 1440) % 1440; state.hour = v / 60; state.minute = v % 60 }
+            MinuteSteps(InputsParse.minToHm(state.hour * 60 + state.minute).let { if (h24) it else InputsParse.formatTime(it) }, { step(-1) }, { step(1) })
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            if (onNone != null) GhostButton("No time", { onNone(); onClose() })
+            GhostButton("Cancel", onClose)
+            PrimaryButton("OK", { onPick(InputsParse.minToHm(state.hour * 60 + state.minute)); onClose() })
         }
     }
 }
@@ -258,7 +267,11 @@ fun AmountField(
 ) {
     var focused by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(currency.raw(value)) }
-    // follow outside changes while the box is not being edited
+    // a value that did not come from these keys (spoken, picked) replaces the text, also while the box is being edited
+    val seen = remember { arrayOf(value) }
+    val typing = remember { booleanArrayOf(false) }
+    if (value != seen[0]) { if (!typing[0]) text = currency.raw(value); seen[0] = value }
+    typing[0] = false
     val shown = if (focused) text else if (value == null) "" else currency.plain(value)
     val field: @Composable () -> Unit = {
         Box(Modifier.onFocusChanged { st -> val f = st.hasFocus; if (f && !focused) text = currency.raw(value); focused = f }) {
@@ -266,6 +279,7 @@ fun AmountField(
                 shown, { t ->
                     val clean = t.filter { it.isDigit() || it == '.' || it == ',' || it == '-' }
                     text = clean
+                    typing[0] = true
                     onChange(currency.read(clean))
                 },
                 placeholder = placeholder, prefix = currency.sign.takeIf { it.isNotEmpty() && !currency.after }, suffix = currency.sign.takeIf { it.isNotEmpty() && currency.after }, description = label ?: "Amount", error = null,
@@ -298,10 +312,12 @@ fun NumberField(
             StepButton(Icons.Outlined.Remove, "Decrease ${label ?: "number"}", enabled = (value ?: min) > min) { onChange(((value ?: (min + step)) - step).coerceIn(min, max)) }
             Box(Modifier.weight(1f).then(Modifier.widthIn(min = 112.dp))) {
                 LTextField(text, { t ->
-                    text = t.filter { it.isDigit() }
+                    // a minus may be typed anywhere: the number 0 is often still in the box
+                val digits = t.filter { it.isDigit() }
+                text = if (min < 0 && '-' in t) "-" + digits.trimStart('0') else digits
                     val n = text.toIntOrNull()
                     if (n != null) onChange(n.coerceIn(min, max)) else if (optional) onChange(null)
-                }, placeholder = placeholder, suffix = unit, description = label ?: "Number", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }, placeholder = placeholder, suffix = unit, description = label ?: "Number", keyboardOptions = KeyboardOptions(keyboardType = if (min < 0) KeyboardType.Text else KeyboardType.Number)) // number keys have no minus on some phones
             }
             StepButton(Icons.Outlined.Add, "Increase ${label ?: "number"}", enabled = (value ?: min) < max) { onChange(((value ?: (min - step)) + step).coerceIn(min, max)) }
         }

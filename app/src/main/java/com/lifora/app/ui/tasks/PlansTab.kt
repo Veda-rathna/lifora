@@ -37,9 +37,9 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Lc
 import kotlinx.coroutines.launch
 
-/** Asks where to save, then writes [bytes]. Call the returned function with a suggested file name and the content. */
+/** Asks where to save, then writes [bytes] and says so ([saved]). Call the returned function with a suggested file name and the content. */
 @Composable
-internal fun rememberFileSaver(mime: String): (String, ByteArray) -> Unit {
+internal fun rememberFileSaver(mime: String, saved: () -> Unit = {}): (String, ByteArray) -> Unit {
     val ctx = LocalContext.current
     val app = LocalApp.current
     var pending by remember { mutableStateOf<ByteArray?>(null) }
@@ -48,7 +48,8 @@ internal fun rememberFileSaver(mime: String): (String, ByteArray) -> Unit {
         pending = null
         if (uri != null && b != null) {
             val ok = runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(b) } != null }.getOrDefault(false)
-            if (!ok) app.toast("Could not save the file")
+            app.toast(if (ok) "File saved" else "Could not save the file")
+            if (ok) saved()
         }
     }
     return { name, bytes -> pending = bytes; launcher.launch(name) }
@@ -76,7 +77,7 @@ internal fun PlanCard(plan: Plan, state: State) {
     var looping by remember { mutableStateOf(false) }
     val save = rememberFileSaver("text/csv")
     fun setPlan(patch: (Plan) -> Plan) = app.update { st ->
-        val x = patch(st.plans.first { it.id == plan.id })
+        val x = patch(st.plans.find { it.id == plan.id } ?: return@update st) // deleted on another phone meanwhile
         st.copy(plans = st.plans.map { if (it.id == plan.id) x else it }, tasks = PlanImport.applyPlanSwitches(x, st.tasks, ref))
     }
     val count = "${p.done} of ${p.total} done" + if (p.overdue > 0) ", ${p.overdue} overdue" else ""

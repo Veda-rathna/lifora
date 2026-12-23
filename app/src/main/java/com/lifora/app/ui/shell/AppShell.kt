@@ -170,8 +170,9 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                                     arguments = listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }),
                                 ) { e ->
                                     // starts as the route's focus; AppController.go changes it while the tab stays open
-                                    val focus by remember(e) { e.savedStateHandle.getStateFlow<String?>("focus", null) }.collectAsState()
-                                    ScreenRegistry.Screen(t, focus)
+                                    val sent by remember(e) { e.savedStateHandle.getStateFlow<String?>("go", null) }.collectAsState()
+                                    val at = FocusSent.of(sent, e.arguments?.getString("focus"))
+                                    CompositionLocalProvider(LocalFocusNo provides at.no) { ScreenRegistry.Screen(t, at.focus) }
                                 }
                             }
                     }

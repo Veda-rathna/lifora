@@ -12,6 +12,7 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -42,7 +43,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
         if (email != null) setAccount(Account(email, "com.google")) else setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT)
     }.build()
 
-    private suspend fun authorize(email: String?) = try { client.authorize(request(email)).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) }
+    private suspend fun authorize(email: String?) = try { client.authorize(request(email)).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
 
     override suspend fun begin(email: String?): GoogleAccess.Step {
         val r = authorize(email)
@@ -51,7 +52,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     }
 
     override fun finish(answer: Intent?): String =
-        try { checked(client.getAuthorizationResultFromIntent(answer)) } catch (e: ApiException) { throw explain(e.statusCode, e.message) }
+        try { checked(client.getAuthorizationResultFromIntent(answer)) } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: Exception) { throw e as? ApiError ?: unknown() }
 
     override suspend fun token(email: String): String {
         val r = authorize(email)
@@ -70,6 +71,9 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     companion object {
         /** Only Lifora's own hidden folder, none of the person's files. */
         const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+
+        /** Anything Play services throws that is not one of its own errors (it is being updated, was stopped...): the app must go on without Drive. */
+        private fun unknown() = ApiError(500, "Google did not answer as expected. Please try again.")
 
         /** Google Play services' error numbers in the person's words. */
         internal fun explain(code: Int, message: String?): ApiError = when {

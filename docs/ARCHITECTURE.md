@@ -25,6 +25,14 @@ separate product; the app began as a port of it, which is why names and rules be
 - `update` is immediate on screen and on the phone; Google Drive follows a moment later. Offline edits are kept and sent later.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).
+- A form saves with `formEdit(opened, edited, live)` (`ui/add/AddParts.kt`), never the whole object it opened: only the fields changed in the
+  form are written, so a tick or a sync that arrived while it was open is kept. `FormEditTest`.
+- A screen reacts to its `focus` with `OnFocus(focus) { ... }`, never `LaunchedEffect(focus)`: it runs once per request, also when the same
+  link is opened twice, and not again after Back.
+- Removing an attachment in a form takes it off the form only. The file goes with Save, through `app.dropFiles`, when nothing else uses it.
+- Turning or folding the phone does not start the activity again (`configChanges` in the manifest), so an open form keeps its text. Read sizes
+  from `LocalConfiguration`, never once from resources.
+- The phone's data is written by one `StateStore` at a time. A store that was closed (sign out, connect to Drive) never writes again.
 
 ## Home screen widgets
 
@@ -95,7 +103,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
   layer alpha drops it for one frame when it leaves 1.
 - Everything that can be ticked goes through `ui/shell/Ticks.kt` (`finishTask`, `tickStep`, `checkHabit`, `paySub`, `receiveIncome`): the row
   strikes its name out (`StrikeText`, `ListRow(done=)`, or `leaving=` when the row goes away), then the data changes, then a message offers
-  Undo, which puts the old object back. Never change the data from a tick directly. "Done with details" (cost, notes, date) is in the "..." menu.
+  Undo, which puts the old object back. Never change the data from a tick directly.
+  Deleting is the same: `deleteTask`, `archiveHabit` and every other delete end in a message with Undo that restores only what was removed. "Done with details" (cost, notes, date) is in the "..." menu.
 - Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.

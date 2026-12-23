@@ -113,13 +113,19 @@ class AppController(
     /** Changes the data; saved on this phone at once and in Google Drive shortly after. */
     fun update(fn: (State) -> State) = store.update(fn)
 
+    /** Deletes those of [files] that nothing uses any more. Call it once the change that let go of them is saved, never from an open form. */
+    fun dropFiles(files: List<com.lifora.app.model.Attachment>?) {
+        val used = com.lifora.app.data.DriveFiles.ids(state)
+        for (a in files.orEmpty()) if (a.id !in used) session.files.remove(a.id)
+    }
+
     private val openTab: Tab? get() = Tab.of(nav?.currentDestination?.route)
 
     /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. The tab that is open stays as it is and only gets the new [focus]. */
     fun go(tab: Tab, focus: String? = null) {
         if (nav == null) return leave(tab, focus)
         // never navigate to the tab that is open: NavHost then draws the page anew from nothing, which looks like it disappears and comes back
-        if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.set("focus", focus); return }
+        if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.let { it["go"] = FocusSent.next(it["go"], focus) }; return }
         val route = if (focus != null) "${tab.route}?focus=${android.net.Uri.encode(focus)}" else tab.route
         nav.navigate(route) {
             if (tab == Tab.HOME) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
@@ -184,6 +190,27 @@ class AppController(
             if (ok) session.signOut(force = true)
         }
     }
+}
+
+/** What [AppController.go] asked the open tab to show. Each one has its own number, so asking for the same item again is a new one. */
+data class FocusSent(val no: Int, val focus: String?) {
+    companion object {
+        /** Kept as text ("3|goals") because it is saved with the page. */
+        fun next(last: String?, focus: String?) = "${(last?.substringBefore('|')?.toIntOrNull() ?: 0) + 1}|${focus.orEmpty()}"
+        /** [route]: the focus the page was opened with, used until [sent] says something newer. */
+        fun of(sent: String?, route: String?) = if (sent == null) FocusSent(0, route) else FocusSent(sent.substringBefore('|').toIntOrNull() ?: 0, sent.substringAfter('|').ifEmpty { null })
+    }
+}
+
+/** The number of the [FocusSent] the screen is showing; [OnFocus] reads it. */
+val LocalFocusNo = androidx.compose.runtime.compositionLocalOf { 0 }
+
+/** Runs [handle] once for every time the screen is asked to show [focus], and not again when the screen comes back (Back, a rotated phone). */
+@Composable
+fun OnFocus(focus: String?, handle: suspend (String) -> Unit) {
+    val no = LocalFocusNo.current
+    var handled by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1) }
+    androidx.compose.runtime.LaunchedEffect(focus, no) { if (focus != null && handled != no) { handled = no; handle(focus) } }
 }
 
 val LocalApp = staticCompositionLocalOf<AppController> { error("No AppController") }

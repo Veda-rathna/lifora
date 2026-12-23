@@ -46,7 +46,7 @@ fun ReadingModal(asset: Asset, onClose: () -> Unit) {
         app.toast("Reading saved")
         onClose()
     }
-    AddSheet(title = "Log reading: ${asset.name}", onClose = onClose, onSave = { save(warn != null) }, saveLabel = if (warn != null) "Yes, save it" else "Save") {
+    AddSheet(title = "Log reading: ${asset.name}", onClose = onClose, onSave = { save(warn != null) }, saveLabel = if (warn != null) "Yes, save it" else "Save", saveEnabled = v != null) {
         Grid2(
             { MeterField(v, { v = it; warn = null }, asset.meterUnit, "Reading", hint = last?.let { "Last: ${JsCompat.num(it.value)} on ${Dates.nice(it.date)}" }) },
             { DateField(date, { x -> if (x != null) { date = x; warn = null } }, label = "Date", max = Dates.today()) },
@@ -82,7 +82,7 @@ fun ScheduleForm(assetId: String, schedule: Schedule?, onClose: () -> Unit) {
         onSave = {
             app.update { st ->
                 val i = st.schedules.indexOfFirst { it.id == s.id }
-                st.copy(schedules = if (i >= 0) st.schedules.toMutableList().also { it[i] = s } else st.schedules + s)
+                st.copy(schedules = if (i >= 0) st.schedules.toMutableList().also { it[i] = com.lifora.app.ui.add.formEdit(schedule, s, it[i]) } else st.schedules + s)
             }
             app.toast("Schedule saved")
             onClose()

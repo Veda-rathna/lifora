@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +44,7 @@ import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.PageMaxWidth
 import com.lifora.app.ui.theme.Lc
@@ -68,10 +68,10 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val ui = remember { RenewalUi() }
 
-    LaunchedEffect(focus) {
-        if (focus != null && app.state.renewals.any { it.id == focus }) { sel = null; tab = "renewals"; hl = focus }
-        else if (focus != null && app.state.assets.any { it.id == focus }) sel = focus
-        else if (focus == "assets" || focus == "renewals") tab = focus
+    OnFocus(focus) { f ->
+        if (app.state.renewals.any { it.id == f }) { sel = null; tab = "renewals"; hl = f }
+        else if (app.state.assets.any { it.id == f }) sel = f
+        else if (f == "assets" || f == "renewals") tab = f
     }
 
     val selected = state.assets.find { it.id == sel }

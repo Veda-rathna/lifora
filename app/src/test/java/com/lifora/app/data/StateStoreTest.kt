@@ -63,6 +63,13 @@ class StateStoreTest {
         assertEquals(setOf("t"), StateStore(cache, still).ids())
     }
 
+    @Test fun `nothing is written again after signing out`() = runTest(StandardTestDispatcher()) {
+        val cache = file()
+        val s = joined("a", cache); s.add("t")
+        s.clearCache(); s.add("late"); s.flush()
+        assertTrue(listOf("", ".last", ".tmp").none { File(cache.path + it).exists() })
+    }
+
     @Test fun `saves a moment after an edit, and another phone gets it`() = runTest(StandardTestDispatcher()) {
         val a = StateStore(file(), this, saveDelayMs = 10); a.connect(remote("a"))
         a.add("t"); assertEquals(1, a.pending.value)

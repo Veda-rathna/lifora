@@ -46,6 +46,7 @@ import com.lifora.app.ui.components.WeekdaysField
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.shell.archiveHabit
 import com.lifora.app.ui.tasks.TSheet
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -76,7 +77,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
         )
         app.update { st ->
             val i = st.habits.indexOfFirst { it.id == out.id }
-            st.copy(habits = if (i >= 0) st.habits.toMutableList().also { it[i] = out } else st.habits + out)
+            st.copy(habits = if (i >= 0) st.habits.toMutableList().also { it[i] = com.lifora.app.ui.add.formEdit(habit, out, it[i]) } else st.habits + out)
         }
         app.toast("${if (habit != null) "Habit saved" else "Habit added"}${if (out.time != null) ", shown on the calendar" else ""}")
         onClose()
@@ -126,7 +127,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
                 { NumberField(h.target, { h = h.copy(target = it ?: 1) }, label = "Times per day", hint = "e.g. 8 for glasses of water", min = 1, max = 50) },
             )
             if (habit != null) GhostButton(if (habit.archived == true) "Restore" else "Archive", {
-                app.update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(archived = !(it.archived == true)) else it }) }
+                app.archiveHabit(habit)
                 onClose()
             }, Modifier.fillMaxWidth())
         }

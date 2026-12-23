@@ -91,11 +91,12 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
         val out = r.copy(title = r.title.trim(), provider = r.provider?.trim()?.ifEmpty { null }, number = r.number?.trim()?.ifEmpty { null })
         app.update { st ->
             val i = st.renewals.indexOfFirst { it.id == out.id }
-            var d = st.copy(renewals = if (i >= 0) st.renewals.toMutableList().also { it[i] = out } else listOf(out) + st.renewals)
+            var d = st.copy(renewals = if (i >= 0) st.renewals.toMutableList().also { it[i] = com.lifora.app.ui.add.formEdit(renewal, out, it[i]) } else listOf(out) + st.renewals)
             // keep the asset's own warranty date in step for older app versions
             if (out.id == "warranty-${out.assetId}") d = d.copy(assets = d.assets.map { if (it.id == out.assetId) it.copy(warrantyUntil = out.expires) else it })
             d
         }
+        app.dropFiles(renewal?.attachments)
         app.toast(if (renewal != null) "Renewal saved" else "Renewal added")
         onClose()
     }
@@ -213,8 +214,11 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
                 }),
                 MoreItem("Delete", Icons.Outlined.Close, {
                     app.scope.launch {
-                        if (app.ask("Delete ${r.title}?", "Its renewal history is deleted too.", ok = "Delete", danger = true))
+                        if (app.ask("Delete ${r.title}?", "Its renewal history is deleted too.", ok = "Delete", danger = true)) {
                             app.update { st -> st.copy(renewals = st.renewals.filter { it.id != r.id }) }
+                            app.dropFiles(r.attachments)
+                            app.toast("Renewal deleted")
+                        }
                     }
                 }, danger = true),
             ))

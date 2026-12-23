@@ -54,6 +54,7 @@ private fun fmtSize(n: Long) = if (n < 1024) "$n B" else if (n < 1048576) "${Mat
 
 /**
  * "Attachments": files kept on this phone and, when it is connected, in Google Drive (data/DriveFiles.kt). Up to 5 per pick, 3 MB each.
+ * Removing one only takes it off the form; the form deletes the file once it is saved ([com.lifora.app.ui.shell.AppController.dropFiles]), so Cancel keeps it.
  * A file that is not in Drive yet says "Waiting to upload"; Session.sync sends it once the form is saved.
  */
 @Composable
@@ -115,8 +116,7 @@ internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachmen
     }
     fun remove(a: Attachment) {
         app.scope.launch {
-            if (!app.ask("Remove ${a.name}?", "The file is deleted.", ok = "Remove", danger = true)) return@launch
-            app.session.files.remove(a.id)
+            if (!app.ask("Remove ${a.name}?", "The file is deleted when you save.", ok = "Remove", danger = true)) return@launch
             onChange(latest.filter { it.id != a.id }.ifEmpty { null })
         }
     }

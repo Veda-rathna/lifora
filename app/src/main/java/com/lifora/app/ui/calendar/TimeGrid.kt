@@ -25,6 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -186,13 +188,15 @@ private fun DayColumn(
     showNow: Boolean, nowMin: Int, onTapSlot: (yDp: Float) -> Unit, onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, modifier: Modifier,
 ) {
     val density = LocalDensity.current
+    // the gesture below outlives a step to other days, so it must ask for the latest one
+    val tapSlot by rememberUpdatedState(onTapSlot)
     val cap = CalLayout.cap(colW.value)
     val shown = CalLayout.placeDay(events, cap, kotlin.math.ceil(minH.value / ppm).toInt())
     val wk = CalLayout.isWeekend(d)
     val tint = if (today) Color(0x0AF2F2F3) else if (wk) Color(0x04FFFFFF) else Color.Transparent
     BoxWithConstraints(
         modifier.background(tint).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, 0f), Offset(0f, size.height)) }
-            .pointerInput(ppm) { detectTapGestures { off -> onTapSlot(with(density) { off.y.toDp().value }) } }
+            .pointerInput(ppm) { detectTapGestures { off -> tapSlot(with(density) { off.y.toDp().value }) } }
             .semantics { contentDescription = "Add an event on ${Dates.nice(d)}" },
     ) {
         val lw = maxWidth - 4.dp

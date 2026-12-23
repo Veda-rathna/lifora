@@ -812,7 +812,7 @@ lib: `checkIn`, `countOn`, `doneOn`, `heatmap`, `plannedOn`, `streak` (habits.ts
 
 ### 6.3 Week review (`ReviewView`)
 - Week navigator ("Previous week"/"Next week", not beyond current) with `rangeLabel(..., 'week')`.
-- Empty (nothing planned/no sessions/no spend/no habits): TIPS `track-review` "No reviews yet" / "Once a week, look back at what you finished and plan the next week." / "Sunday evening, 5 minutes" / "Start this week review" (opens TaskForm).
+- Empty (nothing planned/no sessions/no spend/no habits): TIPS `track-review` "No reviews yet" / "Once a week, look back at what you finished and plan the next week." / "Sunday evening, 5 minutes" / "Add task" (opens TaskForm; the web says "Start this week review").
 - Stats: "Done of planned" % + "±N vs last week" or "d of p"; "Done" d / p + "N on time · N skipped"; "Focus time" + "N session(s)"; "Habits" % + "d of p check-ins".
 - "Time by category": stacked bars (solid focus, faded finished timed tasks) + hint "Solid: focus timer. Faded: scheduled tasks you finished."; empty "Finish timed tasks or use the focus timer to see your time here.";
   "Spent this week" + "±N% vs last week".
@@ -1203,7 +1203,7 @@ Used in TaskForm (target task) and RenewalForm (target renewal).
 | tasks-plans | No plans yet | A plan is a schedule of many tasks, like a study or training plan. Ask ChatGPT or Claude for a CSV, then import it. | A 30-day DSA practice plan | Import schedule |
 | track-habits | Build a habit | Add something you want to do regularly. Tap it each day to keep your streak going. | Gym 6am daily | New habit |
 | track-focus | No focus sessions yet | Run a timer on one task at a time. Each finished session is counted here. | 25 minutes on Ooty trip booking | Start a focus session |
-| track-review | No reviews yet | Once a week, look back at what you finished and plan the next week. | Sunday evening, 5 minutes | Start this week review |
+| track-review | No reviews yet | Once a week, look back at what you finished and plan the next week. | Sunday evening, 5 minutes | Add task |
 | track-goals | Set a goal | A goal brings together the money you save, the steps to take and the habits that help. | Japan 2027 | New goal |
 | assets | No assets yet | Add your bike, car, AC or water purifier. Templates set up the usual service schedules for you. | Splendor bike, oil change every 3,000 km | New asset |
 | asset-schedules | No service schedules | A schedule reminds you when a service is due, by kilometres or by date. | Splendor service every 3,000 km or 6 months | New schedule |

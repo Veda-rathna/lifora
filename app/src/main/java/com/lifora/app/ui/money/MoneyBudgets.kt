@@ -110,7 +110,12 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
             app.toast("Budget saved"); onClose()
         },
         deleteLabel = if (budget != null) "Delete" else null,
-        onDelete = { app.update { st -> st.copy(budgets = st.budgets.filter { it.id != b.id }) }; app.toast("Budget deleted"); onClose() },
+        onDelete = {
+            val old = budget!!
+            app.update { st -> st.copy(budgets = st.budgets.filter { it.id != old.id }) }
+            app.toast("Budget deleted") { app.update { st -> st.copy(budgets = st.budgets + old) } }
+            onClose()
+        },
     ) {
         if (budget != null) {
             val info = Finance.budgetInfo(state, budget)

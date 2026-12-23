@@ -68,7 +68,7 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
         if (asset == null && !out.meterUnit.isNullOrEmpty() && startReading != null) out = out.copy(readings = listOf(Reading(Ids.uid(), today(), startReading)))
         val t = ASSET_TEMPLATES.find { it.id == tpl }
         app.update { st ->
-            var d = st.copy(assets = st.assets.replaceOrAddFirst({ it.id == a.id }, out))
+            var d = st.copy(assets = st.assets.replaceOrAddFirst({ it.id == a.id }, formEdit(asset, out, st.assets.find { it.id == a.id })))
             val wid = "warranty-${a.id}"
             val wu = out.warrantyUntil
             if (!wu.isNullOrEmpty()) {
@@ -117,7 +117,7 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
                 if (asset == null && !a.meterUnit.isNullOrEmpty()) ({
                     run {
                         var txt by remember(a.meterUnit) { mutableStateOf(start?.let { v -> JsCompat.num(v) } ?: "") }
-                        LTextField(txt, { v -> txt = v; start = v.trim().toDoubleOrNull() }, label = "Current reading", suffix = a.meterUnit, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        LTextField(txt, { v -> txt = v; start = v.replace(",", "").trim().toDoubleOrNull() }, label = "Current reading", suffix = a.meterUnit, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     }
                 }) else null,
                 if (asset == null && tpl.isNotEmpty()) ({ DateField(lastService, { v -> if (v != null) lastService = v }, label = "Last serviced on", hint = "Schedules count from this date", max = today()) }) else null,

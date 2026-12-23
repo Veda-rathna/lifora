@@ -35,7 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +80,7 @@ import com.lifora.app.ui.money.more.OwedView
 import com.lifora.app.ui.money.more.TradingView
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.theme.Lc
@@ -150,8 +150,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     var exporting by remember { mutableStateOf(false) }
     val hasSpent = remember(state) { Finance.spentIn(state, Range("0000-01-01", "9999-12-31")).isNotEmpty() }
 
-    LaunchedEffect(focus) {
-        val f = focus ?: return@LaunchedEffect
+    OnFocus(focus) { f ->
         val st = app.state
         val sub = st.subscriptions.find { it.id == f }
         val rc = st.received.find { it.id == f }

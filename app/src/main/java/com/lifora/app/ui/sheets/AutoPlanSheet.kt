@@ -55,9 +55,10 @@ fun AutoPlanSheet(taskIds: List<String>?, startDays: Int?, onClose: () -> Unit) 
     var off by remember { mutableStateOf(setOf<String>()) }
     val chosen = r.placed.filter { it.taskId !in off }
     fun apply() {
-        val before = app.state.tasks
+        val placed = chosen.mapTo(HashSet()) { it.taskId }
+        val before = app.state.tasks.filter { it.id in placed }.associateBy { it.id }
         app.update { st -> st.copy(tasks = AutoSchedule.applyProposals(st.tasks, chosen), settings = st.settings.copy(workStart = ws, workEnd = we)) }
-        app.toast("${chosen.size} task${if (chosen.size == 1) "" else "s"} placed in your calendar") { app.update { it.copy(tasks = before) } }
+        app.toast("${chosen.size} task${if (chosen.size == 1) "" else "s"} placed in your calendar") { app.update { st -> st.copy(tasks = st.tasks.map { before[it.id] ?: it }) } }
         onClose()
     }
     val due = remember(state) { state.tasks.associate { it.id to ScheduleRules.effectiveDue(it)?.take(10) } }

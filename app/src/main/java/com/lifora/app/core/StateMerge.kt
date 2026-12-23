@@ -1,5 +1,6 @@
 package com.lifora.app.core
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -69,6 +70,16 @@ object StateMerge {
             if (v != null) out[k] = v
         }
         return JsonObject(out)
+    }
+
+    /**
+     * What a form saves: [edited] is laid over [live], the item as it is by now. A tick from a widget or a change from another phone that came in while the
+     * form was open ([opened] is what it started with) is kept, unless the form changed the same field.
+     */
+    fun <T> edit(opened: T?, edited: T, live: T?, type: KSerializer<T>): T {
+        if (opened == null || live == null || opened == live) return edited
+        fun json(x: T) = LiforaJson.encodeToJsonElement(type, x) as JsonObject
+        return LiforaJson.decodeFromJsonElement(type, mergeItem(json(opened), json(edited), json(live)))
     }
 
     private fun mergeList(base: JsonArray, local: JsonArray, server: JsonArray): JsonArray {

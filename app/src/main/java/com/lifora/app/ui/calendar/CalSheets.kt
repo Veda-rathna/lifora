@@ -67,6 +67,7 @@ import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.home.overdueText
 import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.deleteTask
 import com.lifora.app.ui.shell.finishAsking
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
@@ -234,20 +235,21 @@ internal fun TaskPanel(onOpenTask: (Task) -> Unit) {
         if (q.title.isEmpty()) return
         val t = taskFromQuick(q, state.settings.taskReminders)
         app.update { st -> st.copy(tasks = listOf(t) + st.tasks) }
-        app.toast(if (t.dueDate != null) "Added for ${Dates.nice(t.dueDate)}" else "Added. Drag it onto the calendar to plan it.")
+        app.toast(if (t.dueDate != null) "Added for ${Dates.nice(t.dueDate)}" else "Added. Open it to give it a date.")
         text = ""
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Tasks", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading(); contentDescription = "Tasks. Drag a task onto the calendar to plan it" })
+        Text("Tasks", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
         CalField(text, { text = it }, "Add a task", "Add a task", Modifier.fillMaxWidth(), onDone = ::add, trailing = {
             IconTap(Icons.Outlined.Add, "Add task", ::add, enabled = text.isNotBlank())
         })
         for ((g, list) in groups) if (list.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            var shown by remember { mutableStateOf(8) }
             Row(Modifier.fillMaxWidth().padding(top = Space.sm)) {
                 Text(g, style = MaterialTheme.typography.labelLarge, color = if (g == "Overdue") Lc.bad else Lc.muted, modifier = Modifier.weight(1f).semantics { heading() })
                 Text("${list.size}", style = MaterialTheme.typography.labelLarge, color = if (g == "Overdue") Lc.bad else Lc.muted)
             }
-            for (t in list.take(8)) {
+            for (t in list.take(shown)) {
                 val cat = state.categories.find { it.id == t.categoryId }
                 val sub = listOf(
                     if (t.dueDate.isNullOrEmpty() || g == "Today") "" else if (g == "Overdue") overdueText(t.dueDate, ref) else Dates.nice(t.dueDate),
@@ -262,6 +264,7 @@ internal fun TaskPanel(onOpenTask: (Task) -> Unit) {
                     trailing = if (cat != null) ({ Box(Modifier.padding(end = Space.md).size(8.dp).clip(CircleShape).background(hex(cat.color))) }) else null,
                 )
             }
+            if (list.size > shown) GhostButton("Show ${minOf(20, list.size - shown)} more", { shown += 20 })
         }
         if (groups.all { it.second.isEmpty() }) Text("No open tasks. Add one above.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
     }
@@ -296,8 +299,7 @@ internal fun EventDetail(ev: CalEvent, refDate: String, onClose: () -> Unit, onE
             app.scope.launch {
                 val ok = app.ask(if (t.recurrence != null) "Delete this repeating task?" else "Delete this task?", if (t.recurrence != null) "All its future dates are deleted too." else null, ok = "Delete", danger = true)
                 if (ok) {
-                    app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != t.id }, t.id)) }
-                    app.toast("Deleted") { app.update { st -> st.copy(tasks = listOf(t) + st.tasks) } }
+                    app.deleteTask(t.id)
                     onClose()
                 }
             }

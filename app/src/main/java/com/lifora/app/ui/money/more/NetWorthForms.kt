@@ -55,9 +55,12 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
                     onClose()
                 }
             }, danger = true)
-            GhostButton("Archive", {
-                app.update { st -> st.copy(accounts = st.accounts.map { if (it.id == a.id) it.copy(archived = true) else it }) }
-                app.toast("Account archived"); onClose()
+            val away = account.archived == true
+            GhostButton(if (away) "Bring back" else "Archive", {
+                fun set(v: Boolean) = app.update { st -> st.copy(accounts = st.accounts.map { if (it.id == a.id) it.copy(archived = if (v) true else null) else it }) }
+                set(!away)
+                app.toast(if (away) "${account.name} is back" else "${account.name} archived. Find it at the end of Accounts.") { set(away) }
+                onClose()
             })
         }
         Spacer(Modifier.weight(1f))

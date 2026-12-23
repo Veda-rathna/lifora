@@ -84,21 +84,38 @@ fun LengthDialog(title: String, value: Int, onClose: () -> Unit, note: ((Int) ->
 fun LengthPanel(title: String, value: Int, onClose: () -> Unit, note: ((Int) -> String?)? = null, onPick: (Int) -> Unit) {
     var min by rememberSaveable { mutableIntStateOf(value.coerceIn(0, Focus.MAX_MIN)) }
     var hours by rememberSaveable { mutableStateOf(false) }
-    val low = LocalConfiguration.current.screenHeightDp < 560
-    Column(
-        Modifier.widthIn(max = 340.dp).verticalScroll(rememberScrollState()).padding(Space.lg),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md),
-    ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+    // on a phone held sideways the numbers stand beside the dial, and what still does not fit scrolls
+    val cfg = LocalConfiguration.current
+    val low = cfg.screenHeightDp < 560
+    val beside = low && cfg.screenHeightDp < cfg.screenWidthDp
+    val numbers: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Tile("${min / 60}", "hours", hours) { hours = true }
             Text(":", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 10.dp))
             Tile((min % 60).toString().padStart(2, '0'), "minutes", !hours) { hours = false }
         }
+    }
+    val dial: @Composable () -> Unit = {
         if (hours) Dial(min / 60, 12, 1, "Hours", low, { h -> min = h * 60 + min % 60 }) { hours = false }
         else Dial(min % 60, 60, 5, "Minutes", low, { m -> min = min / 60 * 60 + m }) {}
+    }
+    val steps: @Composable () -> Unit = {
         MinuteSteps(Focus.fmtDuration(min), { min-- }, { min++ }, min > 1, min < Focus.MAX_MIN)
         note?.invoke(min)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
+    }
+    Column(
+        Modifier.widthIn(max = if (beside) 520.dp else 340.dp).verticalScroll(rememberScrollState()).padding(Space.lg),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+        if (beside) Row(horizontalArrangement = Arrangement.spacedBy(Space.xl), verticalAlignment = Alignment.CenterVertically) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) { numbers(); steps() }
+            dial()
+        } else {
+            numbers()
+            dial()
+            steps()
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             GhostButton("Cancel", onClose)
             PrimaryButton("OK", { onPick(min); onClose() }, enabled = min > 0)

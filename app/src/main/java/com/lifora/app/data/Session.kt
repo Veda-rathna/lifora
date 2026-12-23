@@ -91,7 +91,7 @@ class Session(
         val d = driveFor(email)
         val u = now?.user?.let { it.copy(email = email, name = it.name.ifEmpty { name }) } ?: User(Ids.uid(), email, name)
         val s = now?.store ?: store(u, null)
-        try { s.connect(DriveCopy(d, device())) } catch (e: ApiError) { if (now == null) s.clearCache(); throw e }
+        try { s.connect(DriveCopy(d, device()), oldAccountWaits = prefs.contains("moving") && !prefs.getBoolean("movedData", false)) } catch (e: ApiError) { if (now == null) s.clearCache(); throw e }
         drive = d
         save(u)
         _auth.value = Auth.SignedIn(u, s)
