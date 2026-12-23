@@ -89,7 +89,7 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
         val extra = if (!solo && who.isNotBlank()) who.split(SPLIT_RE).map { it.trim() }.filter { n -> n.isNotEmpty() && g.members.none { it.name.lowercase() == n.lowercase() } } else emptyList()
         val out = g.copy(name = g.name.trim(), members = if (solo) g.members.filter { it.id == Ledger.ME } else g.members + extra.map { GroupMember(Ids.uid(), it) })
         app.update { st ->
-            if (st.groups.any { it.id == out.id }) st.copy(groups = st.groups.map { if (it.id == out.id) out else it }) else st.copy(groups = listOf(out) + st.groups)
+            if (st.groups.any { it.id == out.id }) st.copy(groups = st.groups.map { if (it.id == out.id) com.lifora.app.ui.add.formEdit(group, out, it) else it }) else st.copy(groups = listOf(out) + st.groups)
         }
         app.toast(if (group != null) "Group saved" else "${out.name} created")
         onClose(); onSaved(out.id)
@@ -188,9 +188,9 @@ internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start
                 if (exact) Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     for (m in group.members) AmountField(shares[m.id]?.takeIf { it != 0.0 }, { v -> x = x.copy(shares = shares + (m.id to (v ?: 0.0))) }, label = "${memberName(group, m.id)}'s part", currency = cur)
                     Hint(
-                        if (x.amount == 0.0) "Enter the total amount first." else if (Math.abs(left) < 0.005) "Parts add up to the total."
+                        if (x.amount == 0.0) "Enter the total amount first." else if (Math.abs(left) < 0.0005) "Parts add up to the total."
                         else if (left > 0) "${fmtMoney(left, cur)} still to share out" else "${fmtMoney(-left, cur)} more than the total",
-                        bad = x.amount != 0.0 && Math.abs(left) >= 0.005,
+                        bad = x.amount != 0.0 && Math.abs(left) >= 0.0005,
                     )
                 } else Field("Split between") {
                     ChipRow { for (m in group.members) {

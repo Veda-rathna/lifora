@@ -73,7 +73,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
                 out = out.copy(savingsGoalId = sg.id)
             }
             val i = s.goals.indexOfFirst { it.id == out.id }
-            s.copy(goals = if (i >= 0) s.goals.toMutableList().also { it[i] = out } else s.goals + out)
+            s.copy(goals = if (i >= 0) s.goals.toMutableList().also { it[i] = com.lifora.app.ui.add.formEdit(goal, out, it[i]) } else s.goals + out)
         }
         app.toast(if (goal != null) "Goal saved" else "Goal added")
         onClose()
@@ -121,7 +121,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
         if (goal != null) GhostButton("Delete", { remove() }, danger = true)
         Spacer(Modifier.weight(1f))
         GhostButton("Cancel", onClose)
-        PrimaryButton("Save", { save() }, enabled = g.name.trim().isNotEmpty())
+        PrimaryButton("Save", { save() }, enabled = g.name.trim().isNotEmpty() && (saving != NEW_SAVING || (newTarget ?: 0.0) > 0))
     }) {
         LTextField(g.name, { g = g.copy(name = it) }, label = "Goal", placeholder = "e.g. Japan 2027")
         Grid2(

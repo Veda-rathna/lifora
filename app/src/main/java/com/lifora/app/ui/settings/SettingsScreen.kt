@@ -71,6 +71,7 @@ import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.shell.Ask
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -103,7 +104,7 @@ private enum class SPage(val key: String, val label: String, val icon: ImageVect
 @Composable
 fun SettingsScreen(focus: String?) {
     var page by rememberSaveable { mutableStateOf(SPage.of(focus)) }
-    LaunchedEffect(focus) { SPage.of(focus)?.let { page = it } }
+    OnFocus(focus) { f -> SPage.of(f)?.let { page = it } }
     BackHandler(enabled = page != null) { page = null }
     Showing(if (page == null) Place.SETTINGS else null)
 
@@ -229,7 +230,11 @@ private fun CategorySettings() {
             SItem(c.name, c.color, onClick = { renaming = c.id }, menu = listOf(
                     MoreItem("Rename", Icons.Outlined.Edit, { renaming = c.id }),
                     MoreItem("Colour", Icons.Outlined.Palette, { colouring = c.id }),
-                    MoreItem("Delete", Icons.Outlined.Delete, { app.update { s -> s.copy(categories = s.categories.filter { it.id != c.id }) } }, danger = true),
+                    MoreItem("Delete", Icons.Outlined.Delete, {
+                        val at = state.categories.indexOf(c)
+                        app.update { s -> s.copy(categories = s.categories.filter { it.id != c.id }) }
+                        app.toast("${c.name} deleted") { app.update { s -> s.copy(categories = s.categories.toMutableList().also { it.add(at.coerceIn(0, it.size), c) }) } }
+                    }, danger = true),
                 ))
         }
         SBlock { SecondaryButton("Add category", { adding = true }, icon = Icons.Outlined.Add) }

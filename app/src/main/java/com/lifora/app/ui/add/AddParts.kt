@@ -143,6 +143,9 @@ internal fun money(n: Double?, currency: MoneyStyle): String = currency.format(n
 
 internal fun today(): String = Dates.today()
 
+/** The item a form saves, together with what changed in it while the form was open ([com.lifora.app.core.StateMerge.edit]). */
+internal inline fun <reified T : Any> formEdit(opened: T?, edited: T, live: T?): T = com.lifora.app.core.StateMerge.edit(opened, edited, live, kotlinx.serialization.serializer<T>())
+
 internal fun <T> List<T>.replaceOrAddFirst(match: (T) -> Boolean, item: T): List<T> {
     val i = indexOfFirst(match)
     return if (i >= 0) toMutableList().also { it[i] = item } else listOf(item) + this

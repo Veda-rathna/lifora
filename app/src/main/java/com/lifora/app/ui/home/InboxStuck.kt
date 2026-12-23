@@ -77,7 +77,7 @@ fun StuckSection(modifier: Modifier = Modifier) {
                         dating = null
                         val n = TaskFlow.moveTask(task, v, "review")
                         app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == task.id) n else it }) }
-                        app.toast("Moved to $v") { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == task.id) task else it }) } }
+                        app.toast("Moved to ${Dates.nice(v)}") { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == task.id) task else it }) } }
                     }
                 }, Modifier.fillMaxWidth().padding(bottom = Space.sm), label = "New date for ${task.title}", min = ref)
             }

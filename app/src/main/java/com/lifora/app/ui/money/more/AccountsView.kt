@@ -52,6 +52,7 @@ import com.lifora.app.ui.add.replaceOrAddFirst
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.EmptyState
+import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.ListRow
@@ -83,6 +84,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
     val live = Accounts.live(state)
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     var transfer by rememberSaveable { mutableStateOf(false) }
+    var archived by rememberSaveable { mutableStateOf(false) }
     val open = state.accounts.firstOrNull { it.id == openId }
     BackHandler(enabled = open != null) { setOpenId(null) }
     if (open != null) AccountDetail(open, Accounts.balance(open, moved), onBack = { setOpenId(null) })
@@ -115,6 +117,14 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                     )
                 }
             }
+        }
+        val away = state.accounts.filter { it.archived == true }
+        if (away.isNotEmpty()) {
+            GhostButton(if (archived) "Hide archived" else "Show archived (${away.size})", { archived = !archived })
+            if (archived) for (a in away) ListRow(
+                a.name, meta = KIND_LABEL[a.kind], amount = fmtMoney(Accounts.balance(a, moved), cur),
+                leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
+            )
         }
     }
     adding?.let { AccountForm(null, kind = it) { adding = null } }

@@ -20,6 +20,7 @@ import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.GlassForm
 import com.lifora.app.ui.components.GlassPanel
 import com.lifora.app.ui.components.LengthPanel
+import com.lifora.app.ui.components.TimePanel
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Lc
@@ -78,6 +79,7 @@ class TrackShots {
     @Test fun focusPanels() {
         fun panel(name: String, content: @Composable (AppController) -> Unit) = shoot("track_focus_$name", sample) { Box(Modifier.fillMaxSize().background(Lc.bg), contentAlignment = Alignment.Center) { content(LocalApp.current) } }
         panel("dial") { GlassPanel { LengthPanel("Focus length", 37, {}, { "Ends at 12:20 PM" }) {} } }
+        panel("time") { GlassPanel { TimePanel("Start time", "18:35", false, {}, {}) {} } }
         panel("stats") { GlassForm("Focus stats", {}, inline = true) { FocusStats(sample) } }
         panel("history") { a -> GlassForm("Focus history", {}, inline = true) { FocusHistory(sample, a) } }
     }

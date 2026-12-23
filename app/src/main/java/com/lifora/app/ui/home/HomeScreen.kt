@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +66,7 @@ import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.sheets.QuickAddPanel
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
@@ -88,7 +88,7 @@ private const val PHONE_DP = 600
 @Composable
 fun HomeScreen(focus: String?) {
     val app = LocalApp.current
-    if (focus == "today") LaunchedEffect(Unit) { app.modal = ShellModal.Today }
+    OnFocus(focus) { if (it == "today") app.modal = ShellModal.Today }
     val wide = LocalConfiguration.current.screenWidthDp >= HOME_TWO_COLUMNS_DP
     GlassPage(header = { PageHeader("Home", "Add", { app.add = AddKind.MENU }) }) { pad ->
         if (wide) Row(Modifier.fillMaxSize()) {

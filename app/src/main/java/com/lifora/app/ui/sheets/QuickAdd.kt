@@ -133,17 +133,20 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", compa
     var text by remember { mutableStateOf(initialText) }
     var forced by remember { mutableStateOf<String?>(null) }
     var parsed by remember { mutableStateOf<Parsed?>(null) }
+    var read by remember { mutableStateOf("") } // the text [parsed] is about
     val focus = remember { FocusRequester() }
 
     // the sentence is read 150 ms after the last key
     LaunchedEffect(text, forced) {
         if (text.isBlank()) { parsed = null; return@LaunchedEffect }
         if (parsed != null) delay(150)
-        parsed = Quick.parseEntry(text, Dates.today(), app.state, forced)
+        parsed = Quick.parseEntry(text, Dates.today(), app.state, forced); read = text
     }
 
     fun save() {
-        val p = parsed ?: return
+        val typed = text.takeIf { it.isNotBlank() } ?: return
+        // Save can come before the last letters were read
+        val p = (if (read == typed) parsed else Quick.parseEntry(typed, Dates.today(), app.state, forced)) ?: return
         if (!quickValid(p)) return
         val id = Ids.uid()
         val day = Dates.today()

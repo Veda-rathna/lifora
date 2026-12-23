@@ -72,7 +72,7 @@ fun NetWorthView() {
     var upd by remember { mutableStateOf<Account?>(null) }
     var value by remember { mutableStateOf<Asset?>(null) }
     var older by rememberSaveable { mutableStateOf(false) }
-    val save = rememberFileSaver("application/pdf")
+    val save = rememberFileSaver("application/pdf") { app.update { it.copy(settings = it.settings.copy(lastExport = ref)) } }
     OnAddRequest(MoneyMoreAdd.accountTick) { adding = true }
     fun f(n: Double) = fmtMoney(n, cur)
     val prev = if (series.size >= 2) series[series.size - 2] else null
@@ -95,7 +95,7 @@ fun NetWorthView() {
                         MoreMenu("More for net worth", listOf(
                             MoreItem("Add an older figure", Icons.Outlined.History, { older = true }),
                             MoreItem("Download PDF", Icons.Outlined.Download, {
-                                try { save("lifora-networth-$ref.pdf", buildNetWorthPdf(state, ref)); app.update { it.copy(settings = it.settings.copy(lastExport = ref)) }; app.toast("PDF made") }
+                                try { save("lifora-networth-$ref.pdf", buildNetWorthPdf(state, ref)) }
                                 catch (e: Exception) { app.toast("Could not make the PDF") }
                             }),
                         ))

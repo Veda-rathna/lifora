@@ -79,6 +79,7 @@ import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.pageLight
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.Tab
@@ -118,8 +119,9 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
 
     var view by remember { mutableStateOf(prefs.view() ?: if (phone) CalendarRules.CalView.DAY else CalendarRules.CalView.WEEK) }
     val focusDate = focus?.takeIf { Regex("""\d{4}-\d{2}-\d{2}""").matches(it) }
-    var cursor by rememberSaveable(focusDate) { mutableStateOf(focusDate ?: ref) }
-    var selDay by rememberSaveable(focusDate) { mutableStateOf(focusDate ?: ref) }
+    var cursor by rememberSaveable { mutableStateOf(focusDate ?: ref) }
+    var selDay by rememberSaveable { mutableStateOf(focusDate ?: ref) }
+    OnFocus(focusDate) { cursor = it; selDay = it }
     var full by remember { mutableStateOf(prefs.full()) }
     var hidden by remember { mutableStateOf(prefs.hidden()) }
     var showDone by remember { mutableStateOf(prefs.done()) }
@@ -166,7 +168,11 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     fun pickDay(d: String) { cursor = d; selDay = d; setView(CalendarRules.CalView.DAY) }
     fun openEv(e: CalEvent) { if (CalLayout.isHabitGroup(e)) pickDay(e.date) else detail = e }
     fun goToday() { cursor = ref; selDay = ref }
-    fun step(dir: Int) { cursor = CalendarRules.stepView(view, cursor, dir) }
+    fun step(dir: Int) {
+        cursor = CalendarRules.stepView(view, cursor, dir)
+        // the list under the month is about a day of that month
+        if (view == CalendarRules.CalView.MONTH && selDay.take(7) != cursor.take(7)) selDay = if (ref.take(7) == cursor.take(7)) ref else cursor.take(8) + "01"
+    }
     fun complete(e: CalEvent) = app.finishTask(e.refId, now = true)
     fun tapHabit(e: CalEvent, stepBy: Int) = app.checkHabit(e.refId, e.date, stepBy)
 
@@ -293,7 +299,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             onGo = {
                 val k = ev.kind
                 detail = null
-                if (k == "habit") app.go(Tab.TRACK, ev.refId) else if (k == "subscription" || k == "income") app.go(Tab.MONEY) else app.go(Tab.ASSETS, if (k == "renewal") ev.refId else null)
+                if (k == "habit") app.go(Tab.TRACK, ev.refId) else if (k == "subscription" || k == "income") app.go(Tab.MONEY, ev.refId)
+                else app.go(Tab.ASSETS, if (k == "maintenance") state.schedules.find { it.id == ev.refId }?.assetId else ev.refId)
             })
     }
     form?.let { f -> TaskForm(f.task, onClose = { form = null }, prefill = f.prefill) }

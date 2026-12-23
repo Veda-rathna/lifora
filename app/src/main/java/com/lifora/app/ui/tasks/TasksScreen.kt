@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +69,7 @@ import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.finishAsking
 import com.lifora.app.ui.shell.whenFree
 import com.lifora.app.ui.shell.ShellModal
@@ -119,13 +119,12 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     var exporting by rememberSaveable { mutableStateOf(false) }
     val stepsOpen = remember { mutableStateListOf<String>() }
 
-    LaunchedEffect(focus) {
+    OnFocus(focus) { f ->
         when {
-            focus == null -> {}
-            focus == "plans" -> tab = Inbox.TAB_PLANS
-            focus == "inbox" -> tab = Inbox.TAB_INBOX
-            focus.startsWith("area:") -> { area = focus.substring(5); areaOpen = false }
-            else -> app.state.tasks.find { it.id == focus }?.let { editId = it.id }
+            f == "plans" -> tab = Inbox.TAB_PLANS
+            f == "inbox" -> tab = Inbox.TAB_INBOX
+            f.startsWith("area:") -> { area = f.substring(5); areaOpen = false }
+            else -> app.state.tasks.find { it.id == f }?.let { editId = it.id }
         }
     }
 

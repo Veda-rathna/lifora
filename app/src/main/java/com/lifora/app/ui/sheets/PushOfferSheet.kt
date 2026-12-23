@@ -26,6 +26,7 @@ fun PushOfferSheet(task: Task, onClose: () -> Unit) {
     fun delete() = app.scope.launch {
         if (app.ask("Delete this task?", "Its history is deleted too.", ok = "Delete", danger = true)) {
             app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != task.id }, task.id)) }
+            app.dropFiles(task.attachments)
             app.toast("Task deleted"); onClose()
         }
     }

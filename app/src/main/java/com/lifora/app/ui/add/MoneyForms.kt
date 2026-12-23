@@ -64,7 +64,12 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
             app.toast(if (expense != null) "Expense saved" else "Expense added"); onClose()
         },
         deleteLabel = if (expense != null) "Delete" else null,
-        onDelete = { app.update { st -> st.copy(manualExpenses = st.manualExpenses.filter { it.id != e.id }) }; app.toast("Expense deleted"); onClose() },
+        onDelete = {
+            val old = expense!!
+            app.update { st -> st.copy(manualExpenses = st.manualExpenses.filter { it.id != old.id }) }
+            app.toast("Expense deleted") { app.update { st -> st.copy(manualExpenses = listOf(old) + st.manualExpenses) } }
+            onClose()
+        },
     ) {
         // "Say it, e.g. Petrol 500": the words are read like Quick add; an expense fills amount, date, category and note
         val mic = if (expense == null) rememberMic(onText = { t ->
@@ -138,7 +143,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
             var out = if (repeat) i.copy(name = i.name.trim(), anchorDay = i.nextDate?.takeIf { it.isNotEmpty() }?.let { Engine.anchorDayOf(it) })
             else i.copy(name = i.name.trim(), every = null, unit = null, nextDate = null, active = false)
             if (receivedNow) out = out.copy(receipts = listOf(Payment(Ids.uid(), recvDate, out.amount, out.accountId)) + out.receipts)
-            app.update { st -> st.copy(incomes = st.incomes.replaceOrAddFirst({ it.id == out.id }, out)) }
+            app.update { st -> st.copy(incomes = st.incomes.replaceOrAddFirst({ it.id == out.id }, formEdit(income, out, st.incomes.find { it.id == out.id }))) }
             app.toast(if (income != null) "Income saved" else "Income added"); onClose()
         },
         deleteLabel = if (income != null) "Delete" else null,
@@ -245,7 +250,7 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
         title = if (sub != null) "Edit subscription" else "New subscription", onClose = onClose, saveEnabled = ok,
         onSave = {
             val out = s.copy(name = s.name.trim(), anchorDay = Engine.anchorDayOf(s.nextRenewal))
-            app.update { st -> st.copy(subscriptions = st.subscriptions.replaceOrAddFirst({ it.id == out.id }, out)) }
+            app.update { st -> st.copy(subscriptions = st.subscriptions.replaceOrAddFirst({ it.id == out.id }, formEdit(sub, out, st.subscriptions.find { it.id == out.id }))) }
             app.toast("Subscription saved"); onClose()
         },
         deleteLabel = if (sub != null) "Delete" else null,

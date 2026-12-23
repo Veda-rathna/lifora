@@ -127,8 +127,9 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
         }
         app.update { st ->
             val i = st.tasks.indexOfFirst { it.id == out.id }
-            st.copy(tasks = if (i >= 0) st.tasks.toMutableList().also { it[i] = out } else listOf(out) + st.tasks)
+            st.copy(tasks = if (i >= 0) st.tasks.toMutableList().also { it[i] = formEdit(task, out, it[i]) } else listOf(out) + st.tasks)
         }
+        app.dropFiles(task?.attachments)
         app.toast(if (task != null) "Task saved" else "Task added")
         if (task != null && out.pushes != task.pushes) app.offerAfterPush(out)
         onClose()
@@ -147,7 +148,8 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             scope.launch {
                 if (app.ask("Delete this task?", "Its history is deleted too.", ok = "Delete", danger = true)) {
                     app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != t.id }, t.id)) }
-                    app.toast("Task deleted"); onClose()
+                    app.dropFiles(task.attachments)
+                app.toast("Task deleted"); onClose()
                 }
             }
         }) else null,

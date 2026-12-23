@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +29,7 @@ import com.lifora.app.domain.CalendarRules
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Space
 
@@ -59,11 +59,10 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     var editGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var from by rememberSaveable { mutableStateOf(CalendarRules.weekStart(Dates.today())) }
     var picking by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
-    LaunchedEffect(focus) {
-        if (focus == null) return@LaunchedEffect
-        view = viewFor(focus)
-        if (state.habits.any { it.id == focus }) pick = focus
-        state.goals.find { it.id == focus }?.let { g -> if (g.done == true) showDone = true }
+    OnFocus(focus) { f ->
+        view = viewFor(f)
+        if (state.habits.any { it.id == f }) pick = f
+        state.goals.find { it.id == f }?.let { g -> if (g.done == true) showDone = true }
     }
     val place = when (view) { "habits" -> Place.HABITS; "goals" -> Place.GOALS; "focus" -> Place.FOCUS; else -> Place.PROGRESS }
     Showing(place.takeIf { if (view == "habits") !showArchived else view != "balance" && view != "insights" })
@@ -81,8 +80,8 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
         if (onPlace == Place.PROGRESS) Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(PROGRESS, shownView, { view = it }) }
     }) { at, pad ->
         val list = rememberLazyListState()
-        if (at == "goals") LaunchedEffect(focus) {
-            val i = if (focus == null) -1 else goalListIndex(state.goals, focus, showDone || state.goals.find { it.id == focus }?.done == true)
+        if (at == "goals") OnFocus(focus) { f ->
+            val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true)
             if (i >= 0) list.animateScrollToItem(i)
         }
         LazyColumn(
@@ -95,13 +94,15 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
                 "habits" -> habitsItems(state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
                 "goals" -> goalsItems(state, focus, showDone, { showDone = it }, { editGoal = it })
                 "focus" -> focusItems(state, app)
-                "review" -> reviewItems(state, app, from, { from = it }, picking, { picking = it })
+                "review" -> reviewItems(state, app, from, { from = it }, { picking = it })
                 "balance" -> balanceItems(state, app)
                 else -> item("insights") { InsightsView(state, app, onBalance = { view = "balance" }) }
             }
         }
     }
     }
+    // not in the list: its last row is only there once it is scrolled into view
+    picking?.let { p -> PickNewDate(app, p) { picking = null } }
     editHabit?.let { id -> HabitForm(state.habits.find { it.id == id }, { editHabit = null }) }
     editGoal?.let { id -> GoalForm(state.goals.find { it.id == id }, { editGoal = null }) }
 }

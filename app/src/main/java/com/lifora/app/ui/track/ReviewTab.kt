@@ -72,7 +72,7 @@ import kotlin.math.max
 
 /** Week review sub-tab (Track.tsx ReviewView). [from] is the Monday shown. */
 @OptIn(ExperimentalLayoutApi::class)
-internal fun LazyListScope.reviewItems(state: State, app: AppController, from: String, setFrom: (String) -> Unit, picking: Pair<String, String>?, setPicking: (Pair<String, String>?) -> Unit) {
+internal fun LazyListScope.reviewItems(state: State, app: AppController, from: String, setFrom: (String) -> Unit, setPicking: (Pair<String, String>?) -> Unit) {
     val ref = Dates.today()
     val r = Review.weekReview(state, from, ref)
     val cur = state.settings.money
@@ -80,13 +80,13 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
     val delta = JsCompat.round((r.rate - r.prevRate) * 100).toInt()
     val nothingYet = r.planned == 0 && r.sessions == 0 && r.spent == 0.0 && r.habits.planned == 0
 
-    fun move(id: String, date: String) {
-        val t = app.state.tasks.find { it.id == id } ?: return
-        val n = TaskFlow.moveTask(t, date, "review")
-        app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) n else it }) }
-        app.offerAfterPush(n)
+    fun move(id: String, date: String) = app.moveMissed(id, date)
+    fun someday(id: String) {
+        val was = app.state.tasks.find { it.id == id }?.someday
+        fun set(v: Boolean?) = app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) it.copy(someday = v) else it }) }
+        set(true)
+        app.toast("Moved to Someday") { set(was) }
     }
-    fun someday(id: String) { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) it.copy(someday = true) else it }) }; app.toast("Moved to Someday") }
     fun done(id: String) { app.finishTask(id) }
 
     // nothing anywhere yet: only the empty state
@@ -134,12 +134,21 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
             }
         }
     }
-    if (picking != null) item("rv-pick") {
-        TSheet("Move to a new date", { setPicking(null) }) {
-            Text(picking.second, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            DateField(null, { v -> if (v != null) { move(picking.first, v); app.toast("Moved to ${Dates.nice(v)}"); setPicking(null) } }, label = "Move ${picking.second} to", min = ref)
-        }
-    }
+}
+
+/** Moves a missed task to [date]. */
+private fun AppController.moveMissed(id: String, date: String) {
+    val t = state.tasks.find { it.id == id } ?: return
+    val n = TaskFlow.moveTask(t, date, "review")
+    update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) n else it }) }
+    offerAfterPush(n)
+}
+
+/** "Pick date" of a missed task ([task]: its id and title). */
+@Composable
+internal fun PickNewDate(app: AppController, task: Pair<String, String>, onClose: () -> Unit) = TSheet("Move to a new date", onClose) {
+    Text(task.second, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    DateField(null, { v -> if (v != null) { app.moveMissed(task.first, v); app.toast("Moved to ${Dates.nice(v)}"); onClose() } }, label = "Move ${task.second} to", min = Dates.today())
 }
 
 @Composable

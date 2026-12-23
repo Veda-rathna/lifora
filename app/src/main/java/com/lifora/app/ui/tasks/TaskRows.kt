@@ -76,6 +76,7 @@ import com.lifora.app.ui.home.shortCategory
 import com.lifora.app.ui.home.whenText
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.deleteTask
 import com.lifora.app.ui.shell.skipTask
 import com.lifora.app.ui.shell.tickStep
 import com.lifora.app.ui.theme.Lc
@@ -200,10 +201,7 @@ internal fun InboxTools(task: Task, steps: MoreItem, details: MoreItem) {
         details, steps,
         MoreItem("Delete", Icons.Outlined.Delete, {
             app.scope.launch {
-                if (app.ask("Delete this task?", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != task.id }, task.id)) }
-                    app.toast("Deleted") { app.update { st -> st.copy(tasks = listOf(task) + st.tasks) } }
-                }
+                if (app.ask("Delete this task?", ok = "Delete", danger = true)) app.deleteTask(task.id)
             }
         }, danger = true),
     ))
@@ -235,8 +233,9 @@ internal fun WaitingDialog(task: Task, onClose: () -> Unit) {
     fun save() {
         if (who.isBlank()) return
         val name = who.trim()
+        val was = app.state.tasks.find { it.id == task.id }?.waiting
         patchTask(app, task.id) { it.copy(waiting = WaitingRules.startWaiting(who, on)) }
-        app.toast("Waiting for $name") { patchTask(app, task.id) { it.copy(waiting = null) } }
+        app.toast("Waiting for $name") { patchTask(app, task.id) { it.copy(waiting = was) } }
         onClose()
     }
     TSheet("Waiting for\u2026", onClose, footer = {
