@@ -18,7 +18,7 @@ class RoomTest {
 
     private fun shows(w: Int, state: State, save: String? = null): Map<String, Boolean> = Shot(w, 1800, .5f, state).use { s ->
         val look = Look(s)
-        pages.associate { (tab, f, title) -> s.onUi { s.app.go(tab, f) }; s.quick(16); if (save != null) s.save("room-$save-$f"); f to look.words().any { it.endsWith(" $title") || it.contains(" $title:") } }
+        pages.associate { (tab, f, title) -> s.onUi { s.app.go(tab, f) }; s.quick(16); if (save != null) s.save("room-$save-$tab-$f"); "$tab $f" to look.words().any { it.endsWith(" $title") || it.contains(" $title:") } }
     }
 
     @Test fun wideWindowsHaveThem() = shows(1600, sample).forEach { (f, on) -> assertTrue(f, on) }

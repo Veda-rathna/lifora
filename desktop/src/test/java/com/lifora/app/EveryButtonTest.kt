@@ -39,7 +39,7 @@ class EveryButtonTest {
     }
 
     @Test fun everyButton() {
-        val all = places.filter { (n, _) -> if (only == null) n in setOf("focus", "goals", "renewals") else only == "all" || n in only.split(',') }
+        val all = places.filter { (n, _) -> if (only == null) n in setOf("calendar", "money-bills") else only == "all" || n in only.split(',') }
         val bad = mutableListOf<String>()
         for ((name, go) in all) try { page(name, go, bad) } catch (e: Throwable) { bad += "$name broke after \"$last\": ${e.stackTraceToString().lines().take(3).joinToString(" ") { it.take(160) }}"; e.printStackTrace() }
         java.io.File("build/buttons-${size[0]}-${(only ?: "few").take(40)}.txt").writeText(bad.joinToString("\n"))
