@@ -42,6 +42,12 @@ object Accounts {
         return out
     }
 
+    /** What moved the accounts that are in use, newest first. A transfer shows once, on the account it left. */
+    fun latest(st: State, ref: String = Dates.today()): List<Entry> {
+        val live = live(st).map { it.id }.toSet()
+        return all(st, ref).filter { it.accountId in live && !(it.kind == "transfer" && it.delta > 0 && st.transfers.any { t -> t.id == it.id && t.from in live }) }.sortedByDescending { it.date }
+    }
+
     /** What moved [accountId], newest first. */
     fun entries(st: State, accountId: String, ref: String = Dates.today()): List<Entry> = all(st, ref).filter { it.accountId == accountId }.sortedByDescending { it.date }
 

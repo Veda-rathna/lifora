@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.AccountsRoom
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.wideButton
 import com.lifora.app.ui.components.pageColumns
@@ -118,6 +120,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                     leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
                 )
             } })
+            if (hasRoom(pageColumns())) AccountsRoom(state, pageColumns()) { setOpenId(it) }
         }
         val away = state.accounts.filter { it.archived == true }
         if (away.isNotEmpty()) {

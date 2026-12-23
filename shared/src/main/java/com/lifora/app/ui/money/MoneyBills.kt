@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.hasRoom
 import androidx.compose.foundation.layout.widthIn
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.cardRows
@@ -85,6 +86,7 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
     }
     val anyCheck = list.any { checkable(it, weekEnd) }
     cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
+    if (hasRoom(columns)) item("bill-room") { BillsRoom(state, ref, columns, tasks = true) }
 }
 
 private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd

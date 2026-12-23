@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,8 +71,9 @@ import com.lifora.app.ui.theme.Space
 /** Habits sub-tab (Track.tsx Habits): today's checks, a week strip per habit, and the heatmap card. */
 @OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.habitsItems(
-    columns: Int, state: State, showArchived: Boolean, setArchived: (Boolean) -> Unit, pick: String?, setPick: (String?) -> Unit, onEdit: (String?) -> Unit,
+    room: Int, state: State, showArchived: Boolean, setArchived: (Boolean) -> Unit, pick: String?, setPick: (String?) -> Unit, onEdit: (String?) -> Unit,
 ) {
+    val columns = room.coerceAtMost(2)
     val ref = Dates.today()
     val habits = state.habits.filter { (it.archived == true) == showArchived }
     val todays = habits.filter { Habits.plannedOn(it, ref) }
@@ -100,6 +102,7 @@ internal fun LazyListScope.habitsItems(
         val rows = habits.chunked(columns)
         items(rows.size, key = { rows[it][0].id }) { k -> Columns(rows[k], columns) { androidx.compose.runtime.key(it.id) { HabitRow(it, ref, week, onEdit) } } }
         item("habits-heat") { HeatCard(habits, ref, pick, setPick) }
+        if (hasRoom(room)) item("habits-room") { HabitsRoom(habits, ref, room) }
     }
 }
 

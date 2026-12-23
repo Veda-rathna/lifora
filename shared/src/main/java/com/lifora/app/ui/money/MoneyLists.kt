@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -136,6 +137,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
         item("inc-hist-title") { SectionHeader("Received ${Dates.nice(range.from)} \u2013 ${Dates.nice(range.to)}") }
         cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = Dates.nice(e.date, true), amount = fm(e.amount, state)) }
     }
+    if (hasRoom(columns) && state.incomes.isNotEmpty()) item("inc-room") { IncomeRoom(state, ref, columns) }
 }
 
 // ---------- Received (5.9) ----------
@@ -208,6 +210,7 @@ internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscri
     }
     val anyCheck = subs.any { it.status == SubStatus.ACTIVE }
     cardRows(subs, columns, { it.id }) { s -> SubRow(s, state, ref, anyCheck, onEdit) }
+    if (hasRoom(columns)) item("sub-room") { BillsRoom(state, ref, columns, tasks = false) }
 }
 
 @Composable

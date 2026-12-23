@@ -1,5 +1,7 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.CardWall
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.Choice
 import com.lifora.app.ui.components.ChoiceBox
 import com.lifora.app.platform.pageKeys
@@ -143,7 +145,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-private fun startTime(iso: String): String = try {
+internal fun startTime(iso: String): String = try {
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(java.time.OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()))
 } catch (_: Exception) {
     try { DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(Instant.parse(iso).atZone(ZoneId.systemDefault())) } catch (_: Exception) { "" }
@@ -157,15 +159,24 @@ private fun clockIn(ms: Long, h24: Boolean): String {
 
 /** Focus sub-tab, driven by the app's [FocusController]: the timer, what it is for, then what was done. */
 internal fun LazyListScope.focusItems(columns: Int, state: State, app: AppController) {
-    if (columns > 1) return item("focus-both") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            Box(Modifier.weight(1f)) { FocusCard(state, app) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                FocusingOn(state, app)
-                if (state.focusSessions.isNotEmpty()) FocusTotals(state)
-                if (app.focus.timer.kind == Focus.POMODORO) TimerLengths(state, app)
+    if (hasRoom(columns)) return item("focus-wall") {
+        var all by rememberSaveable { mutableStateOf(false) }
+        CardWall(buildList {
+            add { FocusCard(state, app, corners = false) }
+            add {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                    FocusingOn(state, app)
+                    if (state.focusSessions.isNotEmpty()) FocusTotals(state)
+                    if (app.focus.timer.kind == Focus.POMODORO) TimerLengths(state, app)
+                }
             }
-        }
+            if (state.focusSessions.isNotEmpty()) {
+                add { FocusLatestCard(state, app) { all = true } }
+                add { FocusDaysCard(state) }
+                add { FocusTopCard(state) }
+            }
+        }, columns)
+        if (all) GlassForm("Focus history", { all = false }, messages = true) { FocusHistory(state, app) }
     }
     item("focus-card") { FocusCard(state, app) }
     item("focus-on") { FocusingOn(state, app) }
@@ -189,7 +200,7 @@ private val KINDS = listOf(Focus.TIMER to "Timer", Focus.POMODORO to "Pomodoro",
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FocusCard(state: State, app: AppController) {
+private fun FocusCard(state: State, app: AppController, corners: Boolean = true) {
     val f = app.focus
     val t = f.timer
     val mode = t.mode
@@ -235,7 +246,7 @@ private fun FocusCard(state: State, app: AppController) {
                 }
             }
             // the corners beside the ring are free
-            if (state.focusSessions.isNotEmpty()) {
+            if (corners && state.focusSessions.isNotEmpty()) {
                 GlassIconButton(Icons.Outlined.BarChart, "Focus stats", { sheet = "stats" }, Modifier.align(Alignment.TopStart))
                 GlassIconButton(Icons.Outlined.History, "Focus history", { sheet = "history" }, Modifier.align(Alignment.TopEnd))
             }
@@ -495,24 +506,27 @@ internal fun FocusStats(state: State) {
 @Composable
 internal fun FocusHistory(state: State, app: AppController) {
     var shown by rememberSaveable { mutableStateOf(30) }
-    val all = state.focusSessions.sortedByDescending { LocalDay.of(it.start) + startKey(it.start) }
+    val all = newestFirst(state.focusSessions)
     if (all.isEmpty()) Text("No sessions yet", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     for ((day, list) in all.take(shown).groupBy { LocalDay.of(it.start) }) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text((if (day == Dates.today()) "Today" else Dates.nice(day)), style = MaterialTheme.typography.titleSmall)
         for (x in list) ListRow(x.title, meta = startTime(x.start) + if (x.completed) "" else " \u00b7 stopped early", amount = Focus.fmtDuration(x.minutes), trailing = {
-            MoreMenu("More actions for ${x.title}", listOf(MoreItem("Delete session", Icons.Outlined.Delete, {
-                val at = app.state.focusSessions.indexOfFirst { it.id == x.id }
-                app.update { st -> st.copy(focusSessions = st.focusSessions.filter { it.id != x.id }) }
-                app.toast("Session deleted") {
-                    app.update { st -> if (st.focusSessions.any { it.id == x.id }) st else st.copy(focusSessions = st.focusSessions.toMutableList().apply { add(at.coerceIn(0, size), x) }) }
-                }
-            }, danger = true)))
+            MoreMenu("More actions for ${x.title}", listOf(MoreItem("Delete session", Icons.Outlined.Delete, { deleteSession(app, x) }, danger = true)))
         })
     }
     if (all.size > shown) GhostButton("Show more", { shown += 30 }, Modifier.fillMaxWidth())
 }
 
-private fun startKey(iso: String): String = try {
+/** Deletes a session, with Undo. */
+internal fun deleteSession(app: AppController, x: com.lifora.app.model.FocusSession) {
+    val at = app.state.focusSessions.indexOfFirst { it.id == x.id }
+    app.update { st -> st.copy(focusSessions = st.focusSessions.filter { it.id != x.id }) }
+    app.toast("Session deleted") {
+        app.update { st -> if (st.focusSessions.any { it.id == x.id }) st else st.copy(focusSessions = st.focusSessions.toMutableList().apply { add(at.coerceIn(0, size), x) }) }
+    }
+}
+
+internal fun startKey(iso: String): String = try {
     java.time.OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()).toLocalTime().toString()
 } catch (_: Exception) { iso.drop(10) }
 

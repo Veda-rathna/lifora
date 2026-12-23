@@ -152,11 +152,11 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
                 item("Habit consistency", if (cur.habits.planned > 0) pc(cur.habits.rate) else "No data", deltaText(if (cmp && cur.habits.planned > 0 && before.habits.planned > 0) d.habitPct.toDouble() else null, " pts")),
                 item("Focus time", hoursText(cur.focusMin), deltaText(if (cmp && (cur.focusMin != 0 || before.focusMin != 0)) JsCompat.round(d.focusMin / 6.0) / 10.0 else null, " h")),
             ))
-            ListRow(
+            if (!IS_COMPUTER) ListRow(
                 "More numbers", Modifier.semantics { stateDescription = if (moreNumbers) "Open" else "Closed" }, onClick = { moreNumbers = !moreNumbers },
                 trailing = { Icon(if (moreNumbers) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(end = Space.md), tint = Lc.muted) },
             )
-            if (moreNumbers) StatPanel(listOf(
+            if (moreNumbers || IS_COMPUTER) StatPanel(listOf(
                 item("Postponed", "${t.postponed}", deltaText(if (cmp) d.postponed.toDouble() else null)),
                 item("Goals reached", "${cur.goals.reached}", deltaText(if (cmp) d.goalsReached.toDouble() else null)),
             ))

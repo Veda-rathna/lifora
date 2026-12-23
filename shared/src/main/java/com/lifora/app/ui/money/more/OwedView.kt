@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.OwedRoom
+import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.wideButton
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.ui.components.CardRows
@@ -116,6 +118,7 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
             if (showSettled) CardRows(settled, pageColumns(), { it.p.id }) { (p, _, last) ->
                 ListRow(p.name, meta = (if (last != null) "Last ${Dates.nice(last)} \u00B7 " else "") + "Settled", onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
             }
+            if (hasRoom(pageColumns())) OwedRoom(state, pageColumns()) { setOpenId(it) }
         }
     }
     if (adding) PersonForm(onClose = { adding = false })
