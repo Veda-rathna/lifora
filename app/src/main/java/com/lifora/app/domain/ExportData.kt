@@ -35,7 +35,6 @@ data class MonthReport(
 
 /** Turns the app state into plain tables for Excel and PDF export, ported from src/lib/exportData.ts. Pure: no files, no libraries. */
 object ExportData {
-    private fun round2(n: Double): Double = JsCompat.round(n * 100) / 100.0
     private fun col(key: String, header: String, type: String = "string", width: Int = 16) = SheetColumn(key, header, type, width)
 
     private val WEEKDAYS = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
@@ -167,11 +166,11 @@ object ExportData {
             st.budgets.map { b ->
                 val i = Finance.budgetInfo(st, b, ref)
                 linkedMapOf("name" to b.name, "category" to if (!b.categoryId.isNullOrEmpty()) catName(b.categoryId) else "All spending", "period" to cap(b.period),
-                    "limit" to round2(i.limit), "spent" to round2(i.spent), "left" to round2(i.left), "warn" to JsCompat.round((b.warnAt ?: 0.8) * 100).toDouble())
+                    "limit" to roundMoney(i.limit), "spent" to roundMoney(i.spent), "left" to roundMoney(i.left), "warn" to JsCompat.round((b.warnAt ?: 0.8) * 100).toDouble())
             })
 
         add("Savings", listOf(col("goal", "Goal", "string", 28), col("target", "Target", "money", 14), col("saved", "Saved", "money", 14), col("date", "Target date", "date", 13)),
-            st.savingsGoals.map { g -> linkedMapOf("goal" to g.name, "target" to g.target, "saved" to round2(Bills.goalInfo(g, ref).saved), "date" to g.targetDate) })
+            st.savingsGoals.map { g -> linkedMapOf("goal" to g.name, "target" to g.target, "saved" to roundMoney(Bills.goalInfo(g, ref).saved), "date" to g.targetDate) })
 
         add("Owed", listOf(col("person", "Person", "string", 26), col("balance", "Balance", "money", 14), col("due", "Due date", "date", 13), col("note", "Note", "string", 30)),
             st.people.map { p -> linkedMapOf("person" to p.name, "balance" to Ledger.personBalance(p), "due" to p.dueDate, "note" to (p.note ?: "")) })
@@ -196,7 +195,7 @@ object ExportData {
 
         val dep = st.settings.netWorthDepreciation != false
         add("Assets", listOf(col("name", "Name", "string", 26), col("type", "Type", "string", 12), col("make", "Make"), col("model", "Model"), col("id", "Identifier", "string", 18), col("date", "Purchase date", "date", 14), col("price", "Price", "money", 12), col("value", "Current value", "money", 14)),
-            st.assets.map { a -> linkedMapOf("name" to a.name, "type" to cap(a.type), "make" to (a.make ?: ""), "model" to (a.model ?: ""), "id" to (a.identifier ?: ""), "date" to a.purchaseDate, "price" to a.purchasePrice, "value" to round2(NetWorth.assetValue(a, ref, dep))) })
+            st.assets.map { a -> linkedMapOf("name" to a.name, "type" to cap(a.type), "make" to (a.make ?: ""), "model" to (a.model ?: ""), "id" to (a.identifier ?: ""), "date" to a.purchaseDate, "price" to a.purchasePrice, "value" to roundMoney(NetWorth.assetValue(a, ref, dep))) })
 
         add("Renewals", listOf(col("title", "Title", "string", 28), col("kind", "Kind", "string", 22), col("asset", "Asset"), col("provider", "Provider"), col("number", "Number", "string", 18), col("expires", "Expires", "date", 13), col("cost", "Cost", "money", 12), col("status", "Status", "string", 12)),
             st.renewals.map { r ->
@@ -229,17 +228,17 @@ object ExportData {
     fun monthReport(st: State, month: String, ref: String = Dates.today()): MonthReport {
         val range = Finance.periodRange("month", "$month-01")
         val all = Engine.expenses(st).filter { Finance.inRange(it.date, range) }
-        val spent = round2(all.fold(0.0) { n, e -> n + e.amount })
-        val income = round2(Finance.incomeIn(st, range).fold(0.0) { n, p -> n + p.amount })
+        val spent = roundMoney(all.fold(0.0) { n, e -> n + e.amount })
+        val income = roundMoney(Finance.incomeIn(st, range).fold(0.0) { n, p -> n + p.amount })
         val cat = st.categories.associate { it.id to it.name }
         val by = LinkedHashMap<String, Double>()
         for (e in all) { val k = (if (!e.categoryId.isNullOrEmpty()) cat[e.categoryId] else null)?.takeIf { it.isNotEmpty() } ?: "No category"; by[k] = (by[k] ?: 0.0) + e.amount }
-        val byCategory = by.map { (name, amount) -> CategoryAmount(name, round2(amount), if (spent != 0.0) JsCompat.round(amount / spent * 100).toInt() else 0) }.sortedByDescending { it.amount }
+        val byCategory = by.map { (name, amount) -> CategoryAmount(name, roundMoney(amount), if (spent != 0.0) JsCompat.round(amount / spent * 100).toInt() else 0) }.sortedByDescending { it.amount }
         // budgets measured as at the end of the month, or today for the current month
         val at = if (ref > range.to) range.to else if (ref < range.from) range.from else ref
         val budgets = st.budgets.map { b ->
             val i = Finance.budgetInfo(st, b, at)
-            BudgetLine(b.name, round2(i.limit), round2(i.spent), round2(i.left), JsCompat.round(i.pct * 100).toInt())
+            BudgetLine(b.name, roundMoney(i.limit), roundMoney(i.spent), roundMoney(i.left), JsCompat.round(i.pct * 100).toInt())
         }
         val billsPaid = ArrayList<BillLine>()
         val billsDue = ArrayList<BillLine>()

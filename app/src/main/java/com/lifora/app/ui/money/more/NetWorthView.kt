@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
@@ -61,7 +63,7 @@ private fun monName(id: String) = MON[id.substring(5, 7).toInt() - 1]
 fun NetWorthView() {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val ref = Dates.today()
     val nw = remember(state) { NetWorth.netWorth(state, ref) }
     val series = remember(state) { NetWorth.monthlySeries(state, ref, 24) }
@@ -152,7 +154,7 @@ private fun NwList(content: @Composable () -> Unit) {
 
 /** An account: tap to update the balance; "..." also edits it. */
 @Composable
-private fun AccountRow(a: Account, balance: Double, stale: Boolean, cur: String, onEdit: () -> Unit, onUpdate: () -> Unit) {
+private fun AccountRow(a: Account, balance: Double, stale: Boolean, cur: MoneyStyle, onEdit: () -> Unit, onUpdate: () -> Unit) {
     ListRow(
         a.name, meta = if (stale) "Update due" else KIND_LABEL[a.kind],
         metaColor = if (stale) Lc.warn else Lc.muted, amount = fmtMoney(balance, cur), onClick = onUpdate,
@@ -162,7 +164,7 @@ private fun AccountRow(a: Account, balance: Double, stale: Boolean, cur: String,
 
 /** The month-by-month line: 24 months at most, "Now" on the last point (the web's `Chart`). */
 @Composable
-private fun NwChart(points: List<NetWorth.SeriesPoint>, cur: String) {
+private fun NwChart(points: List<NetWorth.SeriesPoint>, cur: MoneyStyle) {
     val measurer = rememberTextMeasurer()
     val line = Lc.accent; val grid = Lc.line; val muted = Lc.muted; val ink = Lc.ink; val bg = Lc.panel
     val last = points.size - 1

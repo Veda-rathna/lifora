@@ -1,5 +1,6 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,8 +37,6 @@ import com.lifora.app.model.State
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.WIDE_DP
-import com.lifora.app.ui.components.currencySymbol
-import com.lifora.app.ui.components.groupAmount
 import com.lifora.app.ui.components.FormFooter
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -140,9 +139,7 @@ internal fun AccountField(state: State, value: String?, onChange: (String?) -> U
     if (chosen != null && date != null && Accounts.beforeBalance(chosen, date)) Note("Dated before the balance you set for ${Dates.nice(chosen.asOf)}, so that balance stays as it is.")
 }
 
-/** "12,000" style money: symbol + Indian grouping, no decimals unless fractional; a dash for nothing. */
-internal fun money(n: Double?, currency: String): String =
-    if (n == null) "\u2014" else (if (n < 0) "-" else "") + currencySymbol(currency) + groupAmount(Math.abs(n), currency)
+internal fun money(n: Double?, currency: MoneyStyle): String = currency.format(n)
 
 internal fun today(): String = Dates.today()
 

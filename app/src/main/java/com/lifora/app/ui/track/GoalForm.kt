@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +51,7 @@ private const val NEW_SAVING = "__new"
 fun GoalForm(goal: Goal?, onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var g by remember { mutableStateOf(goal ?: Goal(id = Ids.uid(), name = "", color = TRACK_COLORS[state.goals.size % TRACK_COLORS.size], createdAt = Dates.today())) }
     var saving by remember { mutableStateOf(goal?.savingsGoalId ?: "") }
     var newTarget by remember { mutableStateOf<Double?>(null) }

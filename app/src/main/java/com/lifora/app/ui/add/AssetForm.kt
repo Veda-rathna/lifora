@@ -1,5 +1,6 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.domain.money
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +50,7 @@ private val METERS = listOf("" to "No meter", "km" to "Kilometres", "mi" to "Mil
 fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var a by remember { mutableStateOf(asset ?: Asset(id = Ids.uid(), name = "", type = "vehicle", categoryId = "vehicle", readings = emptyList(), createdAt = today(), meterUnit = "km")) }
     var tpl by remember { mutableStateOf("") }
     var start by remember { mutableStateOf<Double?>(null) }

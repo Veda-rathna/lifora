@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -131,7 +132,7 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
         )
         Grid2(
             { SelectField(listOf("" to "All spending") + state.categories.map { it.id to it.name }, b.categoryId ?: "", { b = b.copy(categoryId = it.ifEmpty { null }) }, label = "Applies to") },
-            { AmountField(if (b.amount == 0.0) null else b.amount, { b = b.copy(amount = it ?: 0.0) }, label = "Limit", currency = state.settings.currency) },
+            { AmountField(if (b.amount == 0.0) null else b.amount, { b = b.copy(amount = it ?: 0.0) }, label = "Limit", currency = state.settings.money) },
         )
         LTextField(b.name, { b = b.copy(name = it) }, label = "Name (optional)", placeholder = "e.g. Diwali shopping")
         SelectField(listOf(50, 60, 70, 80, 90, 95).map { it.toString() to "$it%" }, warn.toString(), { b = b.copy(warnAt = it.toDouble() / 100) }, label = "Warn me at")
@@ -145,7 +146,7 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
 private fun SuggestBudgets(onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val sug = remember { Finance.suggestBudgets(state) }
     val on = remember { mutableStateMapOf<String, Boolean>().also { m -> sug.rows.forEach { m[it.categoryId] = !it.hasBudget } } }
     val amt = remember { mutableStateMapOf<String, Double>().also { m -> sug.rows.forEach { m[it.categoryId] = it.suggested } } }

@@ -1,5 +1,7 @@
 package com.lifora.app.widget
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.domain.Areas
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.CalendarRules
@@ -85,9 +87,9 @@ object WidgetData {
     private fun settled(st: State, ref: String) = Bills.processAutopay(st, ref).state
 
     /** An amount, or dots when the widget hides them. */
-    private fun amt(n: Double, cur: String, hide: Boolean) = if (hide) HIDDEN else fmtMoney(n, cur)
+    private fun amt(n: Double, cur: MoneyStyle, hide: Boolean) = if (hide) HIDDEN else fmtMoney(n, cur)
     /** Without paise: widgets are narrow. */
-    private fun whole(n: Double, cur: String, hide: Boolean) = amt(Math.floor(n + 0.5), cur, hide)
+    private fun whole(n: Double, cur: MoneyStyle, hide: Boolean) = amt(Math.floor(n + 0.5), cur, hide)
 
     private fun span(days: Int) = if (days == 14) "2 weeks" else "$days days"
 
@@ -123,7 +125,7 @@ object WidgetData {
         return WRow.Line(
             i.title, if (leaving) "Done" else meta,
             if (task != null) Lead.Tick(Act(Act.TASK, i.id, task.dueDate.orEmpty(), leaving), leaving) else Lead.Icon(if (follow) "waiting" else i.kind),
-            link(tab, focus), bad = overdue && !leaving, amount = i.amount?.let { amt(it, st.settings.currency, hide) }, income = i.kind == "income", leaving = leaving,
+            link(tab, focus), bad = overdue && !leaving, amount = i.amount?.let { amt(it, st.settings.money, hide) }, income = i.kind == "income", leaving = leaving,
         )
     }
 
@@ -170,7 +172,7 @@ object WidgetData {
         }
         return WRow.Line(
             t.title, meta, if (held && !leaving) Lead.Icon("waiting") else Lead.Tick(Act(Act.TASK, t.id, t.dueDate.orEmpty(), leaving), leaving), link("tasks", t.id),
-            bad = late && !leaving, amount = t.amount?.takeIf { it != 0.0 }?.let { amt(it, st.settings.currency, hide) }, leaving = leaving,
+            bad = late && !leaving, amount = t.amount?.takeIf { it != 0.0 }?.let { amt(it, st.settings.money, hide) }, leaving = leaving,
         )
     }
 
@@ -227,7 +229,7 @@ object WidgetData {
     fun bills(shown: State, ticked: Set<String> = emptySet(), ref: String = Dates.today(), days: Int = 30, hide: Boolean = false): ListModel {
         val st = settled(shown, ref)
         val end = Dates.addDays(ref, days)
-        val cur = st.settings.currency
+        val cur = st.settings.money
         var total = 0.0
         val rows = ArrayList<Pair<String, WRow.Line>>()
         for (b in Bills.bills(st)) {
@@ -258,7 +260,7 @@ object WidgetData {
     /** "This month", the same numbers as on Home, or this week or year ([period] is a budget period). */
     fun money(state: State, ref: String = Dates.today(), period: String = "month", hide: Boolean = false): MoneyModel {
         val st = settled(state, ref)
-        val cur = st.settings.currency
+        val cur = st.settings.money
         val month = Finance.periodRange(period, ref)
         val inc = Finance.incomeIn(st, month).sumOf { it.amount }
         val out = Finance.spentIn(st, month).sumOf { it.amount }
@@ -301,7 +303,7 @@ object WidgetData {
     /** The chosen numbers of the overview, in the order they were chosen. */
     fun overview(state: State, nowMin: Int, tiles: List<String>, ref: String = Dates.today(), hide: Boolean = false): List<Tile> {
         val st = settled(state, ref)
-        val cur = st.settings.currency
+        val cur = st.settings.money
         val short = { n: Double -> if (hide) HIDDEN else shortMoney(n, cur) }
         return tiles.mapNotNull { key ->
             when (key) {
@@ -334,11 +336,7 @@ object WidgetData {
     fun minutes(min: Int) = if (min < 60) "${min}m" else "${min / 60}h" + if (min % 60 != 0) " ${min % 60}m" else ""
 
     /** Large amounts said short, the way they are spoken: "₹1.2L", "₹3.4Cr", "$1.2M". */
-    fun shortMoney(n: Double, cur: String): String {
-        val a = abs(n)
-        val (div, unit) = if (cur == "INR") { if (a >= 1e7) 1e7 to "Cr" else if (a >= 1e5) 1e5 to "L" else 1.0 to "" } else if (a >= 1e6) 1e6 to "M" else if (a >= 1e5) 1e3 to "K" else 1.0 to ""
-        return if (unit.isEmpty()) fmtMoney(Math.floor(n + 0.5), cur) else fmtMoney(Math.round(n / div * 10) / 10.0, cur).let { if ('.' in it) it.trimEnd('0') else it } + unit
-    }
+    fun shortMoney(n: Double, cur: MoneyStyle): String = cur.short(n)
 
     /** Check-ins of all habits, or of the one with id [habit], for the last [weeks] weeks. */
     fun heat(st: State, habit: String?, weeks: Int, ref: String = Dates.today()): HeatModel {
@@ -353,7 +351,7 @@ object WidgetData {
 
     fun budgets(state: State, ref: String = Dates.today(), hide: Boolean = false): ListModel {
         val st = settled(state, ref)
-        val cur = st.settings.currency
+        val cur = st.settings.money
         val all = st.budgets.map { it to Finance.budgetInfo(st, it, ref) }.sortedByDescending { it.second.pct }
         val over = all.count { it.second.left < 0 }
         val rows = all.take(MAX_ROWS).map { (b, i) ->
@@ -369,7 +367,7 @@ object WidgetData {
 
     /** Goals still open and savings goals; a savings goal that belongs to a goal in the list is not said twice. */
     fun goals(state: State, show: String = "all", ref: String = Dates.today(), hide: Boolean = false): ListModel {
-        val cur = state.settings.currency
+        val cur = state.settings.money
         val open = if (show == "savings") emptyList() else state.goals.filter { it.done != true }
         fun by(date: String?, days: Int?) = if (date.isNullOrEmpty() || days == null) null else if (days < 0) "${plural(-days, "day")} late" else if (days == 0) "due today" else "${plural(days, "day")} left"
         val rows = ArrayList<WRow>()
@@ -390,7 +388,7 @@ object WidgetData {
     /** This month by category or by day, or the last 6 months. */
     fun spending(state: State, chart: String = "category", ref: String = Dates.today(), hide: Boolean = false): SpendingModel {
         val st = settled(state, ref)
-        val cur = st.settings.currency
+        val cur = st.settings.money
         val r = Bills.monthReport(st, ref.take(7))
         val by = r.byCat.filter { it.amount > 0 }
         val part = { n: Double -> if (hide) "${(n / r.spent * 100).roundToInt()}%" else whole(n, cur, false) }
@@ -408,7 +406,7 @@ object WidgetData {
 
     fun netWorth(state: State, months: Int = 12, ref: String = Dates.today(), hide: Boolean = false): NetWorthModel {
         val st = settled(state, ref)
-        val cur = st.settings.currency
+        val cur = st.settings.money
         val n = NetWorth.netWorth(st, ref)
         val line = NetWorth.monthlySeries(st, ref, months)
         val change = if (line.size > 1) line.last().total - line[line.size - 2].total else null
@@ -435,7 +433,7 @@ object WidgetData {
 
     /** People with an open balance, the largest first. */
     fun owed(st: State, show: String = "all", ref: String = Dates.today(), hide: Boolean = false): ListModel {
-        val cur = st.settings.currency
+        val cur = st.settings.money
         val list = st.people.map { it to Ledger.personBalance(it) }.filter { (_, b) -> if (show == "me") b > 0 else if (show == "them") b < 0 else b != 0.0 }.sortedByDescending { abs(it.second) }
         val t = Ledger.peopleTotals(st.people)
         val sub = if (list.isEmpty()) longDate(ref) else if (hide) plural(list.size, "person").replace("persons", "people")

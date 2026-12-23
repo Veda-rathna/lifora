@@ -1,5 +1,7 @@
 package com.lifora.app.ui.components
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.layout.widthIn
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -66,13 +68,6 @@ import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
 import java.time.Instant
 import java.time.ZoneOffset
-
-// ---------- small helpers: thin delegates to domain/InputsParse ----------
-
-fun currencySymbol(code: String = "INR"): String = InputsParse.currencySymbol(code)
-
-/** 4500000 -> "45,00,000" for INR (Indian grouping), "4,500,000" for others; up to 2 decimals. */
-fun groupAmount(n: Double?, currency: String = "INR"): String = InputsParse.groupAmount(n, currency)
 
 // ---------- shared look ----------
 
@@ -253,27 +248,27 @@ fun DurationField(
 // ---------- amount ----------
 
 /**
- * Money. Currency symbol prefix (pass `appState().settings.currency`, default INR), decimal keyboard,
- * Indian digit grouping when not focused and as a live "= 45,000" line while typing.
+ * Money. Pass `appState().settings.money`: the sign stands before or after the number, digits are grouped when the box is not
+ * being edited, and a "= 45,000" line shows them while typing.
  */
 @Composable
 fun AmountField(
     value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, label: String? = null, hint: String? = null, error: String? = null,
-    currency: String = "INR", placeholder: String = "0",
+    currency: MoneyStyle, placeholder: String = "0",
 ) {
     var focused by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf(rawAmount(value)) }
+    var text by remember { mutableStateOf(currency.raw(value)) }
     // follow outside changes while the box is not being edited
-    val shown = if (focused) text else if (value == null) "" else groupAmount(value, currency)
+    val shown = if (focused) text else if (value == null) "" else currency.plain(value)
     val field: @Composable () -> Unit = {
-        Box(Modifier.onFocusChanged { st -> val f = st.hasFocus; if (f && !focused) text = rawAmount(value); focused = f }) {
+        Box(Modifier.onFocusChanged { st -> val f = st.hasFocus; if (f && !focused) text = currency.raw(value); focused = f }) {
             LTextField(
                 shown, { t ->
-                    val clean = t.filter { it.isDigit() || it == '.' || it == '-' }
+                    val clean = t.filter { it.isDigit() || it == '.' || it == ',' || it == '-' }
                     text = clean
-                    onChange(clean.toDoubleOrNull()?.let { Math.round(it * 100) / 100.0 })
+                    onChange(currency.read(clean))
                 },
-                placeholder = placeholder, prefix = currencySymbol(currency), description = label ?: "Amount", error = null,
+                placeholder = placeholder, prefix = currency.sign.takeIf { it.isNotEmpty() && !currency.after }, suffix = currency.sign.takeIf { it.isNotEmpty() && currency.after }, description = label ?: "Amount", error = null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         }
@@ -281,14 +276,13 @@ fun AmountField(
     val content: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             field()
-            val v = text.toDoubleOrNull()
-            if (focused && v != null && Math.abs(v) >= 1000) Text("= ${currencySymbol(currency)}${groupAmount(v, currency)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            val v = currency.read(text)
+            if (focused && v != null && Math.abs(v) >= 1000) Text("= ${currency.format(v)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
     if (label != null) Field(label, modifier, hint, error, content) else Column(modifier) { content() }
 }
 
-private fun rawAmount(v: Double?): String = if (v == null) "" else if (v == Math.floor(v) && Math.abs(v) < 1e15) v.toLong().toString() else v.toString()
 
 // ---------- number ----------
 

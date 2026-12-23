@@ -112,17 +112,15 @@ object Quick {
         return cap(TIDY_EDGES.replace(s, ""))
     }
 
-    private val AMOUNT_WORD = re("""^₹?\d[\d,]*(?:\.\d+)?(?:k|thousand|l|lacs?|lakhs?|cr|crores?)?$""", "i")
+    private val AMOUNT_WORD = re("""^₹?\d[\d,.'\u2019]*(?:k|thousand|l|lacs?|lakhs?|cr|crores?)?$""", "i")
     private val MONTH_PREFIX = re("""^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)""")
     private val BEFORE_NUMBER = re("""^(at|room|no|number|flat|#)$""")
     private val TRAIL_PUNCT = re("""[.,;:!?]+$""")
     private val NON_LETTER = Regex("[^a-z]")
 
     /** Finds the first amount in the words. Currency marks and k / lakh / crore count at once; a bare number must not be a count of something. */
-    fun findAmount(text: String): FoundAmount? {
-        val s = text
-            .replace(re("""(₹|\brs\.?|\binr\b)\s*(?=\d)""", "i"), "₹")
-            .replace(re("""(\d)\s*(rupees|rupee|rs|inr)\b\.?""", "i"), "$1")
+    fun findAmount(text: String, style: MoneyStyle = MoneyStyle.INR): FoundAmount? {
+        val s = style.marked(text)
             .replace(re("""(\d)\s+(k|thousand|lakhs?|lacs?|crores?|cr)(?=\s|$)""", "i"), "$1$2")
         val words = WS_RUN.split(s).filter { it.isNotEmpty() }
         var pick = -1
@@ -131,7 +129,7 @@ object Quick {
         words.forEachIndexed { i, w ->
             val t = TRAIL_PUNCT.replace(w, "")
             if (!AMOUNT_WORD.containsMatchIn(t)) return@forEachIndexed
-            val v = (InputsParse.parseAmountText(t) as? ParsedAmount.Value)?.value ?: return@forEachIndexed
+            val v = (InputsParse.parseAmountText(t, style) as? ParsedAmount.Value)?.value ?: return@forEachIndexed
             if (v <= 0) return@forEachIndexed
             if (credit.containsMatchIn(t)) { if (pick < 0) pick = i; return@forEachIndexed }
             val next = NON_LETTER.replace((words.getOrNull(i + 1) ?: "").lowercase(), "")
@@ -141,7 +139,7 @@ object Quick {
         }
         val i = if (pick >= 0) pick else bare
         if (i < 0) return null
-        val amount = (InputsParse.parseAmountText(TRAIL_PUNCT.replace(words[i], "")) as ParsedAmount.Value).value
+        val amount = (InputsParse.parseAmountText(TRAIL_PUNCT.replace(words[i], ""), style) as ParsedAmount.Value).value
         return FoundAmount(amount, words.filterIndexed { j, _ -> j != i }.joinToString(" "))
     }
 
@@ -259,7 +257,7 @@ object Quick {
         if (m != null) dom = num(m.groupValues[1])
         val yesterday = cut(re("""\s(yesterday)(?=\s)""", "i")) != null
 
-        val found = findAmount(s)
+        val found = findAmount(s, st.settings.money)
         val amount: Double? = found?.amount
         if (found != null) s = " ${found.rest} "
 
@@ -384,17 +382,16 @@ object Quick {
     private val EMPTY_TAGS = re("""\s#""")
 
     /** Does this text look like an entry (amount, date or time word, or repeat word) rather than a search? */
-    fun looksLikeEntry(text: String): Boolean {
+    fun looksLikeEntry(text: String, style: MoneyStyle = MoneyStyle.INR): Boolean {
         val t = " ${JsRegex.trim(text).lowercase()} "
         if (JsRegex.trim(t).length < 3) return false
         if (EMPTY_TAGS.containsMatchIn(t)) return false
-        if (findAmount(t) != null) return true
+        if (findAmount(t, style) != null) return true
         if (re("""\s(today|tonight|tomorrow|tmrw|yesterday|daily|weekly|monthly|yearly|weekdays?|weekends?|noon|midnight)\s""").containsMatchIn(t)) return true
         if (re("""\severy\s|\snext\s|\sin\s+\d+\s+(day|week)|\d\s*(am|pm)\s|\d:\d\d|\s\d{1,2}(st|nd|rd|th)\s""").containsMatchIn(t)) return true
         return re("""\s(${CalendarRules.DAY_WORD})\s""").containsMatchIn(t)
     }
 
-    private fun rupees(n: Double): String = "₹" + InputsParse.groupAmount(n, "INR")
     private val WD_NAME = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
     private fun ord(n: Int): String {
         val suffix = if (n % 100 in 11..13) "th" else mapOf(1 to "st", 2 to "nd", 3 to "rd")[n % 10] ?: "th"
@@ -418,13 +415,13 @@ object Quick {
     }
 
     /** One line for a result row, e.g. "Pay rent · ₹15,000 · Every month on the 5th". */
-    fun summarize(p: Parsed): String {
+    fun summarize(p: Parsed, style: MoneyStyle = MoneyStyle.INR): String {
         val parts: List<String> = when (p) {
-            is Parsed.Bill -> listOf(p.title, rupees(p.amount), describeRepeat(p.recurrence))
+            is Parsed.Bill -> listOf(p.title, style.format(p.amount), describeRepeat(p.recurrence))
             is Parsed.Habit -> listOf(p.name, p.time ?: "", describeRepeat(null, p.days ?: listOf(0, 1, 2, 3, 4, 5, 6)))
-            is Parsed.Expense -> listOf(p.note.ifEmpty { "Expense" }, rupees(p.amount), p.date)
-            is Parsed.Income -> listOf(p.name, rupees(p.amount), p.date)
-            is Parsed.Received -> listOf(receivedName(p.type, p.from), rupees(p.amount), p.date)
+            is Parsed.Expense -> listOf(p.note.ifEmpty { "Expense" }, style.format(p.amount), p.date)
+            is Parsed.Income -> listOf(p.name, style.format(p.amount), p.date)
+            is Parsed.Received -> listOf(receivedName(p.type, p.from), style.format(p.amount), p.date)
             is Parsed.TaskItem -> listOf(p.title, listOfNotNull(p.dueDate, p.dueTime).filter { it.isNotEmpty() }.joinToString(" "), if (p.recurrence != null) describeRepeat(p.recurrence) else "")
         }
         return parts.filter { it.isNotEmpty() }.joinToString(" · ")

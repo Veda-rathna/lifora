@@ -1,5 +1,6 @@
 package com.lifora.app.ui.sheets
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -128,7 +129,7 @@ private data class Edit(
 fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoFocus: Boolean = false, compact: Boolean = false, voice: Boolean = false, onDone: (() -> Unit)? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var text by remember { mutableStateOf(initialText) }
     var forced by remember { mutableStateOf<String?>(null) }
     var parsed by remember { mutableStateOf<Parsed?>(null) }

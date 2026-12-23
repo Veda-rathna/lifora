@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.ui.components.SecondaryButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +40,7 @@ private const val GROUPS_TEXT = "Going on a trip or sharing a flat? Make a group
 @Composable
 fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val groups = state.groups
     var showDone by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -67,7 +69,7 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GroupGrid(groups: List<ExpenseGroup>, cur: String, onOpen: (String) -> Unit) {
+private fun GroupGrid(groups: List<ExpenseGroup>, cur: MoneyStyle, onOpen: (String) -> Unit) {
     val cols = if (MoreWide) 2 else 1
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md), maxItemsInEachRow = cols) {
         for (g in groups) GroupCard(g, cur, { onOpen(g.id) }, Modifier.weight(1f))
@@ -77,7 +79,7 @@ private fun GroupGrid(groups: List<ExpenseGroup>, cur: String, onOpen: (String) 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GroupCard(g: ExpenseGroup, cur: String, onClick: () -> Unit, modifier: Modifier) {
+private fun GroupCard(g: ExpenseGroup, cur: MoneyStyle, onClick: () -> Unit, modifier: Modifier) {
     val b = Ledger.groupBalances(g)[Ledger.ME] ?: 0.0
     MoreCard(modifier, onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

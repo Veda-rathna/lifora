@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,7 @@ internal fun LazyListScope.overviewItems(state: State, range: Range, ref: String
 
 @Composable
 private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String) -> Unit, addExpense: () -> Unit, openAccount: (String?) -> Unit, addAccount: () -> Unit) {
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val spent = remember(state, range) { Finance.spentIn(state, range) }
     val earned = remember(state, range) { Finance.incomeIn(state, range) }
     val got = remember(state, range) { Finance.receivedIn(state, range) }

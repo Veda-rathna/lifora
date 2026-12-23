@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +31,6 @@ import java.util.zip.ZipOutputStream
 /** A minimal SpreadsheetML (.xlsx) writer: one worksheet per [Sheet], bold sticky header row, dates and money formatted. java.util.zip only. */
 internal object XlsxWriter {
     private const val DATE_FORMAT = "dd mmm yyyy"
-    private const val MONEY_FORMAT = "#,##0.00"
 
     private fun esc(s: String): String {
         val b = StringBuilder(s.length)
@@ -47,8 +48,9 @@ internal object XlsxWriter {
     /** Excel day number (days since 1899-12-30) of a 'YYYY-MM-DD' date. */
     internal fun serial(date: String): Long = Dates.toLocal(date).toEpochDay() + 25569
 
-    fun build(sheets: List<Sheet>, currency: String): ByteArray {
-        val sym = InputsParse.currencySymbol(currency)
+    fun build(sheets: List<Sheet>, currency: MoneyStyle): ByteArray {
+        val sym = currency.sign
+        val moneyFormat = "#,##0" + currency.currency.digits.let { if (it > 0) "." + "0".repeat(it) else "" }
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { z ->
             fun put(name: String, text: String) { z.putNextEntry(ZipEntry(name)); z.write(text.toByteArray(Charsets.UTF_8)); z.closeEntry() }
@@ -67,7 +69,7 @@ internal object XlsxWriter {
                 "<Relationship Id=\"rId${sheets.size + 1}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>")
             // cellXfs: 0 normal, 1 bold header, 2 date, 3 money
             put("xl/styles.xml", xml + "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" +
-                "<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"$DATE_FORMAT\"/><numFmt numFmtId=\"165\" formatCode=\"${esc(MONEY_FORMAT)}\"/></numFmts>" +
+                "<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"$DATE_FORMAT\"/><numFmt numFmtId=\"165\" formatCode=\"${esc(moneyFormat)}\"/></numFmts>" +
                 "<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts>" +
                 "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>" +
                 "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>" +
@@ -174,7 +176,7 @@ internal fun ExcelDialog(initial: String = "all", onClose: () -> Unit) {
                 try {
                     val list = ExportData.sheets(state, rangeFor(k, from, to))
                     if (list.isEmpty()) throw IllegalStateException("There is nothing to export yet.")
-                    val bytes = withContext(Dispatchers.Default) { XlsxWriter.build(list, state.settings.currency) }
+                    val bytes = withContext(Dispatchers.Default) { XlsxWriter.build(list, state.settings.money) }
                     // close only once the file is written: closing now would drop the picker's answer
                     save("lifora-${Dates.today()}.xlsx", bytes) { ok ->
                         if (ok) {

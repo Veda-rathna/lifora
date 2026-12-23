@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Sell
@@ -61,7 +63,7 @@ private enum class TradeFilter { OPEN, CLOSED, ALL }
 @Composable
 fun TradingView() {
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val trades = state.trades
     val s = remember(trades) { Ledger.tradeStats(trades) }
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -112,7 +114,7 @@ fun TradingView() {
 }
 
 @Composable
-private fun TradeRow(t: Trade, cur: String, onEdit: () -> Unit, onPrice: () -> Unit, onClose: () -> Unit) {
+private fun TradeRow(t: Trade, cur: MoneyStyle, onEdit: () -> Unit, onPrice: () -> Unit, onClose: () -> Unit) {
     val open = Ledger.isOpen(t)
     val pnl = Ledger.tradePnl(t)
     ListRow(
@@ -139,7 +141,7 @@ private fun MiniLine(label: @Composable () -> Unit, value: String, color: androi
 }
 
 @Composable
-private fun HowYouTrade(s: com.lifora.app.domain.TradeStats, cur: String) {
+private fun HowYouTrade(s: com.lifora.app.domain.TradeStats, cur: MoneyStyle) {
     Column {
         SubTitle("How you trade")
         MiniLine({ Text("Average win", style = MaterialTheme.typography.bodyMedium) }, signed(s.avgWin, cur), Lc.ok)
@@ -173,7 +175,7 @@ private inline fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleMut
 
 /** Profit or loss per month: bars up from zero for profit, down for loss. */
 @Composable
-private fun MonthBars(data: List<MonthPnl>, cur: String) {
+private fun MonthBars(data: List<MonthPnl>, cur: MoneyStyle) {
     val rows = data.takeLast(12)
     val max = maxOf(1.0, rows.maxOfOrNull { Math.abs(it.pnl) } ?: 1.0)
     val anyLoss = rows.any { it.pnl < 0 }

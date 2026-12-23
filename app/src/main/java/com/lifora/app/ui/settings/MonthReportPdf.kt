@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -9,28 +11,14 @@ import com.lifora.app.domain.InputsParse
 import com.lifora.app.model.State
 import com.lifora.app.ui.money.more.FULL_MONTHS
 import java.io.ByteArrayOutputStream
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 /** "December 2026" (exportFiles.ts monthName) for "2026-12". */
 internal fun monthTitle(m: String) = "${FULL_MONTHS[m.substring(5, 7).toInt() - 1]} ${m.substring(0, 4)}"
 
-/** The web's PDF money format: two decimals, Indian grouping for INR. */
-internal fun pdfMoney(n: Double, cur: String): String {
-    val bd = BigDecimal(n.toString()).abs().setScale(2, RoundingMode.HALF_UP)
-    val plain = bd.toPlainString()
-    val whole = plain.substringBefore('.')
-    val grouped = if (cur == "INR") {
-        if (whole.length > 3) whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed() + "," + whole.takeLast(3) else whole
-    } else whole.reversed().chunked(3).joinToString(",").reversed()
-    val sym = InputsParse.currencySymbol(cur)
-    return (if (n < 0 && bd.signum() != 0) "-" else "") + (if (sym == cur.uppercase() && sym.length > 1) "$sym " else sym) + grouped + "." + plain.substringAfter('.')
-}
-
 /** The "Month report" of exportFiles.ts (buildPdf kind 'month') as PDF bytes. [month] is "YYYY-MM". */
 internal fun buildMonthReportPdf(st: State, month: String, ref: String = Dates.today()): ByteArray {
     val r = ExportData.monthReport(st, month, ref)
-    val cur = st.settings.currency
+    val cur = st.settings.money
     // two passes: the first counts the pages so every footer can say "Page n of N"
     var total = 0
     var bytes = ByteArray(0)
@@ -74,8 +62,8 @@ internal fun buildMonthReportPdf(st: State, month: String, ref: String = Dates.t
         grey.textSize = 10f; page.canvas.drawText("Made on ${Dates.nice(ref, true)}", m, y + 8, grey); y += 22
         bold.textSize = 9f
         table(listOf("Summary", "Amount"), buildList {
-            add(listOf("Income", pdfMoney(r.income, cur))); add(listOf("Spent", pdfMoney(r.spent, cur))); add(listOf("Saved", pdfMoney(r.income - r.spent, cur)))
-            if (r.netWorth != null) add(listOf("Net worth", pdfMoney(r.netWorth, cur)))
+            add(listOf("Income", cur.full(r.income))); add(listOf("Spent", cur.full(r.spent))); add(listOf("Saved", cur.full(r.income - r.spent)))
+            if (r.netWorth != null) add(listOf("Net worth", cur.full(r.netWorth)))
         }, listOf(m + 4, 340f), setOf(1))
         heading("Spending by category")
         if (r.byCategory.isEmpty()) { page.canvas.drawText("No spending this month.", m, y + 6, ink); y += 16 }
@@ -85,14 +73,14 @@ internal fun buildMonthReportPdf(st: State, month: String, ref: String = Dates.t
             need(20f)
             page.canvas.drawText(fit(c.name, ink, 130f), m, y + 9, ink)
             page.canvas.drawRect(barX, y + 2f, barX + maxOf(1.5f, (c.amount / top * barW).toFloat()), y + 10f, fill)
-            rightText("${pdfMoney(c.amount, cur)}  ${c.pct}%", right, y + 9, ink)
+            rightText("${cur.full(c.amount)}  ${c.pct}%", right, y + 9, ink)
             y += 20
         }
         y += 4
-        if (r.budgets.isNotEmpty()) { heading("Budgets"); table(listOf("Budget", "Limit", "Spent", "Left", "Used"), r.budgets.map { listOf(it.name, pdfMoney(it.limit, cur), pdfMoney(it.spent, cur), pdfMoney(it.left, cur), "${it.pct}%") }, listOf(m + 4, 230f, 310f, 395f, 480f), setOf(1, 2, 3, 4)) }
-        if (r.billsPaid.isNotEmpty()) { heading("Bills paid"); table(listOf("Bill", "Date", "Amount"), r.billsPaid.map { listOf(it.name, Dates.nice(it.date, true), pdfMoney(it.amount, cur)) }, listOf(m + 4, 300f, 400f), setOf(2)) }
-        if (r.billsDue.isNotEmpty()) { heading("Bills still due"); table(listOf("Bill", "Due", "Amount"), r.billsDue.map { listOf(it.name, Dates.nice(it.date, true), pdfMoney(it.amount, cur)) }, listOf(m + 4, 300f, 400f), setOf(2)) }
-        if (r.topExpenses.isNotEmpty()) { heading("Biggest expenses"); table(listOf("What", "Date", "Amount"), r.topExpenses.map { listOf(it.label, Dates.nice(it.date, true), pdfMoney(it.amount, cur)) }, listOf(m + 4, 300f, 400f), setOf(2)) }
+        if (r.budgets.isNotEmpty()) { heading("Budgets"); table(listOf("Budget", "Limit", "Spent", "Left", "Used"), r.budgets.map { listOf(it.name, cur.full(it.limit), cur.full(it.spent), cur.full(it.left), "${it.pct}%") }, listOf(m + 4, 230f, 310f, 395f, 480f), setOf(1, 2, 3, 4)) }
+        if (r.billsPaid.isNotEmpty()) { heading("Bills paid"); table(listOf("Bill", "Date", "Amount"), r.billsPaid.map { listOf(it.name, Dates.nice(it.date, true), cur.full(it.amount)) }, listOf(m + 4, 300f, 400f), setOf(2)) }
+        if (r.billsDue.isNotEmpty()) { heading("Bills still due"); table(listOf("Bill", "Due", "Amount"), r.billsDue.map { listOf(it.name, Dates.nice(it.date, true), cur.full(it.amount)) }, listOf(m + 4, 300f, 400f), setOf(2)) }
+        if (r.topExpenses.isNotEmpty()) { heading("Biggest expenses"); table(listOf("What", "Date", "Amount"), r.topExpenses.map { listOf(it.label, Dates.nice(it.date, true), cur.full(it.amount)) }, listOf(m + 4, 300f, 400f), setOf(2)) }
         footer(); doc.finishPage(page)
         total = pageNo
         if (pass == 1) { val out = ByteArrayOutputStream(); doc.writeTo(out); bytes = out.toByteArray() }

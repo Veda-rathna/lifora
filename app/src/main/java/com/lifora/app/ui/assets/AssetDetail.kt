@@ -1,5 +1,6 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.domain.money
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.ListRow
 import androidx.compose.ui.semantics.semantics
@@ -75,7 +76,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var modal by remember { mutableStateOf(initialModal) }
     BackHandler(onBack = onBack)
 

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -8,26 +10,12 @@ import com.lifora.app.domain.InputsParse
 import com.lifora.app.domain.NetWorth
 import com.lifora.app.model.State
 import java.io.ByteArrayOutputStream
-import java.math.BigDecimal
-import java.math.RoundingMode
-
-/** The web's PDF money format: two decimals, Indian grouping for INR. */
-private fun pdfMoney(n: Double, cur: String): String {
-    val bd = BigDecimal(n.toString()).abs().setScale(2, RoundingMode.HALF_UP)
-    val plain = bd.toPlainString()
-    val whole = plain.substringBefore('.')
-    val grouped = if (cur == "INR") {
-        if (whole.length > 3) whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed() + "," + whole.takeLast(3) else whole
-    } else whole.reversed().chunked(3).joinToString(",").reversed()
-    val sym = InputsParse.currencySymbol(cur)
-    return (if (n < 0 && bd.signum() != 0) "-" else "") + (if (sym == cur.uppercase() && sym.length > 1) "$sym " else sym) + grouped + "." + plain.substringAfter('.')
-}
 
 private fun monthName(m: String) = "${FULL_MONTHS[m.substring(5, 7).toInt() - 1]} ${m.substring(0, 4)}"
 
 /** The "Net worth" report of exportFiles.ts as PDF bytes: the total, every part, and the month-by-month list. */
 internal fun buildNetWorthPdf(st: State, ref: String = Dates.today()): ByteArray {
-    val cur = st.settings.currency
+    val cur = st.settings.money
     val nw = NetWorth.netWorth(st, ref)
     val series = NetWorth.monthlySeries(st, ref, 120).reversed()
     val doc = PdfDocument()
@@ -56,17 +44,17 @@ internal fun buildNetWorthPdf(st: State, ref: String = Dates.today()): ByteArray
     }
     bold.textSize = 20f; page.canvas.drawText("Net worth", m, y + 17, bold); y += 28
     grey.textSize = 10f; page.canvas.drawText("As of ${Dates.nice(ref, true)}", m, y + 8, grey); y += 26
-    bold.textSize = 22f; page.canvas.drawText(pdfMoney(nw.total, cur), m, y + 18, bold); y += 36
+    bold.textSize = 22f; page.canvas.drawText(cur.full(nw.total), m, y + 18, bold); y += 36
     bold.textSize = 9f
     row("Part", "Kind", "Amount", bold)
-    for (r in nw.rows) row(r.label, if (r.kind == "own") "You own" else "You owe", pdfMoney(r.amount, cur), ink)
-    row("Total owned", "", pdfMoney(nw.assets, cur), bold)
-    row("Total owed", "", pdfMoney(nw.liabilities, cur), bold, line = false)
+    for (r in nw.rows) row(r.label, if (r.kind == "own") "You own" else "You owe", cur.full(r.amount), ink)
+    row("Total owned", "", cur.full(nw.assets), bold)
+    row("Total owed", "", cur.full(nw.liabilities), bold, line = false)
     if (series.isNotEmpty()) {
         y += 14; need(60f)
         bold.textSize = 12f; page.canvas.drawText("Month by month", m, y + 8, bold); y += 18; bold.textSize = 9f
         row("Month", "", "Net worth", bold)
-        for (p in series) row(monthName(p.month), "", pdfMoney(p.total, cur), ink)
+        for (p in series) row(monthName(p.month), "", cur.full(p.total), ink)
     }
     footer(); doc.finishPage(page)
     val out = ByteArrayOutputStream()

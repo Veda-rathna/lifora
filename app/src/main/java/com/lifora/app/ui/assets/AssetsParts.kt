@@ -48,7 +48,7 @@ internal fun renewalIcon(name: String): ImageVector = when (name) {
 }
 
 /** A number the way the web prints it with toLocaleString('en-IN'). */
-internal fun fmtNum(n: Double): String = InputsParse.groupAmount(n, "INR")
+internal fun fmtNum(n: Double): String = InputsParse.groupAmount(n)
 
 /** The empty place for a tip key, with the page's add button. */
 @Composable

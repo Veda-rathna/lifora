@@ -1,5 +1,7 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +75,7 @@ import kotlin.math.max
 internal fun LazyListScope.reviewItems(state: State, app: AppController, from: String, setFrom: (String) -> Unit, picking: Pair<String, String>?, setPicking: (Pair<String, String>?) -> Unit) {
     val ref = Dates.today()
     val r = Review.weekReview(state, from, ref)
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val note = state.reviews.find { it.id == from }?.notes ?: ""
     val delta = JsCompat.round((r.rate - r.prevRate) * 100).toInt()
     val nothingYet = r.planned == 0 && r.sessions == 0 && r.spent == 0.0 && r.habits.planned == 0
@@ -141,7 +143,7 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
 }
 
 @Composable
-private fun TimeCard(r: Review.ReviewData, cur: String) {
+private fun TimeCard(r: Review.ReviewData, cur: MoneyStyle) {
     val maxCat = max(1, r.byCategory.maxOfOrNull { it.focusMin + it.taskMin } ?: 1)
     LCard(Modifier.fillMaxWidth()) {
         Text("Time by category", style = MaterialTheme.typography.titleSmall)

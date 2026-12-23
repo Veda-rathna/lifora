@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,7 +104,7 @@ private fun GoalCard(g: SavingsGoal, state: State, onOpen: () -> Unit, onAdd: ()
 internal fun GoalForm(goal: SavingsGoal?, onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var g by remember {
         mutableStateOf(goal ?: SavingsGoal(id = Ids.uid(), name = "", target = 0.0, color = GOAL_COLORS[state.savingsGoals.size % GOAL_COLORS.size], deposits = emptyList(), createdAt = Dates.today()))
     }
@@ -175,7 +176,7 @@ internal fun DepositForm(goal: SavingsGoal, withdraw: Boolean, onClose: () -> Un
         },
     ) {
         Grid2(
-            { AmountField(amt, { amt = it }, label = "Amount", currency = state.settings.currency) },
+            { AmountField(amt, { amt = it }, label = "Amount", currency = state.settings.money) },
             { DateField(date, { v -> if (v != null) date = v }, label = "Date", max = Dates.today()) },
         )
     }

@@ -256,8 +256,13 @@ fun StatPanel(items: List<StatItem>, modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth()) {
                 for (it in row) Column(Modifier.weight(1f).padding(horizontal = Space.lg, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(it.label, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(it.value, style = MaterialTheme.typography.titleLarge, color = if (it.color == Color.Unspecified) Lc.ink else it.color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (it.sub != null) Text(it.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // a long amount ("KWD 74,000.000") gets smaller, it is never cut
+                    val big = MaterialTheme.typography.titleLarge
+                    Text(
+                        it.value, style = big, color = if (it.color == Color.Unspecified) Lc.ink else it.color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = big.fontSize * .5f, maxFontSize = big.fontSize),
+                    )
+                    if (it.sub != null) Text(it.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

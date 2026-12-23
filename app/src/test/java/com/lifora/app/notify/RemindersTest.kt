@@ -178,7 +178,7 @@ class RemindersTest {
         val sub = Subscription("s1", "Netflix", 649.0, 1, TimeUnit.MONTH, "2026-12-25", 25, "2026-12-25", "active", reminders = listOf(7, 1), createdAt = "2026-01-01")
         val r = compute(state(settings = quiet, subs = listOf(sub)), ms("2026-12-18", "09:00")).single()
         assertEquals("Netflix renews soon", r.title)
-        assertEquals("649 due on 2026-12-25", r.body)
+        assertEquals("₹649 due on 25 Dec", r.body)
         assertEquals("/?tab=money&focus=s1", r.url)
     }
 

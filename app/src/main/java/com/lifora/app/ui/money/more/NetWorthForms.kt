@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
@@ -38,7 +39,7 @@ internal val FULL_MONTHS = listOf("January", "February", "March", "April", "May"
 @Composable
 internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     val scope = rememberCoroutineScope()
     val state = appState()
     // what the balance is now, not the figure typed in long ago
@@ -83,7 +84,7 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
 @Composable
 internal fun UpdateModal(account: Account, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     var bal by remember { mutableStateOf<Double?>(Accounts.balance(app.state, account)) }
     var date by remember { mutableStateOf(Dates.today()) }
     AddSheet("Update ${account.name}", onClose, onSave = {
@@ -98,7 +99,7 @@ internal fun UpdateModal(account: Account, onClose: () -> Unit) {
 @Composable
 internal fun AssetValueModal(asset: Asset, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     var v by remember { mutableStateOf(asset.currentValue) }
     AddSheet("Value of ${asset.name}", onClose, onSave = {
         app.update { st -> st.copy(assets = st.assets.map { if (it.id == asset.id) it.copy(currentValue = v, valueAsOf = if (v == null) null else Dates.today()) else it }) }
@@ -112,7 +113,7 @@ internal fun AssetValueModal(asset: Asset, onClose: () -> Unit) {
 internal fun OlderFigure(onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     val scope = rememberCoroutineScope()
     val now = Dates.today()
     val last = NetWorth.prevMonth(now)

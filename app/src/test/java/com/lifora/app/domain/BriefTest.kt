@@ -78,7 +78,7 @@ class BriefTest {
 
     @Test fun hidesMoneyWhenShowMoneyIsFalse() {
         val b = Brief.dailyBrief(spend(empty, sp("2026-12-05", 4500.0)), REF)
-        assertFalse(Regex("month").containsMatchIn(Brief.briefText(b, "morning", 0, "INR", false)!!.body))
+        assertFalse(Regex("month").containsMatchIn(Brief.briefText(b, "morning", 0, MoneyStyle.INR, false)!!.body))
     }
 
     // describe('morning lines')

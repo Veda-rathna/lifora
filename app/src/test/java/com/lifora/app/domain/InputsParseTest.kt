@@ -93,8 +93,8 @@ class InputsParseTest {
         assertEquals("1,200.5", InputsParse.groupAmount(1200.5))
         assertEquals("1,200.57", InputsParse.groupAmount(1200.565))
         assertEquals("-1,23,456", InputsParse.groupAmount(-123456.0))
-        assertEquals("4,500,000", InputsParse.groupAmount(4500000.0, "USD"))
+        assertEquals("4,500,000", MoneyStyle.of("USD").plain(4500000.0))
         assertEquals("", InputsParse.groupAmount(null))
-        assertEquals("\u20B9", InputsParse.currencySymbol())
+        assertEquals("\u20B9", MoneyStyle.INR.sign)
     }
 }

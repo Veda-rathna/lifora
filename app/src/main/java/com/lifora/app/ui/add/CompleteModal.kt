@@ -1,5 +1,6 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.domain.money
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +36,7 @@ fun CompleteModal(task: Task, onClose: () -> Unit) {
     }) {
         Grid2(
             { DateField(date, { v -> if (v != null) date = v }, label = "Done on", max = today()) },
-            { AmountField(cost, { cost = it }, label = "Cost (optional)", currency = state.settings.currency) },
+            { AmountField(cost, { cost = it }, label = "Cost (optional)", currency = state.settings.money) },
         )
         LTextField(notes, { notes = it }, label = "Notes")
         if (task.durationMin != null && task.durationMin != 0) DurationField(actual, { actual = it }, label = "How long did it take? (optional)")

@@ -9,7 +9,6 @@ import kotlin.math.pow
 
 /** Net worth: what you own minus what you owe, and a month-by-month history of it. Ported from src/lib/networth.ts. */
 object NetWorth {
-    private fun round2(n: Double): Double = floor(n * 100 + 0.5) / 100
 
     /** Yearly drop in value by kind of asset. */
     val DEPRECIATION: Map<String, Double> = mapOf("vehicle" to 0.15, "electronics" to 0.25, "appliance" to 0.15, "machine" to 0.1, "property" to 0.0, "other" to 0.1)
@@ -77,15 +76,15 @@ object NetWorth {
             assets += v
             if (v > 0) rows += NetRow(a.id, a.name, v, "own", ref = Ref("asset", a.id))
         }
-        savings = round2(savings); trading = round2(trading); owedToYou = round2(owedToYou); youOwe = round2(youOwe)
-        accounts = round2(accounts); loans = round2(loans); assets = round2(assets)
+        savings = roundMoney(savings); trading = roundMoney(trading); owedToYou = roundMoney(owedToYou); youOwe = roundMoney(youOwe)
+        accounts = roundMoney(accounts); loans = roundMoney(loans); assets = roundMoney(assets)
         if (savings != 0.0) rows += NetRow("savings", "Savings goals", savings, "own", ref = Ref("goals", "goals"))
         if (trading != 0.0) rows += NetRow("trading", "Open trades", trading, "own", ref = Ref("trading", "trading"))
         if (owedToYou != 0.0) rows += NetRow("owedToYou", "Owed to you", owedToYou, "own", ref = Ref("owed", "owed"))
         if (youOwe != 0.0) rows += NetRow("youOwe", "You owe", youOwe, "owe", ref = Ref("owed", "owed"))
-        val own = round2(accounts + savings + trading + owedToYou + assets)
-        val owe = round2(loans + youOwe)
-        return Summary(round2(own - owe), own, owe, Parts(accounts, savings, trading, owedToYou, youOwe, assets, loans), rows)
+        val own = roundMoney(accounts + savings + trading + owedToYou + assets)
+        val owe = roundMoney(loans + youOwe)
+        return Summary(roundMoney(own - owe), own, owe, Parts(accounts, savings, trading, owedToYou, youOwe, assets, loans), rows)
     }
 
     private fun monthOf(d: String) = d.take(7)

@@ -1,5 +1,6 @@
 package com.lifora.app.widget
 
+import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Focus
@@ -151,8 +152,8 @@ class WidgetDataTest {
     }
 
     @Test fun `large amounts are said short`() {
-        assertEquals(listOf("\u20b942,211", "\u20b91.2L", "\u20b93L", "\u20b91.5Cr", "-\u20b92.5L"), listOf(42211.0, 121000.0, 300000.0, 1.5e7, -250000.0).map { WidgetData.shortMoney(it, "INR") })
-        assertEquals("\$1.2M", WidgetData.shortMoney(1.2e6, "USD"))
+        assertEquals(listOf("\u20b942,211", "\u20b91.2L", "\u20b93L", "\u20b91.5Cr", "-\u20b92.5L"), listOf(42211.0, 121000.0, 300000.0, 1.5e7, -250000.0).map { WidgetData.shortMoney(it, MoneyStyle.INR) })
+        assertEquals("\$1.2M", WidgetData.shortMoney(1.2e6, MoneyStyle.of("USD")))
     }
 
     @Test fun `options are kept for each widget, moved after a restore and forgotten with it`() {

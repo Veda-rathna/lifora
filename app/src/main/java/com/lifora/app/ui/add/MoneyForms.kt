@@ -1,5 +1,7 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.domain.money
+import com.lifora.app.domain.MoneyStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +50,7 @@ import kotlinx.coroutines.launch
 fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExpense? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var e by remember { mutableStateOf(expense ?: (initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ManualExpense(Ids.uid(), today(), 0.0, "food")).let { it.copy(accountId = it.accountId ?: Accounts.defaultFrom(state)) }) }
     val hint = if (expense == null && e.amount > 0) Finance.budgetHint(state, e.categoryId ?: "", e.amount) else null
     val catName = state.categories.find { it.id == e.categoryId }?.name ?: hint?.name
@@ -108,7 +110,7 @@ private val INCOME_LABEL = linkedMapOf("salary" to "Salary", "business" to "Busi
 fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var i by remember {
         val base = IncomeSource(
             id = Ids.uid(), name = "Salary", type = "salary", amount = 0.0, every = 1, unit = TimeUnit.MONTH,
@@ -174,7 +176,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
 
 /** Past payments, one per line. */
 @Composable
-private fun PaymentList(title: String, list: List<Payment>, currency: String) {
+private fun PaymentList(title: String, list: List<Payment>, currency: MoneyStyle) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         for (p in list) Note("${Dates.nice(p.date, true)} \u00B7 ${money(p.amount, currency)}")
@@ -210,7 +212,7 @@ fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMon
             onClose()
         },
     ) {
-        AmountField(if (r.amount == 0.0) null else r.amount, { r = r.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.currency)
+        AmountField(if (r.amount == 0.0) null else r.amount, { r = r.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.money)
         SelectField(RECEIVED_LABEL.map { it.key to it.value }, r.kind ?: "", { r = r.copy(kind = it) }, label = "Type")
         Grid2(
             { LTextField(r.from ?: "", { r = r.copy(from = it) }, label = "From", placeholder = RECEIVED_FROM_HINT[r.kind] ?: "") },
@@ -228,7 +230,7 @@ fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMon
 fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var s by remember {
         mutableStateOf(
             sub ?: Subscription(

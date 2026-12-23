@@ -1,5 +1,6 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.domain.money
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
 import com.lifora.app.ui.components.IntervalField
@@ -68,7 +69,7 @@ internal val UNIT_OPTIONS = listOf("day" to "days", "week" to "weeks", "month" t
 fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.currency
+    val cur = state.settings.money
     var r by remember {
         mutableStateOf(renewal ?: Renewal(id = Ids.uid(), title = "", kind = "insurance", assetId = presetAssetId, expires = Dates.today(), reminders = listOf(30, 7, 1), every = 1, unit = "year", history = emptyList(), createdAt = Dates.today()))
     }
@@ -125,7 +126,7 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
 @Composable
 fun RenewDialog(renewal: Renewal, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     var expires by remember { mutableStateOf(Renewals.nextExpiry(renewal) ?: "") }
     var date by remember { mutableStateOf(Dates.today()) }
     var cost by remember { mutableStateOf(renewal.cost) }
@@ -186,7 +187,7 @@ internal fun RenewalDialogs(ui: RenewalUi, presetAssetId: String? = null) {
 @Composable
 private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.currency
+    val cur = appState().settings.money
     val ref = Dates.today()
     val rs = Engine.renewalStatus(r, ref)
     val kind = Renewals.RENEWAL_KINDS.getValue(r.kind)
