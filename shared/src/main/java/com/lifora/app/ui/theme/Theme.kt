@@ -3,7 +3,6 @@ package com.lifora.app.ui.theme
 import com.lifora.app.platform.ROW
 import com.lifora.app.platform.TEXT_STEP
 import com.lifora.app.platform.TOUCH
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -98,11 +97,6 @@ private val type = Typography(
     labelSmall = TextStyle(fontFamily = Inter, fontSize = (12 - TEXT_STEP).sp, fontWeight = FontWeight.Medium, lineHeight = (16 - TEXT_STEP).sp),
 )
 
-private val shapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(28.dp),
-)
-
 @Composable
 fun LiforaTheme(content: @Composable () -> Unit) {
     val c = LiforaColors()
@@ -115,7 +109,7 @@ fun LiforaTheme(content: @Composable () -> Unit) {
         primaryContainer = c.panel3, onPrimaryContainer = c.ink, inverseSurface = c.ink, inverseOnSurface = c.onAccent, scrim = Color(0x99000000),
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalLiforaColors provides c) {
-        MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes) {
+        MaterialTheme(colorScheme = scheme, typography = type, shapes = LiforaShapes) {
             androidx.compose.material3.Surface(color = c.bg, contentColor = c.ink) { com.lifora.app.platform.ClickLook(content) }
         }
     }

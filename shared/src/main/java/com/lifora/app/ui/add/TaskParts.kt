@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -49,6 +48,7 @@ import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.GlassCheck
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -148,7 +148,7 @@ internal fun BlockersField(t: Task, all: List<Task>, onChange: (List<String>?) -
     Field("Starts after") {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             for (id in chosen) Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Lc.panel2).padding(start = Space.md), verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxWidth().clip(Corners.Box).background(Lc.panel2).padding(start = Space.md), verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(byId[id]?.title ?: "Removed task", Modifier.weight(1f).padding(vertical = Space.sm), style = MaterialTheme.typography.bodyLarge)
                 IconButton({ onChange(Blocking.removeBlocker(t, id).blockedBy) }, Modifier.size(Space.tap)) {
@@ -157,7 +157,7 @@ internal fun BlockersField(t: Task, all: List<Task>, onChange: (List<String>?) -
             }
             LTextField(q, { q = it; note = "" }, placeholder = "Search tasks to wait for", description = "Search tasks to wait for")
             for (x in hits) Text(
-                x.title, Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { pick(x) }.padding(horizontal = Space.md, vertical = 12.dp),
+                x.title, Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(Corners.Box).clickable(role = Role.Button) { pick(x) }.padding(horizontal = Space.md, vertical = 12.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
             if (needle.isNotEmpty() && hits.isEmpty()) Note("No matching active tasks.")

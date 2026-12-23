@@ -108,6 +108,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
+import com.lifora.app.ui.theme.Corners
 
 /**
  * The signed-in app: bottom bar on phones (Home, Calendar, Tasks, Money, More), a side rail on wider
@@ -212,7 +213,7 @@ private fun RailItem(icon: ImageVector, label: String, on: Boolean, showLabel: B
     val c = Lc
     val fg = if (on) c.ink else c.muted
     Column(
-        Modifier.width(if (showLabel) 84.dp else 56.dp).heightIn(min = if (showLabel) 64.dp else 52.dp).clip(RoundedCornerShape(28.dp)).then(if (on) Modifier.glass(c, RoundedCornerShape(28.dp), c.pill) else Modifier)
+        Modifier.width(if (showLabel) 84.dp else 56.dp).heightIn(min = if (showLabel) 64.dp else 52.dp).clip(Corners.Pill).then(if (on) Modifier.glass(c, Corners.Pill, c.pill) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { selected = on; contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {

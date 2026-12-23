@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -49,6 +48,7 @@ import com.lifora.app.domain.Offline
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.LocalGlassBackdrop
 import com.lifora.app.ui.components.liquidGlass
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.glass
 import kotlinx.coroutines.delay
@@ -76,7 +76,7 @@ internal fun MessagePill(d: SnackbarData) {
 @Composable
 internal fun MessageGlass(wrap: Boolean = false, end: androidx.compose.ui.unit.Dp = 22.dp, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     // on tablets there is no page to blur, so the pill is solid and the rows under it never show through
-    val look = if (LocalGlassBackdrop.current != null) Modifier.liquidGlass(MessageShape, blur = 14.dp, tint = Lc.glassMessage) else Modifier.glass(Lc, MessageShape, Lc.glassBar)
+    val look = if (LocalGlassBackdrop.current != null) Modifier.liquidGlass(Corners.Window, blur = 14.dp, tint = Lc.glassMessage) else Modifier.glass(Lc, Corners.Window, Lc.glassBar)
     Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
         Row(
             Modifier.widthIn(max = 400.dp).then(if (wrap) Modifier else Modifier.fillMaxWidth()).then(look).heightIn(min = if (wrap) 44.dp else 52.dp).padding(start = if (wrap) 16.dp else 22.dp, end = end),
@@ -84,7 +84,6 @@ internal fun MessageGlass(wrap: Boolean = false, end: androidx.compose.ui.unit.D
         )
     }
 }
-private val MessageShape = RoundedCornerShape(26.dp)
 
 /** Offline state for the header: no connection, or the last save failed for lack of one (App.tsx `offline`). */
 @Composable

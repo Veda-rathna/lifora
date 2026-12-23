@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
@@ -56,6 +55,7 @@ import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
@@ -130,7 +130,7 @@ private fun NotifRow(n: AppNotification, currency: MoneyStyle, onOpen: () -> Uni
     val body = currency.inSentence(n.body)
     // shaped like ListRow, but the message may take two lines: it is the content and is shown nowhere else
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = onOpen)
+        Modifier.fillMaxWidth().clip(Corners.Box).background(Lc.card).clickable(role = Role.Button, onClick = onOpen)
             .heightIn(min = 60.dp).padding(start = Space.lg, end = Space.xs, top = if (IS_COMPUTER) Space.sm else Space.md, bottom = if (IS_COMPUTER) Space.sm else Space.md),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
@@ -71,7 +70,6 @@ import com.lifora.app.model.Task
 import com.lifora.app.ui.add.Grid2List
 import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.add.Note
-import com.lifora.app.ui.components.CardShape
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.DurationField
 import com.lifora.app.ui.components.Field
@@ -89,6 +87,7 @@ import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -194,7 +193,7 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
         }) {
             Text("You can check every row before anything is saved.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             Column(
-                Modifier.fillMaxWidth().glass(Lc, CardShape, Lc.field)
+                Modifier.fillMaxWidth().glass(Lc, Corners.Box, Lc.field)
                     .clickable(role = Role.Button) { pick() }.heightIn(min = 96.dp).padding(Space.lg),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically),
             ) {
@@ -403,7 +402,7 @@ private fun ImportRowCard(
 ) {
     val state = if (r.skip) "skip" else if (!res.ok) "bad" else if (clash != null) "clash" else "ok"
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Lc.panel2),
+        Modifier.fillMaxWidth().clip(Corners.Box).background(Lc.panel2),
     ) {
         Row(Modifier.fillMaxWidth().padding(end = Space.xs), verticalAlignment = Alignment.CenterVertically) {
             GlassCheck(selected, Modifier.semantics { contentDescription = "Select row ${i + 1}" }, onChange = { onSel() })

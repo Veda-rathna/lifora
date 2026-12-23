@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +59,7 @@ import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.resizeCursor
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Inter
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -255,7 +255,7 @@ internal suspend fun PointerInputScope.planGestures(date: String, planner: Plann
 @Composable
 internal fun PlanBlock(plan: Plan, planner: Planner, ppm: Float, tight: Boolean, modifier: Modifier = Modifier) {
     val h = (plan.length * ppm).dp
-    val shape = RoundedCornerShape(8.dp)
+    val shape = Corners.Event
     val small = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp)
     Box(modifier.offset(y = ((plan.start - planner.from) * ppm).dp).padding(horizontal = 2.dp).fillMaxWidth().height(h).semantics { contentDescription = "New task, ${plan.times}" }) {
         Box(Modifier.fillMaxSize().clip(shape).background(lerp(Lc.panel2, Lc.ink, .2f)).border(1.5.dp, Lc.ink, shape).padding(horizontal = if (tight) 6.dp else 8.dp, vertical = if (h < 34.dp) 0.dp else 5.dp),
@@ -278,7 +278,7 @@ internal fun PlanBlock(plan: Plan, planner: Planner, ppm: Float, tight: Boolean,
 /** What was picked, in words, with the way on. It floats over the lower end of the hours. */
 @Composable
 internal fun PlanBar(plan: Plan, onClose: () -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = Corners.Window
     val focus = remember { FocusRequester() }
     // on a computer Enter goes on
     if (IS_COMPUTER) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }

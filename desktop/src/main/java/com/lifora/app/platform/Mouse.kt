@@ -158,7 +158,7 @@ private object SoftLight : IndicationNodeFactory {
             if (light.value <= 0f) return
             // what has a shape of its own cuts this off at its edge
             val side = 8.dp.toPx()
-            val r = minOf(12.dp.toPx(), size.height / 2)
+            val r = minOf(24.dp.toPx(), size.height / 2)
             drawRoundRect(Color.White.copy(alpha = light.value), Offset(-side, 0f), Size(size.width + 2 * side, size.height), CornerRadius(r))
         }
     }

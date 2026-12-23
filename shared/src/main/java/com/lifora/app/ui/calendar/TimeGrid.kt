@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
 import com.lifora.app.domain.Dates
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -75,7 +75,7 @@ internal fun TimeGrid(
     val gut = (if (phone) 54.dp else 58.dp) * fs.coerceAtLeast(1f)
     val week = days.size > 3
     val single = days.size == 1
-    BoxWithConstraints(modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Lc.panel)) {
+    BoxWithConstraints(modifier.fillMaxSize().clip(Corners.Box).background(Lc.panel)) {
         val colW = (maxWidth - gut) / days.size
         val tight = colW < 140.dp
         val slim = colW < 90.dp
@@ -113,7 +113,7 @@ internal fun TimeGrid(
                         val folds = allOpen && list.size > 2
                         if (nMore > 0 || folds) Text(
                             if (folds) (if (colW < 80.dp) "Less" else "Show less") else "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp), color = Lc.muted, maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { allOpen = !allOpen }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(Corners.Event).clickable(role = Role.Button) { allOpen = !allOpen }
                                 .semantics { contentDescription = if (folds) "Show fewer all-day items" else "Show $nMore more all-day" }.wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 6.dp),
                         )
                     }
@@ -212,7 +212,7 @@ private fun DayHeader(d: String, today: Boolean, single: Boolean, narrow: Boolea
         Text(
             CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (narrow) 16.sp else 19.sp, lineHeight = 24.sp, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Medium),
             color = if (today) Lc.onAccent else Lc.ink, maxLines = 1,
-            modifier = if (today) Modifier.clip(RoundedCornerShape(8.dp)).background(Lc.accent).padding(horizontal = 7.dp) else Modifier,
+            modifier = if (today) Modifier.clip(Corners.Pill).background(Lc.accent).padding(horizontal = 7.dp) else Modifier,
         )
     }
 }
@@ -263,7 +263,7 @@ private fun DayColumn(
 @Composable
 private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: Boolean, tight: Boolean, narrow: Boolean, onClick: () -> Unit) {
     val c = hex(ev.color)
-    val shape = RoundedCornerShape(8.dp)
+    val shape = Corners.Event
     val timeText = if (bt.rangeTime) "${CalendarRules.labelTime(ev.start!!)} – ${CalendarRules.labelTime(ev.end!!)}" else CalendarRules.labelTime(ev.start!!)
     val label = "${ev.title}, ${CalendarRules.labelTime(ev.start!!)}${if (extra > 0) ", and $extra more at this time" else ""}"
     Box(

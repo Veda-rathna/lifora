@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -56,7 +56,7 @@ fun TileSheet(title: String, tiles: List<Tile>, onDismiss: () -> Unit, below: (@
 
 @Composable
 private fun TileBox(t: Tile, modifier: Modifier) = Column(
-    modifier.clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = t.onClick).heightIn(min = 88.dp).padding(horizontal = Space.xs, vertical = Space.md),
+    modifier.clip(Corners.Box).background(Lc.card).clickable(role = Role.Button, onClick = t.onClick).heightIn(min = 88.dp).padding(horizontal = Space.xs, vertical = Space.md),
     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically),
 ) {
     Icon(t.icon, null, Modifier.size(24.dp), tint = Lc.ink)

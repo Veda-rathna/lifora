@@ -62,7 +62,6 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import com.lifora.app.ui.components.FieldShape
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.theme.glass
@@ -73,6 +72,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.parseHexColor
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -89,7 +89,7 @@ internal fun SHead(text: String) {
 @Composable
 internal fun SCard(content: @Composable ColumnScope.() -> Unit) {
     LCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
-        Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).padding(horizontal = Space.lg)) {
+        Box(Modifier.fillMaxWidth().clip(Corners.Box).padding(horizontal = Space.lg)) {
             Column(Modifier.fillMaxWidth().offset(y = (-1).dp), content = content)
         }
     }
@@ -178,7 +178,7 @@ internal fun SStepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, u
             override fun transformedToOriginal(offset: Int) = minOf(offset, t.text.length)
         })
     }
-    Row(Modifier.fillMaxWidth().glass(Lc, FieldShape, Lc.field).heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().glass(Lc, Corners.Box, Lc.field).heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
         IconButton({ onChange((value - step).coerceIn(min, max)) }, Modifier.size(Space.tap), enabled = value > min) {
             Icon(Icons.Outlined.Remove, "Decrease number", tint = if (value > min) Lc.ink else Lc.faint.copy(alpha = .5f))
         }
