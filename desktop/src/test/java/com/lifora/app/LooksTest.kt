@@ -48,7 +48,7 @@ class LooksTest {
         // dark layers behind pop-ups, colours given by the person, the red of Windows' close button
         val fine = setOf("ExplainDialog.kt", "GuideHost.kt", "GlassParts.kt", "CalUi.kt", "Pickers.kt", "WindowBar.kt", "Glass.kt", "WidgetOptionsActivity.kt")
         val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "settings.gradle.kts").exists() }
-        val files = listOf("app", "shared", "desktop").flatMap { java.io.File(root, "$it/src/main/java").walkTopDown().filter { f -> f.extension == "kt" && f.parentFile.name != "theme" } }
+        val files = listOf("app/src/main/java", "shared/src/main/java", "phone/src/main/java", "ios/src/main/kotlin", "desktop/src/main/java").flatMap { java.io.File(root, it).walkTopDown().filter { f -> f.extension == "kt" && f.parentFile.name != "theme" } }
         assertTrue("looked in the wrong folder", files.size > 100)
         val own = files.filter { it.name !in fine }.flatMap { f -> f.readLines().filter { Regex("""\bColor\(0x|Color\.(White|Black)\b""").containsMatchIn(it) && "DstIn" !in it && "Lc.light" !in it }.map { "${f.name}: ${it.trim()}" } }
         assertEquals(emptyList<String>(), own)

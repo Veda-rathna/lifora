@@ -121,7 +121,7 @@ fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean
 @Composable
 fun <T> GlassTabs(
     items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier, counts: Map<T, Int> = emptyMap(),
-    stretch: Boolean = false, tabRole: Role = Role.Tab, description: (T) -> String? = { null },
+    stretch: Boolean = false, radio: Boolean = false, description: (T) -> String? = { null },
 ) {
     val c = Lc
     val scroll = rememberScrollState()
@@ -155,8 +155,8 @@ fun <T> GlassTabs(
                         val on = v == value
                         Row(
                             Modifier.onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(PILL)
-                                .clickable(role = tabRole, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(v) }
-                                .semantics { role = tabRole; selected = on; description(v)?.let { contentDescription = it } },
+                                .clickable(role = if (radio) Role.RadioButton else Role.Tab, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(v) }
+                                .semantics { role = if (radio) Role.RadioButton else Role.Tab; selected = on; description(v)?.let { contentDescription = it } },
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                         ) {
                             Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.ink else c.muted, maxLines = 1, softWrap = false)
@@ -295,7 +295,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, value: T, onChange: (T) -> Uni
         val loose = cs.copy(minWidth = 0, minHeight = 0)
         val need = options.sumOf { (_, l) -> subcompose("m-$l") { TabLabel(l, null) }.first().measure(loose).width }
         val body = subcompose("body") {
-            if (need <= cs.maxWidth - 8.dp.roundToPx()) GlassTabs(options, value, onChange, if (IS_COMPUTER) Modifier.width((need.toDp() + 24.dp * options.size).coerceAtMost(cs.maxWidth.toDp())) else Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
+            if (need <= cs.maxWidth - 8.dp.roundToPx()) GlassTabs(options, value, onChange, if (IS_COMPUTER) Modifier.width((need.toDp() + 24.dp * options.size).coerceAtMost(cs.maxWidth.toDp())) else Modifier.fillMaxWidth(), stretch = true, radio = true)
             else SelectField(options.mapIndexed { i, o -> "$i" to o.second }, "${options.indexOfFirst { it.first == value }}", { onChange(options[it.toInt()].first) })
         }.map { it.measure(loose) }
         layout(cs.maxWidth, body.maxOf { it.height }) { body.forEach { it.place(0, 0) } }

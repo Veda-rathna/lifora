@@ -195,7 +195,7 @@ ZWG|Zimbabwe Gold|ZiG
     fun of(code: String): Currency = find(code) ?: Currency(code, code, code, 2, NumberStyle.COMMA, false)
 
     /** Phones that are not up to date still name these for some countries. */
-    private val REPLACED = mapOf("BGN" to "EUR", "HRK" to "EUR", "SVC" to "USD", "ANG" to "XCG", "SLL" to "SLE", "ZWL" to "ZWG")
+    private val REPLACED = mapOf("BGN" to "EUR", "HRK" to "EUR", "SVC" to "USD", "ANG" to "XCG", "SLL" to "SLE", "ZWL" to "ZWG", "VED" to "VES", "VEF" to "VES", "MRO" to "MRU", "STD" to "STN", "CUC" to "CUP")
 
     /** The currency of a country ("IN" -> INR), if it is one of ours. */
     fun ofCountry(country: String?): Currency? =

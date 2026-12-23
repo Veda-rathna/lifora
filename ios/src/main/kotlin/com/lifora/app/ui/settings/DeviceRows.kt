@@ -1,0 +1,19 @@
+package com.lifora.app.ui.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.lifora.app.ui.components.ExplainDialog
+
+/** Settings > General: the rows only an iPhone has. Apple lets nobody but the person place a widget, so this says how. */
+@Composable
+internal fun DeviceRows() {
+    var widgets by remember { mutableStateOf(false) }
+    if (widgets) ExplainDialog(
+        "Home screen widgets", "Hold an empty place on your home screen, tap Edit, then Add Widget, and search for Lifora. The small ones also fit on the lock screen: hold it and tap Customize.",
+        "Done", null, { widgets = false }, { widgets = false },
+    )
+    ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more")
+}

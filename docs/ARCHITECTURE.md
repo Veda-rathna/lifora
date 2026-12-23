@@ -22,13 +22,16 @@ separate product; the app began as a port of it, which is why names and rules be
 
 | Folder | What it is |
 | --- | --- |
-| `shared/` | The code both apps have in common: rules, data, sync, and the pages. A plain source folder that `app` and `desktop` each compile; not a module of its own. |
+| `shared/` | The code all apps have in common: rules, data, sync, and the pages. A plain source folder that `app`, `ios` and `desktop` each compile; not a module of its own. |
+| `phone/` | The code only the phones have in common (Android and iPhone): tab bar, glass, voice sheet, what the widgets say. Also a plain folder, compiled by `app` and `ios`; the same rules as `shared/`. |
 | `app/` | The Android app: its shell (tab bar, rail), glass that bends the page behind it, widgets, alarms, voice, Google Play services. |
+| `ios/` | The iPhone app: its glass, reminders, voice, files and sign-in, Java classes rewritten for it, and the Swift side with the widgets ([IPHONE.md](IPHONE.md)). |
 | `desktop/` | The Windows, Linux and Mac app: its window with a side bar, shortcuts, tray, reminders, sign-in through the browser. Compose Multiplatform for desktop; no browser inside. |
 
-- `shared/` never imports `android.*` or `java.awt.*`. What differs between the devices has the same name in both apps: `platform/Platform.kt`, `platform/Mouse.kt`,
-  `ui/components/Glass.kt`, `ui/components/PageScaffold.kt`, `ui/shell/AppShell.kt`, `ui/settings/DeviceRows.kt`, `data/GoogleAccess.kt` and a few more. Add a function to both or neither,
-  and compile both: `./gradlew :app:compileDebugKotlin :desktop:compileKotlin`.
+- `shared/` never imports `android.*` or `java.awt.*`. What differs between the devices has the same name in every app: `platform/Platform.kt`, `platform/Mouse.kt`,
+  `ui/components/Glass.kt` and `GlassDevice.kt`, `ui/components/PageScaffold.kt`, `ui/shell/AppShell.kt`, `ui/settings/DeviceRows.kt`, `data/GoogleAccess.kt` and a few more. Add a function to all or none,
+  and compile all: `./gradlew :app:compileDebugKotlin :desktop:compileKotlin :ios:compileKotlinIosArm64`.
+- The iPhone has no Java. `shared/` and `phone/` may use only the Java classes that `ios/src/java` has; the compiler says when one is missing.
 - `Space.tap` and `Space.row` are smaller on a computer and text is one step smaller (`TOUCH`, `ROW`, `TEXT_STEP`). Use them, not 48.dp.
 - Read the size with `screen()`. On a computer it is the room beside the side bar and follows the window.
 - Texts say `$DEVICE` where they would say "phone".

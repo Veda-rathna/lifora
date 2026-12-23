@@ -12,7 +12,7 @@ class ShapesTest {
 
     @Test fun noPageHasCornersOfItsOwn() {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").exists() }
-        val files = listOf("app", "shared", "desktop").flatMap { File(root, "$it/src/main/java").walkTopDown().filter { f -> f.extension == "kt" } }
+        val files = listOf("app/src/main/java", "shared/src/main/java", "phone/src/main/java", "ios/src/main/kotlin", "desktop/src/main/java").flatMap { File(root, it).walkTopDown().filter { f -> f.extension == "kt" } }
         assertTrue("looked in the wrong folder", files.size > 100)
         val own = files.filter { it.name !in fine }.flatMap { f -> f.readLines().filter { "RoundedCornerShape(" in it && "34.dp" !in it }.map { "${f.name}: ${it.trim()}" } }
         assertEquals(emptyList<String>(), own)

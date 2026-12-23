@@ -1,14 +1,5 @@
 package com.lifora.app.ui.voice
 
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import android.speech.SpeechRecognizer
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -42,7 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import com.lifora.app.platform.PlatformContext
+import com.lifora.app.platform.platformContext
 import com.lifora.app.ui.components.ExplainDialog
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.liquidGlass
@@ -51,19 +42,32 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.theme.Lc
 
-/** Wording of the mic (src/MicButton.tsx, src/voice.tsx), with the Android differences in the permission box. */
+/** Wording of the mic (src/MicButton.tsx, src/voice.tsx); what names the phone's own things comes from each app's SpeechSession.kt. */
 object MicTexts {
     const val EXPLAIN_TITLE = "Use the microphone?"
-    const val EXPLAIN_BODY = "Your phone will ask to use the microphone. Lifora turns your words into text; the phone's speech service (usually Google) does this."
+    const val EXPLAIN_BODY = MIC_EXPLAIN
     const val NO_SUPPORT = "Use the mic key on your keyboard to speak"
     const val QUIET = "Didn't catch that, try again"
     const val OTHER = "Could not listen. Check your connection and try again, or type it."
-    const val LANGUAGE = "Your phone cannot listen in this language yet. Add it in the Google app under Settings, Voice, or pick the other one."
+    const val LANGUAGE = MIC_LANGUAGE
     const val BLOCKED_TITLE = "Microphone is blocked"
     const val BLOCKED_BODY = "To use your voice, allow the microphone for Lifora: open the app's settings on your phone, set Microphone to Allow, then try again."
     /** Same name the web keeps in localStorage ("mic explained once"). */
     const val EXPLAINED_KEY = "remember.micExplained"
 }
+
+/** What went wrong. [LANGUAGE]: the phone's speech service does not know the chosen language. */
+enum class Problem { DENIED, QUIET, OTHER, LANGUAGE }
+
+/**
+ * How the caller helps the listening along. [hints]: words worth listening for (Android 13+). [enough]: the words so far are a whole
+ * entry, so a pause may end it. [best]: picks one of the phone's guesses, given the words before it.
+ */
+class SpeechHelp(
+    val hints: () -> List<String> = { emptyList() },
+    val enough: (String) -> Boolean = { true },
+    val best: (List<String>, String) -> String = { l, _ -> l.firstOrNull().orEmpty() },
+)
 
 /**
  * Holds one mic: listening or not, the hint under it and the boxes it shows. Use with [MicButton] and [MicStatus].
@@ -72,7 +76,7 @@ object MicTexts {
  */
 @Stable
 class MicState internal constructor(
-    private val context: Context,
+    private val context: PlatformContext,
     private val prefs: com.lifora.app.ui.shell.UiPrefs?,
     private val lang: () -> String,
     private val onText: (String) -> Unit,
@@ -94,7 +98,7 @@ class MicState internal constructor(
         private set
     private var session: SpeechSession? = null
 
-    fun supported(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    fun supported(): Boolean = canListen(context)
 
     fun toggle() { if (listening) session?.stop() else start() }
 
@@ -102,23 +106,14 @@ class MicState internal constructor(
         hint = ""
         if (!supported()) { hint = MicTexts.NO_SUPPORT; onFallback?.invoke(); return }
         if (prefs?.get(MicTexts.EXPLAINED_KEY) == null) { explaining = true; return }
-        ensurePermission()
+        requestPermission()
     }
 
-    internal fun explainedContinue() { explaining = false; prefs?.set(MicTexts.EXPLAINED_KEY, "1"); ensurePermission() }
+    internal fun explainedContinue() { explaining = false; prefs?.set(MicTexts.EXPLAINED_KEY, "1"); requestPermission() }
     internal fun explainedCancel() { explaining = false }
     internal fun closeBlocked() { blocked = false }
 
-    internal fun openAppSettings() {
-        blocked = false
-        runCatching {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
-
-    private fun ensurePermission() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen() else requestPermission()
-    }
+    internal fun openAppSettings() { blocked = false; openAppSettings(context) }
 
     internal fun permissionResult(granted: Boolean) { if (granted) listen() else blocked = true }
 
@@ -152,14 +147,14 @@ class MicState internal constructor(
 @Composable
 fun rememberMic(onText: (String) -> Unit, onStart: () -> Unit = {}, onFallback: (() -> Unit)? = null, help: SpeechHelp = SpeechHelp(), autoStart: Boolean = false): MicState {
     val app = LocalApp.current
-    val ctx = LocalContext.current
+    val ctx = platformContext
     val text = rememberUpdatedState(onText)
     val begin = rememberUpdatedState(onStart)
     val fallback = rememberUpdatedState(onFallback)
     val holder = remember { arrayOfNulls<MicState>(1) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { holder[0]?.permissionResult(it) }
+    val ask = rememberMicPermission { holder[0]?.permissionResult(it) }
     val mic = remember {
-        MicState(ctx, app.prefs, { app.state.settings.voiceLang ?: "en-IN" }, { text.value(it) }, { begin.value() }, { fallback.value?.invoke() }, help, { launcher.launch(Manifest.permission.RECORD_AUDIO) }).also { holder[0] = it }
+        MicState(ctx, app.prefs, { app.state.settings.voiceLang ?: "en-IN" }, { text.value(it) }, { begin.value() }, { fallback.value?.invoke() }, help, ask).also { holder[0] = it }
     }
     DisposableEffect(mic) { onDispose { mic.cancel() } }
     if (autoStart) LaunchedEffect(Unit) { mic.start() }

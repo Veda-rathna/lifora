@@ -1,0 +1,78 @@
+# The iPhone app. It can only be put together on a Mac, so this tests it on a simulator there and makes the file to install (docs/IPHONE.md).
+name: iPhone app
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['ios/**', 'phone/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/iphone.yml', '.github/iphone/**']
+permissions:
+  contents: read
+env:
+  # the last step of the Kotlin compiler needs more memory than the other builds
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g
+  # the Google client of type "iOS": not a secret, only kept out of the code
+  LIFORA_GOOGLE_IOS_CLIENT_ID: ${{ vars.LIFORA_GOOGLE_IOS_CLIENT_ID || secrets.LIFORA_GOOGLE_IOS_CLIENT_ID }}
+jobs:
+  rules:
+    name: Rules on an iPhone
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - run: ./gradlew :ios:iosSimulatorArm64Test
+  pages:
+    name: Pages on an iPhone
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - run: brew install xcodegen && cd ios/xcode && xcodegen generate
+      - name: Build the app and its test
+        run: |
+          xcodebuild -version; xcrun simctl list devices available | grep iPhone | head
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          cd ios/xcode
+          set +e
+          xcodebuild build-for-testing -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" LIFORA_GOOGLE_IOS_CLIENT_ID="$LIFORA_GOOGLE_IOS_CLIENT_ID" | grep -E "error:|warning: .*ios/xcode|BUILD|FAILED|^e:|Undefined|ld:"
+          exit "${PIPESTATUS[0]}"
+      - name: Walk through the app
+        run: |
+          xcrun simctl bootstatus "$ID" -b | tail -2
+          cd ios/xcode
+          set +e
+          xcodebuild test-without-building -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 > "$RUNNER_TEMP/walk.log"
+          code=$?
+          grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/walk.log"
+          [ $code = 0 ] || tail -80 "$RUNNER_TEMP/walk.log"
+          exit $code
+      - name: Pictures
+        if: always()
+        run: .github/iphone/pictures.sh "$RUNNER_TEMP/walk.xcresult" pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures, path: pictures, if-no-files-found: ignore }
+  file:
+    name: File to install
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - name: Google sign-in is in the build
+        run: |
+          if [ -n "$LIFORA_GOOGLE_IOS_CLIENT_ID" ]; then echo yes; else echo "::warning::no Google client: this build cannot connect to Google Drive"; fi
+      - run: brew install xcodegen && .github/iphone/ipa.sh Lifora.ipa
+      - uses: actions/upload-artifact@v7
+        with: { name: Lifora-iPhone, path: Lifora.ipa }

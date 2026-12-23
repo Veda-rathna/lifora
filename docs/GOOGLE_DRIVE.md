@@ -34,6 +34,10 @@ The computer app needs a client of its own **in the same project** as the Androi
 
 Google says itself that the "secret" of a desktop program is not secret, since it is inside every installer. What protects a sign-in is the one-time proof (PKCE) made for each one.
 
+### For iPhone
+
+Also a client of its own in the same project: type **iOS**, bundle ID `com.lifora.app`. Where its client ID goes: [IPHONE.md](IPHONE.md).
+
 ### Notes
 
 - **Testing or published:** while the project is in "Testing", only the test users can connect, and Google asks them to sign in again every 7 days. "Publish app" on

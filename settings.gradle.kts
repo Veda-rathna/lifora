@@ -17,4 +17,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Lifora"
-include(":app", ":desktop")
+include(":app", ":desktop", ":ios", ":ios:kit")

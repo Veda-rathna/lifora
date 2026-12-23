@@ -10,12 +10,12 @@ class OutlookTest {
     private val rent = Subscription("s1", "Rent", 100.0, nextRenewal = "2026-12-20", anchorDay = 20)
     private val year = Subscription("s2", "Cloud", 1200.0, cycleUnit = "year", nextRenewal = "2027-04-23")
 
-    @Test fun `a late bill counts once, for today, and goes on from its own day`() {
+    @Test fun `a late bill counts once for today and goes on from its own day`() {
         val st = State(subscriptions = listOf(rent))
         assertEquals(listOf("2026-12-23", "2027-01-20", "2027-02-20"), Outlook.billsUntil(st, "2027-03-01", ref).map { it.date })
     }
 
-    @Test fun `bills by month hold subscriptions and tasks with an amount, not what is cancelled or done`() {
+    @Test fun `bills by month hold subscriptions and tasks with an amount not what is cancelled or done`() {
         val tax = Task("t1", "Tax", dueDate = "2027-01-05", amount = 50.0)
         val st = State(
             subscriptions = listOf(rent, year, rent.copy(id = "s3", status = SubStatus.CANCELLED), rent.copy(id = "s4", status = SubStatus.PAUSED)),
@@ -34,7 +34,7 @@ class OutlookTest {
         assertEquals(85.0 + 80.0, Outlook.renewalMonths(st, 12, ref).sumOf { it.amount }, 0.0)
     }
 
-    @Test fun `savings add up month by month, money taken out too`() {
+    @Test fun `savings add up month by month money taken out too`() {
         val g = SavingsGoal("g", "Trip", 1000.0, color = "#fff", deposits = listOf(Payment("a", "2025-05-01", 100.0), Payment("b", "2026-11-02", 50.0), Payment("c", "2026-12-02", -30.0)))
         assertEquals(listOf(100.0, 150.0, 120.0), Outlook.savedMonths(State(savingsGoals = listOf(g)), 3, ref).map { it.amount })
     }

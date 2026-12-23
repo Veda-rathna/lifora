@@ -1,8 +1,5 @@
 package com.lifora.app.ui.components
 
-import android.graphics.RuntimeShader
-import android.os.Build
-import android.view.WindowManager
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
@@ -32,7 +29,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,13 +48,11 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -68,6 +62,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
+import com.lifora.app.platform.FULL_DIALOG
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.glass
@@ -82,21 +77,12 @@ import com.lifora.app.ui.theme.glassRim
  *  - Modifier.glass (Theme.kt): painted glass for controls that sit inside the page (buttons, fields, chips). Cheap
  *    enough for long lists.
  *  - GlassSheet / GlassDialog: pop-ups. The page behind is blurred by the phone itself (Android 12+).
+ * What the phone can do (CAN_BLUR, CAN_BEND, windowBlur, BlurBehind) is in each app's own GlassDevice.kt.
  */
 
 /** What the glass above it bends: the page's own scrolling content. Null inside the page itself. */
 val LocalGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
-val CAN_BLUR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-/**
- * Bending and the lit rim are small shader programs (Android 13+). The phone is asked once whether it can compile one;
- * if not, the glass is blurred with a plain rim instead of crashing the app.
- */
-private val CAN_BEND: Boolean by lazy {
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && runCatching {
-        RuntimeShader("uniform shader content; layout(color) uniform half4 tint; half4 main(float2 p) { return content.eval(p) * tint; }")
-    }.isSuccess
-}
 private val RIM get() = if (CAN_BEND) Highlight.Default else Highlight.Plain
 
 /** Clear glass over [LocalGlassBackdrop]. Falls back to painted glass where there is nothing to bend or no blur. */
@@ -159,27 +145,6 @@ fun <T> GlassPage(section: T, modifier: Modifier = Modifier, header: @Composable
 
 // ---------- pop-ups ----------
 
-/** True when the phone can blur what is behind a window (Android 12+, and not switched off by battery saver). */
-@Composable
-private fun windowBlur(): Boolean {
-    val ctx = LocalView.current.context
-    return !Lc.flat && remember { CAN_BLUR && (ctx.getSystemService(android.content.Context.WINDOW_SERVICE) as? WindowManager)?.isCrossWindowBlurEnabled == true }
-}
-
-/** Call inside a pop-up: blurs the page behind its window. */
-@Composable
-fun BlurBehind(radius: Dp = 22.dp) {
-    if (!windowBlur()) return
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
-    val px = with(LocalDensity.current) { radius.roundToPx() }
-    SideEffect {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            window.attributes = window.attributes.apply { blurBehindRadius = px }
-        }
-    }
-}
-
 /** The colour of a pop-up: see-through where the phone blurs behind it, otherwise solid so text stays readable. */
 @Composable
 fun popupColor(): Color = if (windowBlur()) Lc.sheetClear else Lc.sheet
@@ -223,7 +188,7 @@ fun GlassSheet(
 
 /** The app's centred pop-up: glass over a blurred page. [modifier] sizes the panel. */
 @Composable
-fun GlassDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false), content: @Composable () -> Unit) {
+fun GlassDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, properties: DialogProperties = FULL_DIALOG, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         BlurBehind()
         GlassPanel(modifier, content = content)

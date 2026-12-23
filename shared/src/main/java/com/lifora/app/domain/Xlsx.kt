@@ -98,7 +98,7 @@ object Xlsx {
                 h.onOpen(local(qName), attrs)
             }
             override fun endElement(uri: String?, localName: String?, qName: String) { flush(); h.onClose(local(qName)) }
-            override fun characters(ch: CharArray, start: Int, length: Int) { text.append(ch, start, length) }
+            override fun characters(ch: CharArray, start: Int, length: Int) { text.append(ch.concatToString(start, start + length)) }
             override fun resolveEntity(publicId: String?, systemId: String?): InputSource = InputSource(StringReader(""))
         }
         try {

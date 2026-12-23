@@ -1,11 +1,13 @@
 package com.lifora.app.ui.shell
 
-import androidx.compose.foundation.background
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +71,17 @@ fun ShellHooks() {
                 if (failing || since >= PULL_MS) { since = 0; app.session.sync() }
             }
         }
+    }
+}
+
+/** Android's back button walks the screen history; at its start the first press warns, a second one within 2 seconds closes the app. */
+@Composable
+fun LeaveOnBack(app: AppController, atStart: Boolean) {
+    val activity = LocalContext.current as? Activity
+    var armed by remember { mutableLongStateOf(0L) }
+    BackHandler(enabled = atStart) {
+        if (System.currentTimeMillis() < armed) activity?.finish()
+        else { armed = System.currentTimeMillis() + 2000; app.toast("Press back again to close Lifora") }
     }
 }
 
