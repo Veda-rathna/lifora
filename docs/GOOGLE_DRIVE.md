@@ -50,7 +50,8 @@ Drive documents no safe "replace only if unchanged", so **a save never replaces 
 
 Connecting a phone that already has data keeps everything from both sides; where both have the same item, Drive's version is taken.
 
-It syncs at start, when the app comes back, every minute while open, when the connection returns, when the app is left with unsaved edits, and about every 6 hours.
+It syncs at start, when the app comes back, every minute while open, when the connection returns, and when the app is left with unsaved edits.
+While the app is closed `AutoSync` does it: waiting edits go up as soon as there is a connection (a failed try is repeated), and changes from other phones are fetched about every hour. Android may delay these jobs to save battery.
 
 ## The move from 2.7
 

@@ -7,7 +7,7 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 Fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-3.0.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-3.0.1-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](https://developer.android.com/compose)
@@ -106,8 +106,8 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `Lifora-3.0.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
-| `Lifora-3.0.0.aab` | Upload to the Google Play Console |
+| `Lifora-3.0.1.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `Lifora-3.0.1.aab` | Upload to the Google Play Console |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -117,7 +117,8 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| **3.0.0** | Your data on your phone and in your own Google Drive; no Lifora account or server any more |
+| **3.0.1** | Syncs by itself while the app is closed too |
+| [3.0.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v3.0.0) | Your data on your phone and in your own Google Drive; no Lifora account or server any more |
 | [2.7.1](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.7.1) | All task lists in five tabs |
 | [2.7.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.7.0) | Simpler More, Money and Settings |
 | [2.6.0](https://github.com/Veda-rathna/lifora-android/releases/tag/v2.6.0) | Wallet cash, bank accounts and transfers |
