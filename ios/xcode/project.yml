@@ -30,12 +30,12 @@ targets:
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/../.."
-          ./gradlew :ios:embedAndSignAppleFrameworkForXcode
+          ./gradlew :ios:kit:embedAndSignAppleFrameworkForXcode
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lifora.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../kit/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: "$(inherited) -framework LiforaKit -lz"
     entitlements:
       path: Lifora/Lifora.entitlements

@@ -27,8 +27,8 @@ data class Locale(val language: String, val country: String = "") {
 
 class Currency private constructor(val currencyCode: String) {
     companion object {
-        /** The money of [l]'s country; null when it is not known. */
-        fun getInstance(l: Locale): Currency? = (NSLocale("en_${l.country}").objectForKey(NSLocaleCurrencyCode) as? String)?.let(::Currency)
+        /** The money of [l]'s country; null when it is not known, or when there is none ("XXX", Antarctica). */
+        fun getInstance(l: Locale): Currency? = (NSLocale("en_${l.country}").objectForKey(NSLocaleCurrencyCode) as? String)?.takeIf { it != "XXX" }?.let(::Currency)
     }
 }
 

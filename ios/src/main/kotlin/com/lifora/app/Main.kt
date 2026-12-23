@@ -23,8 +23,8 @@ import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.widget.PhoneWidgets
 import platform.UIKit.UIViewController
 
-/** The app, for Swift (iosApp/Lifora/LiforaApp.swift). Made once, before the first page: notifications tapped to start the app are waiting for it. */
-class LiforaPhone(swift: SwiftParts?, private val ctx: PlatformContext = PlatformContext.ofSystem(swift)) {
+/** The app, made once. Swift gets it through ios/kit. */
+class LiforaMain(swift: SwiftParts?, private val ctx: PlatformContext = PlatformContext.ofSystem(swift)) {
     private val session = Session(ctx)
 
     init {

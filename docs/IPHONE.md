@@ -30,6 +30,7 @@ Actions, as `LIFORA_GOOGLE_IOS_CLIENT_ID`. It is no secret (every copy of the ap
 | `ios/src/main/kotlin` | What only an iPhone has, in files with the same names as on Android: `platform/`, `notify/PhoneNotes`, `ui/voice/SpeechSession`, `data/GoogleAccess`, `widget/PhoneWidgets`. |
 | `ios/src/java` | The few Java classes the common code uses (`java.time`, `java.io`, `java.util.zip`, OkHttp, SAX...), written again on top of the iPhone's own parts. Only what is used is there: a new call from `shared/` may need a line here. |
 | `ios/src/backdrop` | The glass library, a copy; see its README. The version Android uses is for Android only. |
+| `ios/kit` | The little that Swift sees of all this. |
 | `ios/xcode` | Swift, and `project.yml`, from which [XcodeGen](https://github.com/yonaskolb/XcodeGen) makes the Xcode project. |
 
 - **Checking the code needs no Mac:** `./gradlew :ios:compileTestKotlinIosArm64` compiles all of the Kotlin on Linux and Windows too. Do that after every change in `shared/` or `phone/`.

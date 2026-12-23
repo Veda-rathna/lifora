@@ -18,7 +18,7 @@ struct LiforaApp: App {
 
 final class Start: NSObject, UIApplicationDelegate {
     /// Made before the app has finished starting: only then does it hear of the notification that was tapped to open it.
-    private(set) lazy var phone = LiforaPhone(swift: Parts())
+    private(set) lazy var phone = LiforaPhone(parts: Parts())
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         _ = phone

@@ -50,7 +50,7 @@ val ROW: Dp = 56.dp
 /** Text sizes are made for a phone held in the hand. */
 const val TEXT_STEP = 0
 
-/** What only Swift can reach; the app hands it over at its start (iosApp/Lifora/LiforaApp.swift). */
+/** What only Swift can reach; the app hands it over at its start (ios/xcode/Lifora/Parts.swift). */
 interface SwiftParts {
     /** The key of Google's sign-in, in the iPhone's Keychain; null takes it away. */
     fun saveKey(key: String?)

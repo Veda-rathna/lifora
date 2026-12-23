@@ -8,8 +8,9 @@ plugins {
 }
 
 kotlin {
-    // what the Xcode project (ios/xcode) puts into the app; made on a Mac only
-    for (t in listOf(iosArm64(), iosSimulatorArm64())) t.binaries.framework { baseName = "LiforaKit"; isStatic = true }
+    // the framework for the Xcode project is made of this by ios/kit
+    iosArm64()
+    iosSimulatorArm64()
     compilerOptions { freeCompilerArgs.addAll("-Xallow-kotlin-package", "-Xcontext-parameters") }
     sourceSets {
         iosMain {
@@ -44,4 +45,7 @@ kotlin {
 }
 
 // a simulator hands on what is named so to the program it starts
-tasks.withType<KotlinNativeSimulatorTest>().configureEach { environment("SIMCTL_CHILD_LIFORA_TEST_FILES", file("../app/src/test/resources").path) }
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    environment("SIMCTL_CHILD_LIFORA_TEST_FILES", file("../app/src/test/resources").path)
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}

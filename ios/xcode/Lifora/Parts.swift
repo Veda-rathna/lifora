@@ -3,8 +3,8 @@ import LiforaKit
 import Security
 import WidgetKit
 
-/// What the Kotlin side asks Swift for (SwiftParts in ios/src/main/kotlin/com/lifora/app/platform/Platform.kt).
-final class Parts: SwiftParts {
+/// What the Kotlin side asks Swift for (ios/kit).
+final class Parts: LiforaParts {
     /// The key of Google's sign-in: only on this iPhone, never in a backup of another one, and readable once the phone was unlocked after a start.
     private let entry: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "com.lifora.app.google", kSecAttrAccount: "refresh"]
 

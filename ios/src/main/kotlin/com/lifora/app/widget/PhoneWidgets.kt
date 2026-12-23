@@ -21,7 +21,7 @@ import java.io.File
 import java.time.LocalTime
 
 /*
- * What the home screen widgets say. They are Swift and run apart from the app, so the app writes it all down for them in one file (iosApp/Widgets/Snapshot.swift reads
+ * What the home screen widgets say. They are Swift and run apart from the app, so the app writes it all down for them in one file (ios/xcode/Widgets/Snapshot.swift reads
  * it): today and the days after it, so a widget is right in the morning too when Lifora was not opened. The words come from [WidgetData], as on Android.
  */
 
