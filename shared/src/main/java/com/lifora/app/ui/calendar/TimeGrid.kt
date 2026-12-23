@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
@@ -67,7 +68,7 @@ internal fun TimeGrid(
     val gut = (if (phone) 54.dp else 58.dp) * fs.coerceAtLeast(1f)
     val week = days.size > 3
     val single = days.size == 1
-    BoxWithConstraints(modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Lc.panel)) {
+    BoxWithConstraints(modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).cardFace(Lc, RoundedCornerShape(12.dp), Lc.panel)) {
         val colW = (maxWidth - gut) / days.size
         val tight = colW < 140.dp
         val slim = colW < 90.dp
@@ -122,8 +123,8 @@ internal fun TimeGrid(
                     androidx.compose.runtime.withFrameNanos { }
                     scroll.scrollTo(with(density) { target.dp.roundToPx() })
                 }
-                val lineColor = Color(0x12FFFFFF)
-                val halfColor = Color(0x0FFFFFFF)
+                val lineColor = Lc.line
+                val halfColor = Lc.line.copy(alpha = Lc.line.alpha * .83f)
                 val ph = 60 * ppm
                 ScrollBar(scroll)
                 Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -168,7 +169,7 @@ internal fun TimeGrid(
 private fun DayHeader(d: String, today: Boolean, single: Boolean, narrow: Boolean, onPick: (String) -> Unit, modifier: Modifier) {
     val wk = CalLayout.isWeekend(d)
     Column(
-        modifier.fillMaxHeight().heightIn(min = 48.dp).then(if (wk) Modifier.background(Color(0x04FFFFFF)) else Modifier)
+        modifier.fillMaxHeight().heightIn(min = 48.dp).then(if (wk) Modifier.background(Lc.wash(.016f)) else Modifier)
             .drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, 0f), Offset(0f, size.height)) }
             .clickable(role = Role.Button, onClickLabel = "Open day") { onPick(d) }
             .semantics { contentDescription = "Open ${CalLayout.wdName(d)} ${Dates.nice(d)}" }
@@ -195,7 +196,7 @@ private fun DayColumn(
     val cap = CalLayout.cap(colW.value)
     val shown = CalLayout.placeDay(events, cap, kotlin.math.ceil(minH.value / ppm).toInt())
     val wk = CalLayout.isWeekend(d)
-    val tint = if (today) Color(0x0AF2F2F3) else if (wk) Color(0x04FFFFFF) else Color.Transparent
+    val tint = if (today) Lc.wash(.038f) else if (wk) Lc.wash(.016f) else Color.Transparent
     BoxWithConstraints(
         modifier.background(tint).drawBehind { drawLine(Color(0x12FFFFFF), Offset(0f, 0f), Offset(0f, size.height)) }
             .pointerInput(ppm) { detectTapGestures { off -> tapSlot(with(density) { off.y.toDp().value }) } }
@@ -256,7 +257,7 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
         }
         if (extra > 0) Text(
             "+$extra", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold), color = Lc.ink,
-            modifier = Modifier.align(if (bt.short) Alignment.CenterEnd else Alignment.TopEnd).padding(horizontal = 3.dp, vertical = 3.dp).clip(CircleShape).background(Color(0x40000000)).padding(horizontal = 5.dp),
+            modifier = Modifier.align(if (bt.short) Alignment.CenterEnd else Alignment.TopEnd).padding(horizontal = 3.dp, vertical = 3.dp).clip(CircleShape).background(if (Lc.light) Lc.wash(.1f) else Color(0x40000000)).padding(horizontal = 5.dp),
         )
     }
 }

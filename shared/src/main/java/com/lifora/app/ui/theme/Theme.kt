@@ -8,6 +8,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.Dp
@@ -28,8 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Lifora's "Charcoal" look from the web app (src/glass.css, src/tokens.css): soft charcoal greys,
- * white as the accent, colour only for meaning (money in/out, overdue, warnings). No emojis anywhere.
+ * Every colour of the app. The values here are the look "Glass" in the dark, Lifora's own: soft charcoal greys, white as the accent,
+ * colour only for meaning (money in/out, overdue, warnings). The other looks are in Looks.kt. No emojis anywhere.
  */
 @Immutable
 data class LiforaColors(
@@ -72,7 +74,22 @@ data class LiforaColors(
     /** Two very soft lights behind the page (Modifier.ambient). */
     val glowA: Color = Color(0x3D5B6E9C),
     val glowB: Color = Color(0x297A6A9E),
-)
+    /** A light page with dark words. */
+    val light: Boolean = false,
+    /** Controls are plain shapes: nothing bends or blurs the page behind them. */
+    val flat: Boolean = false,
+    /** What thin lines and soft tints are made of ([wash]): white on a dark page, black on a light one. */
+    val base: Color = Color.White,
+    /** The light that falls on glass from above. */
+    val gloss: Color = Color(0x12FFFFFF),
+    /** An edge round cards; most looks have none. */
+    val cardLine: Color = Color.Transparent,
+    /** Laid over the page under the computer's side bar. */
+    val side: Color = Color(0x40000000),
+) {
+    /** A soft tint over whatever is behind. */
+    fun wash(alpha: Float): Color = base.copy(alpha = alpha)
+}
 
 val LocalLiforaColors = staticCompositionLocalOf { LiforaColors() }
 
@@ -105,15 +122,9 @@ private val shapes = Shapes(
 
 @Composable
 fun LiforaTheme(content: @Composable () -> Unit) {
-    val c = LiforaColors()
-    val scheme = darkColorScheme(
-        primary = c.accent, onPrimary = c.onAccent, secondary = c.panel3, onSecondary = c.ink,
-        background = c.bg, onBackground = c.ink, surface = c.bg, onSurface = c.ink,
-        surfaceVariant = c.panel2, onSurfaceVariant = c.muted, surfaceContainerLowest = c.bg, surfaceContainerLow = c.panel,
-        surfaceContainer = c.panel, surfaceContainerHigh = c.panel2, surfaceContainerHighest = c.panel3,
-        outline = c.line2, outlineVariant = c.line, error = c.bad, onError = c.onAccent, secondaryContainer = c.panel3, onSecondaryContainer = c.ink,
-        primaryContainer = c.panel3, onPrimaryContainer = c.ink, inverseSurface = c.ink, inverseOnSurface = c.onAccent, scrim = Color(0x99000000),
-    )
+    val light = lightNow()
+    val c = remember(Appearance.look, light, Appearance.accent) { lookColors(Appearance.look, light, Appearance.accent) }
+    val scheme = remember(c) { scheme(c) }
     androidx.compose.runtime.CompositionLocalProvider(LocalLiforaColors provides c) {
         MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes) {
             androidx.compose.material3.Surface(color = c.bg, contentColor = c.ink) { com.lifora.app.platform.ClickLook(content) }
@@ -121,8 +132,17 @@ fun LiforaTheme(content: @Composable () -> Unit) {
     }
 }
 
+private fun scheme(c: LiforaColors) = (if (c.light) lightColorScheme() else darkColorScheme()).copy(
+        primary = c.accent, onPrimary = c.onAccent, secondary = c.panel3, onSecondary = c.ink,
+        background = c.bg, onBackground = c.ink, surface = c.bg, onSurface = c.ink,
+        surfaceVariant = c.panel2, onSurfaceVariant = c.muted, surfaceContainerLowest = c.bg, surfaceContainerLow = c.panel,
+        surfaceContainer = c.panel, surfaceContainerHigh = c.panel2, surfaceContainerHighest = c.panel3,
+        outline = c.line2, outlineVariant = c.line, error = c.bad, onError = c.onAccent, secondaryContainer = c.panel3, onSecondaryContainer = c.ink,
+        primaryContainer = c.panel3, onPrimaryContainer = c.ink, inverseSurface = c.ink, inverseOnSurface = c.onAccent, scrim = Color(0x99000000), surfaceTint = c.accent,
+)
+
 /** The rim of a piece of glass: bright where the light falls (top left), almost gone, then a faint return light. */
-fun glassRim(c: LiforaColors): Brush = Brush.linearGradient(0f to c.rimHi, .45f to c.rimLo, .75f to c.rimLo, 1f to c.rimHi.copy(alpha = c.rimHi.alpha * .55f))
+fun glassRim(c: LiforaColors): Brush = Brush.linearGradient(0f to c.rimHi, .45f to c.rimLo, .75f to c.rimLo, 1f to if (c.flat) c.rimHi else c.rimHi.copy(alpha = c.rimHi.alpha * .55f))
 
 /**
  * Painted glass for controls inside the page (buttons, fields, chips): a clear fill, lit from above, with a light rim.
@@ -130,7 +150,7 @@ fun glassRim(c: LiforaColors): Brush = Brush.linearGradient(0f to c.rimHi, .45f 
  */
 fun Modifier.glass(c: LiforaColors, shape: Shape = CircleShape, fill: Color = c.glass): Modifier =
     clip(shape).background(fill, shape)
-        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .07f), Color.Transparent)), shape)
+        .background(Brush.verticalGradient(listOf(c.gloss, c.gloss.copy(alpha = 0f))), shape)
         .border(.8.dp, glassRim(c), shape)
 
 /** Shortcut: `Lc.muted` etc. inside composables. */

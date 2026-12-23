@@ -54,8 +54,10 @@ private const val TABLET = "w1100dp-h760dp-land-xhdpi"
 class ReadmeShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val zone = TimeZone.getDefault()
+    private val folder = Harness.LOOK?.let { "looks/$it" } ?: "readme"
     /** Always 10:40 in the morning: the greeting and "Ends at" read the real clock, so the time zone is moved to match. */
     @Before fun pin() {
+        Harness.wearLook()
         Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40
         val utc = LocalTime.now(ZoneOffset.UTC)
         val ahead = Math.floorMod(10 * 60 + 40 - (utc.hour * 60 + utc.minute), 1440).let { if (it > 14 * 60) it - 1440 else it }
@@ -85,10 +87,10 @@ class ReadmeShots {
         rule.waitForIdle()
     }
 
-    private fun save(name: String) = rule.onAllNodes(isRoot()).onFirst().captureRoboImage("build/outputs/roborazzi/readme/$name.png")
+    private fun save(name: String) = rule.onAllNodes(isRoot()).onFirst().captureRoboImage("build/outputs/roborazzi/$folder/$name.png")
 
     /** With the pop-up that is open: it is a window of its own. */
-    private fun saveScreen(name: String) = captureScreenRoboImage("build/outputs/roborazzi/readme/$name.png")
+    private fun saveScreen(name: String) = captureScreenRoboImage("build/outputs/roborazzi/$folder/$name.png")
 
     private fun page(name: String, route: String, section: String? = null) { open(route, section); save(name) }
 
@@ -146,6 +148,7 @@ class ReadmeShots {
     @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun tasksLargeText() { open("tasks"); tap(hasContentDescription("More sections") and hasClickAction()); saveScreen("tasks-large-text") }
     @Test fun progress() = place("progress", "Progress")
     @Test fun settings() = place("settings", "Settings")
+    @Test fun look() { place("settings", "Settings"); tap(hasText("Look and colours") and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }
     @Test @Config(qualifiers = TABLET) fun tabletMore() { openMore(); saveScreen("tablet-more") }
 
     @Test fun addMenu() { open("home"); tap(hasContentDescription("Add") and hasClickAction()); saveScreen("add-menu") }

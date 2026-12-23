@@ -1,5 +1,6 @@
 package com.lifora.app.ui.notifications
 
+import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.pageColumns
@@ -130,7 +131,7 @@ private fun NotifRow(n: AppNotification, currency: MoneyStyle, onOpen: () -> Uni
     val body = currency.inSentence(n.body)
     // shaped like ListRow, but the message may take two lines: it is the content and is shown nowhere else
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = onOpen)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).cardFace(Lc, RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = onOpen)
             .heightIn(min = 60.dp).padding(start = Space.lg, end = Space.xs, top = if (IS_COMPUTER) Space.sm else Space.md, bottom = if (IS_COMPUTER) Space.sm else Space.md),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {

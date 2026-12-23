@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.platform.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,7 +57,7 @@ fun TileSheet(title: String, tiles: List<Tile>, onDismiss: () -> Unit, below: (@
 
 @Composable
 private fun TileBox(t: Tile, modifier: Modifier) = Column(
-    modifier.clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = t.onClick).heightIn(min = 88.dp).padding(horizontal = Space.xs, vertical = Space.md),
+    modifier.clip(RoundedCornerShape(20.dp)).cardFace(Lc, RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = t.onClick).heightIn(min = 88.dp).padding(horizontal = Space.xs, vertical = Space.md),
     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically),
 ) {
     Icon(t.icon, null, Modifier.size(24.dp), tint = Lc.ink)

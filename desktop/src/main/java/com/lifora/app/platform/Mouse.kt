@@ -59,6 +59,8 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.LiforaColors
 import kotlinx.coroutines.launch
 
 /*
@@ -125,11 +127,11 @@ fun Modifier.pageKeys(onSpace: () -> Unit, onStep: (steps: Int, fine: Boolean) -
 }
 
 /** The light under the mouse: soft, with round corners, and a little wider than a row of text, so it never cuts through a card as a hard box. */
-private object SoftLight : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource)
-    override fun hashCode() = 17
-    override fun equals(other: Any?) = other === this
-    private class Node(private val source: InteractionSource) : Modifier.Node(), DrawModifierNode {
+private class SoftLight(private val color: Color) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource, color)
+    override fun hashCode() = color.hashCode()
+    override fun equals(other: Any?) = other is SoftLight && other.color == color
+    private class Node(private val source: InteractionSource, private val color: Color) : Modifier.Node(), DrawModifierNode {
         private val light = Animatable(0f)
         override fun onAttach() {
             coroutineScope.launch {
@@ -153,16 +155,16 @@ private object SoftLight : IndicationNodeFactory {
             // what has a shape of its own cuts this off at its edge
             val side = 8.dp.toPx()
             val r = minOf(12.dp.toPx(), size.height / 2)
-            drawRoundRect(Color.White.copy(alpha = light.value), Offset(-side, 0f), Size(size.width + 2 * side, size.height), CornerRadius(r))
+            drawRoundRect(color.copy(alpha = light.value), Offset(-side, 0f), Size(size.width + 2 * side, size.height), CornerRadius(r))
         }
     }
 }
 
 /** Gives everything that can be clicked the light of a computer app. */
 @Composable
-fun ClickLook(content: @Composable () -> Unit) = CompositionLocalProvider(LocalIndication provides SoftLight, content = content)
+fun ClickLook(content: @Composable () -> Unit) = CompositionLocalProvider(LocalIndication provides SoftLight(Lc.base), content = content)
 
-private val BAR = ScrollbarStyle(minimalHeight = 32.dp, thickness = 8.dp, shape = RoundedCornerShape(4.dp), hoverDurationMillis = 200, unhoverColor = Color(0x2EFFFFFF), hoverColor = Color(0x73FFFFFF))
+private fun bar(c: LiforaColors) = ScrollbarStyle(minimalHeight = 32.dp, thickness = 8.dp, shape = RoundedCornerShape(4.dp), hoverDurationMillis = 200, unhoverColor = c.wash(.18f), hoverColor = c.wash(.45f))
 
 /**
  * The scroll bar of the page or box this stands in, at its right edge. The mouse wheel also works in the empty space beside a column that is narrower
@@ -178,7 +180,7 @@ fun BoxScope.ScrollBar(state: ScrollableState) {
         else -> return
     }
     // in a box of the parent's size, so the bar never makes a short form tall
-    Box(Modifier.matchParentSize().zIndex(1f)) { VerticalScrollbar(adapter, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 3.dp), style = BAR) }
+    Box(Modifier.matchParentSize().zIndex(1f)) { VerticalScrollbar(adapter, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 3.dp), style = bar(Lc)) }
 }
 
 /** The most a page's column takes: no limit of its own, [pageEdge] keeps every page of the window to the same two lines. */

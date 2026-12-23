@@ -1,0 +1,144 @@
+package com.lifora.app.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.lifora.app.platform.DEVICE
+import com.lifora.app.ui.components.ambient
+import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.theme.Accent
+import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.LiforaColors
+import com.lifora.app.ui.theme.Look
+import com.lifora.app.ui.theme.Shade
+import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.theme.cardFace
+import com.lifora.app.ui.theme.glass
+import com.lifora.app.ui.theme.lookColors
+
+/** Settings > Look and colours: one of the looks (each drawn small, in its own colours), dark or light, and the main colour. Everything changes at once. */
+@Composable
+internal fun LookSettings() {
+    val prefs = LocalApp.current.prefs
+    SCard {
+        SBlock {
+            Text("Light or dark", style = MaterialTheme.typography.titleSmall)
+            SettingChoice(Shade.entries.map { it to it.label }, Appearance.shade, { Appearance.set(prefs, it) })
+            if (Appearance.shade == Shade.AUTO) Text("Follows the setting of your $DEVICE.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+    }
+    SHead("Look")
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val n = if (maxWidth < 520.dp) 2 else 3
+        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            for (row in Look.entries.chunked(n)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                for (l in row) LookCard(l, Appearance.look == l, Modifier.weight(1f)) { Appearance.set(prefs, l) }
+            }
+        }
+    }
+    SHead("Main colour")
+    SCard { SBlock { Accents(prefs) } }
+    SNote("Kept on this $DEVICE only, so each of your devices can have its own look. Home screen widgets have their own setting.".let { if (com.lifora.app.platform.IS_COMPUTER) it.substringBefore(" Home screen") else it })
+}
+
+@Composable
+private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier.clip(shape).cardFace(Lc, shape).then(if (on) Modifier.border(2.dp, Lc.accent, shape) else Modifier)
+            .clickable(role = Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { selected = on }.padding(Space.sm),
+    ) {
+        Preview(lookColors(look, Lc.light, Appearance.accent))
+        Row(Modifier.fillMaxWidth().padding(start = Space.xs, end = Space.xs, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(look.label, style = MaterialTheme.typography.titleSmall)
+                Text(look.about, style = MaterialTheme.typography.bodySmall, color = Lc.muted, minLines = 2)
+            }
+            Box(Modifier.size(20.dp)) { if (on) Icon(Icons.Outlined.Check, null, tint = Lc.accent) }
+        }
+    }
+}
+
+/** A page of the app in [c], drawn small: a title with its button, a card with two rows, and the bar with the chosen tab. */
+@Composable
+private fun Preview(c: LiforaColors) {
+    @Composable fun words(width: Dp, color: Color, height: Dp = 5.dp) = Box(Modifier.size(width, height).background(color, CircleShape))
+    val card = RoundedCornerShape(10.dp)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).ambient(c).border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(10.dp).clearAndSetSemantics { }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            words(44.dp, c.ink, 7.dp)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(16.dp).background(c.accent, CircleShape))
+        }
+        Spacer(Modifier.height(9.dp))
+        Column(Modifier.fillMaxWidth().clip(card).cardFace(c, card).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((w, color) in listOf(48.dp to c.muted, 34.dp to c.ok)) Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(11.dp).glass(c, CircleShape, c.field))
+                Spacer(Modifier.width(7.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { words(w, c.ink); words(w * .6f, color, 4.dp) }
+            }
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(Modifier.fillMaxWidth().height(20.dp).glass(c, CircleShape, c.glassBar).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (i in 0..3) Box(Modifier.weight(1f).height(14.dp).then(if (i == 0) Modifier.glass(c, CircleShape, c.pill) else Modifier), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(5.dp).background(if (i == 0) c.ink else c.muted, CircleShape))
+            }
+        }
+    }
+}
+
+/** The look's own colour first, then the seven to choose from. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Accents(prefs: com.lifora.app.ui.shell.UiPrefs) {
+    val light = Lc.light
+    Text(Appearance.accent?.label ?: "The look's own", style = MaterialTheme.typography.titleSmall)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (a in listOf<Accent?>(null) + Accent.entries) {
+            val c = lookColors(Appearance.look, light, a)
+            val on = Appearance.accent == a
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { Appearance.setAccent(prefs, a) }.semantics { selected = on; contentDescription = a?.label ?: "The look's own colour" },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (on) Box(Modifier.size(44.dp).border(2.dp, Lc.ink, CircleShape))
+                Box(Modifier.size(34.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
+                    if (on) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp), tint = c.onAccent)
+                }
+            }
+        }
+    }
+}
