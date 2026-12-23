@@ -24,6 +24,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.BackStack
 import com.lifora.app.platform.IS_MAC
+import com.lifora.app.platform.Wheel
 import com.lifora.app.platform.Zoom
 import com.lifora.app.ui.components.GlassForm
 import com.lifora.app.ui.theme.Lc
@@ -51,6 +52,7 @@ val SHORTCUTS: List<Shortcut> = listOf(
     Shortcut("Ctrl+,", "Settings", Key.Comma, ctrl = true) { a, _ -> a.open(Place.SETTINGS) },
     Shortcut("Ctrl++", "Everything larger", Key.Equals, ctrl = true) { a, _ -> Zoom.step(a.prefs, 1) },
     Shortcut("Ctrl+-", "Everything smaller", Key.Minus, ctrl = true) { a, _ -> Zoom.step(a.prefs, -1) },
+    Shortcut("Ctrl+Space", "Start or pause the focus timer", Key.Spacebar, ctrl = true) { a, _ -> a.focus.let { if (it.timer.running) it.pause() else it.start() } },
     Shortcut("F5", "Sync now", Key.F5) { a, _ -> a.scope.launch { a.session.sync() } },
     if (IS_MAC) Shortcut("Alt+Left", "Back", Key.LeftBracket, ctrl = true) { a, b -> if (!b.back()) a.back() } else Shortcut("Alt+Left", "Back", Key.DirectionLeft, alt = true) { a, b -> if (!b.back()) a.back() },
     Shortcut("Esc", "Back, or close a box", Key.Escape) { a, b -> if (!b.back()) a.back() },
@@ -58,7 +60,9 @@ val SHORTCUTS: List<Shortcut> = listOf(
 
 /** Runs the shortcut [e] means; false when it means none, so typing goes on as usual. Boxes that are open get the keys first. */
 fun handleShortcut(e: KeyEvent, app: AppController, back: BackStack): Boolean {
-    if (e.type != KeyEventType.KeyDown || app.add != null || app.modal != null || app.asking != null) return false
+    if (e.type != KeyEventType.KeyDown) return false
+    if (scrollKey(e)) return true
+    if (app.add != null || app.modal != null || app.asking != null) return false
     // a Mac has its own key for this; "+" needs Shift on most keyboards
     val ctrl = if (IS_MAC) e.isMetaPressed else e.isCtrlPressed
     val key = when (e.key) { Key.Plus, Key.NumPadAdd -> Key.Equals; Key.NumPadSubtract -> Key.Minus; else -> e.key }
@@ -69,12 +73,28 @@ fun handleShortcut(e: KeyEvent, app: AppController, back: BackStack): Boolean {
     return true
 }
 
+/** Page Up, Page Down, Home and End move the page or the box in front, when nothing that is being typed in needs them. */
+private fun scrollKey(e: KeyEvent): Boolean {
+    if (e.isCtrlPressed || e.isAltPressed || e.isShiftPressed || e.isMetaPressed) return false
+    Wheel.scroll(when (e.key) { Key.PageDown -> 9.0; Key.PageUp -> -9.0; Key.MoveEnd -> 400.0; Key.MoveHome -> -400.0; else -> return false })
+    return true
+}
+
+/** What the mouse does, told below the keys. */
+private val MOUSE = listOf("Everything larger or smaller" to "Ctrl+Wheel", "Focus length, over the dial" to "Wheel", "Focus length by one minute" to "Shift+Wheel")
+/** Keys of the Focus page and of every long page. */
+private val PAGE_KEYS = listOf("Focus page: start or pause" to "Space", "Focus page: longer or shorter" to "Up / Down", "Scroll the page" to "PgUp / PgDn", "Top or end of the page" to "Home / End")
+
 @Composable
 fun ShortcutsDialog(onClose: () -> Unit) = GlassForm("Keyboard shortcuts", onClose, maxWidth = 440) {
     androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (s in SHORTCUTS.distinctBy { it.what }) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(s.what, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             KeyHint(s.keys)
+        }
+        for ((what, keys) in PAGE_KEYS + MOUSE) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(what, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            KeyHint(keyText(keys))
         }
     }
 }

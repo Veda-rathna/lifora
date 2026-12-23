@@ -94,7 +94,7 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
             if (hidden.isNotEmpty()) Box {
                 Tab(MORE, more + GAP, false, menu = true) { open = true }
                 DropdownMenu(open, { open = false }, containerColor = c.sheet, shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, c.line2)) {
-                    for (i in hidden) DropdownMenuItem({ Text(items[i].second, style = MaterialTheme.typography.bodyMedium) }, { open = false; onChange(items[i].first) }, Modifier.height(36.dp),
+                    for (i in hidden) DropdownMenuItem({ Text(items[i].second, style = MaterialTheme.typography.bodyMedium) }, { open = false; onChange(items[i].first) }, Modifier.height(36.dp).padding(horizontal = 6.dp).clip(RoundedCornerShape(8.dp)),
                         trailingIcon = (counts[items[i].first] ?: 0).takeIf { it > 0 }?.let { n -> { Text("$n", style = small, color = c.faint) } })
                 }
             }

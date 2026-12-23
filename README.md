@@ -115,12 +115,12 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 | :-- | :-- |
 | `Lifora-3.4.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
 | `Lifora-3.4.0.aab` | Upload to the Google Play Console |
-| `Lifora-1.1.0-Windows.exe` | Install on Windows 10 or 11. It is not signed: at the warning press More info, then Run anyway |
-| `Lifora-1.1.0-Windows.msi` | The same, for people who install programs on many computers |
-| `Lifora-1.1.0-Linux.deb` | Install on Ubuntu 22.04, Mint 21 or newer |
-| `Lifora-1.1.0-Linux.rpm` | Install on Fedora |
-| `Lifora-1.1.0-Mac-Apple-chip.dmg` | Install on a Mac with an Apple chip (M1 or newer), macOS 12 or newer |
-| `Lifora-1.1.0-Mac-Intel.dmg` | The same for a Mac with an Intel processor |
+| `Lifora-1.2.0-Windows.exe` | Install on Windows 10 or 11. It is not signed: at the warning press More info, then Run anyway |
+| `Lifora-1.2.0-Windows.msi` | The same, for people who install programs on many computers |
+| `Lifora-1.2.0-Linux.deb` | Install on Ubuntu 22.04, Mint 21 or newer |
+| `Lifora-1.2.0-Linux.rpm` | Install on Fedora |
+| `Lifora-1.2.0-Mac-Apple-chip.dmg` | Install on a Mac with an Apple chip (M1 or newer), macOS 12 or newer |
+| `Lifora-1.2.0-Mac-Intel.dmg` | The same for a Mac with an Intel processor |
 
 On a Mac: open the file, drag Lifora to Applications and open it. It is not signed with an Apple account, so the Mac warns: press Done, then in System Settings, Privacy & Security, press Open Anyway.
 Before you connect a computer to Google Drive, open Lifora 3.4.0 or newer once on your phone.
@@ -133,6 +133,7 @@ Every Android version is signed with the same key, so a new one installs as an u
 
 | Version | Highlights |
 | :-- | :-- |
+| **Computer 1.2.0** | Smooth scrolling, the mouse wheel and keys on the Focus timer, a better task picker, a new Windows setup |
 | **Computer 1.1.0** | A Mac version, no title bar, pages that fill the window, opens in less than half the time, Google Drive |
 | **3.4.0** | First Lifora for Windows and Linux (1.0.0); the phone gets your data ready for it |
 | **3.3.0** | Add by voice: say several money entries at once, in English or Tamil, check the list, save; lengths picked on a clock; "Summary" button on Home |

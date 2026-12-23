@@ -206,7 +206,7 @@ internal fun InboxTools(task: Task, steps: MoreItem, details: MoreItem) {
         }, danger = true),
     ))
     if (picking) PickDateDialog({ picking = false }) { picking = false; date(it) }
-    if (areaOpen) OptionSheet("Area", listOf("" to "No area") + com.lifora.app.domain.Areas.visibleAreas(state).map { it.id to it.name }, task.areaId ?: "", { areaOpen = false }) { v ->
+    if (areaOpen) OptionSheet("Area", listOf("" to "No area") + com.lifora.app.domain.Areas.visibleAreas(state).map { it.id to it.name }, task.areaId ?: "", { areaOpen = false }, com.lifora.app.domain.Areas.visibleAreas(state).associate { it.id to com.lifora.app.ui.components.parseHexColor(it.color) }) { v ->
         areaOpen = false
         patchTask(app, task.id) { Inbox.setArea(it, v.ifEmpty { null }) }
     }

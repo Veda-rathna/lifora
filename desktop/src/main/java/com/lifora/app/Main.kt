@@ -64,6 +64,9 @@ import java.awt.Dimension
 /** Whether this desktop has a place for a tray icon (Windows does; some Linux desktops do not). */
 val hasTray: Boolean by lazy { runCatching { isTraySupported }.getOrDefault(false) }
 
+/** Started with this, Lifora ends the copy that is running, and itself. */
+private const val QUIT = "--quit"
+private var onQuit: () -> Unit = { kotlin.system.exitProcess(0) }
 private var onShow: () -> Unit = {}
 /** Brings the window to the front, also from the tray. */
 fun showWindow() = onShow()
@@ -71,7 +74,8 @@ fun showWindow() = onShow()
 fun main(args: Array<String>) {
     val ctx = PlatformContext.ofSystem()
     // two copies writing the same data would undo each other: a second start only shows the window of the first
-    val only = OneCopy.claim(ctx.filesDir) { java.awt.EventQueue.invokeLater { showWindow() } } ?: return
+    if (QUIT in args) return OneCopy.quit(ctx.filesDir)
+    val only = OneCopy.claim(ctx.filesDir, onQuit = { java.awt.EventQueue.invokeLater { onQuit() } }) { java.awt.EventQueue.invokeLater { showWindow() } } ?: return
     if (!IS_WINDOWS && !IS_MAC) nameWindows()
     if (IS_WINDOWS) kotlin.concurrent.thread(isDaemon = true, name = "jar times") { JarTimes.setRight() }
     application(exitProcessOnExit = true) {
@@ -104,13 +108,16 @@ fun main(args: Array<String>) {
             if (prefs.get(TOLD) == null) { prefs.set(TOLD, "1"); SystemNotes.show("Lifora is still running", (if (IS_MAC) "It stays in the Dock" else "It stays here") + " so your reminders come. Settings, General can change this.") }
         }
 
+        DisposableEffect(Unit) { onQuit = { quit() }; onDispose { } }
+        // written again, so it stays right after an update put Lifora in another folder
+        if (IS_WINDOWS) DisposableEffect(Unit) { if (Startup.on) Startup.on = true; onDispose { } }
         if (IS_MAC) DisposableEffect(Unit) {
             // written again, so it stays right after Lifora was moved to another folder
             if (Startup.on) Startup.on = true
             MacApp.connect(onQuit = { end -> quit(end) }, onOpen = { showWindow() }, onSettings = { showWindow(); handle.app?.open(com.lifora.app.ui.shell.Place.SETTINGS) })
             onDispose { }
         }
-        if (hasTray) LiforaTray(icon, onOpen = { showWindow() }, onAdd = { showWindow(); handle.app?.add = AddKind.MENU }, onQuit = { quit() })
+        if (hasTray) LiforaTray(icon, onOpen = { showWindow() }, onAdd = { showWindow(); handle.app?.add = AddKind.MENU }, focus = { handle.app?.focus }, onQuit = { quit() })
 
         val frame = remember { WindowFrame(WindowFrame.ofSystem) }
         // when Windows does not let go of its title bar, the app starts below it
@@ -137,6 +144,8 @@ fun main(args: Array<String>) {
                 }
                 onDispose { mainFrame = null; onShow = {}; windows?.release() }
             }
+            com.lifora.app.platform.Wheel.Smooth(this@Window.window) { Zoom.step(prefs, it) }
+            FocusTitle(handle, this@Window.window)
             if (IS_MAC) MacMenu(handle, onClose = ::close, onMinimise = { window.isMinimized = true })
             if (frame.kind != WindowFrame.Kind.WINDOWS) DisposableEffect(Unit) {
                 val native = this@Window.window
@@ -159,6 +168,12 @@ private fun nameWindows() {
 }
 
 private const val TOLD = "desktop.toldAboutTray"
+
+/** The time left in the window's title, which the task bar shows while the window is behind others. */
+@Composable
+private fun FocusTitle(handle: ShellHandle, window: java.awt.Frame) = LaunchedEffect(window) {
+    androidx.compose.runtime.snapshotFlow { handle.app?.focus?.takeIf { it.timer.running }?.let { "${it.clock} \u00b7 Lifora" } ?: "Lifora" }.collect { window.title = it }
+}
 
 /** The content of the window: the first screen, or the app. */
 @Composable
@@ -183,7 +198,7 @@ fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }
 }
 
 @Composable
-private fun androidx.compose.ui.window.ApplicationScope.LiforaTray(icon: Painter, onOpen: () -> Unit, onAdd: () -> Unit, onQuit: () -> Unit) {
+private fun androidx.compose.ui.window.ApplicationScope.LiforaTray(icon: Painter, onOpen: () -> Unit, onAdd: () -> Unit, focus: () -> com.lifora.app.ui.shell.FocusController?, onQuit: () -> Unit) {
     val tray = rememberTrayState()
     DisposableEffect(tray) {
         SystemNotes.fromTray = { title, body -> tray.sendNotification(Notification(title, body)) }
@@ -193,6 +208,7 @@ private fun androidx.compose.ui.window.ApplicationScope.LiforaTray(icon: Painter
     Tray(icon, tray, "Lifora", onAction = onOpen) {
         Item("Open Lifora", onClick = onOpen)
         Item("Add something", onClick = onAdd)
+        focus()?.let { f -> Item(if (f.timer.running) "Pause focus timer" else if (f.active) "Resume focus timer" else "Start focus timer", onClick = { if (f.timer.running) f.pause() else f.start() }) }
         Separator()
         Item("Quit", onClick = onQuit)
     }

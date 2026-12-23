@@ -25,7 +25,8 @@ Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/
 | --- | --- |
 | `./gradlew :desktop:run` | Starts the computer app from the source code |
 | `./gradlew :desktop:test` | Its tests; pictures of every page go to `desktop/build/shots` |
-| `./gradlew :desktop:packageMsi :desktop:packageExe` | Windows installers (only on Windows) |
+| `./gradlew :desktop:packageSetup` | The Windows setup (only on Windows, with [Inno Setup](https://jrsoftware.org) 6.7): `desktop/installer/lifora.iss` |
+| `./gradlew :desktop:packageMsi` | The .msi for administrators (only on Windows) |
 | `./gradlew :desktop:packageDeb :desktop:packageRpm` | Linux packages (only on Linux; needs `dpkg-deb`, `fakeroot`, `rpmbuild`) |
 | `./gradlew :desktop:packageDmg` | Mac installer (only on a Mac, for its own kind of processor) |
 

@@ -1,11 +1,21 @@
 package com.lifora.app.platform
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.VerticalScrollbar
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
+import androidx.compose.foundation.interaction.Interaction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,19 +25,41 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.launch
 
 /*
  * What a mouse adds. The phone app has a file with the same names, where these do nothing (app/.../platform/Mouse.kt).
@@ -46,6 +78,89 @@ fun Modifier.onRightClick(on: ((Offset) -> Unit)?): Modifier = if (on == null) t
         }
     }
 }
+
+/**
+ * Turns of the wheel over this element, up counting as more: whole notches, and [fine] while Shift is held. The page does not scroll then. While the page is
+ * already gliding and this only passes under the mouse, the page goes on.
+ */
+fun Modifier.onWheel(enabled: Boolean, on: (steps: Int, fine: Boolean) -> Unit): Modifier = if (!enabled) this else composed {
+    val now = rememberUpdatedState(on)
+    val over = remember { booleanArrayOf(false) }
+    fun hover(v: Boolean) { if (v != over[0]) { over[0] = v; Wheel.takers += if (v) 1 else -1 } }
+    DisposableEffect(Unit) { onDispose { hover(false) } }
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            var part = 0f
+            while (true) {
+                val e = awaitPointerEvent()
+                when (e.type) {
+                    PointerEventType.Enter, PointerEventType.Move -> hover(true)
+                    PointerEventType.Exit -> hover(false)
+                    PointerEventType.Scroll -> if (!Wheel.gliding && e.changes.none { it.isConsumed }) {
+                        val d = e.changes.first().scrollDelta
+                        // with Shift held the system calls the wheel sideways
+                        val turn = if (d.y != 0f) d.y else d.x
+                        if (turn * part < 0) part = 0f
+                        part += turn
+                        val steps = (part + .001f * kotlin.math.sign(part)).toInt()
+                        if (steps != 0) { part -= steps; now.value(-steps, e.keyboardModifiers.isShiftPressed) }
+                        e.changes.forEach { it.consume() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Keys that work on the whole page while nothing on it is being typed in: Space, and up and down as 1 and -1. */
+fun Modifier.pageKeys(onSpace: () -> Unit, onStep: (steps: Int, fine: Boolean) -> Unit): Modifier = composed {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    onKeyEvent { e ->
+        if (e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) return@onKeyEvent false
+        val step = when (e.key) { Key.DirectionUp -> 1; Key.DirectionDown -> -1; Key.Spacebar -> 0; else -> return@onKeyEvent false }
+        if (e.type == KeyEventType.KeyDown) { if (step == 0) onSpace() else onStep(step, e.isShiftPressed) }
+        true
+    }.focusRequester(focus).focusable()
+}
+
+/** The light under the mouse: soft, with round corners, and a little wider than a row of text, so it never cuts through a card as a hard box. */
+private object SoftLight : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource)
+    override fun hashCode() = 17
+    override fun equals(other: Any?) = other === this
+    private class Node(private val source: InteractionSource) : Modifier.Node(), DrawModifierNode {
+        private val light = Animatable(0f)
+        override fun onAttach() {
+            coroutineScope.launch {
+                val on = mutableListOf<Interaction>()
+                source.interactions.collect { i ->
+                    when (i) {
+                        is HoverInteraction.Enter, is FocusInteraction.Focus, is PressInteraction.Press -> on += i
+                        is HoverInteraction.Exit -> on -= i.enter
+                        is FocusInteraction.Unfocus -> on -= i.focus
+                        is PressInteraction.Release -> on -= i.press
+                        is PressInteraction.Cancel -> on -= i.press
+                    }
+                    val to = if (on.any { it is PressInteraction }) .11f else if (on.any { it is FocusInteraction }) .10f else if (on.isNotEmpty()) .055f else 0f
+                    launch { light.animateTo(to, tween(if (to > light.value) 110 else 180)) }
+                }
+            }
+        }
+        override fun ContentDrawScope.draw() {
+            drawContent()
+            if (light.value <= 0f) return
+            // what has a shape of its own cuts this off at its edge
+            val side = 8.dp.toPx()
+            val r = minOf(12.dp.toPx(), size.height / 2)
+            drawRoundRect(Color.White.copy(alpha = light.value), Offset(-side, 0f), Size(size.width + 2 * side, size.height), CornerRadius(r))
+        }
+    }
+}
+
+/** Gives everything that can be clicked the light of a computer app. */
+@Composable
+fun ClickLook(content: @Composable () -> Unit) = CompositionLocalProvider(LocalIndication provides SoftLight, content = content)
 
 private val BAR = ScrollbarStyle(minimalHeight = 32.dp, thickness = 8.dp, shape = RoundedCornerShape(4.dp), hoverDurationMillis = 200, unhoverColor = Color(0x2EFFFFFF), hoverColor = Color(0x73FFFFFF))
 

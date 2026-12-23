@@ -105,6 +105,18 @@ object Focus {
         }
     }
 
+    /**
+     * The length after [steps] turns of the mouse wheel or presses of an arrow key, coming from [from] minutes: to the next full five minutes, by single
+     * minutes when [fine] or below ten. It ends at both ends of the ring.
+     */
+    fun wheelMinutes(from: Int, steps: Int, fine: Boolean): Int {
+        var m = from
+        repeat(kotlin.math.abs(steps)) {
+            m = if (steps > 0) { if (fine || m < 10) m + 1 else m / 5 * 5 + 5 } else { if (fine || m <= 10) m - 1 else (m - 1) / 5 * 5 }
+        }
+        return m.coerceIn(1, maxOf(from, RING_MIN))
+    }
+
     fun newTimer(s: Settings, taskId: String? = null): Timer = Timer(FOCUS, false, null, lengthMs(FOCUS, s), 0, null, 0, taskId)
 
     fun remaining(t: Timer, now: Long = now()): Long = if (t.running && t.endsAt != null && t.endsAt != 0L) maxOf(0L, t.endsAt - now) else t.leftMs

@@ -48,6 +48,15 @@ class ComputerTest {
         a!!.close(); OneCopy.claim(dir) {}!!.close()
     }
 
+    @Test fun theSetupCanAskItToEnd() {
+        val asked = CountDownLatch(1); var a: OneCopy? = null
+        a = OneCopy.claim(dir, onQuit = { a!!.close(); asked.countDown() }) {}
+        val p = ProcessBuilder(File(System.getProperty("java.home"), "bin/java").path, "-cp", System.getProperty("java.class.path"), "com.lifora.app.QuitStart", dir.path).start()
+        assertTrue(asked.await(10, TimeUnit.SECONDS)); assertTrue(p.waitFor(10, TimeUnit.SECONDS))
+        // nothing runs any more: it ends at once
+        val t = System.currentTimeMillis(); OneCopy.quit(dir); assertTrue(System.currentTimeMillis() - t < 1000)
+    }
+
     @Test fun aReminderShowsOnce() {
         val ctx = PlatformContext(dir)
         // the running app looks for reminders too; it must not take the ones this test waits for
@@ -83,4 +92,5 @@ class ComputerTest {
     }
 }
 
+object QuitStart { @JvmStatic fun main(a: Array<String>) = OneCopy.quit(File(a[0])) }
 object SecondStart { @JvmStatic fun main(a: Array<String>) { println("second: " + OneCopy.claim(File(a[0])) {}) } }

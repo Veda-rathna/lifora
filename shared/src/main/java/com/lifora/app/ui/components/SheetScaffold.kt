@@ -125,9 +125,11 @@ fun GlassFormBody(
 }
 
 /** Fields melt away at the top and bottom of a scrolling form instead of being cut by the title or the action row. */
-private fun Modifier.fadeEnds(scroll: ScrollState): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+private fun Modifier.fadeEnds(scroll: ScrollState): Modifier = fadeEnds({ scroll.value > 0 }, { scroll.value < scroll.maxValue })
+
+internal fun Modifier.fadeEnds(above: () -> Boolean, below: () -> Boolean): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
     val f = 28.dp.toPx()
-    if (scroll.value > 0) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, f), blendMode = BlendMode.DstIn)
-    if (scroll.value < scroll.maxValue) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - f, size.height), blendMode = BlendMode.DstIn)
+    if (above()) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, f), blendMode = BlendMode.DstIn)
+    if (below()) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - f, size.height), blendMode = BlendMode.DstIn)
 }

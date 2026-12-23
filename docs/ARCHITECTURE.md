@@ -40,6 +40,10 @@ separate product; the app began as a port of it, which is why names and rules be
 - Every page starts and ends on the same two lines: `Space.pageX`, wider in a very wide window. Cards of different heights go in a `CardWall`, rows of a list in `cardRows` or `CardRows`,
   both with `pageColumns()` (1, 2 or 3). A change of layout for the computer is behind `IS_COMPUTER`: the phone's pages must not move.
 - "Size on the screen" (`Zoom`) scales the pages, not the window's buttons. On Linux it also carries the scale of the desktop that Java does not see.
+- Mouse and keyboard: `platform/Wheel.kt` smooths the wheel for the whole window (never animate the wheel in a page). `Modifier.onWheel` lets one element use the wheel itself, `Modifier.pageKeys` gives a
+  page Space and the arrow keys. What lights up under the mouse is `ClickLook`: a soft round light, so a row needs no `clip` for it.
+- A list to choose from is `OptionSheet`; on a computer it draws a `ChoiceBox` (search in long lists, arrow keys, groups).
+- The Windows setup is `desktop/installer/lifora.iss`. It asks a running copy to end with `Lifora.exe --quit` and takes the older .msi away. CI installs 1.1.0, updates it and removes it on a real Windows.
 - Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
 - Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux, `~/Library/Application Support/Lifora` on a Mac. Uninstalling leaves it there.
 
