@@ -10,7 +10,8 @@ object Startup {
     const val QUIET = "--quiet"
     private const val RUN = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
     private const val NAME = "Lifora"
-    val program: String? = System.getProperty("jpackage.app-path")
+    // on a Mac not from the opened installer or a place macOS made up: both are gone at the next start
+    val program: String? = System.getProperty("jpackage.app-path")?.takeUnless { IS_MAC && (it.startsWith("/Volumes/") || "/AppTranslocation/" in it) }
     private val entry get() = if (IS_MAC) File(System.getProperty("user.home"), "Library/LaunchAgents/com.lifora.app.plist") else File(System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.config"), "autostart/lifora.desktop")
 
     var on: Boolean

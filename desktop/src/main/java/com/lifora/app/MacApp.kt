@@ -1,6 +1,8 @@
 package com.lifora.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyShortcut
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.MenuBar
 import com.lifora.app.ui.shell.AddKind
@@ -24,10 +26,10 @@ internal object MacApp {
 
 /**
  * The menus at the top of a Mac's screen. The shortcuts are written beside the names but answered by the window (ui/shell/Shortcuts.kt), so none of them
- * runs twice.
+ * runs twice; only closing and minimising belong to the menus alone.
  */
 @Composable
-internal fun FrameWindowScope.MacMenu(handle: ShellHandle, onClose: () -> Unit) = MenuBar {
+internal fun FrameWindowScope.MacMenu(handle: ShellHandle, onClose: () -> Unit, onMinimise: () -> Unit) = MenuBar {
     @Composable fun androidx.compose.ui.window.MenuScope.entry(name: String, keys: String?, run: (com.lifora.app.ui.shell.AppController) -> Unit) =
         Item(name + (keys?.let { "   " + keyText(it) } ?: ""), onClick = { handle.app?.let(run) })
     Menu("File") {
@@ -35,11 +37,12 @@ internal fun FrameWindowScope.MacMenu(handle: ShellHandle, onClose: () -> Unit) 
         entry("New task", "Ctrl+T") { it.add = AddKind.TASK }
         entry("New expense", "Ctrl+E") { it.add = AddKind.EXPENSE }
         Separator()
-        Item("Close window", onClick = onClose)
+        Item("Close window", shortcut = KeyShortcut(Key.W, meta = true), onClick = onClose)
     }
     Menu("Go") {
         entry("Search", "Ctrl+K") { it.modal = ShellModal.Search }
         Separator()
         for ((i, page) in SHORTCUT_PAGES.withIndex()) entry(page.first, "Ctrl+${(i + 1) % 10}", page.second)
     }
+    Menu("Window") { Item("Minimise", shortcut = KeyShortcut(Key.M, meta = true), onClick = onMinimise) }
 }

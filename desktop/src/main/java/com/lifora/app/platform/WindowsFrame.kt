@@ -70,7 +70,7 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
             WM_NCMOUSEMOVE -> {
                 val b = button(w)
                 if (frame.over != b) { frame.over = b; if (b == null) frame.pressed = null }
-                if (b != null) { U.TrackMouseEvent(TrackMouse(h)); return 0 }
+                if (b != null) U.TrackMouseEvent(TrackMouse(h))
             }
             WM_NCMOUSELEAVE -> { frame.over = null; frame.pressed = null }
             // Windows would draw its old buttons here
@@ -78,6 +78,10 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
                 button(w)?.let { frame.pressed = it; return 0 }
                 if (m == WM_NCLBUTTONDBLCLK && w.toInt() == HTCAPTION) { U.PostMessageW(h, WM_SYSCOMMAND, if (U.IsZoomed(h)) SC_RESTORE else SC_MAXIMIZE, 0); return 0 }
             }
+            WM_NCRBUTTONUP -> if (w.toInt() == HTCAPTION) { systemMenu(h, l.toShort().toInt(), (l shr 16).toShort().toInt()); return 0 }
+            WM_SHOWWINDOW -> { frame.over = null; frame.pressed = null }
+            // Windows sends no new size for a maximised window, and Java would go on with the one of the old scale
+            WM_DPICHANGED -> { val back = pass(h, m, w, l); if (U.IsZoomed(h)) pass(h, WM_SIZE, SIZE_MAXIMIZED, 0); return back }
             WM_NCLBUTTONUP -> button(w)?.let {
                 if (frame.pressed == it) U.PostMessageW(h, WM_SYSCOMMAND, when (it) { FrameButton.CLOSE -> SC_CLOSE; FrameButton.MINIMISE -> SC_MINIMIZE; else -> if (U.IsZoomed(h)) SC_RESTORE else SC_MAXIMIZE }, 0)
                 frame.pressed = null
@@ -93,6 +97,17 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
 
     private fun button(w: Long) = when (w.toInt()) { HTCLOSE -> FrameButton.CLOSE; HTMAXBUTTON -> FrameButton.MAXIMISE; HTMINBUTTON -> FrameButton.MINIMISE; else -> null }
 
+    /** Move, size, close: the menu every window has on a right click at its top. */
+    private fun systemMenu(h: Pointer, x: Int, y: Int) {
+        val menu = U.GetSystemMenu(h, false) ?: return
+        val zoomed = U.IsZoomed(h)
+        fun on(id: Long, yes: Boolean) { U.EnableMenuItem(menu, id.toInt(), if (yes) 0 else 1) }
+        on(SC_RESTORE, zoomed); on(SC_MOVE, !zoomed); on(SC_SIZE, !zoomed); on(SC_MINIMIZE, true); on(SC_MAXIMIZE, !zoomed); on(SC_CLOSE, true)
+        U.SetMenuDefaultItem(menu, SC_CLOSE.toInt(), 0)
+        val chosen = U.TrackPopupMenu(menu, TPM_RETURNCMD, x, y, 0, h, null)
+        if (chosen != 0) U.PostMessageW(h, WM_SYSCOMMAND, chosen.toLong(), 0)
+    }
+
     /** A taskbar that hides itself comes back only when the mouse reaches the edge of the screen, so a line of it must stay free. */
     private fun leaveRoomForHiddenTaskbar(r: Pointer) {
         val bar = AppBar()
@@ -107,6 +122,8 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
         /** Null when it did not work: the window then keeps the title bar of the system. */
         fun fuse(window: Window, frame: WindowFrame): WindowsFrame? = runCatching {
             val h = Native.getWindowPointer(window)
+            // fails on a Windows too old for this, before anything is changed
+            U.GetSystemMetricsForDpi(SM_CYSIZEFRAME, U.GetDpiForWindow(h).coerceAtLeast(96))
             darken(h)
             WindowsFrame(h, frame).apply {
                 frame.maximised = U.IsZoomed(h)
@@ -132,6 +149,8 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
         private const val WM_CREATE = 0x1; private const val WM_SIZE = 0x5; private const val WM_NCCALCSIZE = 0x83; private const val WM_NCHITTEST = 0x84
         private const val WM_NCMOUSEMOVE = 0xA0; private const val WM_NCLBUTTONDOWN = 0xA1; private const val WM_NCLBUTTONUP = 0xA2; private const val WM_NCLBUTTONDBLCLK = 0xA3
         private const val WM_NCMOUSELEAVE = 0x2A2; private const val WM_SYSCOMMAND = 0x112; private const val WM_PARENTNOTIFY = 0x210; private const val WM_NEW_CHILD = 0x8000 + 77
+        private const val WM_NCRBUTTONUP = 0xA5; private const val WM_SHOWWINDOW = 0x18; private const val WM_DPICHANGED = 0x2E0
+        private const val SC_SIZE = 0xF000L; private const val SC_MOVE = 0xF010L; private const val TPM_RETURNCMD = 0x100
         private const val SC_MINIMIZE = 0xF020L; private const val SC_MAXIMIZE = 0xF030L; private const val SC_CLOSE = 0xF060L; private const val SC_RESTORE = 0xF120L
         private const val SIZE_MINIMIZED = 1L; private const val SIZE_MAXIMIZED = 2L
         private const val HTTRANSPARENT = -1L
@@ -175,6 +194,10 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
         fun GetSystemMetricsForDpi(i: Int, dpi: Int): Int
         fun SetWindowPos(h: Pointer, after: Pointer?, x: Int, y: Int, w: Int, t: Int, flags: Int): Boolean
         fun TrackMouseEvent(t: TrackMouse): Boolean
+        fun GetSystemMenu(h: Pointer, revert: Boolean): Pointer?
+        fun EnableMenuItem(menu: Pointer, id: Int, flags: Int): Int
+        fun SetMenuDefaultItem(menu: Pointer, id: Int, byPosition: Int): Boolean
+        fun TrackPopupMenu(menu: Pointer, flags: Int, x: Int, y: Int, reserved: Int, h: Pointer, r: Pointer?): Int
     }
     @Suppress("FunctionName")
     interface Dwm : StdCallLibrary { fun DwmSetWindowAttribute(h: Pointer, what: Int, value: IntByReference, size: Int): Int }

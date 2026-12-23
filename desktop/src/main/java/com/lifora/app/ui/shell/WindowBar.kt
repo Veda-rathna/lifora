@@ -38,6 +38,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import com.lifora.app.platform.Zoom
 import com.lifora.app.platform.FrameButton
 import com.lifora.app.platform.LocalFrame
 import com.lifora.app.platform.WindowFrame
@@ -49,6 +60,27 @@ import com.lifora.app.ui.theme.Lc
 fun WindowBar(modifier: Modifier = Modifier) {
     val f = LocalFrame.current
     if (f.kind == Kind.SYSTEM) return
+    Strip(f, modifier)
+    // without a border of the system a dark window would melt into a dark desktop
+    if (f.kind == Kind.LINUX && !f.maximised) Box(Modifier.fillMaxSize().border(1.dp, Lc.line2))
+}
+
+/** The same once more on top of an open dialog, which otherwise keeps the mouse to itself: the window can still be moved, put away and closed. */
+@Composable
+fun WindowBarOverDialog() {
+    val f = LocalFrame.current
+    if (f.kind != Kind.LINUX && f.kind != Kind.MAC) return
+    val d = LocalDensity.current
+    Popup(TopLeft, properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        CompositionLocalProvider(LocalDensity provides Density(d.density * 100f / Zoom.percent, d.fontScale)) { Strip(f) }
+    }
+}
+private object TopLeft : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero
+}
+
+@Composable
+private fun Strip(f: WindowFrame, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(f.height).then(if (f.kind == Kind.WINDOWS) Modifier else Modifier.movesWindow(f))) {
         val shown = if (LocalWindowInfo.current.isWindowFocused) Lc.ink else Lc.faint
         when (f.kind) {
@@ -57,8 +89,6 @@ fun WindowBar(modifier: Modifier = Modifier) {
             else -> {}
         }
     }
-    // without a border of the system a dark window would melt into a dark desktop
-    if (f.kind == Kind.LINUX && !f.maximised) Box(Modifier.fillMaxSize().border(1.dp, Lc.line2))
 }
 
 /** Dragging moves the window, a double click makes it as large as the screen or small again. */

@@ -78,7 +78,9 @@ import com.lifora.app.model.User
 import com.lifora.app.platform.LocalBack
 import com.lifora.app.platform.LocalFrame
 import com.lifora.app.platform.LocalScreen
+import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.WindowFrame
+import com.lifora.app.platform.Zoom
 import com.lifora.app.platform.Screen
 import com.lifora.app.platform.platformContext
 import com.lifora.app.ui.components.GlassAsk
@@ -122,7 +124,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
             // on a Mac the three round buttons of the window stand over the side bar
             val mac = LocalFrame.current.kind == WindowFrame.Kind.MAC
             val top = LocalFrame.current.room
-            val side = if (!small) SIDE else if (mac) SIDE_SMALL + 10.dp else SIDE_SMALL
+            val side = if (!small) SIDE else if (mac) maxOf(SIDE_SMALL, 74.dp / Zoom.percent * 100) else SIDE_SMALL
             val screen = Screen((maxWidth - side).value.toInt(), (maxHeight - top).value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)
             CompositionLocalProvider(LocalScreen provides screen, LocalOwnLight provides false, LocalBottomBar provides 24.dp) {
                 Row(Modifier.fillMaxSize()) {

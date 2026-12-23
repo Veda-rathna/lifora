@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.nio.file.Files
 import java.util.Properties
 
 plugins {
@@ -84,6 +85,8 @@ compose.desktop {
                 appCategory = "public.app-category.productivity"
                 dockName = "Lifora"
                 minimumSystemVersion = "12.0"
+                // reminders come on time also while the window is closed
+                infoPlist { extraKeysRawXml = "<key>LSAppNapIsDisabled</key><true/>" }
             }
             linux {
                 iconFile.set(project.file("icons/lifora.png"))
@@ -94,5 +97,20 @@ compose.desktop {
             }
         }
         buildTypes.release.proguard { isEnabled.set(false) }
+    }
+}
+
+// Compose takes the signature off on an Intel Mac and gives none back; macOS calls such a downloaded app damaged
+tasks.matching { it.name == "createDistributable" }.configureEach {
+    val app = layout.buildDirectory.dir("compose/binaries/main/app/Lifora.app")
+    val intelMac = org.gradle.internal.os.OperatingSystem.current().isMacOsX && System.getProperty("os.arch") != "aarch64"
+    doLast {
+        if (!intelMac) return@doLast
+        fun sign(f: File) = check(ProcessBuilder("/usr/bin/codesign", "--force", "--sign", "-", f.path).inheritIO().start().waitFor() == 0) { "codesign failed for $f" }
+        val root = app.get().asFile
+        val runtime = root.resolve("Contents/runtime")
+        // inside first, the app last
+        runtime.walk().filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && (it.canExecute() || it.name.endsWith(".dylib")) }.toList().forEach(::sign)
+        sign(runtime); sign(root)
     }
 }

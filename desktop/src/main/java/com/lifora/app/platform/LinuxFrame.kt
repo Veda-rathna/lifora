@@ -26,8 +26,10 @@ internal object LinuxFrame {
             val root = x.XDefaultRootWindow(d)
             if (!managerCan(d, root)) return false
             val id = topOf(d, NativeLong(Native.getWindowID(window))) ?: return false
-            val px = IntByReference(); val py = IntByReference(); val other = IntByReference(); val w = NativeLongByReference()
-            x.XQueryPointer(d, root, w, w, px, py, other, other, other)
+            val px = IntByReference(); val py = IntByReference(); val other = IntByReference(); val mask = IntByReference(); val w = NativeLongByReference()
+            x.XQueryPointer(d, root, w, w, px, py, other, other, mask)
+            // let go already: a window manager asked now would keep the window on the mouse until the next click
+            if (mask.value and 0x100 == 0) return true
             // the press gave the mouse to Java; the window manager needs it now
             x.XUngrabPointer(d, NativeLong(0))
             // XClientMessageEvent, in an XEvent of 24 longs
@@ -35,9 +37,18 @@ internal object LinuxFrame {
             val l = Native.LONG_SIZE.toLong()
             e.setInt(0, 33); e.setInt(2 * l, 1); e.setPointer(3 * l, d); e.setNativeLong(4 * l, id); e.setNativeLong(5 * l, atom(d, "_NET_WM_MOVERESIZE")); e.setInt(6 * l, 32)
             for ((i, v) in listOf(px.value, py.value, 8, 1, 1).withIndex()) e.setNativeLong((7 + i) * l, NativeLong(v.toLong()))
-            x.XSendEvent(d, root, 0, NativeLong(0x180000), e) != 0 && x.XFlush(d) != 0
+            x.XSendEvent(d, root, 0, NativeLong(0x180000), e) != 0 && x.XFlush(d) != 0 && true.also { release(window) }
         } finally { lock.getMethod("awtUnlock").invoke(null) }
     }.getOrDefault(false)
+
+    /** The window manager keeps the release of the button to itself; without one, the next press would not count. */
+    private fun release(window: Window) = java.awt.EventQueue.invokeLater {
+        val p = java.awt.MouseInfo.getPointerInfo()?.location ?: return@invokeLater
+        javax.swing.SwingUtilities.convertPointFromScreen(p, window)
+        val on = javax.swing.SwingUtilities.getDeepestComponentAt(window, p.x, p.y) ?: return@invokeLater
+        val at = javax.swing.SwingUtilities.convertPoint(window, p, on)
+        on.dispatchEvent(java.awt.event.MouseEvent(on, java.awt.event.MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), 0, at.x, at.y, 1, false, java.awt.event.MouseEvent.BUTTON1))
+    }
 
     private fun atom(d: Pointer, name: String) = x.XInternAtom(d, name, 0)
 

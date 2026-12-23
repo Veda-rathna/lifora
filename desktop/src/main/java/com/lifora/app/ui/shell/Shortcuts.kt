@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.awtEventOrNull
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -61,7 +62,9 @@ fun handleShortcut(e: KeyEvent, app: AppController, back: BackStack): Boolean {
     // a Mac has its own key for this; "+" needs Shift on most keyboards
     val ctrl = if (IS_MAC) e.isMetaPressed else e.isCtrlPressed
     val key = when (e.key) { Key.Plus, Key.NumPadAdd -> Key.Equals; Key.NumPadSubtract -> Key.Minus; else -> e.key }
-    val s = SHORTCUTS.firstOrNull { it.key == key && it.ctrl == ctrl && it.alt == e.isAltPressed && (it.shift == e.isShiftPressed || key == Key.Equals) } ?: return false
+    // on a French keyboard the digits need Shift, and the key is not called by its digit: go by what it types
+    val digit = e.awtEventOrNull?.keyChar?.takeIf { it in '0'..'9' }?.let { DIGITS[(it - '0' + 9) % 10] }
+    val s = SHORTCUTS.firstOrNull { it.key == (digit ?: key) && it.ctrl == ctrl && it.alt == e.isAltPressed && (it.shift == e.isShiftPressed || key == Key.Equals || digit != null) } ?: return false
     s.run(app, back)
     return true
 }
