@@ -113,6 +113,8 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - Habits, Goals, Focus and Progress (Week review, Balance, Insights) are the web's Track tab. Assets and Renewals are its Assets tab.
 - Money has nine tabs (`MONEY_TABS`) for the web's 14 sections. Sections that belong together share a tab with a `Segmented` switch on top:
   Expenses/Report, Bills/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
+- Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
+  Done (Done/Archived).
 - Settings is a list of eight pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
 - A new feature goes into the page it belongs to. A seventh tile needs a very good reason.
 

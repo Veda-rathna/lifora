@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -135,6 +136,14 @@ class ReadmeShots {
     @Test fun more() { openMore(); saveScreen("more") }
     @Test fun moreInMoney() { open("money"); tap(hasContentDescription("More sections") and hasClickAction()); saveScreen("more-money") }
     @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun moreLargeText() { openMore(); saveScreen("more-large-text") }
+    @Test fun tasksLater() = page("tasks-later", "tasks", "Later")
+    @Test fun tasksDone() = page("tasks-done", "tasks", "Done")
+    @Test @Config(qualifiers = "w360dp-h780dp-port-xhdpi") fun tasksSmallPhone() {
+        page("tasks-360", "tasks")
+        // all five lists have a tab on a small phone (measured with real letters, which only these tests have)
+        rule.onAllNodes(hasContentDescription("More sections")).assertCountEquals(0)
+    }
+    @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun tasksLargeText() { open("tasks"); tap(hasContentDescription("More sections") and hasClickAction()); saveScreen("tasks-large-text") }
     @Test fun progress() = place("progress", "Progress")
     @Test fun settings() = place("settings", "Settings")
     @Test @Config(qualifiers = TABLET) fun tabletMore() { openMore(); saveScreen("tablet-more") }
