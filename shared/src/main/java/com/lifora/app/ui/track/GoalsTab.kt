@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,9 +127,9 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
     val p = Goals.goalProgress(state, goal, ref)
     val col = parseHexColor(goal.color)
     var all by rememberSaveable(goal.id) { mutableStateOf(false) }
-    LCard(Modifier.fillMaxWidth().alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, CardShape) else Modifier)) {
+    LCard(Modifier.fillMaxWidth().alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, CardShape) else Modifier), onClick = if (IS_COMPUTER) onOpen else null) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onOpen).clearAndSetSemantics {
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).then(if (IS_COMPUTER) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)).clearAndSetSemantics {
                 role = Role.Button; contentDescription = "Open ${goal.name}"; stateDescription = "${Math.round(p.overall * 100)}%, ${dueText(goal, p.daysLeft)}"
             },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),

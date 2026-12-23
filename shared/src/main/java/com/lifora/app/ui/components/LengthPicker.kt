@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import com.lifora.app.platform.onWheel
 import com.lifora.app.platform.screen
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -165,6 +166,7 @@ private fun Dial(value: Int, count: Int, label: Int, name: String, small: Boolea
     val done by rememberUpdatedState(onDone)
     Canvas(
         Modifier.size(if (small) 200.dp else 244.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.field)
+            .onWheel(true) { steps, fine -> change(((now + steps * (if (label == 1 || fine || now % label != 0 && count == 60) 1 else label)) % count + count) % count) }
             .semantics {
                 contentDescription = name
                 progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..(count - 1).toFloat(), count - 2)

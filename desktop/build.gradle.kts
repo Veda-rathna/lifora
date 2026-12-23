@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.compose.desktop)
 }
 
-val appVersion = "1.1.0"
+val appVersion = "1.2.0"
 // the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (JarTimes.kt)
 val jarTime = 1_767_225_600_000L
 
@@ -129,6 +129,8 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         val hadBin = bin.exists()
         val java = File(System.getProperty("java.home"), "bin/$name").copyTo(bin.resolve(name), overwrite = true).apply { setExecutable(true) }
         val path = jars.resolve("Lifora.cfg").readLines().filter { it.startsWith("app.classpath=") }.joinToString(File.pathSeparator) { jars.resolve(it.substringAfter('=').replace('\\', '/').substringAfter("\$APPDIR/")).path }
+        // tells the setup of a later version that this one can be asked to end (desktop/installer/lifora.iss)
+        jars.resolve("quits.txt").writeText("Lifora.exe --quit\n")
         val ready = jars.resolve("lifora.jsa")
         run(java.path, "-XX:SharedClassListFile=$classes", "-XX:SharedArchiveFile=$ready", "-cp", path, "-Xshare:dump")
         java.delete(); if (!hadBin) bin.delete()
@@ -144,6 +146,16 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         }
         sign(app)
     }
+}
+
+// The setup people get on Windows (the .msi is for administrators). Needs Inno Setup 6.7: https://jrsoftware.org
+tasks.register<Exec>("packageSetup") {
+    dependsOn("createDistributable")
+    val places = listOf("ISCC" to "", "LOCALAPPDATA" to "Programs/Inno Setup 6/ISCC.exe", "ProgramFiles(x86)" to "Inno Setup 6/ISCC.exe", "ProgramFiles" to "Inno Setup 6/ISCC.exe")
+    val iscc = places.mapNotNull { (v, path) -> System.getenv(v)?.let { if (path.isEmpty()) File(it) else File(it, path) } }.firstOrNull { it.exists() }
+    val out = layout.buildDirectory.dir("compose/binaries/main/setup").get().asFile
+    workingDir = file("installer")
+    commandLine(iscc?.path ?: "ISCC.exe", "/Q", "/DVersion=$appVersion", "/O$out", "lifora.iss")
 }
 
 // the installers hold exactly that program; by itself Compose would put together a second one for Windows and Linux

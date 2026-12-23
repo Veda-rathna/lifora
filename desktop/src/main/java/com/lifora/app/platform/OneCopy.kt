@@ -15,22 +15,35 @@ class OneCopy private constructor(private val file: RandomAccessFile, private va
     companion object {
         private val HERE get() = InetAddress.getByName("127.0.0.1")
 
-        /** Null when another copy is running; it has been asked to show itself ([onShow] there). */
-        fun claim(dir: File, onShow: () -> Unit): OneCopy? {
+        /** Asks the running copy to save and end, and waits for it. The Windows setup does this before an update (desktop/installer). */
+        fun quit(dir: File) {
+            if (!File(dir, "running.lock").exists()) return
+            tell(dir, " quit")
+            repeat(80) {
+                val free = runCatching { RandomAccessFile(File(dir, "running.lock"), "rw").use { f -> f.channel.tryLock()?.release() != null } }.getOrDefault(false)
+                if (free) return
+                Thread.sleep(100)
+            }
+        }
+
+        private fun tell(dir: File, more: String = "") { runCatching { val (port, word) = File(dir, "running").readText().split(' '); Socket(HERE, port.toInt()).use { it.getOutputStream().write((word + more + "\n").toByteArray()) } } }
+
+        /** Null when another copy is running; it has been asked to show itself ([onShow] there). [onQuit]: it is asked to end. */
+        fun claim(dir: File, onQuit: () -> Unit = {}, onShow: () -> Unit): OneCopy? {
             dir.mkdirs()
             val note = File(dir, "running")
             val f = RandomAccessFile(File(dir, "running.lock"), "rw")
             val lock = runCatching { f.channel.tryLock() }.getOrNull()
             if (lock == null) {
                 f.close()
-                runCatching { val (port, word) = note.readText().split(' '); Socket(HERE, port.toInt()).use { it.getOutputStream().write((word + "\n").toByteArray()) } }
+                tell(dir)
                 return null
             }
             val door = ServerSocket(0, 5, HERE)
             val word = UUID.randomUUID().toString()
             note.writeText("${door.localPort} $word")
             Thread({
-                while (!door.isClosed) runCatching { door.accept().use { s -> s.soTimeout = 2000; if (s.getInputStream().bufferedReader().readLine() == word) onShow() } }
+                while (!door.isClosed) runCatching { door.accept().use { s -> s.soTimeout = 2000; when (s.getInputStream().bufferedReader().readLine()) { word -> onShow(); "$word quit" -> onQuit() } } }
             }, "one-copy").apply { isDaemon = true }.start()
             return OneCopy(f, lock, door)
         }

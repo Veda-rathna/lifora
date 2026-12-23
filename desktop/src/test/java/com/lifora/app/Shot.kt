@@ -60,6 +60,21 @@ class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Floa
         onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, buttons = none, button = b) }; settle()
     }
 
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    fun move(x: Int, y: Int) { onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(x * scale, y * scale)) }; settle(2) }
+
+    /** [notches] of the wheel, down counting as more, as the system sends them. */
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    fun wheel(x: Int, y: Int, notches: Float) {
+        move(x, y)
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, androidx.compose.ui.geometry.Offset(x * scale, y * scale), scrollDelta = androidx.compose.ui.geometry.Offset(0f, notches)) }; settle(12)
+    }
+
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+    fun key(code: Int) = onUi {
+        for (type in listOf(androidx.compose.ui.input.key.KeyEventType.KeyDown, androidx.compose.ui.input.key.KeyEventType.KeyUp)) scene.sendKeyEvent(androidx.compose.ui.input.key.KeyEvent(androidx.compose.ui.input.key.Key(code), type))
+    }
+
     fun save(name: String) {
         val png = onUi { clock += 16_000_000; scene.render(clock).use { it.encodeToData(EncodedImageFormat.PNG)!!.bytes } }
         File("build/shots").apply { mkdirs() }.let { File(it, "$name.png").writeBytes(png) }

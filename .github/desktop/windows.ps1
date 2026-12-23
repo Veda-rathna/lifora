@@ -21,6 +21,43 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int t, uint f);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr d);
+  [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr d);
+  [DllImport("gdi32.dll")] static extern IntPtr CreateDIBSection(IntPtr d, int[] head, uint u, out IntPtr bits, IntPtr s, uint o);
+  [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr d, IntPtr o);
+  [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int a, int b, uint r);
+  // Turns the wheel by one notch and tells where the page was in every picture of the next second, in pixels from where it started.
+  public static string Wheel(int x, int y, int w, int h) {
+    IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen), bits;
+    IntPtr map = CreateDIBSection(screen, new int[] { 40, w, -h, 1 | (32 << 16), 0, 0, 0, 0, 0, 0, 0 }, 0, out bits, IntPtr.Zero, 0);
+    SelectObject(mem, map);
+    var all = new System.Collections.Generic.List<int[]>();
+    var clock = System.Diagnostics.Stopwatch.StartNew();
+    for (;;) {
+      BitBlt(mem, 0, 0, w, h, screen, x, y, 0xCC0020);
+      var p = new int[w * h]; Marshal.Copy(bits, p, 0, p.Length);
+      var rows = new int[h * 8];
+      for (int r = 0; r < h; r++) for (int c = 0; c < w; c++) rows[r * 8 + c * 8 / w] += (p[r * w + c] >> 8) & 255;
+      all.Add(rows);
+      if (all.Count == 1) mouse_event(0x800, 0, 0, unchecked((uint)-120), UIntPtr.Zero);
+      if (clock.ElapsedMilliseconds > 1200) break;
+      System.Threading.Thread.Sleep(5);
+    }
+    ReleaseDC(IntPtr.Zero, screen);
+    var said = new System.Collections.Generic.List<string>(); int last = 0;
+    foreach (var b in all) {
+      int best = 0; double least = double.MaxValue;
+      for (int d = 0; d < h / 2; d++) {
+        double sum = 0; for (int i = 0; i < (h - d) * 8; i++) sum += Math.Abs(all[0][i + d * 8] - b[i]);
+        sum /= h - d; if (sum < least) { least = sum; best = d; }
+      }
+      if (best != last) { said.Add(best.ToString()); last = best; }
+    }
+    return string.Join(" ", said);
+  }
 }
 '@
 [W]::SetProcessDPIAware() | Out-Null
@@ -60,6 +97,17 @@ $mid = [int](($r.L + $r.Right) / 2); $bar = $r.T + 16
 Check 'the top can be dragged' ((Hit $mid $bar) -eq 2)
 Check 'the top edge can be pulled' ((Hit $mid ($r.T + 2)) -eq 12)
 Check 'the maximise button is one to Windows 11 (window layouts)' ((Hit ($r.Right - 76) $bar) -eq 9)
+# through the first screens, whose buttons stand around the middle, to a long page
+$q = New-Object W+R; [W]::GetClientRect($h, [ref]$q) | Out-Null; $cx = $c.X + [int]($q.Right / 2); $cy = $c.Y + [int]($q.B / 2)
+Click $cx ($cy + 121); Start-Sleep 3; Picture 'welcome'
+Click ($cx - 177) ($cy + 91); Start-Sleep 3
+Click ($cx + 230) ($cy - 199); Start-Sleep 2
+[W]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x33, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x33, 0, 2, [UIntPtr]::Zero); [W]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero); Start-Sleep 2
+[W]::SetCursorPos($cx, $cy + 60) | Out-Null; Start-Sleep 1; Picture 'tasks'
+$way = @([W]::Wheel($cx - 250, $cy - 120, 600, 400) -split ' ' | Where-Object { $_ } | ForEach-Object { [int]$_ })
+Write-Host "one notch of the wheel: $way"
+$jump = 0; $from = 0; foreach ($n in $way) { $jump = [math]::Max($jump, $n - $from); $from = $n }
+Check 'a notch of the wheel glides' ($way.Count -ge 5 -and $jump -le 0.6 * $way[-1])
 Click $mid $bar 2
 Check 'a double click on the top maximises' ([W]::IsZoomed($h)); Picture 'maximised'
 $z = Rect; Click ([int](($z.L + $z.Right) / 2)) ($z.T + 24) 2

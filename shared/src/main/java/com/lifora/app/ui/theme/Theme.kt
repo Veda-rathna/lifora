@@ -116,7 +116,7 @@ fun LiforaTheme(content: @Composable () -> Unit) {
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalLiforaColors provides c) {
         MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes) {
-            androidx.compose.material3.Surface(color = c.bg, contentColor = c.ink, content = content)
+            androidx.compose.material3.Surface(color = c.bg, contentColor = c.ink) { com.lifora.app.platform.ClickLook(content) }
         }
     }
 }

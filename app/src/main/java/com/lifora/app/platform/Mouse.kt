@@ -16,6 +16,16 @@ import androidx.compose.ui.unit.Dp
 /** Tells where the right mouse button was pressed, inside this element. */
 fun Modifier.onRightClick(@Suppress("UNUSED_PARAMETER") on: ((Offset) -> Unit)?): Modifier = this
 
+/** Turns of the wheel over this element. */
+fun Modifier.onWheel(@Suppress("UNUSED_PARAMETER") enabled: Boolean, @Suppress("UNUSED_PARAMETER") on: (steps: Int, fine: Boolean) -> Unit): Modifier = this
+
+/** Keys that work on the whole page. */
+fun Modifier.pageKeys(@Suppress("UNUSED_PARAMETER") onSpace: () -> Unit, @Suppress("UNUSED_PARAMETER") onStep: (steps: Int, fine: Boolean) -> Unit): Modifier = this
+
+/** How things that can be tapped show it: as Android does. */
+@Composable
+fun ClickLook(content: @Composable () -> Unit) = content()
+
 /** The scroll bar of the page or box this stands in. */
 @Suppress("UnusedReceiverParameter", "UNUSED_PARAMETER")
 @Composable

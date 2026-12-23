@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -269,10 +270,11 @@ fun SelectField(
     if (open) OptionSheet(sheetTitle, options, value, { open = false }) { onChange(it); open = false }
 }
 
-/** Bottom sheet list with a tick on the chosen row. */
+/** Bottom sheet list with a tick on the chosen row; on a computer a [ChoiceBox], where [dots] gives choices a colour. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OptionSheet(title: String?, options: List<Pair<String, String>>, value: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+fun OptionSheet(title: String?, options: List<Pair<String, String>>, value: String?, onDismiss: () -> Unit, dots: Map<String, Color> = emptyMap(), onPick: (String) -> Unit) {
+    if (IS_COMPUTER) return ChoiceBox(title, options.map { (v, label) -> Choice(v, label, dot = dots[v] ?: if (dots.isEmpty()) null else Lc.line2) }, value, onDismiss, onPick)
     GlassSheet(onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.sm).semantics { heading() })

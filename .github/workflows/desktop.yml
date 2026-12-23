@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: windows, tasks: 'packageMsi packageExe' }
+          - { os: windows-latest, name: windows, tasks: 'packageMsi packageSetup' }
           - { os: ubuntu-22.04, name: linux, tasks: 'packageDeb packageRpm' }
           - { os: macos-latest, name: mac-apple, tasks: 'packageDmg', arch: arm64 }
           - { os: macos-26-intel, name: mac-intel, tasks: 'packageDmg', arch: x86_64 }
@@ -44,6 +44,13 @@ jobs:
       - name: Google sign-in is in the build
         run: |
           if [ -n "$LIFORA_GOOGLE_CLIENT_ID" ] && [ -n "$LIFORA_GOOGLE_CLIENT_SECRET" ]; then echo "yes"; else echo "::warning::no Google client: this build cannot connect to Google Drive"; fi
+      - name: Inno Setup, which makes the Windows setup
+        if: matrix.name == 'windows'
+        run: |
+          curl -fsSL -o inno.exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe
+          echo "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c  inno.exe" | sha256sum -c
+          MSYS_NO_PATHCONV=1 ./inno.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER '/DIR=C:\inno'
+          echo 'ISCC=C:\inno\ISCC.exe' >> "$GITHUB_ENV"
       - name: Build the installers
         run: |
           build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }
@@ -63,12 +70,14 @@ jobs:
             desktop/build/compose/binaries/main/*/*.rpm
             desktop/build/mac/*.dmg
           if-no-files-found: error
-      - name: Start it on Windows
+      - name: Install, update, start and remove it on Windows
         if: matrix.name == 'windows'
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ./gradlew :desktop:createDistributable
-          ./.github/desktop/windows.ps1 desktop/build/compose/binaries/main/app/Lifora/Lifora.exe
+          gh release download computer-1.1.0 --repo $env:GITHUB_REPOSITORY --pattern '*Windows.msi' --dir old
+          ./.github/desktop/windows-setup.ps1 (Get-ChildItem desktop/build/compose/binaries/main/setup/*.exe).FullName (Get-ChildItem old/*.msi).FullName
       - name: Start it on Linux
         if: matrix.name == 'linux'
         run: |

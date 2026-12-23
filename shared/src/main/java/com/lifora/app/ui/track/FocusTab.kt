@@ -1,5 +1,10 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.Choice
+import com.lifora.app.ui.components.ChoiceBox
+import com.lifora.app.platform.pageKeys
+import com.lifora.app.platform.onWheel
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
@@ -192,28 +197,35 @@ private fun FocusCard(state: State, app: AppController) {
     val length = (f.length / 60_000).toInt()
     // the length under the finger while the handle is dragged; written once on release
     var drag by remember { mutableStateOf<Int?>(null) }
+    // the wheel and the arrow keys: shown at once, written when they rest
+    var turns by remember { mutableStateOf(0) }
+    val settable = !f.active && !t.countsUp
+    val turn = { steps: Int, fine: Boolean -> if (settable) { drag = Focus.wheelMinutes(drag ?: length, steps, fine); turns++ } }
+    val settle = { drag?.let { if (it != length) f.setLength(it) }; drag = null }
+    LaunchedEffect(turns) { if (turns > 0) { delay(400); settle() } }
+    val go = { settle(); if (t.running) f.pause() else f.start() }
     var picking by rememberSaveable { mutableStateOf(false) }
     var ending by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf("") }
     val h24 = uses24Hours()
-    LCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = if (small) 12.dp else 18.dp, vertical = 18.dp)) {
+    LCard(Modifier.fillMaxWidth().pageKeys(go, turn), padding = PaddingValues(horizontal = if (small) 12.dp else 18.dp, vertical = 18.dp)) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (mode != Focus.FOCUS) Text(if (mode == Focus.SHORT) "Short break" else "Long break", style = MaterialTheme.typography.titleSmall, color = tone)
-                Ring(f, drag, { drag = it }, { f.setLength(it); drag = null }, if (IS_COMPUTER && screen().screenHeightDp < 620) 176.dp else if (small) 196.dp else 232.dp, tone, h24) { ending = true }
+                Ring(f, drag, { drag = it }, { f.setLength(it); drag = null }, if (IS_COMPUTER && screen().screenHeightDp < 620) 176.dp else if (small) 196.dp else 232.dp, tone, h24, turn, { picking = true }) { ending = true }
                 if (t.kind == Focus.POMODORO) Row(Modifier.semantics { contentDescription = "Round ${(t.round % Focus.ROUNDS) + 1} of ${Focus.ROUNDS}" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in 0 until Focus.ROUNDS) Box(Modifier.size(22.dp, 4.dp).clip(CircleShape).background(if (i < t.round % Focus.ROUNDS) tone else Lc.muted.copy(alpha = .4f)))
                 }
                 if (!f.active) {
-                    if (mode == Focus.FOCUS) GlassTabs(KINDS, t.kind, { f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
+                    if (mode == Focus.FOCUS) GlassTabs(KINDS, t.kind, { settle(); f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
                     if (t.countsUp) Text("Counts up until you finish, then offers a break to match.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
                     else Lengths(mode, length, drag != null, f) { picking = true }
                 }
                 val big = Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 44.dp else 58.dp)
-                if (t.running) PrimaryButton("Pause", { f.pause() }, big, icon = Icons.Outlined.Pause)
+                if (t.running) PrimaryButton("Pause", go, big, icon = Icons.Outlined.Pause)
                 else PrimaryButton(
                     if (f.active) "Resume" else if (t.countsUp) "Start session" else "Start ${if (mode == Focus.FOCUS) "session" else "break"} \u00b7 ${Focus.fmtDuration(drag ?: length)}",
-                    { f.start() }, big, icon = Icons.Outlined.PlayArrow,
+                    go, big, icon = Icons.Outlined.PlayArrow,
                 )
                 if (f.active || mode != Focus.FOCUS) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     if (mode == Focus.FOCUS) SecondaryButton(if (t.countsUp) "Finish" else "Stop and save", { f.stop() }, icon = Icons.Outlined.Stop)
@@ -241,14 +253,16 @@ private fun nowMinutes(): Int = LocalTime.now().let { it.hour * 60 + it.minute }
 
 /** The ring. Before the start its handle can be dragged to any minute up to two hours; afterwards it shows the time passed. */
 @Composable
-private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (Int) -> Unit, box: Dp, tone: Color, h24: Boolean, onEndTime: () -> Unit) {
+private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (Int) -> Unit, box: Dp, tone: Color, h24: Boolean, onTurn: (Int, Boolean) -> Unit, onClock: () -> Unit, onEndTime: () -> Unit) {
     val t = f.timer
     val c = Lc
     val touch = LocalHapticFeedback.current
     val settable = !f.active && !t.countsUp
     val length = (f.length / 60_000).toInt()
     val shown = drag ?: length
-    val turn = if (settable) (shown.toFloat() / Focus.RING_MIN).coerceAtMost(1f) else f.progress
+    val turnTo = if (settable) (shown.toFloat() / Focus.RING_MIN).coerceAtMost(1f) else f.progress
+    // a phone's handle is under the finger; the steps of a wheel run into each other
+    val turn = if (IS_COMPUTER) animateFloatAsState(turnTo, spring(stiffness = 1100f), label = "ring").value else turnTo
     val clock = if (settable) Focus.fmtClock(shown * 60_000L) else f.clock
     val label = if (t.mode == Focus.FOCUS) "Focus" else if (t.mode == Focus.SHORT) "Short break" else "Long break"
     val lengthNow by rememberUpdatedState(length)
@@ -264,7 +278,7 @@ private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (
                 progressBarRangeInfo = ProgressBarRangeInfo(shown.coerceAtMost(Focus.RING_MIN).toFloat(), 1f..Focus.RING_MIN.toFloat(), Focus.RING_MIN - 2)
                 setProgress { dropAt(it.roundToInt().coerceIn(1, Focus.RING_MIN)); true }
             }
-        }.pointerInput(settable) {
+        }.onWheel(settable, onTurn).pointerInput(settable) {
             if (settable) awaitEachGesture {
                 val down = awaitFirstDown()
                 // only the handle takes the finger, so the page still scrolls from anywhere else on the ring
@@ -316,7 +330,8 @@ private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (
             val part by animateFloatAsState(if (clock.length > 5) .165f else .22f, tween(200), label = "clock")
             val size = with(LocalDensity.current) { (box * part).toSp() }
             val line = with(LocalDensity.current) { (box * .264f).toSp() }
-            Text(clock, style = MaterialTheme.typography.displaySmall.copy(fontFamily = if (IS_COMPUTER) com.lifora.app.ui.theme.Inter else null, fontSize = size, lineHeight = line, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+            Text(clock, style = MaterialTheme.typography.displaySmall.copy(fontFamily = if (IS_COMPUTER) com.lifora.app.ui.theme.Inter else null, fontSize = size, lineHeight = line, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false,
+                modifier = if (IS_COMPUTER && settable) Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClickLabel = "Choose the length", onClick = onClock) else Modifier)
             val note = if (t.countsUp) (if (!f.active) "No end time" else if (t.running) "Counting up" else "Paused")
                 else if (f.active && !t.running) "Paused"
                 else "Ends at ${clockIn(if (t.running) t.endsAt ?: wall else wall + shown * 60_000L, h24)}"
@@ -427,13 +442,29 @@ private fun FocusingOn(state: State, app: AppController) {
             if (own == null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Lc.muted)
         }
     }
-    if (pickTask) OptionSheet("What are you focusing on?", listOf("" to "Free session (no task)") + tasks.map { t -> t.id to (t.title + (byTask[t.id]?.takeIf { it > 0 }?.let { " (${Focus.fmtDuration(it)})" } ?: "")) }, f.timer.taskId ?: "", { pickTask = false }) {
-        f.setTask(it.ifEmpty { null }); pickTask = false
-    }
-    if (pickArea) OptionSheet("Life area", listOf("" to "No area") + Areas.visibleAreas(state).map { it.id to it.name }, f.timer.areaId ?: "", { pickArea = false }) {
+    val pick = { id: String -> f.setTask(id.ifEmpty { null }); pickTask = false }
+    if (pickTask && IS_COMPUTER) ChoiceBox("What are you focusing on?", taskChoices(state, tasks, byTask, ref, uses24Hours()), f.timer.taskId ?: "", { pickTask = false }, pick)
+    else if (pickTask) OptionSheet("What are you focusing on?", listOf("" to "Free session (no task)") + tasks.map { t -> t.id to (t.title + (byTask[t.id]?.takeIf { it > 0 }?.let { " (${Focus.fmtDuration(it)})" } ?: "")) }, f.timer.taskId ?: "", { pickTask = false }, onPick = pick)
+    if (pickArea) OptionSheet("Life area", listOf("" to "No area") + Areas.visibleAreas(state).map { it.id to it.name }, f.timer.areaId ?: "", { pickArea = false }, Areas.visibleAreas(state).associate { it.id to parseHexColor(it.color) }) {
         f.setArea(it.ifEmpty { null }); pickArea = false
     }
 }
+
+/** The tasks to focus on, by when they are due, each with its day, its life area and the time it has had. */
+private fun taskChoices(state: State, tasks: List<com.lifora.app.model.Task>, spent: Map<String, Int>, today: String, h24: Boolean): List<Choice> =
+    listOf(Choice("", "Free session", "No task, only the timer", icon = Icons.Outlined.Timer)) + tasks.sortedBy { (it.dueDate ?: "9999") + (it.dueTime ?: "99") }.map { t ->
+        val due = t.dueDate
+        val days = due?.let { Dates.diffDays(today, it) }
+        val area = Areas.areaById(state, t.areaId)
+        val time = t.dueTime?.takeIf { it.isNotEmpty() }?.let { if (h24) it else InputsParse.formatTime(it) }
+        // the title above says "Today" already
+        val day = if (days == null || days == 0 && (time != null || area != null)) null else if (days in -1..1) Dates.relative(due, today).replaceFirstChar { it.uppercase() } else Dates.nice(due)
+        Choice(
+            t.id, t.title, listOfNotNull(day, time, area?.name).joinToString(" \u00b7 ").ifEmpty { null }, spent[t.id]?.takeIf { it > 0 }?.let { Focus.fmtDuration(it) },
+            Icons.Outlined.TaskAlt, area?.let { parseHexColor(it.color) },
+            if (days == null) "No date" else if (days < 0) "Late" else if (days == 0) "Today" else if (days <= 7) "Next 7 days" else "Later", days != null && days < 0,
+        )
+    }
 
 /** The last seven days, and what the time went to. */
 @Composable
