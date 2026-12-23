@@ -1,5 +1,7 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.components.kept
+import com.lifora.app.ui.components.PageFade
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -252,19 +254,27 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
         }
         Box(Modifier.weight(1f).fillMaxWidth().then(if (searching) Modifier else swipe)) {
             val nowM = now
+            // the view that fades out keeps the days it showed
+            PageFade(if (searching) null else view) { at ->
+            val live = at == if (searching) null else view
+            val query = kept(live, query)
+            val range = kept(live, range)
+            val day = kept(live, cursor)
+            val byDay = kept(live, byDay)
             when {
-                searching -> SearchResults(remember(state, query, ref, visible) { searchEvents(state, query, ref, visible) }, ref, ::openEv)
-                view == CalendarRules.CalView.MONTH -> MonthView(range.days, cursor, ref, byDay, phone, selDay, { selDay = it }, ::pickDay, ::openEv, onNew = { openNew(presetTask(reminders(), date = it)) })
-                view == CalendarRules.CalView.YEAR -> {
-                    val year = cursor.take(4)
+                at == null -> SearchResults(remember(state, query, ref, visible) { searchEvents(state, query, ref, visible) }, ref, ::openEv)
+                at == CalendarRules.CalView.MONTH -> MonthView(range.days, day, ref, byDay, phone, selDay, { selDay = it }, ::pickDay, ::openEv, onNew = { openNew(presetTask(reminders(), date = it)) })
+                at == CalendarRules.CalView.YEAR -> {
+                    val year = day.take(4)
                     val counts = remember(state, year, ref, visible) {
                         HashMap<String, Int>().also { m -> for (e in CalendarRules.buildEvents(state, "$year-01-01", "$year-12-31", ref, habits = false)) if (visible(e)) m[e.date] = (m[e.date] ?: 0) + 1 }
                     }
                     YearView(year, ref, counts, ::pickDay)
                 }
-                view == CalendarRules.CalView.AGENDA -> Agenda(range.days, byDay, ref, ::openEv, onMore = { cursor = Dates.addDays(cursor, 30) }, onNew = { openNew(presetTask(reminders(), date = it)) })
-                phone && view == CalendarRules.CalView.WEEK -> PhoneWeek(range.days, byDay, ref, selDay, { selDay = it }, ::pickDay, ::openEv, onNew = { openNew(presetTask(reminders(), date = it)) })
+                at == CalendarRules.CalView.AGENDA -> Agenda(range.days, byDay, ref, ::openEv, onMore = { cursor = Dates.addDays(cursor, 30) }, onNew = { openNew(presetTask(reminders(), date = it)) })
+                phone && at == CalendarRules.CalView.WEEK -> PhoneWeek(range.days, byDay, ref, selDay, { selDay = it }, ::pickDay, ::openEv, onNew = { openNew(presetTask(reminders(), date = it)) })
                 else -> TimeGrid(phone, range.days, byDay, ref, nowM, full, ::pickDay, ::openEv, onCreate = { d, start -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = 60)) })
+            }
             }
         }
         if (phone || short) Spacer(Modifier.size(4.dp))

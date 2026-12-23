@@ -211,7 +211,15 @@ fun GlassTravel(at: Any?, spot: () -> TabSpot?, height: Dp, modifier: Modifier =
  * [content] must add the given padding (top: under the header, bottom: clear of the tab bar) to its scrolling content.
  */
 @Composable
-fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() -> Unit, content: @Composable BoxScope.(PaddingValues) -> Unit) {
+fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() -> Unit, content: @Composable BoxScope.(PaddingValues) -> Unit) =
+    GlassPage(null, modifier, header) { _, pad -> content(pad) }
+
+/**
+ * A [GlassPage] with sections: the content fades when [section] changes ([PageFade], read its rules), the header stays. Never put a PageFade inside
+ * the content instead: the layer that fades the rows under the header then draws nothing for one frame, a flash.
+ */
+@Composable
+fun <T> GlassPage(section: T, modifier: Modifier = Modifier, header: @Composable ColumnScope.() -> Unit, content: @Composable BoxScope.(T, PaddingValues) -> Unit) {
     val c = Lc
     val page = rememberLayerBackdrop(onDraw = remember(c) { { drawRect(c.bg); drawContent() } })
     val bottom = LocalBottomBar.current
@@ -229,11 +237,13 @@ fun GlassPage(modifier: Modifier = Modifier, header: @Composable ColumnScope.() 
         val end = top + 8.dp.toPx() // where the content starts at rest, so nothing there is dimmed
         val body = subcompose("body") {
             Box(Modifier.fillMaxSize().layerBackdrop(page).pageLight()) {
-                // rows fade out as they slide under the header, so its title stays easy to read
-                Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                    drawContent()
-                    drawRect(Brush.verticalGradient(0f to Color.Transparent, (titleEnd / end).coerceIn(0f, .9f) to Color.Transparent, ((top - 6.dp.toPx()) / end).coerceIn(.91f, .98f) to Color.Black.copy(alpha = .4f), 1f to Color.Black, startY = 0f, endY = end), blendMode = BlendMode.DstIn)
-                }) { content(PaddingValues(top = top.toDp(), bottom = bottom)) }
+                PageFade(section) { at ->
+                    // rows fade out as they slide under the header, so its title stays easy to read
+                    Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                        drawContent()
+                        drawRect(Brush.verticalGradient(0f to Color.Transparent, (titleEnd / end).coerceIn(0f, .9f) to Color.Transparent, ((top - 6.dp.toPx()) / end).coerceIn(.91f, .98f) to Color.Black.copy(alpha = .4f), 1f to Color.Black, startY = 0f, endY = end), blendMode = BlendMode.DstIn)
+                    }) { content(at, PaddingValues(top = top.toDp(), bottom = bottom)) }
+                }
             }
         }.map { it.measure(cs) }
         layout(cs.maxWidth, cs.maxHeight) {

@@ -1,5 +1,8 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.shell.Showing
+import com.lifora.app.ui.shell.Place
+import com.lifora.app.ui.components.PageFade
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -102,18 +105,15 @@ fun SettingsScreen(focus: String?) {
     var page by rememberSaveable { mutableStateOf(SPage.of(focus)) }
     LaunchedEffect(focus) { SPage.of(focus)?.let { page = it } }
     BackHandler(enabled = page != null) { page = null }
-    val at = page
+    Showing(if (page == null) Place.SETTINGS else null)
 
-    GlassPage(header = { PageHeader(at?.label ?: "Settings", onBack = if (at != null) ({ page = null }) else null) }) { pad ->
-        // each page starts at its top
-        key(at) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
-                    if (at == null) SettingsHome { page = it } else SettingsPage(at)
-                }
+    PageFade(page) { at -> GlassPage(header = { PageHeader(at?.label ?: "Settings", onBack = if (at != null) ({ page = null }) else null) }) { pad ->
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
+                if (at == null) SettingsHome { page = it } else SettingsPage(at)
             }
         }
-    }
+    } }
 }
 
 /** The first page: the account, then every page by name. */

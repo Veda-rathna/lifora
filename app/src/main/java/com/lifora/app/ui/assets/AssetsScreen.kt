@@ -1,5 +1,9 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.shell.Showing
+import com.lifora.app.ui.shell.Place
+import com.lifora.app.ui.components.kept
+import com.lifora.app.ui.components.PageFade
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.outlined.Edit
 import com.lifora.app.ui.add.AssetForm
@@ -71,9 +75,13 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     }
 
     val selected = state.assets.find { it.id == sel }
-    if (selected != null) { AssetDetail(selected, onBack = { sel = null }); return }
+    Showing(if (selected != null) null else if (tab == "renewals") Place.RENEWALS else Place.ASSETS)
 
-    val renewalsTab = tab == "renewals"
+    // an asset by its id, or one of the two lists
+    PageFade(selected?.id to tab) { (id, list) ->
+    val asset = kept(id == selected?.id, selected)
+    if (asset != null) { AssetDetail(asset, onBack = { sel = null }); return@PageFade }
+    val renewalsTab = list == "renewals"
     GlassPage(header = {
         PageHeader(if (renewalsTab) "Renewals" else "Assets", if (renewalsTab) "New renewal" else "New asset", { if (renewalsTab) ui.creating = true else app.add = AddKind.ASSET })
     }) { pad ->
@@ -95,6 +103,7 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
                 else items(state.assets, key = { it.id }) { a -> AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }, onEdit = { editing = a.id }) }
             }
         }
+    }
     }
     RenewalDialogs(ui)
     state.assets.find { it.id == reading }?.let { ReadingModal(it) { reading = null } }
