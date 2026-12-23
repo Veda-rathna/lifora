@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Icon
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.glass
 
@@ -59,7 +59,7 @@ internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolea
     val timed = CalendarRules.isTimed(ev)
     val small = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp)
     Row(
-        modifier.clip(RoundedCornerShape(8.dp))
+        modifier.clip(Corners.Event)
             .then(if (compact) Modifier else Modifier.background(androidx.compose.ui.graphics.lerp(Lc.panel2, c, .16f)))
             .clickable(role = Role.Button, onClickLabel = "Open ${ev.title}") { onOpen(ev) }
             .heightIn(min = if (compact) 22.dp else 24.dp).padding(vertical = if (lines > 1) 3.dp else 0.dp),
@@ -88,7 +88,7 @@ internal fun CalField(
     onDone: () -> Unit = {},
 ) {
     Row(
-        modifier.glass(Lc, com.lifora.app.ui.components.FieldShape, Lc.field).heightIn(min = 48.dp).padding(start = 16.dp),
+        modifier.glass(Lc, Corners.Box, Lc.field).heightIn(min = 48.dp).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (leading != null) Icon(leading, null, Modifier.size(18.dp), tint = Lc.muted)

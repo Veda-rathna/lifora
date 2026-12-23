@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -45,7 +44,6 @@ import com.lifora.app.domain.money
 import com.lifora.app.model.Goal
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
-import com.lifora.app.ui.components.CardShape
 import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
@@ -59,6 +57,7 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.finishAsking
 import com.lifora.app.ui.tasks.TipEmpty
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlin.math.ceil
@@ -127,7 +126,7 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
     val p = Goals.goalProgress(state, goal, ref)
     val col = parseHexColor(goal.color)
     var all by rememberSaveable(goal.id) { mutableStateOf(false) }
-    LCard(Modifier.fillMaxWidth().alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, CardShape) else Modifier), onClick = if (IS_COMPUTER) onOpen else null) {
+    LCard(Modifier.fillMaxWidth().alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, Corners.Box) else Modifier), onClick = if (IS_COMPUTER) onOpen else null) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).then(if (IS_COMPUTER) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)).clearAndSetSemantics {
                 role = Role.Button; contentDescription = "Open ${goal.name}"; stateDescription = "${Math.round(p.overall * 100)}%, ${dueText(goal, p.daysLeft)}"

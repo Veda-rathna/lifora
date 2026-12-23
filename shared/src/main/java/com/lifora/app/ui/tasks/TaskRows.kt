@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -79,6 +78,7 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.deleteTask
 import com.lifora.app.ui.shell.skipTask
 import com.lifora.app.ui.shell.tickStep
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
@@ -172,7 +172,7 @@ internal fun CardSteps(t: Task) {
     val app = LocalApp.current
     Column(Modifier.fillMaxWidth()) {
         for (s in t.steps.orEmpty()) Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(10.dp))
+            Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(Corners.Box)
                 .clickable(role = Role.Checkbox) { app.tickStep(t.id, s.id) }.semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
         ) {

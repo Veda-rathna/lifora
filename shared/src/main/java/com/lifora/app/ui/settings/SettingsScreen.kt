@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -89,6 +88,7 @@ import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.Place
 import com.lifora.app.ui.shell.Showing
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
@@ -140,7 +140,7 @@ private fun SettingsBeside(page: SPage?, open: (SPage?) -> Unit) = GlassPage(hea
     Row(Modifier.fillMaxSize().padding(start = Space.pageX, top = pad.calculateTopPadding() + Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
         Column(Modifier.width(220.dp).verticalScroll(rememberScrollState()).padding(bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             @Composable fun name(p: SPage?, label: String, icon: ImageVector) = Row(
-                Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(10.dp)).background(if (p == page) Lc.pill else Color.Transparent).clickable(role = Role.Tab) { open(p) }
+                Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(Corners.Pill).background(if (p == page) Lc.pill else Color.Transparent).clickable(role = Role.Tab) { open(p) }
                     .semantics { selected = p == page }.padding(horizontal = Space.md),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
             ) {

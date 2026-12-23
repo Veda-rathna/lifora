@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import com.lifora.app.platform.IS_MAC
 import com.lifora.app.platform.Wheel
 import com.lifora.app.platform.Zoom
 import com.lifora.app.ui.components.GlassForm
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import kotlinx.coroutines.launch
 
@@ -100,4 +100,4 @@ fun ShortcutsDialog(onClose: () -> Unit) = GlassForm("Keyboard shortcuts", onClo
 }
 
 @Composable
-fun KeyHint(keys: String) = Text(keys, Modifier.background(Lc.field, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = Lc.muted, maxLines = 1)
+fun KeyHint(keys: String) = Text(keys, Modifier.background(Lc.field, Corners.Pill).padding(horizontal = 7.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = Lc.muted, maxLines = 1)

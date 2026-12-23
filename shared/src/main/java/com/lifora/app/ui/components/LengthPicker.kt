@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Focus
 import com.lifora.app.domain.InputsParse
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlin.math.PI
@@ -146,7 +146,7 @@ fun LengthPanel(
 private fun Tile(text: String, unit: String, on: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Box(
-            Modifier.size(96.dp, 72.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Lc.pill else Lc.field)
+            Modifier.size(96.dp, 72.dp).clip(Corners.Box).background(if (on) Lc.pill else Lc.field)
                 .clickable(role = Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { selected = on; contentDescription = "$text $unit" },
             contentAlignment = Alignment.Center,
         ) { Text(text, style = MaterialTheme.typography.displaySmall, color = if (on) Lc.ink else Lc.muted) }

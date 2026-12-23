@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaColors
 import com.lifora.app.ui.theme.glass
@@ -134,7 +134,7 @@ fun Modifier.popupGlass(c: LiforaColors, shape: Shape): Modifier =
 
 /** The panel of a pop-up, also used when a screenshot draws one inside the page. */
 @Composable
-fun GlassPanel(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(28.dp), content: @Composable () -> Unit) {
+fun GlassPanel(modifier: Modifier = Modifier, shape: Shape = Corners.Window, content: @Composable () -> Unit) {
     Surface(modifier, shape = shape, color = popupColor(), contentColor = Lc.ink) { Box(Modifier.popupGlass(Lc, shape)) { content() } }
 }
 

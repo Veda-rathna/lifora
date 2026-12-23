@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,7 +54,6 @@ import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.screen
-import com.lifora.app.ui.components.CardShape
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.ListRow
@@ -73,6 +71,8 @@ import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.TipEmpty
+import com.lifora.app.ui.theme.Corners
+import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -163,7 +163,7 @@ private fun HomeBody() {
             Text("$hello${if (first != null) ", $first" else ""}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Box(
-                    (if (inbox > 0) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") } else Modifier).weight(1f).heightIn(min = Space.tap),
+                    (if (inbox > 0) Modifier.pressRow(Modifier.clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") }) else Modifier).weight(1f).heightIn(min = Space.tap),
                     contentAlignment = Alignment.CenterStart,
                 ) { Text(if (facts.isEmpty()) "Nothing urgent. Enjoy your day." else facts.joinToString(", ") { it.replace(' ', '\u00A0') }, style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
                 GhostButton("Summary", { app.modal = ShellModal.Today })
@@ -268,5 +268,5 @@ private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<
         StatItem("Spent", fmtMoney(out, cur)),
         StatItem(if (inc - out >= 0) "Left" else "Over", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
         budget?.let { StatItem("Budget used", "${Math.round(it.first * 100)}%", it.second, if (it.first > 1) Lc.bad else Color.Unspecified) },
-    ), Modifier.clip(CardShape).clickable(role = Role.Button, onClickLabel = "Open Money") { app.go(Tab.MONEY, budget?.third) })
+    ), Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = "Open Money") { app.go(Tab.MONEY, budget?.third) })
 }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
@@ -70,6 +69,8 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.deleteTask
 import com.lifora.app.ui.shell.finishAsking
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.theme.Corners
+import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
@@ -186,7 +187,7 @@ private fun FilterGrid(items: List<Triple<String, String, String>>, cols: Int, h
 @Composable
 private fun FilterItem(label: String, swatch: Color?, on: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Checkbox, onClick = onClick)
+        modifier.heightIn(min = 44.dp).clip(Corners.Box).clickable(role = Role.Checkbox, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -204,7 +205,7 @@ internal fun TasksAndCalendarsSheet(
     CalSheet("Tasks & calendars", onClose) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = !open }.semantics { contentDescription = "Calendars, ${if (open) "expanded" else "collapsed"}" },
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).pressRow(Modifier.clickable(role = Role.Button) { open = !open }.semantics { contentDescription = "Calendars, ${if (open) "expanded" else "collapsed"}" }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Calendars", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
