@@ -138,7 +138,7 @@ class TapThroughTest {
 
     /** The switch at the top of a page that holds two sections, like Bills and Subscriptions. */
     private fun switchTo(label: String) {
-        val side = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasText(label)
+        val side = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasText(label, substring = true)
         tap(side)
         rule.onNode(side).assertIsSelected()
     }
@@ -200,9 +200,10 @@ class TapThroughTest {
 
     @Test fun `tasks sections`() {
         start(); goTab("Tasks")
-        for (s in listOf("Inbox", "Waiting", "Someday", "Done", "Archived", "Plans", "Active")) {
-            goSection(s)
-            pokePage("Tasks/$s", listOf(if (s == "Plans") "Import schedule" else "New task"))
+        // tab, then its two lists when it has a switch; all seven lists of the web are here
+        for ((tab, sides) in listOf("Inbox" to listOf(null), "Later" to listOf("Someday", "Waiting"), "Done" to listOf("Archived", "Done"), "Plans" to listOf(null), "Active" to listOf(null))) {
+            goSection(tab)
+            for (s in sides) { if (s != null) switchTo(s); pokePage("Tasks/$tab/${s.orEmpty()}", listOf(if (tab == "Plans") "Import schedule" else "New task")) }
         }
         report()
     }

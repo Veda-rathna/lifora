@@ -58,6 +58,12 @@ import com.lifora.app.ui.components.OverflowTabs
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.Segmented
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.AddKind
@@ -70,8 +76,19 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
 
-/** Order of the list tabs: Active first, the rest by how often they are needed. */
-private val TABS = listOf(Inbox.TAB_ACTIVE, Inbox.TAB_INBOX, Inbox.TAB_WAITING, Inbox.TAB_SOMEDAY, Inbox.TAB_DONE, Inbox.TAB_ARCHIVED, Inbox.TAB_PLANS)
+/**
+ * The tabs of Tasks. The web has seven lists; two pairs share a tab here, with a switch at the top of the page, so that all five
+ * tabs fit on a phone. [icon] is for the tiles under More, which only very narrow screens and large text need.
+ */
+private class TaskTab(val label: String, val icon: ImageVector, val lists: List<String>)
+
+private val TABS = listOf(
+    TaskTab("Active", Icons.Outlined.CheckBox, listOf(Inbox.TAB_ACTIVE)),
+    TaskTab("Inbox", Icons.Outlined.Inbox, listOf(Inbox.TAB_INBOX)),
+    TaskTab("Later", Icons.Outlined.Schedule, listOf(Inbox.TAB_WAITING, Inbox.TAB_SOMEDAY)),
+    TaskTab("Plans", Icons.Outlined.Map, listOf(Inbox.TAB_PLANS)),
+    TaskTab("Done", Icons.Outlined.TaskAlt, listOf(Inbox.TAB_DONE, Inbox.TAB_ARCHIVED)),
+)
 private val SORTS = listOf("date" to "Date", "importance" to "Importance")
 
 /**
@@ -135,8 +152,10 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     fun areaLabel(t: Task): String =
         (if (!t.areaId.isNullOrEmpty()) areaChips.find { it.id == t.areaId }?.name else null) ?: state.categories.find { it.id == t.categoryId }?.name ?: ""
 
-    val items = TABS.map { it to it.replaceFirstChar { c -> c.uppercase() } }
-    val counts = mapOf(Inbox.TAB_INBOX to Inbox.inboxCount(state.tasks), Inbox.TAB_WAITING to Inbox.waitingCount(state.tasks))
+    val group = TABS.first { tab in it.lists }
+    val counts = mapOf(Inbox.TAB_INBOX to Inbox.inboxCount(state.tasks))
+    /** "Waiting 2": the number stands in the switch, where it says what is counted. */
+    fun listLabel(l: String): String = l.replaceFirstChar { it.uppercase() } + (if (l == Inbox.TAB_WAITING) Inbox.waitingCount(state.tasks).let { if (it > 0) "  $it" else "" } else "")
 
     val inArea = areaOpen && area != null
     GlassPage(header = {
@@ -147,7 +166,10 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             onBack = if (inArea) ({ areaOpen = false }) else null,
         )
         if (!inArea) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            OverflowTabs(items, tab, { tab = it }, Modifier.widthIn(max = PageMaxWidth).padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs), counts = counts)
+            OverflowTabs(
+                TABS.map { it.lists.first() to it.label }, group.lists.first(), { tab = it }, Modifier.widthIn(max = PageMaxWidth).padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs),
+                counts = counts, icons = TABS.associate { it.lists.first() to it.icon }, tight = true,
+            )
         }
     }) { pad ->
         if (inArea) {
@@ -158,6 +180,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
+                if (group.lists.size > 1) item("switch") { Segmented(group.lists.map { it to listLabel(it) }, tab, { tab = it }) }
                 if (tab != Inbox.TAB_PLANS && !hideTools) {
                     item("tools") {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {

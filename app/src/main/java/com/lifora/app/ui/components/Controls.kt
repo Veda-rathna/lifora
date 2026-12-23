@@ -225,11 +225,12 @@ private fun TabLabel(label: String, count: Int?) {
 /**
  * Section tabs that never cut a label: as many as fit, then "More", which opens a list of all of them. The phone's back
  * button returns to the section the page opened on before leaving the page. With [icons], More shows only what has no tab, as tiles.
+ * [tight]: rather stand closer together than put the last ones under More.
  */
 @Composable
 fun <T> OverflowTabs(
     items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier, counts: Map<T, Int> = emptyMap(),
-    tabletCap: Int = 5, wideCap: Int = 7, icons: Map<T, androidx.compose.ui.graphics.vector.ImageVector> = emptyMap(),
+    tabletCap: Int = 5, wideCap: Int = 7, icons: Map<T, androidx.compose.ui.graphics.vector.ImageVector> = emptyMap(), tight: Boolean = false,
 ) {
     val start = androidx.compose.runtime.saveable.rememberSaveable { mutableListOf<Any?>(value) }
     androidx.activity.compose.BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) { @Suppress("UNCHECKED_CAST") onChange(start[0] as T) }
@@ -251,7 +252,9 @@ fun <T> OverflowTabs(
             if (withMore) ws += moreW
             return ws.sum() + gap * (ws.size - 1) <= avail
         }
-        var n = if (cap >= all && fits(all, false)) all else {
+        // TabLabel leaves 12dp beside a label; TabRow can do with 8dp
+        val closer = widths.sumOf { maxOf(it - 8.dp.roundToPx(), (TabMin * 5 / 6).roundToPx()) }
+        var n = if (cap >= all && (fits(all, false) || tight && closer <= avail)) all else {
             var k = minOf(cap, all - 1)
             while (k > 1 && !fits(k, true)) k--
             maxOf(1, k)
