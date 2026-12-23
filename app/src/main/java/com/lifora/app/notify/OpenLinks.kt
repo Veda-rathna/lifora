@@ -1,9 +1,6 @@
 package com.lifora.app.notify
 
 import android.content.Intent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.ShellModal
@@ -48,9 +45,6 @@ object OpenLinks {
     /** A link waiting for the app to open it (set by MainActivity, cleared when handled). */
     val pending = MutableStateFlow<String?>(null)
 
-    /** `&voice=1` on `?action=quick`: the Add menu starts the microphone by itself, once. */
-    var voiceStart by mutableStateOf(false)
-
     fun offer(intent: Intent?) {
         val url = intent?.getStringExtra(Notifier.EXTRA_OPEN) ?: return
         intent.removeExtra(Notifier.EXTRA_OPEN)
@@ -63,9 +57,6 @@ object OpenLinks {
         val tab = tabOf(t.tab, t.focus)
         if (tab != null) app.go(tab, t.focus)
         if (t.view == "today") app.modal = ShellModal.Today
-        addKind(t.action)?.let {
-            voiceStart = it == AddKind.MENU && t.voice
-            app.add = it
-        }
+        addKind(t.action)?.let { if (it == AddKind.MENU && t.voice) app.modal = ShellModal.Voice() else app.add = it }
     }
 }

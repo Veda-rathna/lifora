@@ -19,10 +19,17 @@ class VoiceTest {
         assertNull(Voice.checkStop(c, 4800))
     }
 
-    @Test fun stopsAfter2SecondsOfSilenceOnceWordsWereHeard() {
+    @Test fun stopsAfterAPauseOnceWordsWereHeard() {
         val c = Voice.heard(Voice.startClock(0), 1000, "pay rent")
         assertNull(Voice.checkStop(c, 1000 + SILENCE_MS - 1))
         assertEquals(StopReason.SILENCE, Voice.checkStop(c, 1000 + SILENCE_MS))
+    }
+
+    @Test fun waitsWhileSomeoneIsStillSpeaking() {
+        val c = Voice.speaking(Voice.heard(Voice.startClock(0), 1000, "pay"), 1000, true)
+        assertNull(Voice.checkStop(c, 1000 + SILENCE_MS + 500))
+        assertEquals(StopReason.SILENCE, Voice.checkStop(c, 1000 + Voice.SPEAKING_MS))
+        assertEquals(StopReason.SILENCE, Voice.checkStop(Voice.speaking(c, 3000, false), 3000 + SILENCE_MS))
     }
 
     @Test fun givesLongerToStartSpeaking() {
@@ -31,7 +38,7 @@ class VoiceTest {
         assertEquals(StopReason.SILENCE, Voice.checkStop(c, START_MS))
     }
 
-    @Test fun stopsAt20SecondsEvenWhenStillTalking() {
+    @Test fun stopsAtTheLimitEvenWhenStillTalking() {
         var c = Voice.startClock(0)
         var t = 1000L
         while (t < MAX_MS) { c = Voice.heard(c, t, "words"); t += 1000 }

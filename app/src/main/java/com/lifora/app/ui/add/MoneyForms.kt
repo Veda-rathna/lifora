@@ -19,8 +19,6 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Ids
-import com.lifora.app.domain.Parsed
-import com.lifora.app.domain.Quick
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
 import com.lifora.app.model.Payment
@@ -38,9 +36,7 @@ import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Space
-import com.lifora.app.ui.voice.MicButton
-import com.lifora.app.ui.voice.MicStatus
-import com.lifora.app.ui.voice.rememberMic
+import com.lifora.app.ui.voice.VoiceButton
 import kotlinx.coroutines.launch
 
 // ---------- expense ----------
@@ -71,18 +67,11 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
             onClose()
         },
     ) {
-        // "Say it, e.g. Petrol 500": the words are read like Quick add; an expense fills amount, date, category and note
-        val mic = if (expense == null) rememberMic(onText = { t ->
-            val r = Quick.parseEntry(t, today(), state)
-            if (r is Parsed.Expense) e = e.copy(amount = r.amount, date = r.date, categoryId = r.categoryId ?: e.categoryId, note = r.note.ifEmpty { null })
-        }) else null
         Field("Amount") {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    AmountField(if (e.amount == 0.0) null else e.amount, { e = e.copy(amount = it ?: 0.0) }, Modifier.weight(1f), currency = cur)
-                    if (mic != null) MicButton(mic, label = "Say it, e.g. Petrol 500")
-                }
-                if (mic != null) MicStatus(mic)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                AmountField(if (e.amount == 0.0) null else e.amount, { e = e.copy(amount = it ?: 0.0) }, Modifier.weight(1f), currency = cur)
+                // saying it instead closes this form, so only while nothing is filled in
+                if (expense == null && e.amount == 0.0 && e.note.isNullOrEmpty()) VoiceButton(money = true, onOpen = onClose)
             }
         }
         // most used categories first

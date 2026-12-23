@@ -48,7 +48,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.lifora.app.notify.OpenLinks
 import com.lifora.app.ui.components.GlassDialog
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassPanel
@@ -61,9 +60,7 @@ import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
-import com.lifora.app.ui.voice.MicButton
-import com.lifora.app.ui.voice.MicStatus
-import com.lifora.app.ui.voice.rememberMic
+import com.lifora.app.ui.voice.VoiceButton
 
 private class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector)
 
@@ -106,14 +103,6 @@ fun AddMenu(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () ->
 internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, onClose: () -> Unit, money: Boolean = false) {
     var text by remember { mutableStateOf("") }
     fun submit() { val v = text.trim(); if (v.isNotEmpty()) onQuick(v) }
-    // ?action=quick&voice=1 starts the mic by itself, once
-    val shell = com.lifora.app.ui.shell.LocalApp.current
-    val autoVoice = remember {
-        val fromLink = shell.quickStart?.voice == true
-        shell.quickStart = null
-        (OpenLinks.voiceStart || fromLink).also { OpenLinks.voiceStart = false }
-    }
-    val mic = rememberMic(onText = { text = it }, autoStart = autoVoice)
     Column(Modifier.fillMaxWidth()) {
         SheetHeader(if (money) "Add to Money" else "Add new", onClose)
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = Space.sm)) {
@@ -122,10 +111,8 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
                     text, { text = it }, Modifier.weight(1f), placeholder = if (money) "Petrol 500" else "Pay rent 15k on 5th", description = "Type it", pill = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
-                MicButton(mic)
-                if (text.isNotBlank()) GlassIconButton(Icons.Outlined.ArrowUpward, "Add", { submit() }, primary = true)
+                if (text.isNotBlank()) GlassIconButton(Icons.Outlined.ArrowUpward, "Add", { submit() }, primary = true) else VoiceButton(money, onOpen = onClose)
             }
-            MicStatus(mic, Modifier.padding(horizontal = Space.lg))
             // one tile per row on very small screens and with large text, so no name breaks inside a word
             val cfg = LocalConfiguration.current
             for (pair in (if (money) MONEY_ITEMS else ITEMS).chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

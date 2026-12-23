@@ -60,13 +60,13 @@ object Quick {
     private val HABIT_WORDS = listOf("gym", "walk", "run", "jog", "yoga", "read", "reading", "meditate", "water", "workout", "exercise", "study", "practice")
     private val SPEND_WORDS = listOf("spent", "paid", "bought", "gave")
     private val INCOME_WORDS = listOf("got", "received", "salary", "credited", "income")
-    private val FAMILY_WORDS = listOf(
+    internal val FAMILY_WORDS = listOf(
         "dad", "daddy", "father", "appa", "amma", "mom", "mum", "mummy", "mother", "brother", "sister", "anna", "akka", "thambi", "thangachi", "thangai",
         "uncle", "aunty", "aunt", "mama", "mami", "chithi", "chithappa", "periyappa", "periyamma", "thatha", "paati", "grandpa", "grandma", "grandfather", "grandmother",
         "son", "daughter", "wife", "husband", "family", "parents",
     )
     private val LONG_HABITS = listOf("gym", "workout", "exercise", "yoga", "study")
-    private val UNIT_WORDS = setOf(
+    internal val UNIT_WORDS = setOf(
         "day", "days", "week", "weeks", "month", "months", "year", "years", "hour", "hours", "hr", "hrs", "min", "mins", "minute", "minutes",
         "page", "pages", "time", "times", "people", "glass", "glasses", "km", "kms", "kg", "rounds", "reps", "sets", "items", "am", "pm", "cups", "steps",
     )
@@ -74,14 +74,18 @@ object Quick {
     /** First matching keyword wins, so more specific groups come first. */
     private val CATEGORY_WORDS: List<Pair<String, List<String>>> = listOf(
         "insurance" to listOf("insurance", "premium"),
-        "home" to listOf("rent"),
-        "bills" to listOf("electricity", "water bill", "gas", "broadband", "wifi", "mobile", "recharge"),
-        "transport" to listOf("petrol", "diesel", "fuel", "uber", "ola", "auto", "bus", "train"),
-        "food" to listOf("swiggy", "zomato", "groceries", "vegetables", "milk", "restaurant", "dinner", "lunch"),
-        "health" to listOf("medicine", "doctor", "hospital", "pharmacy"),
-        "education" to listOf("school", "tuition", "books", "course"),
-        "entertainment" to listOf("movie", "netflix"),
-        "shopping" to listOf("clothes", "shoes", "amazon", "flipkart"),
+        "vehicle" to listOf("puncture", "tyre", "tyres", "mechanic", "bike service", "car service", "car wash"),
+        "home" to listOf("rent", "maid", "furniture", "house maintenance"),
+        "bills" to listOf("electricity", "water bill", "gas", "broadband", "wifi", "mobile", "recharge", "internet", "phone bill", "current bill", "eb bill", "postpaid", "airtel", "jio"),
+        "transport" to listOf("petrol", "diesel", "fuel", "uber", "ola", "auto", "bus", "train", "cab", "taxi", "rapido", "metro", "flight", "toll", "parking", "fastag"),
+        "food" to listOf(
+            "swiggy", "zomato", "groceries", "vegetables", "milk", "restaurant", "dinner", "lunch", "breakfast", "tea", "coffee", "snacks", "food", "grocery", "vegetable", "fruits", "fruit", "rice",
+            "meat", "chicken", "mutton", "fish", "egg", "eggs", "hotel", "juice", "bakery", "sweets", "meals", "tiffin", "biryani", "supermarket", "blinkit", "zepto", "instamart", "bigbasket",
+        ),
+        "health" to listOf("medicine", "doctor", "hospital", "pharmacy", "medicines", "medical", "tablets", "clinic", "dentist"),
+        "education" to listOf("school", "tuition", "books", "course", "college", "exam", "stationery", "notebook", "notebooks"),
+        "entertainment" to listOf("movie", "netflix", "cinema", "movies", "hotstar", "spotify"),
+        "shopping" to listOf("clothes", "shoes", "amazon", "flipkart", "shirt", "shirts", "dress", "saree", "myntra", "meesho"),
     )
 
     private val DAY_IDX = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
@@ -146,7 +150,7 @@ object Quick {
     private val LETTERS = Regex("[a-z]+")
     private fun wordsOf(t: String): List<String> = LETTERS.findAll(t.lowercase()).map { it.value }.toList()
 
-    private fun guessCategory(text: String, title: String, st: State): String? {
+    internal fun guessCategory(text: String, title: String, st: State): String? {
         val lower = " ${text.lowercase()} "
         val words = wordsOf(text).toSet()
         fun have(id: String) = st.categories.any { it.id == id }
