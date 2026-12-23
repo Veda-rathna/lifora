@@ -16,17 +16,23 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.BackStack
+import com.lifora.app.platform.IS_MAC
+import com.lifora.app.platform.Zoom
 import com.lifora.app.ui.components.GlassForm
 import com.lifora.app.ui.theme.Lc
 import kotlinx.coroutines.launch
 
+/** How this system writes a shortcut: "Ctrl+N", and on a Mac "\u2318N". */
+fun keyText(keys: String): String = if (!IS_MAC) keys else if (keys == "Alt+Left") "\u2318[" else keys.replace("Ctrl+", "\u2318")
+
 /** A shortcut of the whole window: its keys as shown to the person, what it does, and when it matches. */
-class Shortcut(val keys: String, val what: String, val key: Key, val ctrl: Boolean = false, val alt: Boolean = false, val shift: Boolean = false, val run: (AppController, BackStack) -> Unit)
+class Shortcut(keys: String, val what: String, val key: Key, val ctrl: Boolean = false, val alt: Boolean = false, val shift: Boolean = false, val run: (AppController, BackStack) -> Unit) { val keys = keyText(keys) }
 
 /** The pages in the order of the side bar, for Ctrl+1 to Ctrl+9 and Ctrl+0. */
 val SHORTCUT_PAGES: List<Pair<String, (AppController) -> Unit>> =
@@ -42,15 +48,20 @@ val SHORTCUTS: List<Shortcut> = listOf(
     Shortcut("Ctrl+D", "Today at a glance", Key.D, ctrl = true) { a, _ -> a.modal = ShellModal.Today },
 ) + SHORTCUT_PAGES.mapIndexed { i, (name, go) -> Shortcut("Ctrl+${(i + 1) % 10}", name, DIGITS[i], ctrl = true) { a, _ -> go(a) } } + listOf(
     Shortcut("Ctrl+,", "Settings", Key.Comma, ctrl = true) { a, _ -> a.open(Place.SETTINGS) },
+    Shortcut("Ctrl++", "Everything larger", Key.Equals, ctrl = true) { a, _ -> Zoom.step(a.prefs, 1) },
+    Shortcut("Ctrl+-", "Everything smaller", Key.Minus, ctrl = true) { a, _ -> Zoom.step(a.prefs, -1) },
     Shortcut("F5", "Sync now", Key.F5) { a, _ -> a.scope.launch { a.session.sync() } },
-    Shortcut("Alt+Left", "Back", Key.DirectionLeft, alt = true) { a, b -> if (!b.back()) a.back() },
+    if (IS_MAC) Shortcut("Alt+Left", "Back", Key.LeftBracket, ctrl = true) { a, b -> if (!b.back()) a.back() } else Shortcut("Alt+Left", "Back", Key.DirectionLeft, alt = true) { a, b -> if (!b.back()) a.back() },
     Shortcut("Esc", "Back, or close a box", Key.Escape) { a, b -> if (!b.back()) a.back() },
 )
 
 /** Runs the shortcut [e] means; false when it means none, so typing goes on as usual. Boxes that are open get the keys first. */
 fun handleShortcut(e: KeyEvent, app: AppController, back: BackStack): Boolean {
     if (e.type != KeyEventType.KeyDown || app.add != null || app.modal != null || app.asking != null) return false
-    val s = SHORTCUTS.firstOrNull { it.key == e.key && it.ctrl == e.isCtrlPressed && it.alt == e.isAltPressed && it.shift == e.isShiftPressed } ?: return false
+    // a Mac has its own key for this; "+" needs Shift on most keyboards
+    val ctrl = if (IS_MAC) e.isMetaPressed else e.isCtrlPressed
+    val key = when (e.key) { Key.Plus, Key.NumPadAdd -> Key.Equals; Key.NumPadSubtract -> Key.Minus; else -> e.key }
+    val s = SHORTCUTS.firstOrNull { it.key == key && it.ctrl == ctrl && it.alt == e.isAltPressed && (it.shift == e.isShiftPressed || key == Key.Equals) } ?: return false
     s.run(app, back)
     return true
 }

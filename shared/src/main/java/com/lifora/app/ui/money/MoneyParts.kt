@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.CardWall
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.width
@@ -63,9 +66,10 @@ internal fun SubTitle(text: String, modifier: Modifier = Modifier, gap: Dp = Spa
     Text(text, modifier.padding(bottom = gap), style = MaterialTheme.typography.titleSmall)
 }
 
-/** Cards side by side from 820dp, stacked below it (web .two-col). */
+/** Cards side by side from 820dp, stacked below it (web .two-col). On a computer each card moves up under the one above it (see [CardWall]). */
 @Composable
 internal fun TwoCol(items: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
+    if (IS_COMPUTER) return CardWall(items, pageColumns(), modifier)
     if (screenWidthDp() >= 820) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             for (pair in items.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.Top) {

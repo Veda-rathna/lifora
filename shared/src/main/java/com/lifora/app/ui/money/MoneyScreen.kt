@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,7 +116,7 @@ internal val MONEY_VIEWS = listOf(
 
 private val FOCUS_TABS = setOf("accounts", "bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received")
 private val NARROW = pageWidth(760.dp)
-private val WIDE = 1100.dp
+private val WIDE = pageWidth(1100.dp)
 
 /** What the Money tab shows: a section, or the account or group [open] in it. */
 private data class MoneyPage(val view: String, val open: String?) { val wide get() = view == "overview" || view == "report" }
@@ -314,10 +315,11 @@ internal fun PeriodPicker(period: String, setPeriod: (String) -> Unit, range: Ra
             if (period != "custom") {
                 IconButton({ setRange(Finance.shiftRange(period, range, -1)) }, Modifier.width(40.dp)) { Icon(Icons.Outlined.ChevronLeft, "Previous") }
                 Text(
-                    shortLabel(range.from, range.to, period), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                    shortLabel(range.from, range.to, period), if (IS_COMPUTER) Modifier.widthIn(min = 96.dp) else Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 IconButton({ setRange(Finance.shiftRange(period, range, 1)) }, Modifier.width(40.dp)) { Icon(Icons.Outlined.ChevronRight, "Next") }
+                if (IS_COMPUTER) Spacer(Modifier.weight(1f))
             } else Spacer(Modifier.weight(1f))
             MoreMenu("More for this period", more)
         }

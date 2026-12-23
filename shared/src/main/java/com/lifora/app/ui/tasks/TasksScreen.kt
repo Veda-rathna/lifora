@@ -1,5 +1,7 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.components.Columns
+import com.lifora.app.ui.components.pageColumns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -185,6 +187,8 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             val hideTools = kept(at == tab, hideTools)
             val lists = TABS.first { at in it.lists }.lists
             val rows = rememberLazyListState()
+            // a line of text across a very wide window is hard to follow
+            val columns = pageColumns().coerceAtMost(2)
             ScrollBar(rows)
             LazyColumn(
                 Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), rows,
@@ -217,9 +221,9 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                 else if (list.isEmpty()) item("empty") {
                     if (narrowed) EmptyState("Nothing matches", "Try another word or fewer filters.", actionLabel = "Clear", onAction = { q = ""; cat = null; plan = ""; area = null; tag = null }, icon = Icons.Outlined.Search)
                     else TabEmpty(at) { app.add = AddKind.TASK }
-                } else items(list, key = { it.id }) { t ->
+                } else items(list.chunked(columns), key = { it[0].id }) { line -> Columns(line, columns) { t ->
                     // rows below one that left slide up; nothing fades, the row does that itself
-                    Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { TaskRow(
+                    Box(if (columns == 1) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null) else Modifier) { TaskRow(
                         t, at, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
                         areaLabel = areaLabel(t), stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) },
                         onOpen = { editId = t.id },
@@ -227,7 +231,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                         onDetails = { app.whenFree(t) { completeId = t.id } },
                         onWait = { waitId = t.id },
                     ) }
-                }
+                } }
             }
         }
     }

@@ -58,6 +58,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.glass
+import com.lifora.app.platform.IS_COMPUTER
+import androidx.compose.foundation.layout.width
 
 /**
  * The switch: the knob swells while it crosses, like the reference. Draws only; the row around it takes the tap and says
@@ -137,21 +139,21 @@ fun <T> GlassTabs(
         }
         scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
     }
-    Box(modifier.height(48.dp).liquidGlass(CircleShape)) {
+    Box(modifier.height(TRACK).liquidGlass(TrackShape)) {
         Box(
-            Modifier.padding(4.dp).clip(CircleShape).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            Modifier.padding((TRACK - PILL) / 2).clip(TrackShape).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                 drawContent()
                 val f = 28.dp.toPx()
                 if (scroll.value > 0) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, f), blendMode = BlendMode.DstIn)
                 if (scroll.value < scroll.maxValue) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - f, size.width), blendMode = BlendMode.DstIn)
             }.then(if (stretch) Modifier.fillMaxWidth() else Modifier).horizontalScroll(scroll),
         ) {
-            GlassTravel(value, { spots[value] }, 40.dp) {
+            GlassTravel(value, { spots[value] }, PILL) {
                 TabRow({ if (stretch) scroll.viewportSize else 0 }) {
                     for ((v, label) in items) {
                         val on = v == value
                         Row(
-                            Modifier.onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(40.dp)
+                            Modifier.onPlaced { spots[v] = TabSpot(it.positionInParent().x.toInt(), it.size.width) }.height(PILL)
                                 .clickable(role = tabRole, interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(v) }
                                 .semantics { role = tabRole; selected = on; description(v)?.let { contentDescription = it } },
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
@@ -166,6 +168,11 @@ fun <T> GlassTabs(
         }
     }
 }
+
+/** A mouse needs less height than a finger, and beside square fields a track with square corners looks calmer. */
+private val TRACK = if (IS_COMPUTER) 36.dp else 48.dp
+private val PILL = if (IS_COMPUTER) 30.dp else 40.dp
+private val TrackShape = if (IS_COMPUTER) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else CircleShape
 
 /** The narrowest pill: clearly wider than its 40dp height, so it never looks cut off. */
 private val TabMin = 52.dp
@@ -206,7 +213,7 @@ internal fun tabWidths(labels: List<Int>, track: Int, min: Int, padMin: Int, pad
 @Composable
 private fun TabRow(track: () -> Int, content: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content) { tabs, _ ->
-        val h = 40.dp.roundToPx()
+        val h = PILL.roundToPx()
         val w = tabWidths(tabs.map { it.maxIntrinsicWidth(h) }, track(), TabMin.roundToPx(), 8.dp.roundToPx(), 14.dp.roundToPx())
         val placed = tabs.mapIndexed { i, t -> t.measure(androidx.compose.ui.unit.Constraints.fixed(w[i], h)) }
         layout(w.sum(), h) { var x = 0; for (p in placed) { p.place(x, 0); x += p.width } }
@@ -237,6 +244,7 @@ fun <T> OverflowTabs(
     val start = androidx.compose.runtime.saveable.rememberSaveable { mutableListOf<Any?>(value) }
     BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) { @Suppress("UNCHECKED_CAST") onChange(start[0] as T) }
     val w = screen().screenWidthDp
+    if (IS_COMPUTER) return PageTabs(items, value, onChange, modifier, counts)
     val cap = if (w >= 1200) wideCap else if (w >= 600) tabletCap else items.size
     var more by remember { androidx.compose.runtime.mutableStateOf(false) }
     var behind by remember { androidx.compose.runtime.mutableStateOf(emptyList<Pair<T, String>>()) }
@@ -280,14 +288,14 @@ fun <T> OverflowTabs(
     }
 }
 
-/** Two or three choices side by side in one glass track. When the labels do not fit (large text) it becomes a [SelectField]. */
+/** Two or three choices side by side in one glass track. When the labels do not fit (large text) it becomes a [SelectField]. On a computer it is as wide as it needs to be. */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.ui.layout.SubcomposeLayout(modifier.fillMaxWidth()) { cs ->
         val loose = cs.copy(minWidth = 0, minHeight = 0)
         val need = options.sumOf { (_, l) -> subcompose("m-$l") { TabLabel(l, null) }.first().measure(loose).width }
         val body = subcompose("body") {
-            if (need <= cs.maxWidth - 8.dp.roundToPx()) GlassTabs(options, value, onChange, Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
+            if (need <= cs.maxWidth - 8.dp.roundToPx()) GlassTabs(options, value, onChange, if (IS_COMPUTER) Modifier.width((need.toDp() + 24.dp * options.size).coerceAtMost(cs.maxWidth.toDp())) else Modifier.fillMaxWidth(), stretch = true, tabRole = Role.RadioButton)
             else SelectField(options.mapIndexed { i, o -> "$i" to o.second }, "${options.indexOfFirst { it.first == value }}", { onChange(options[it.toInt()].first) })
         }.map { it.measure(loose) }
         layout(cs.maxWidth, body.maxOf { it.height }) { body.forEach { it.place(0, 0) } }

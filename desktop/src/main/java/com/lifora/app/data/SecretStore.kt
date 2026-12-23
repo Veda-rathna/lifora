@@ -1,10 +1,12 @@
 package com.lifora.app.data
 
+import com.lifora.app.platform.IS_MAC
 import com.lifora.app.platform.IS_WINDOWS
 import com.lifora.app.platform.PlatformContext
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Pointer
+import com.sun.jna.ptr.IntByReference
 import com.sun.jna.ptr.PointerByReference
 import com.sun.jna.platform.win32.Crypt32Util
 import java.io.File
@@ -21,7 +23,7 @@ interface SecretStore {
     companion object {
         fun ofSystem(ctx: PlatformContext): SecretStore {
             val file = File(ctx.filesDir, "google.key")
-            return if (IS_WINDOWS) WindowsStore(file) else KeyringStore(PrivateFile(file))
+            return if (IS_WINDOWS) WindowsStore(file) else if (IS_MAC) KeychainStore(PrivateFile(file)) else KeyringStore(PrivateFile(file))
         }
     }
 }
@@ -77,6 +79,36 @@ internal class KeyringStore(private val other: SecretStore) : SecretStore {
             val s = schema ?: return@runCatching false
             if (secret == null) { lib!!.secret_password_clear_sync(s, null, e, *which); true }
             else lib!!.secret_password_store_sync(s, null, "Lifora: Google Drive", secret, null, e, *which) && e.value == null
+        }.getOrDefault(false)
+        // one place only, or an old key could be read later
+        other.write(if (done) null else secret)
+    }
+}
+
+/** The person's keychain on a Mac. When it cannot be used, [other] keeps the key. */
+internal class KeychainStore(private val other: SecretStore, private val service: String = "Lifora: Google Drive") : SecretStore {
+    @Suppress("FunctionName")
+    private interface Security : Library {
+        fun SecKeychainFindGenericPassword(chain: Pointer?, sLen: Int, s: ByteArray, aLen: Int, a: ByteArray, pLen: IntByReference?, p: PointerByReference?, item: PointerByReference?): Int
+        fun SecKeychainAddGenericPassword(chain: Pointer?, sLen: Int, s: ByteArray, aLen: Int, a: ByteArray, pLen: Int, p: ByteArray, item: PointerByReference?): Int
+        fun SecKeychainItemDelete(item: Pointer): Int
+        fun SecKeychainItemFreeContent(attributes: Pointer?, data: Pointer): Int
+    }
+    private val lib: Security? by lazy { runCatching { Native.load("Security", Security::class.java) }.getOrNull() }
+    private val s get() = service.toByteArray()
+    private val a = "google".toByteArray()
+
+    override fun read(): String? = other.read() ?: runCatching {
+        val n = IntByReference(); val p = PointerByReference()
+        if (lib!!.SecKeychainFindGenericPassword(null, s.size, s, a.size, a, n, p, null) != 0) return null
+        String(p.value.getByteArray(0, n.value), Charsets.UTF_8).also { lib!!.SecKeychainItemFreeContent(null, p.value) }
+    }.getOrNull()
+
+    override fun write(secret: String?) {
+        val done = runCatching {
+            val old = PointerByReference()
+            if (lib!!.SecKeychainFindGenericPassword(null, s.size, s, a.size, a, null, null, old) == 0) lib!!.SecKeychainItemDelete(old.value)
+            secret == null || secret.toByteArray().let { lib!!.SecKeychainAddGenericPassword(null, s.size, s, a.size, a, it.size, it, null) } == 0
         }.getOrDefault(false)
         // one place only, or an old key could be read later
         other.write(if (done) null else secret)

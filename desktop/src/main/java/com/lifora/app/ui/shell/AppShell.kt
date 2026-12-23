@@ -76,7 +76,9 @@ import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Offline
 import com.lifora.app.model.User
 import com.lifora.app.platform.LocalBack
+import com.lifora.app.platform.LocalFrame
 import com.lifora.app.platform.LocalScreen
+import com.lifora.app.platform.WindowFrame
 import com.lifora.app.platform.Screen
 import com.lifora.app.platform.platformContext
 import com.lifora.app.ui.components.GlassAsk
@@ -117,12 +119,15 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> MessagePill(d) } }) {
         BoxWithConstraints(Modifier.fillMaxSize().ambient(Lc)) {
             val small = maxWidth < SMALL_WINDOW.dp
-            val side = if (small) SIDE_SMALL else SIDE
-            val screen = Screen((maxWidth - side).value.toInt(), maxHeight.value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)
+            // on a Mac the three round buttons of the window stand over the side bar
+            val mac = LocalFrame.current.kind == WindowFrame.Kind.MAC
+            val top = LocalFrame.current.room
+            val side = if (!small) SIDE else if (mac) SIDE_SMALL + 10.dp else SIDE_SMALL
+            val screen = Screen((maxWidth - side).value.toInt(), (maxHeight - top).value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)
             CompositionLocalProvider(LocalScreen provides screen, LocalOwnLight provides false, LocalBottomBar provides 24.dp) {
                 Row(Modifier.fillMaxSize()) {
                     SideBar(app, tab, small, Modifier.width(side))
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Box(Modifier.weight(1f).fillMaxHeight().padding(top = top)) {
                         NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
                             for (t in Tab.entries) composable("${t.route}?focus={focus}", listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
                                 // starts as the route's focus; AppController.go changes it while the page stays open
@@ -155,14 +160,14 @@ private fun SideBar(app: AppController, tab: Tab, small: Boolean, modifier: Modi
     val state = appState()
     val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= com.lifora.app.domain.Dates.today()) }
     Row(modifier.fillMaxHeight().background(Color(0x40000000))) {
-        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (small) 10.dp else 12.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (small) 10.dp else 12.dp).padding(top = if (LocalFrame.current.kind == WindowFrame.Kind.MAC) LocalFrame.current.room + 6.dp else 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = if (small) 0.dp else 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (small) Arrangement.Center else Arrangement.spacedBy(10.dp)) {
                 Icon(LiforaLogo, null, Modifier.size(22.dp), tint = c.ink)
                 if (!small) Text("Lifora", style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(10.dp))
-            SideItem(Icons.Outlined.Add, "Add", small, keys = "Ctrl+N", filled = true) { app.add = AddKind.MENU }
-            SideItem(Icons.Outlined.Search, "Search", small, keys = "Ctrl+K") { app.modal = ShellModal.Search }
+            SideItem(Icons.Outlined.Add, "Add", small, keys = keyText("Ctrl+N"), filled = true) { app.add = AddKind.MENU }
+            SideItem(Icons.Outlined.Search, "Search", small, keys = keyText("Ctrl+K")) { app.modal = ShellModal.Search }
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (t in Tab.PHONE_MAIN) SideItem(t.icon, t.label, small, on = tab == t) { app.go(t) }

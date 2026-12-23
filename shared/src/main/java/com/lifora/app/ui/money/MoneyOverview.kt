@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.domain.money
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -183,7 +184,7 @@ private fun nothingYet(s: State) = s.manualExpenses.isEmpty() && s.incomes.isEmp
 @Composable
 private fun LinkRow(label: String, value: String, bad: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 34.dp else 48.dp).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)

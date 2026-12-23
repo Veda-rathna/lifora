@@ -11,7 +11,7 @@ object Startup {
     private const val RUN = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
     private const val NAME = "Lifora"
     val program: String? = System.getProperty("jpackage.app-path")
-    private val entry get() = File(System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.config"), "autostart/lifora.desktop")
+    private val entry get() = if (IS_MAC) File(System.getProperty("user.home"), "Library/LaunchAgents/com.lifora.app.plist") else File(System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.config"), "autostart/lifora.desktop")
 
     var on: Boolean
         get() = runCatching { if (IS_WINDOWS) Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN, NAME) else entry.exists() }.getOrDefault(false)
@@ -19,8 +19,22 @@ object Startup {
             val p = program ?: return
             runCatching {
                 if (IS_WINDOWS) { if (v) Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, RUN, NAME, "\"$p\" $QUIET") else Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN, NAME) }
+                else if (v && IS_MAC) { entry.parentFile.mkdirs(); entry.writeText(launchAgent(p)) }
                 else if (v) { entry.parentFile.mkdirs(); entry.writeText("[Desktop Entry]\nType=Application\nName=Lifora\nExec=\"$p\" $QUIET\nX-GNOME-Autostart-enabled=true\n") }
                 else entry.delete()
             }
         }
+
+    /** What a Mac reads at sign-in. */
+    internal fun launchAgent(program: String): String {
+        val p = program.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>com.lifora.app</string>
+<key>ProgramArguments</key><array><string>$p</string><string>$QUIET</string></array>
+<key>RunAtLoad</key><true/>
+</dict></plist>
+"""
+    }
 }

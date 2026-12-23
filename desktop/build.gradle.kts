@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.compose.desktop)
 }
 
-val appVersion = "1.0.0"
+val appVersion = "1.1.0"
 
 // The Google client of type "Desktop app" (docs/GOOGLE_DRIVE.md). Never committed; without it the app works, but cannot connect to Google.
 val google = Properties().apply {
@@ -57,10 +57,12 @@ compose.desktop {
     application {
         mainClass = "com.lifora.app.MainKt"
         jvmArgs += listOf("-Xmx512m", "-Dfile.encoding=UTF-8")
-        // lets Main.kt give the window its name on Linux
-        if (org.gradle.internal.os.OperatingSystem.current().isLinux) jvmArgs += "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
+        // lets Main.kt give the window its name on Linux and LinuxFrame.kt hand it to the window manager
+        if (org.gradle.internal.os.OperatingSystem.current().isLinux) jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED", "--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
+        // the window belongs to the dark app, whatever the Mac is set to
+        if (org.gradle.internal.os.OperatingSystem.current().isMacOsX) jvmArgs += "-Dapple.awt.application.appearance=NSAppearanceNameDarkAqua"
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm)
+            targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Dmg)
             packageName = "Lifora"
             packageVersion = appVersion
             description = "Tasks, money, habits and renewals in one place"
@@ -75,6 +77,13 @@ compose.desktop {
                 dirChooser = true
                 // never change: it is how Windows knows a new version replaces the old one
                 upgradeUuid = "7b1f7a52-52c7-4f0e-9d3b-2f5c2f0a9c41"
+            }
+            macOS {
+                iconFile.set(project.file("icons/lifora.icns"))
+                bundleID = "com.lifora.app"
+                appCategory = "public.app-category.productivity"
+                dockName = "Lifora"
+                minimumSystemVersion = "12.0"
             }
             linux {
                 iconFile.set(project.file("icons/lifora.png"))

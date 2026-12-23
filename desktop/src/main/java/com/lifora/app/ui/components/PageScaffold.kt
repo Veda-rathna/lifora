@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import com.lifora.app.ui.theme.Space
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, @Suppress("UNUSED_PARAMETER") showBell: Boolean = true, onBack: (() -> Unit)? = null, @Suppress("UNUSED_PARAMETER") voice: Boolean = false) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, top = if (com.lifora.app.platform.LocalFrame.current.height > 0.dp) 2.dp else 20.dp, bottom = 10.dp).heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (onBack != null) GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack)
         Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         if (addLabel != null && onAdd != null) PrimaryButton(addLabel, onAdd, icon = Icons.Outlined.Add)

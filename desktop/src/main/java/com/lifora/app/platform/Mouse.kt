@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,5 +66,19 @@ fun BoxScope.ScrollBar(state: ScrollableState) {
     Box(Modifier.matchParentSize().zIndex(1f)) { VerticalScrollbar(adapter, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 3.dp), style = BAR) }
 }
 
-/** The most a page's column takes: wide enough to fill a usual window, not so wide that a row's ends lose each other. */
-fun pageWidth(@Suppress("UNUSED_PARAMETER") phone: Dp): Dp = 1040.dp
+/** The most a page's column takes: no limit of its own, [pageEdge] keeps every page of the window to the same two lines. */
+fun pageWidth(@Suppress("UNUSED_PARAMETER") phone: Dp): Dp = Dp.Infinity
+
+/** Wider than this a page does not get: on a very wide screen a row's ends would lose each other. */
+private const val PAGE_MOST = 1640
+
+/**
+ * The room left and right of a page's content. A page fills the window; only on a very wide one it stays in the middle. It is part of the page's own
+ * padding, so the scroll bar stands at the edge of the window and the mouse wheel works everywhere.
+ */
+@Composable
+@ReadOnlyComposable
+fun pageEdge(): Dp {
+    val w = LocalScreen.current.screenWidthDp
+    return maxOf(if (w < 760) 20 else 28, (w - PAGE_MOST) / 2).dp
+}

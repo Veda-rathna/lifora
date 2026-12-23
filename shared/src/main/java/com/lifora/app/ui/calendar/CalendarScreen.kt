@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.platformContext
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.kept
@@ -179,8 +180,10 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     val closeSearch = { query = ""; searchOpen = false }
     val titleText = if (searching) "Search" else CalLayout.title(view, cursor, range.days, phone)
 
+    Column(Modifier.fillMaxSize()) {
+    if (IS_COMPUTER) PageHeader("Calendar")
     Column(Modifier.fillMaxSize().pageLight().statusBarsPadding().padding(horizontal = if (phone) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
-        if (!phone && !short) Box(Modifier.padding(horizontal = 0.dp)) { PageHeader("Calendar") }
+        if (!IS_COMPUTER && !phone && !short) Box(Modifier.padding(horizontal = 0.dp)) { PageHeader("Calendar") }
         if (phone || short) Spacer(Modifier.size(Space.sm))
 
         // ---------- toolbar ----------
@@ -284,6 +287,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             }
         }
         if (phone || short) Spacer(Modifier.size(4.dp))
+    }
     }
 
     // ---------- sheets ----------

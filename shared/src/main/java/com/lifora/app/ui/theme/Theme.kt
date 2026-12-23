@@ -9,6 +9,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.unit.Dp
+import com.lifora.app.platform.pageEdge
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
@@ -74,7 +77,11 @@ data class LiforaColors(
 val LocalLiforaColors = staticCompositionLocalOf { LiforaColors() }
 
 /** Spacing steps (tokens.css --sp-*) and sizes. */
-object Space { val xs = 4.dp; val sm = 8.dp; val md = 12.dp; val lg = 16.dp; val xl = 24.dp; val xxl = 32.dp; val pageX = 16.dp; val tap = TOUCH; val row = ROW }
+object Space {
+    val xs = 4.dp; val sm = 8.dp; val md = 12.dp; val lg = 16.dp; val xl = 24.dp; val xxl = 32.dp; val tap = TOUCH; val row = ROW
+    /** The room left and right of everything on a page: its title, its tabs and its cards all start here, so they line up. */
+    val pageX: Dp @Composable @ReadOnlyComposable get() = pageEdge()
+}
 
 
 private val type = Typography(
