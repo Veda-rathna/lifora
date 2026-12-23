@@ -38,6 +38,9 @@ there is loaded the usual way. After large changes make it again: start the buil
 The Mac app is not signed with an Apple account. Drag it to Applications and open it; at the warning press Done, then System Settings, Privacy & Security, Open Anyway. Once for each version.
 The Windows installers are not signed, so Windows shows "Windows protected your PC" at the first start: More info, Run anyway.
 
+## iPhone
+`./gradlew :ios:compileTestKotlinIosArm64` checks all of its Kotlin, on any computer. The app itself, its tests on a simulator and the file to install come from the GitHub workflow "iPhone app": [IPHONE.md](IPHONE.md).
+
 ## Trying something out next to the real app
 `./gradlew assembleLab` makes `app/build/outputs/apk/lab/app-lab.apk`: the release build under its own name ("Lifora Test", `com.lifora.app.lab`), so it
 installs beside the real app. It has its own data on the phone, and needs its own Android client to connect Google Drive.

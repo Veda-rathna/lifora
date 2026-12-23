@@ -1,9 +1,9 @@
-# Lifora Android, Windows, Linux and Mac
+# Lifora Android, iPhone, Windows, Linux and Mac
 
-Native Kotlin + Compose apps: `app/` (Android), `desktop/` (Windows, Linux, Mac), `shared/` (code of both; never android.* or java.awt.* there), `phone/` (code of the phones only, same rule). Since 3.0.0 it is separate from the web app (repo Veda-rathna/remember-app): no shared account, server or data.
+Native Kotlin + Compose apps: `app/` (Android), `ios/` (iPhone, docs/IPHONE.md), `desktop/` (Windows, Linux, Mac), `shared/` (code of both; never android.* or java.awt.* there), `phone/` (code of the phones only, same rule). Since 3.0.0 it is separate from the web app (repo Veda-rathna/remember-app): no shared account, server or data.
 The data is on the phone and, when connected, in the person's own Google Drive (docs/GOOGLE_DRIVE.md).
 Read docs/ARCHITECTURE.md before changing anything; docs/inventory.md is the feature checklist; docs/BUILD.md has the commands.
 
 - No emojis in the UI. No WebView.
 - Persisted names on the phone and in the data keep the old name "remember" (preference keys such as remember.focus). Never rename them.
-- Build and run tests before committing: ./gradlew testDebugUnitTest assembleDebug :desktop:test
+- Build and run tests before committing: ./gradlew testDebugUnitTest assembleDebug :desktop:test :ios:compileTestKotlinIosArm64
