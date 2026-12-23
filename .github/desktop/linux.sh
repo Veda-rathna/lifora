@@ -17,7 +17,7 @@ for _ in $(seq 300); do W=$(xdotool search --onlyvisible --name '^Lifora$' 2>/de
 [ -n "$W" ] || { picture no-window; cat /tmp/lifora.log; echo "No Lifora window"; exit 1; }
 echo "window after $(( ($(date +%s%N) - start) / 1000000 )) ms"
 sleep 8; picture start
-echo "memory $(( $(ps -o rss= -p "$(pgrep -f 'bin/Lifora$' | tail -1)") / 1024 )) MB"
+echo "memory $(( $(ps -o rss= -p "$(pgrep -x Lifora | tail -1)") / 1024 )) MB"
 wmctrl -i -r "$W" -b remove,maximized_vert,maximized_horz; sleep 1
 xdotool windowsize "$W" 1000 700 windowmove "$W" 200 100; sleep 1
 size; was="$WIDTH"; x=$X; mid=$((X + 500)); bar=$((Y + 16))
@@ -26,11 +26,11 @@ xdotool mousemove $mid $bar; sleep .3; xdotool mousedown 1; for _ in 1 2 3 4 5 6
 size; check 'dragging the top moves the window' $((X != x)) 1; picture moved
 click $((X + 500)) $((Y + 16)) 2; size; check 'a double click on the top maximises' $((WIDTH > was)) 1; picture maximised
 click $((X + 500)) $((Y + 16)) 2; size; check 'and a second one restores' "$WIDTH" "$was"
-click $((X + WIDTH - 69)) $((Y + 16)); size; check 'the maximise button works' $((WIDTH > was)) 1
-click $((X + WIDTH - 69)) $((Y + 16)); size
-click $((X + WIDTH - 115)) $((Y + 16)); check 'the minimise button works' "$(xprop -id "$W" WM_STATE | grep -c Iconic)" 1
+click $((X + WIDTH - 49)) $((Y + 16)); size; check 'the maximise button works' $((WIDTH > was)) 1
+click $((X + WIDTH - 49)) $((Y + 16)); size
+click $((X + WIDTH - 79)) $((Y + 16)); check 'the minimise button works' "$(xprop -id "$W" WM_STATE | grep -c Iconic)" 1
 xdotool windowmap "$W" windowactivate "$W"; sleep 1; size
-click $((X + WIDTH - 23)) $((Y + 16)); sleep 6
+click $((X + WIDTH - 19)) $((Y + 16)); sleep 6
 check 'the close button works' "$(xdotool search --onlyvisible --name '^Lifora$' 2>/dev/null | wc -l)" 0
 kill $pid 2>/dev/null
 [ $failed = 0 ] || { cat /tmp/lifora.log; exit 1; }
