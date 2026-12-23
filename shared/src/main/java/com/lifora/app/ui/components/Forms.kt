@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,6 +61,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.screen
+import com.lifora.app.ui.theme.Corners
+import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
@@ -135,15 +136,12 @@ fun Field(label: String, modifier: Modifier = Modifier, hint: String? = null, er
     }
 }
 
-/** One-line fields are full pills; taller ones keep the same corner. */
-val FieldShape = RoundedCornerShape(24.dp)
-
 /** The glass box every input sits in (48dp tall at least). */
 @Composable
 internal fun InputBox(modifier: Modifier = Modifier, bad: Boolean = false, pill: Boolean = false, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Box(
         modifier.fillMaxWidth().heightIn(min = Space.tap)
-            .glass(Lc, FieldShape, Lc.field).then(if (bad) Modifier.border(1.dp, Lc.bad, FieldShape) else Modifier)
+            .glass(Lc, Corners.Box, Lc.field).then(if (bad) Modifier.border(1.dp, Lc.bad, Corners.Box) else Modifier)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         contentAlignment = Alignment.CenterStart,
     ) { content() }
@@ -191,9 +189,9 @@ fun LTextField(
 @Composable
 fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, sub: String? = null, enabled: Boolean = true) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = Space.row).clip(RoundedCornerShape(12.dp))
+        modifier.fillMaxWidth().heightIn(min = Space.row).pressRow(Modifier
             .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }
-            .semantics(mergeDescendants = true) { stateDescription = if (checked) "On" else "Off" }
+            .semantics(mergeDescendants = true) { stateDescription = if (checked) "On" else "Off" })
             .padding(vertical = Space.xs),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
@@ -209,7 +207,7 @@ fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modi
 @Composable
 fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, sub: String? = null, enabled: Boolean = true) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = Space.tap).clip(RoundedCornerShape(12.dp))
+        modifier.fillMaxWidth().heightIn(min = Space.tap).clip(Corners.Box)
             .clickable(enabled = enabled, role = Role.Checkbox) { onChange(!checked) }
             .semantics(mergeDescendants = true) { toggleableState = if (checked) ToggleableState.On else ToggleableState.Off },
         verticalAlignment = Alignment.CenterVertically,

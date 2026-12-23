@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.onRightClick
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -81,12 +82,12 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
         if (glass) GlassIconButton(Icons.Outlined.MoreHoriz, label, { mouse = null; open = true })
         else IconButton(onClick = { mouse = null; open = true }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = label, tint = Lc.muted) }
         if (open && isWide()) {
-            DropdownMenu(expanded = true, onDismissRequest = { open = false }, offset = mouse?.let { with(LocalDensity.current) { DpOffset(it.x.toDp(), it.y.toDp()) } } ?: DpOffset.Zero, containerColor = Lc.sheet, shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, com.lifora.app.ui.theme.glassRim(Lc))) {
+            DropdownMenu(expanded = true, onDismissRequest = { open = false }, offset = mouse?.let { with(LocalDensity.current) { DpOffset(it.x.toDp(), it.y.toDp()) } } ?: DpOffset.Zero, containerColor = Lc.sheet, shape = Corners.Box, border = androidx.compose.foundation.BorderStroke(1.dp, com.lifora.app.ui.theme.glassRim(Lc))) {
                 for (it in shown) DropdownMenuItem(
                     text = { Text(it.label, color = if (it.danger) Lc.bad else Lc.ink) },
                     leadingIcon = it.icon?.let { ic -> { Icon(ic, null, tint = if (it.danger) Lc.bad else Lc.muted) } },
                     onClick = { open = false; it.onClick() },
-                    modifier = if (IS_COMPUTER) Modifier.height(Space.tap).padding(horizontal = 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) else Modifier.heightIn(min = Space.tap),
+                    modifier = if (IS_COMPUTER) Modifier.height(Space.tap).padding(horizontal = 6.dp).clip(Corners.Pill) else Modifier.heightIn(min = Space.tap),
                 )
             }
         }

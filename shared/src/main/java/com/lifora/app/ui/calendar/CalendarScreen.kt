@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
@@ -85,6 +84,7 @@ import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glassRim
@@ -207,7 +207,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                modifier = (if (phone) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier.weight(1f, fill = false)),
+                                modifier = (if (phone) Modifier.clip(Corners.Box).clickable(onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier.weight(1f, fill = false)),
                             )
                             if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(range.from)}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
                         }
@@ -229,7 +229,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp).heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 4.dp),
                             )
                         }
-                        DropdownMenu(popOpen, { popOpen = false }, containerColor = Lc.sheet, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, glassRim(Lc)), modifier = Modifier.widthIn(max = 340.dp)) {
+                        DropdownMenu(popOpen, { popOpen = false }, containerColor = Lc.sheet, shape = Corners.Box, border = androidx.compose.foundation.BorderStroke(1.dp, glassRim(Lc)), modifier = Modifier.widthIn(max = 340.dp)) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).widthIn(min = 280.dp)) {
                                 if (foldSearch) CalField(query, { query = it }, "Search events", "Search events", Modifier.fillMaxWidth().padding(bottom = 8.dp), leading = Icons.Outlined.Search,
                                     trailing = { if (query.isNotEmpty()) IconTap(Icons.Outlined.Close, "Clear search", { query = "" }, width = 44.dp) else Spacer(Modifier.width(8.dp)) })

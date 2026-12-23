@@ -142,6 +142,9 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 
 - `Modifier.liquidGlass()` (`ui/components/Glass.kt`): real glass for what floats over a moving page (header buttons, section tabs, the
   tab bar). Blurs and bends the page (library `io.github.kyant0:backdrop`): bends on Android 13+ if the phone can compile the shader (checked once, `CAN_BEND`), blurs on 12, painted below that.
+- Corners come from `ui/theme/Shapes.kt` and nowhere else, the same on the phone and the computer. One line you press or type in is a full pill (`Corners.Pill`), what holds
+  more is a box (`Corners.Box`: cards, rows, fields, menus), what floats over the page is a window (`Corners.Window`, `Corners.Sheet`), events in the calendar are
+  `Corners.Event`. A pressable row whose words stand on the page's left line uses `Modifier.pressRow`, so the round light never cuts a letter. `ShapesTest` looks for others.
 - The chosen tab is always `glassPill` (tab bar, section tabs), never solid white. The tab bar places everything from two
   animated numbers (`tabEdges`), so pill, icons and name cannot drift apart. Dim an icon with `ModulateAlpha`: a plain
   layer alpha drops it for one frame when it leaves 1.

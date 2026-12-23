@@ -60,6 +60,7 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.glass
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.layout.width
+import com.lifora.app.ui.theme.Corners
 
 /**
  * The switch: the knob swells while it crosses, like the reference. Draws only; the row around it takes the tap and says
@@ -139,9 +140,9 @@ fun <T> GlassTabs(
         }
         scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
     }
-    Box(modifier.height(TRACK).liquidGlass(TrackShape)) {
+    Box(modifier.height(TRACK).liquidGlass(Corners.Pill)) {
         Box(
-            Modifier.padding((TRACK - PILL) / 2).clip(TrackShape).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            Modifier.padding((TRACK - PILL) / 2).clip(Corners.Pill).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                 drawContent()
                 val f = 28.dp.toPx()
                 if (scroll.value > 0) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, f), blendMode = BlendMode.DstIn)
@@ -169,10 +170,9 @@ fun <T> GlassTabs(
     }
 }
 
-/** A mouse needs less height than a finger, and beside square fields a track with square corners looks calmer. */
+/** A mouse needs less height than a finger. */
 private val TRACK = if (IS_COMPUTER) 36.dp else 48.dp
 private val PILL = if (IS_COMPUTER) 30.dp else 40.dp
-private val TrackShape = if (IS_COMPUTER) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else CircleShape
 
 /** The narrowest pill: clearly wider than its 40dp height, so it never looks cut off. */
 private val TabMin = 52.dp

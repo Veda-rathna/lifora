@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -79,6 +78,7 @@ import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.icon
+import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import org.json.JSONArray
@@ -158,7 +158,7 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
                     item {
                         FlowRow(Modifier.fillMaxWidth().padding(horizontal = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                             for (t in tags) Row(
-                                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(Lc.panel2).clickable(role = Role.Button) { q = "#${t.tag}" }.padding(horizontal = 14.dp),
+                                Modifier.heightIn(min = 44.dp).clip(Corners.Pill).background(Lc.panel2).clickable(role = Role.Button) { q = "#${t.tag}" }.padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) { Text("#${t.tag}", style = MaterialTheme.typography.labelLarge); Text("${t.count}", style = MaterialTheme.typography.labelSmall, color = Lc.muted) }
                         }
@@ -171,11 +171,11 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
                 items(hits.size) { i ->
                     val h = hits[i]
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (i == 0) Lc.panel2 else androidx.compose.ui.graphics.Color.Transparent)
+                        Modifier.fillMaxWidth().clip(Corners.Box).background(if (i == 0) Lc.panel2 else androidx.compose.ui.graphics.Color.Transparent)
                             .clickable(role = Role.Button) { open(h) }.heightIn(min = Space.row).padding(horizontal = Space.md, vertical = Space.sm),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
                     ) {
-                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(if (i == 0) Lc.panel3 else Lc.panel2), contentAlignment = Alignment.Center) { Icon(kindIcon(h.kind), null, Modifier.size(18.dp), tint = Lc.muted) }
+                        Box(Modifier.size(36.dp).clip(Corners.Pill).background(if (i == 0) Lc.panel3 else Lc.panel2), contentAlignment = Alignment.Center) { Icon(kindIcon(h.kind), null, Modifier.size(18.dp), tint = Lc.muted) }
                         Column(Modifier.weight(1f)) {
                             Text(h.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             if (h.sub.isNotEmpty()) Text(h.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -208,7 +208,7 @@ private fun Label(text: String) {
 @Composable
 private fun RecentRow(icon: ImageVector, text: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = Space.sm),
+        Modifier.fillMaxWidth().clip(Corners.Box).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = Space.sm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Icon(icon, null, Modifier.size(20.dp), tint = Lc.muted)
