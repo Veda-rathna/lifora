@@ -38,7 +38,7 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 - Five cells wide means `targetCellWidth="5"` with `minWidth="250dp"`: a home screen with four columns then still takes it at full width. Such a
   widget is about 380dp wide on a phone, 300dp when it gets four of five columns; `HomeWidgetShots` draws both.
 - A new widget needs: a provider class and `WidgetKind`, `xml/w_*.xml`, a receiver in the manifest, a size in `HomeWidgetShots` and a preview picture.
-- `Widgets`: redraws after every data change, at midnight and when something timed ends; syncs hourly while a widget is placed.
+- `Widgets`: redraws after every data change, at midnight and when something timed ends. `notify/AutoSync` keeps the data in step with Google Drive while the app is closed.
 - `WidgetTicks`: ticks go straight to `StateStore`; the row stays struck out with Undo for 6 seconds. A tap carries what the row showed (`Act.was`), so
   a tap on an outdated row changes nothing. Offline ticks are sent by `RefreshWorker` when the connection is back.
 - `WidgetClickActivity`: a list allows one target for all taps, so it passes them on (tick or open). It never shows.

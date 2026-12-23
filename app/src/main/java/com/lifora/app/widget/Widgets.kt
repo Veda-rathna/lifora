@@ -12,19 +12,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.DrawableRes
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import com.lifora.app.R
 import com.lifora.app.data.Session
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Focus
 import com.lifora.app.model.State
-import com.lifora.app.notify.RefreshWorker
+import com.lifora.app.notify.AutoSync
 import com.lifora.app.session
 import com.lifora.app.ui.home.minuteNow
 import com.lifora.app.ui.shell.FocusStore
@@ -45,7 +38,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.concurrent.TimeUnit
 
 /** Where Settings lists a widget. */
 enum class WidgetGroup(val label: String) { DAY("Your day"), PLAN("Tasks and plans"), TRACK("Habits, goals and focus"), MONEY("Money"), THINGS("Things you own") }
@@ -89,13 +81,11 @@ enum class WidgetKind(
 data class WidgetInput(val state: State, val timer: Focus.Timer)
 
 /**
- * Keeps the widgets in step with the data: a moment after every change, at midnight, when something timed ends, and once an
- * hour with the copy in Google Drive while any widget is placed. Without widgets it does nothing.
+ * Keeps the widgets in step with the data: a moment after every change, at midnight and when something timed ends.
+ * Changes made on another phone arrive through AutoSync. Without widgets it does nothing.
  */
 object Widgets {
     private const val TAG = "LiforaWidgets"
-    private const val HOURLY = "lifora.widgets.refresh"
-    private const val SAVE = "lifora.widgets.save"
     private const val DEBOUNCE_MS = 400L
 
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -150,22 +140,6 @@ object Widgets {
         // RTC, not RTC_WAKEUP: nobody looks at a widget while the phone sleeps, so it waits until the screen comes on
         (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, minOf(midnight, end ?: midnight) + 2_000, pi)
     }
-
-    private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-
-    /** Fresh data from Google Drive once an hour while a widget is placed (changes made on another phone). */
-    fun keepFresh(ctx: Context) {
-        runCatching {
-            val wm = WorkManager.getInstance(ctx)
-            if (any(ctx)) wm.enqueueUniquePeriodicWork(HOURLY, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<RefreshWorker>(1, TimeUnit.HOURS).setConstraints(online).build())
-            else wm.cancelUniqueWork(HOURLY)
-        }
-    }
-
-    /** A tick made offline is kept on the phone and sent when the connection is back, without opening the app. */
-    internal fun saveWhenOnline(ctx: Context) {
-        runCatching { WorkManager.getInstance(ctx).enqueueUniqueWork(SAVE, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<RefreshWorker>().setConstraints(online).build()) }
-    }
 }
 
 /** One class per widget: Android tells them apart by it. */
@@ -176,11 +150,10 @@ abstract class LiforaWidget : AppWidgetProvider() {
         Widgets.scope.launch { try { withTimeoutOrNull(8_000) { Widgets.refresh(app) } } finally { r?.finish() } }
     }
 
-    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) { Widgets.keepFresh(ctx); redraw(ctx) }
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) = redraw(ctx)
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: Bundle?) = redraw(ctx)
     override fun onDeleted(ctx: Context, ids: IntArray) = WidgetOptionStore.delete(ctx, ids)
     override fun onRestored(ctx: Context, old: IntArray, new: IntArray) = WidgetOptionStore.move(ctx, old, new)
-    override fun onDisabled(ctx: Context) = Widgets.keepFresh(ctx)
 }
 
 class TodayWidget : LiforaWidget()
@@ -224,7 +197,7 @@ class WidgetReceiver : BroadcastReceiver() {
             Widgets.refresh(app)
             Widgets.scope.launch {
                 val saved = withTimeoutOrNull(7_000) { withContext(Dispatchers.Main) { store.flush() } }
-                if (saved != true) Widgets.saveWhenOnline(app)
+                if (saved != true) AutoSync.saveWhenOnline(app)
             }
             if (undoable) {
                 delay(WidgetTicks.UNDO_MS)

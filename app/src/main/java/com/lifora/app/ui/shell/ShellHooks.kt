@@ -45,7 +45,7 @@ import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Offline
 import com.lifora.app.launchInbox
 import com.lifora.app.ui.login.rememberGoogleConnect
-import com.lifora.app.widget.Widgets
+import com.lifora.app.notify.AutoSync
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -141,7 +141,7 @@ fun ShellHooks() {
     LaunchedEffect(app) { app.net.backOnline.collect { app.session.sync() } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { app.scope.launch { app.session.sync() } }
     // what was changed just before leaving is sent in the background, so it is there when another phone is picked up
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (app.user.email.isNotEmpty() && (app.store.pending.value > 0 || app.session.files.waiting.value.isNotEmpty())) Widgets.saveWhenOnline(ctx) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (app.user.email.isNotEmpty() && (app.store.pending.value > 0 || app.session.files.waiting.value.isNotEmpty())) AutoSync.saveWhenOnline(ctx) }
     // every 60 s while on screen, and 20 s after a save or load failed, so waiting edits do not sit unsaved when the
     // connection itself never dropped
     val lifecycle = LocalLifecycleOwner.current.lifecycle

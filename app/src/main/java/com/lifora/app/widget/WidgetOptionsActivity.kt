@@ -96,7 +96,6 @@ class WidgetOptionsActivity : ComponentActivity() {
     internal fun save(id: Int, o: WidgetOptions) {
         WidgetOptionStore.save(this, id, o)
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-        Widgets.keepFresh(this)
         Widgets.refreshSoon(this)
         finish()
     }
