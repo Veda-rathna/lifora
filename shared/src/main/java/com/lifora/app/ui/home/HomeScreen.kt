@@ -96,7 +96,7 @@ fun HomeScreen(focus: String?) {
         val rows = rememberLazyListState()
         if (!wide) ScrollBar(rows)
         if (wide) Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(if (IS_COMPUTER) 1f else 1.55f)) { ScrollBar(rows); LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() } }
+            Box(Modifier.weight(if (IS_COMPUTER) 1f else 1.55f)) { ScrollBar(rows); LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = if (IS_COMPUTER) 20.dp else Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() } }
             SidePanel(Modifier.padding(top = pad.calculateTopPadding()).then(if (IS_COMPUTER) Modifier.width((if (screen().screenWidthDp >= 1200) 384.dp else 320.dp) + Space.pageX) else Modifier.weight(1f).widthIn(min = 320.dp, max = 420.dp)))
         } else LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
     }
