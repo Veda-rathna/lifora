@@ -60,6 +60,19 @@ class Shot(val width: Int = 1240, val height: Int = 820, private val scale: Floa
         onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, buttons = none, button = b) }; settle()
     }
 
+    /** Presses at the first point, moves to the last in steps and lets go, unless [hold]. */
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    fun drag(x: Int, from: Int, to: Int, hold: Boolean = false) {
+        val b = androidx.compose.ui.input.pointer.PointerButton.Primary
+        val held = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = true)
+        fun at(y: Float) = androidx.compose.ui.geometry.Offset(x * scale, y * scale)
+        move(x, from)
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at(from.toFloat()), buttons = held, button = b) }; settle(2)
+        for (i in 1..12) { onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at(from + (to - from) * i / 12f), buttons = held) }; settle(1) }
+        if (hold) return
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at(to.toFloat()), buttons = androidx.compose.ui.input.pointer.PointerButtons(), button = b) }; settle()
+    }
+
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
     fun move(x: Int, y: Int) { onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(x * scale, y * scale)) }; settle(2) }
 

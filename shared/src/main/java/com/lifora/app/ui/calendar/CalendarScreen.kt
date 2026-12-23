@@ -134,6 +134,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     var quickOpen by rememberSaveable { mutableStateOf(false) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var detail by remember { mutableStateOf<CalEvent?>(null) }
+    var many by remember { mutableStateOf<List<CalEvent>?>(null) }
     val setView = { v: String -> view = v; prefs.setView(v) }
     val setFull = { v: Boolean -> full = v; prefs.setFull(v) }
     val setHidden = { v: List<String> -> hidden = v; prefs.setHidden(v) }
@@ -282,7 +283,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                 }
                 at == CalendarRules.CalView.AGENDA -> Agenda(range.days, byDay, ref, ::openEv, onMore = { cursor = Dates.addDays(cursor, 30) }, onNew = { openNew(presetTask(reminders(), date = it)) })
                 phone && at == CalendarRules.CalView.WEEK -> PhoneWeek(range.days, byDay, ref, selDay, { selDay = it }, ::pickDay, ::openEv, onNew = { openNew(presetTask(reminders(), date = it)) })
-                else -> TimeGrid(phone, range.days, byDay, ref, nowM, full, ::pickDay, ::openEv, onCreate = { d, start -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = 60)) })
+                else -> TimeGrid(phone, range.days, byDay, ref, nowM, full, ::pickDay, ::openEv, onCreate = { d, start, len -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = len)) }, onMany = { many = it })
             }
             }
         }
@@ -298,6 +299,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
         onFullForm = { quickOpen = false; openNew(presetTask(reminders(), date = if (view == CalendarRules.CalView.DAY) cursor else ref)) },
         onMenu = { quickOpen = false; app.add = AddKind.MENU },
     )
+    many?.let { SameTimeSheet(it, onClose = { many = null }, onOpen = { ev -> many = null; openEv(ev) }) }
     detail?.let { ev ->
         EventDetail(ev, ref, onClose = { detail = null }, onEdit = { t -> detail = null; form = FormTarget(task = t) }, onDone = { complete(ev); detail = null }, onHabit = { tapHabit(ev, it) },
             onGo = {

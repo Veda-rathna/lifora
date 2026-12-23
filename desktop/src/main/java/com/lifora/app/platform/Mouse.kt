@@ -51,8 +51,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -78,6 +80,10 @@ fun Modifier.onRightClick(on: ((Offset) -> Unit)?): Modifier = if (on == null) t
         }
     }
 }
+
+/** The mouse pointer over an edge that can be dragged up and down. */
+fun Modifier.resizeCursor(): Modifier = pointerHoverIcon(UP_DOWN)
+private val UP_DOWN = PointerIcon(java.awt.Cursor(java.awt.Cursor.N_RESIZE_CURSOR))
 
 /**
  * Turns of the wheel over this element, up counting as more: whole notches, and [fine] while Shift is held. The page does not scroll then. While the page is

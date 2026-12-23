@@ -528,13 +528,14 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
 ### 4.3 Time grid (Day, 3 days, Week on tablet+)
 - Header: day buttons (weekday name, day number; today highlighted; weekends tinted) → Day view of that date.
 - Gutter toggle "24h" / "Fit" (tooltips "Show all 24 hours" / "Fit the day to the screen"); default fits to `hourRange` of events.
-- "All day" row: untimed events as chips; overflow "+N more" → Day view.
+- "All day" row: untimed events as chips; overflow "+N more" opens the whole row in place, "Show less" folds it (3 rows in Day before it folds, 2 in 3 days).
 - Hour labels, now-line with time on today. Auto-scroll to the first event (or now).
 - Timed event blocks: title (repeat icon in Day/3-day), time "h:mm AM – h:mm PM" when tall enough; overlapping events side by side (max 3, ~90 dp each), rest shown as "+N" on a block
-  (tapping it in multi-day opens Day view).
+  (tapping it in multi-day opens Day view, in Day a list "N at the same time").
 - Gestures:
   - Tap block → Event detail (§4.7). Tap empty slot (no scroll in progress) → TaskForm preset {dueDate, dueTime = slot rounded to 30 min, durationMin 60}.
-  - Drag on empty slot (mouse) → creates with the dragged range (15-min snap), preview "New event".
+  - Drag on empty hours (mouse at once; a finger holds first, so a swipe scrolls) → picks a time in 15-min steps, shown as "New task" with its two times beside the hours; near the upper or lower end
+    the hours move along. It stays on the grid: edges change the length, the middle moves it, a tap on it or "Add task" (Enter) opens TaskForm with date, time and length; X, Back, Esc or a tap beside it lets go.
   - Long-press (380 ms, vibrate 10 ms) then drag a task block → move (15-min snap); drop on all-day row → untimed. Toast "Moved to <date>, <time>" (+ " (whole series)" for repeating) / Undo;
     records a push if later (`withDragPush`); may open push offer.
   - Drag bottom edge → resize: toast "Now N min long" / Undo (task `durationMin`, or habit `durationMin`).
