@@ -164,7 +164,9 @@ fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }
     val real = androidx.compose.ui.platform.LocalDensity.current
     // the window's buttons keep the size of the system; the app itself follows the person's choice
     val bar = Density(real.density * Zoom.system, real.fontScale)
-    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides Density(bar.density * Zoom.percent / 100f, bar.fontScale)) { LiforaTheme {
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides Density(bar.density * Zoom.percent / 100f, bar.fontScale),
+        // a mouse needs no 48dp around every button; with it, rows with a button would be higher than the others
+        androidx.compose.material3.LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified) { LiforaTheme {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalScreen provides Screen(maxWidth.value.toInt(), maxHeight.value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)) {
                 val auth by session.auth.collectAsState()

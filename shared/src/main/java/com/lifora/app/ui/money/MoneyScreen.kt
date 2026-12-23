@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +115,7 @@ internal val MONEY_VIEWS = listOf(
     "owed" to "Owed", "groups" to "Groups", "trading" to "Trading",
 )
 
-private val FOCUS_TABS = setOf("accounts", "bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received")
+private val FOCUS_TABS = setOf("accounts", "bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received", "expenses", "income", "subs")
 private val NARROW = pageWidth(760.dp)
 private val WIDE = pageWidth(1100.dp)
 
@@ -207,7 +208,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     // one account or one group can be open: the page is about that, with its own way back
     val page = MoneyPage(view, accountId.takeIf { view == "accounts" && state.accounts.any { a -> a.id == it } } ?: groupId.takeIf { view == "groups" && state.groups.any { g -> g.id == it } })
 
-    val budCols = if (screenWidthDp() >= 700) 2 else 1
+    val columns = pageColumns()
+    val budCols = if (IS_COMPUTER) columns else if (screenWidthDp() >= 700) 2 else 1
     GlassPage(page, header = {
         PageHeader("Money", addLabel, onAdd, voice = true)
         // the tabs share the list's width and left edge on a tablet
@@ -234,12 +236,12 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             when (at.view) {
                 "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
                 "accounts" -> item("accounts") { AccountsView(at.open, { accountId = it }) }
-                "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }) }
+                "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }, columns) }
                 "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, budCols)
-                "bills" -> billsItems(state, ref, { id -> state.subscriptions.find { it.id == id }?.let { editing = Editing.Sub(it) } }, { app.add = AddKind.SUB })
-                "subs" -> subsItems(state, ref, { editing = Editing.Sub(it) }, { app.add = AddKind.SUB })
-                "income" -> incomeItems(state, ref, range, { editing = Editing.Income(it) }, { app.add = AddKind.INCOME })
-                "received" -> { if (state.received.isNotEmpty()) picker(); receivedItems(state, range, { editing = Editing.Received(it) }, { app.add = AddKind.RECEIVED }) }
+                "bills" -> billsItems(state, ref, { id -> state.subscriptions.find { it.id == id }?.let { editing = Editing.Sub(it) } }, { app.add = AddKind.SUB }, columns)
+                "subs" -> subsItems(state, ref, { editing = Editing.Sub(it) }, { app.add = AddKind.SUB }, columns)
+                "income" -> incomeItems(state, ref, range, { editing = Editing.Income(it) }, { app.add = AddKind.INCOME }, columns)
+                "received" -> { if (state.received.isNotEmpty()) picker(); receivedItems(state, range, { editing = Editing.Received(it) }, { app.add = AddKind.RECEIVED }, columns) }
                 "goals" -> goalsItems(state, goalId, { goalId = it }, addingGoal, { addingGoal = it })
                 "report" -> reportItems(state) { app.add = AddKind.EXPENSE }
                 "owed" -> item("owed") { OwedView(personId, { personId = it }) }

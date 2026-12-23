@@ -18,7 +18,7 @@ class SizesTest {
         for ((w, h) in sizes) Shot(w, h).use { s ->
             fun page(name: String, go: () -> Unit) { s.onUi(go); s.settle(30); s.save("size-$w-$name") }
             for ((name, go) in SHORTCUT_PAGES) page(name.lowercase()) { go(s.app) }
-            for (f in listOf("bills", "income", "accounts", "budgets", "owed", "savings", "trading", "expenses", "networth", "report", "groups")) page("money-$f") { s.app.go(Tab.MONEY, f) }
+            for (f in listOf("bills", "income", "accounts", "budgets", "owed", "goals", "trading", "expenses", "networth", "report", "groups", "subs")) page("money-$f") { s.app.go(Tab.MONEY, f) }
             for (f in listOf("insights", "balance")) page("track-$f") { s.app.go(Tab.TRACK, f) }
             page("notifications") { s.app.go(Tab.NOTIFICATIONS) }
             page("settings") { s.app.go(Tab.SETTINGS, "general") }

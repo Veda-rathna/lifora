@@ -1,5 +1,9 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.wideButton
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.ui.components.CardRows
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
@@ -59,7 +63,7 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
             } else {
                 if (live.isNotEmpty()) GroupGrid(live, cur, { setOpenId(it) })
                 else Text("No open groups.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                if (done.isNotEmpty()) SecondaryButton("${if (showDone) "Hide" else "Show"} finished (${done.size})", { showDone = !showDone }, Modifier.fillMaxWidth())
+                if (done.isNotEmpty()) SecondaryButton("${if (showDone) "Hide" else "Show"} finished (${done.size})", { showDone = !showDone }, Modifier.wideButton())
                 if (showDone) GroupGrid(done, cur, { setOpenId(it) })
             }
         }
@@ -70,6 +74,7 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupGrid(groups: List<ExpenseGroup>, cur: MoneyStyle, onOpen: (String) -> Unit) {
+    if (IS_COMPUTER) return CardRows(groups, pageColumns(), { it.id }) { g -> GroupCard(g, cur, { onOpen(g.id) }, Modifier.fillMaxWidth()) }
     val cols = if (MoreWide) 2 else 1
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md), maxItemsInEachRow = cols) {
         for (g in groups) GroupCard(g, cur, { onOpen(g.id) }, Modifier.weight(1f))

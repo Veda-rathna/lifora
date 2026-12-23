@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.platform.ScrollBar
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -124,6 +125,7 @@ internal fun TimeGrid(
                 val lineColor = Color(0x12FFFFFF)
                 val halfColor = Color(0x0FFFFFFF)
                 val ph = 60 * ppm
+                ScrollBar(scroll)
                 Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
                     Row(
                         Modifier.fillMaxWidth().height(totalH).drawBehind {

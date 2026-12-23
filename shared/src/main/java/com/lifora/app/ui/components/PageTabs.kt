@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -78,13 +79,14 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
         if (wide(row(n)) > maxWidth) { n--; while (n > 1 && wide(row(n)) + GAP + more > maxWidth) n-- }
         val shown = row(n)
         val hidden = items.indices - shown.toSet()
+        if (hidden.isEmpty() && open) androidx.compose.runtime.SideEffect { open = false }
 
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(c.line))
         val spring = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .9f, stiffness = 520f)
         val x by animateDpAsState(shown.takeWhile { it != at }.fold(0.dp) { a, i -> a + widths[i] + GAP }, spring, label = "tab place")
         val w by animateDpAsState(widths[at], spring, label = "tab width")
         // each tab reaches half a gap to both sides; the first word still stands on the page's left line
-        Row(Modifier.offset(x = -GAP / 2)) {
+        Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = -GAP / 2)) {
             for (i in shown) {
                 val (v, label) = items[i]
                 Tab(label, widths[i] + GAP, i == at, count = counts[v] ?: 0) { onChange(v) }
@@ -92,7 +94,8 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
             if (hidden.isNotEmpty()) Box {
                 Tab(MORE, more + GAP, false, menu = true) { open = true }
                 DropdownMenu(open, { open = false }, containerColor = c.sheet, shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, c.line2)) {
-                    for (i in hidden) DropdownMenuItem({ Text(items[i].second, style = MaterialTheme.typography.bodyMedium) }, { open = false; onChange(items[i].first) }, Modifier.height(36.dp))
+                    for (i in hidden) DropdownMenuItem({ Text(items[i].second, style = MaterialTheme.typography.bodyMedium) }, { open = false; onChange(items[i].first) }, Modifier.height(36.dp),
+                        trailingIcon = (counts[items[i].first] ?: 0).takeIf { it > 0 }?.let { n -> { Text("$n", style = small, color = c.faint) } })
                 }
             }
         }

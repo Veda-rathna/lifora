@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +65,7 @@ internal fun LazyListScope.goalsItems(state: State, goalId: String?, setGoalId: 
 private fun GoalsBody(state: State, goalId: String?, setGoalId: (String?) -> Unit, adding: Boolean, setAdding: (Boolean) -> Unit) {
     val goals = state.savingsGoals
     var dep by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
-    val cols = if (screenWidthDp() >= 700) 2 else 1
+    val cols = if (IS_COMPUTER) pageColumns() else if (screenWidthDp() >= 700) 2 else 1
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         val stats = listOfNotNull(
             goals.sumOf { Bills.goalInfo(it).saved }.takeIf { it != 0.0 }?.let { StatItem("Saved so far", fm(it, state)) },

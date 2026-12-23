@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.cardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ import com.lifora.app.ui.theme.Space
 private fun ago(n: Int) = if (n == 0) "today" else if (n == 1) "yesterday" else "$n days ago"
 
 /** Balance sub-tab (Balance.tsx): one row per life area with its 30-day score. */
-internal fun LazyListScope.balanceItems(state: State, app: AppController) {
+internal fun LazyListScope.balanceItems(columns: Int, state: State, app: AppController) {
     val ref = Dates.today()
     val rows = Balance.areaBalance(state, ref).sortedWith { a, b ->
         val n = (if (b.neglected) 1 else 0) - (if (a.neglected) 1 else 0)
@@ -65,7 +66,7 @@ internal fun LazyListScope.balanceItems(state: State, app: AppController) {
         return
     }
     item("bal-how") { HowItWorks() }
-    items(active.size, key = { "b-" + active[it].id }) { BalanceRow(active[it]) { app.go(Tab.TASKS, "area:" + active[it].id) } }
+    cardRows(active, columns, { "b-" + it.id }) { a -> BalanceRow(a) { app.go(Tab.TASKS, "area:" + a.id) } }
     if (idle.isNotEmpty()) item("bal-idle") { IdleList(idle, app) }
 }
 

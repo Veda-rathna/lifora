@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -171,11 +172,12 @@ private fun SideBar(app: AppController, tab: Tab, small: Boolean, modifier: Modi
             SideItem(Icons.Outlined.Add, "Add", small, keys = keyText("Ctrl+N"), filled = true) { app.add = AddKind.MENU }
             SideItem(Icons.Outlined.Search, "Search", small, keys = keyText("Ctrl+K")) { app.modal = ShellModal.Search }
             Spacer(Modifier.height(10.dp))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val pages = rememberScrollState()
+            Box(Modifier.weight(1f)) { Box(Modifier.matchParentSize().offset(x = 10.dp)) { ScrollBar(pages) }; Column(Modifier.fillMaxSize().verticalScroll(pages), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (t in Tab.PHONE_MAIN) SideItem(t.icon, t.label, small, on = tab == t) { app.go(t) }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).height(1.dp).background(c.line))
                 for (p in Place.TILES) SideItem(p.icon, p.label, small, on = tab == p.tab && app.showing == p) { app.open(p) }
-            }
+            } }
             SideItem(Icons.Outlined.Notifications, "Notifications", small, on = tab == Tab.NOTIFICATIONS, count = unread) { app.go(Tab.NOTIFICATIONS) }
             SideItem(Icons.Outlined.Settings, "Settings", small, on = tab == Tab.SETTINGS) { app.open(Place.SETTINGS) }
             DriveLine(app, small)

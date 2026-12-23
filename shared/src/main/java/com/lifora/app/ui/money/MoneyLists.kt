@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.cardRows
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,15 +67,14 @@ import com.lifora.app.ui.theme.Space
 // ---------- Expenses (5.4) ----------
 
 internal fun LazyListScope.expensesItems(
-    state: State, range: Range, onEdit: (ManualExpense) -> Unit, onAdd: () -> Unit, openGroup: (String) -> Unit,
+    state: State, range: Range, onEdit: (ManualExpense) -> Unit, onAdd: () -> Unit, openGroup: (String) -> Unit, columns: Int = 1,
 ) {
     val spent = Finance.spentIn(state, range)
     if (spent.isEmpty()) { item("exp-empty") { TipEmpty("money-expenses", onAdd) }; return }
     item("exp-head") {
         StatPanel(listOf(StatItem("Spent in period", fm(spent.sumOf { it.amount }, state)), StatItem("Entries", "${spent.size}")))
     }
-    items(spent.size, key = { "e$it-${spent[it].id}" }) { k ->
-        val e = spent[k]
+    cardRows(spent.withIndex().toList(), columns, { "e${it.index}-${it.value.id}" }) { (_, e) ->
         val cat = state.categories.find { it.id == e.categoryId }
         val manual = state.manualExpenses.find { it.id == e.id }
         val group = if (manual == null && e.source == "group") state.groups.firstOrNull { g -> g.expenses.any { it.id == e.id } } else null
@@ -94,7 +94,7 @@ internal val INCOME_ICON: Map<String, ImageVector> = mapOf(
     "rent" to Icons.Outlined.Apartment, "interest" to Icons.Outlined.AccountBalance, "other" to Icons.Outlined.Add,
 )
 
-internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, onEdit: (IncomeSource) -> Unit, onAdd: () -> Unit) {
+internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, onEdit: (IncomeSource) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
     val earned = Finance.incomeIn(state, range)
     if (state.incomes.isEmpty()) item("inc-empty") { TipEmpty("money-income", onAdd) }
     else {
@@ -110,7 +110,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
             if (items.isNotEmpty()) StatPanel(items)
         }
         val anyDue = state.incomes.any { it.active && !it.nextDate.isNullOrEmpty() }
-        items(state.incomes, key = { it.id }) { i ->
+        cardRows(state.incomes, columns, { it.id }) { i ->
             val app = LocalApp.current
             // the cycle only where it fits beside the date
             val roomy = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f
@@ -134,7 +134,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
     }
     if (earned.isNotEmpty()) {
         item("inc-hist-title") { SectionHeader("Received ${Dates.nice(range.from)} \u2013 ${Dates.nice(range.to)}") }
-        items(earned, key = { "r" + it.id }) { e -> ListRow(e.name, meta = Dates.nice(e.date, true), amount = fm(e.amount, state)) }
+        cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = Dates.nice(e.date, true), amount = fm(e.amount, state)) }
     }
 }
 
@@ -153,7 +153,7 @@ internal fun receivedTitle(r: ReceivedMoney): String {
     else if (r.kind == "onetime" || label == null) "From $from" else "$label from $from"
 }
 
-internal fun LazyListScope.receivedItems(state: State, range: Range, onEdit: (ReceivedMoney) -> Unit, onAdd: () -> Unit) {
+internal fun LazyListScope.receivedItems(state: State, range: Range, onEdit: (ReceivedMoney) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
     val got = Finance.receivedIn(state, range)
     if (got.isEmpty()) { item("rec-empty") { TipEmpty("money-received", onAdd) }; return }
     item("rec-head") {
@@ -161,7 +161,7 @@ internal fun LazyListScope.receivedItems(state: State, range: Range, onEdit: (Re
     }
     val by = RECEIVED_LABEL.keys.map { k -> k to got.filter { it.kind == k }.sumOf { it.amount } }.filter { it.second > 0 }.sortedByDescending { it.second }
     if (by.size > 1) item("rec-kinds") { ByKind(by, state) }
-    items(got, key = { it.id }) { e ->
+    cardRows(got, columns, { it.id }) { e ->
         ListRow(
             receivedTitle(e), meta = Dates.nice(e.date) + (if (!e.note.isNullOrEmpty()) " \u00B7 ${e.note}" else ""), onClick = { onEdit(e) },
             leading = { Icon(RECEIVED_ICON[e.kind] ?: Icons.Outlined.Payments, null, Modifier.size(20.dp), tint = Lc.muted) },
@@ -192,7 +192,7 @@ private fun ByKind(by: List<Pair<String, Double>>, state: State) {
 
 // ---------- Subscriptions (5.7) ----------
 
-internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscription) -> Unit, onAdd: () -> Unit) {
+internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscription) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
     val subs = state.subscriptions.sortedBy { Engine.subDue(it) ?: "9999" }
     if (subs.isEmpty()) { item("sub-empty") { TipEmpty("money-subscriptions", onAdd) }; return }
     val live = subs.filter { it.status == SubStatus.ACTIVE || it.status == SubStatus.TRIAL }
@@ -207,7 +207,7 @@ internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscri
         if (items.isNotEmpty()) StatPanel(items)
     }
     val anyCheck = subs.any { it.status == SubStatus.ACTIVE }
-    items(subs, key = { it.id }) { s -> SubRow(s, state, ref, anyCheck, onEdit) }
+    cardRows(subs, columns, { it.id }) { s -> SubRow(s, state, ref, anyCheck, onEdit) }
 }
 
 @Composable

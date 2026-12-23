@@ -1,5 +1,7 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.ui.components.CardWall
+import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,11 +93,12 @@ fun HomeScreen(focus: String?) {
     OnFocus(focus) { if (it == "today") app.modal = ShellModal.Today }
     val wide = screen().screenWidthDp >= HOME_TWO_COLUMNS_DP
     GlassPage(header = { PageHeader("Home", "Add", { app.add = AddKind.MENU }) }) { pad ->
+        val rows = rememberLazyListState()
+        if (!wide) ScrollBar(rows)
         if (wide) Row(Modifier.fillMaxSize()) {
-            val rows = rememberLazyListState()
-            Box(Modifier.weight(1.55f)) { ScrollBar(rows); LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() } }
-            SidePanel(Modifier.padding(top = pad.calculateTopPadding()).weight(1f).widthIn(min = 320.dp, max = 420.dp))
-        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
+            Box(Modifier.weight(if (IS_COMPUTER) 1f else 1.55f)) { ScrollBar(rows); LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() } }
+            SidePanel(Modifier.padding(top = pad.calculateTopPadding()).then(if (IS_COMPUTER) Modifier.width((if (screen().screenWidthDp >= 1200) 384.dp else 320.dp) + Space.pageX) else Modifier.weight(1f).widthIn(min = 320.dp, max = 420.dp)))
+        } else LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
     }
 }
 
@@ -181,11 +184,12 @@ private fun HomeBody() {
         } else {
             val rows = if (phone) todayList.take(4) else todayList
             BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val across = if (IS_COMPUTER && maxWidth >= 1080.dp) 3 else 2
                 if (maxWidth >= 560.dp) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        for (pair in rows.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        for (pair in rows.chunked(across)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                             for (i in pair) androidx.compose.runtime.key(i.key) { ItemRow(i, Modifier.weight(1f)) }
-                            if (pair.size == 1) Box(Modifier.weight(1f))
+                            repeat(across - pair.size) { Box(Modifier.weight(1f)) }
                         }
                     }
                 } else Column(Modifier.fillMaxWidth()) { // each row carries its own gap, so the gap goes with it when the row leaves
@@ -244,8 +248,10 @@ private fun HomeBody() {
             if (state.plans.isNotEmpty() || state.tasks.any { !it.dueTime.isNullOrEmpty() && it.status == TaskStatus.ACTIVE }) add("health" to { Box(Modifier.padding(top = Space.md)) { HealthCard() } })
         }
         val collapsed = narrow && sections.size > 2 && !more
-        for ((k, s) in (if (collapsed) sections.take(2) else sections)) androidx.compose.runtime.key(k) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { s() } }
-        if (narrow && sections.size > 2) SecondaryButton(if (more) "Show less" else "Show more", {
+        if (IS_COMPUTER) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            CardWall(sections.map { (_, s) -> { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { s() } } }, if (maxWidth >= 1080.dp) 3 else if (maxWidth >= 640.dp) 2 else 1)
+        } else for ((k, s) in (if (collapsed) sections.take(2) else sections)) androidx.compose.runtime.key(k) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { s() } }
+        if (!IS_COMPUTER && narrow && sections.size > 2) SecondaryButton(if (more) "Show less" else "Show more", {
             more = !more; app.prefs.set("home-more", if (more) "1" else "0")
         }, Modifier.fillMaxWidth().padding(top = Space.sm))
     }

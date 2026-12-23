@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.ui.components.CardWall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,6 +90,13 @@ internal fun MoreColumn(content: @Composable ColumnScope.() -> Unit) {
             }
         }
     }
+}
+
+/** Named groups of rows: one below the other, and beside each other where a computer's window has the room. */
+@Composable
+internal fun ColumnScope.CardGroups(groups: List<Pair<String, @Composable () -> Unit>>) {
+    if (!IS_COMPUTER) for ((name, rows) in groups) { SubTitle(name); Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { rows() } }
+    else CardWall(groups.map { (name, rows) -> { Column(Modifier.fillMaxWidth().padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) { SubTitle(name); rows() } } }, pageColumns())
 }
 
 // ---------- number words ----------

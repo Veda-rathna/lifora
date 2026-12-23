@@ -1,5 +1,8 @@
 package com.lifora.app.ui.notifications
 
+import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.Columns
+import com.lifora.app.ui.components.pageColumns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +62,7 @@ import java.time.Instant
 
 private sealed interface Entry {
     data class Head(val title: String) : Entry
-    data class Row(val n: AppNotification) : Entry
+    data class Row(val n: List<AppNotification>) : Entry
 }
 
 /**
@@ -75,11 +78,12 @@ fun NotificationsScreen(focus: String?) {
     val unread = list.count { !it.read }
     val currency = state.settings.money
     val shown = list.take(60)
+    val columns = pageColumns()
     val entries = buildList {
         val fresh = shown.filter { !it.read }
         val old = shown.filter { it.read }
-        if (fresh.isNotEmpty()) { add(Entry.Head("New")); fresh.forEach { add(Entry.Row(it)) } }
-        if (old.isNotEmpty()) { add(Entry.Head("Earlier")); old.forEach { add(Entry.Row(it)) } }
+        if (fresh.isNotEmpty()) { add(Entry.Head("New")); fresh.chunked(columns).forEach { add(Entry.Row(it)) } }
+        if (old.isNotEmpty()) { add(Entry.Head("Earlier")); old.chunked(columns).forEach { add(Entry.Row(it)) } }
     }
 
     fun change(id: String, f: (AppNotification) -> AppNotification) = app.update { s -> s.copy(notifications = s.notifications.map { if (it.id == id) f(it) else it }) }
@@ -105,12 +109,12 @@ fun NotificationsScreen(focus: String?) {
                     val tip = Tips.TIPS.getValue("notifications")
                     EmptyState(tip.title, tip.text, icon = Icons.Outlined.Notifications)
                 }
-                items(entries, key = { when (it) { is Entry.Head -> "h-" + it.title; is Entry.Row -> it.n.id } }) { e ->
+                items(entries, key = { when (it) { is Entry.Head -> "h-" + it.title; is Entry.Row -> it.n[0].id } }) { e ->
                     when (e) {
-                        is Entry.Head -> SectionHeader(e.title, Modifier.heightIn(min = 72.dp)) {
+                        is Entry.Head -> SectionHeader(e.title, Modifier.heightIn(min = if (IS_COMPUTER) 44.dp else 72.dp)) {
                             if (unread > 0 && e == entries.first()) GhostButton("Mark all read", { app.update { s -> s.copy(notifications = s.notifications.map { it.copy(read = true) }) } })
                         }
-                        is Entry.Row -> NotifRow(e.n, currency, onOpen = { open(e.n) }, onSnooze = { snooze(e.n.id, it) }, onRead = { markRead(e.n.id) })
+                        is Entry.Row -> Columns(e.n, columns) { n -> androidx.compose.runtime.key(n.id) { NotifRow(n, currency, onOpen = { open(n) }, onSnooze = { snooze(n.id, it) }, onRead = { markRead(n.id) }) } }
                     }
                 }
             }
@@ -127,7 +131,7 @@ private fun NotifRow(n: AppNotification, currency: MoneyStyle, onOpen: () -> Uni
     // shaped like ListRow, but the message may take two lines: it is the content and is shown nowhere else
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Lc.card).clickable(role = Role.Button, onClick = onOpen)
-            .heightIn(min = 60.dp).padding(start = Space.lg, end = Space.xs, top = Space.md, bottom = Space.md),
+            .heightIn(min = 60.dp).padding(start = Space.lg, end = Space.xs, top = if (IS_COMPUTER) Space.sm else Space.md, bottom = if (IS_COMPUTER) Space.sm else Space.md),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {

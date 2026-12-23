@@ -114,7 +114,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     val cfg = screen()
     val prefs = remember { CalPrefs(ctx) }
     val ref = Dates.today()
-    val phone = cfg.screenWidthDp < 700
+    val phone = cfg.screenWidthDp < if (IS_COMPUTER) 560 else 700
     val short = cfg.screenHeightDp < 500
     val foldSearch = !phone && cfg.screenWidthDp < 900
 
@@ -182,15 +182,15 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
 
     Column(Modifier.fillMaxSize()) {
     if (IS_COMPUTER) PageHeader("Calendar")
-    Column(Modifier.fillMaxSize().pageLight().statusBarsPadding().padding(horizontal = if (phone) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
+    Column(Modifier.fillMaxSize().pageLight().statusBarsPadding().padding(horizontal = if (phone && !IS_COMPUTER) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
         if (!IS_COMPUTER && !phone && !short) Box(Modifier.padding(horizontal = 0.dp)) { PageHeader("Calendar") }
-        if (phone || short) Spacer(Modifier.size(Space.sm))
+        if (!IS_COMPUTER && (phone || short)) Spacer(Modifier.size(Space.sm))
 
         // ---------- toolbar ----------
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val fs = LocalDensity.current.fontScale
             val barW = maxWidth
-            val tabsInline = !phone && barW >= 980.dp
+            val tabsInline = !phone && barW >= if (IS_COMPUTER) 840.dp else 980.dp
             val foldToday = phone && (barW < 320.dp || fs > 1.15f)
             val todayShown = when (view) {
                 CalendarRules.CalView.MONTH -> cursor.take(7) == ref.take(7)
@@ -211,7 +211,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(range.from)}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
                         }
                     }
-                    if (tabsInline) ViewTabs(view, { setView(it); query = "" }, Modifier.widthIn(max = 460.dp))
+                    if (tabsInline) ViewTabs(view, { setView(it); query = "" }, Modifier.widthIn(max = if (IS_COMPUTER && barW < 980.dp) 400.dp else 460.dp))
                     if (phone && searchOpen) CalField(query, { query = it }, "Search events", "Search events", Modifier.weight(1f), leading = Icons.Outlined.Search,
                         trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
                     if (!phone && !foldSearch) {

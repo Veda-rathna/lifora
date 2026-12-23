@@ -1,5 +1,6 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.pageColumns
 import androidx.compose.foundation.background
@@ -199,7 +200,8 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                 if (at != Inbox.TAB_PLANS && !hideTools) {
                     item("tools") {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                            LTextField(q, { q = it }, Modifier.weight(1f).widthIn(min = 96.dp), placeholder = "Search tasks", description = "Search tasks")
+                            // on a computer the buttons stay beside a field of a usual length
+                            Box(Modifier.weight(1f)) { LTextField(q, { q = it }, Modifier.widthIn(min = 96.dp, max = if (IS_COMPUTER) 420.dp else androidx.compose.ui.unit.Dp.Infinity).fillMaxWidth(), placeholder = "Search tasks", description = "Search tasks") }
                             FiltersButton(nFilters) { filtering = true }
                             MoreMenu("More task actions", listOf(
                                 MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }, hidden = at != Inbox.TAB_ACTIVE),
@@ -221,7 +223,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                 else if (list.isEmpty()) item("empty") {
                     if (narrowed) EmptyState("Nothing matches", "Try another word or fewer filters.", actionLabel = "Clear", onAction = { q = ""; cat = null; plan = ""; area = null; tag = null }, icon = Icons.Outlined.Search)
                     else TabEmpty(at) { app.add = AddKind.TASK }
-                } else items(list.chunked(columns), key = { it[0].id }) { line -> Columns(line, columns) { t ->
+                } else items(list.chunked(columns), key = { it[0].id }) { line -> Columns(line, columns) { t -> androidx.compose.runtime.key(t.id) {
                     // rows below one that left slide up; nothing fades, the row does that itself
                     Box(if (columns == 1) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null) else Modifier) { TaskRow(
                         t, at, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
@@ -231,7 +233,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                         onDetails = { app.whenFree(t) { completeId = t.id } },
                         onWait = { waitId = t.id },
                     ) }
-                } }
+                } } }
             }
         }
     }

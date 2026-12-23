@@ -164,8 +164,8 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                         for (b in state.budgets.take(5)) {
                             val bi = Finance.budgetInfo(state, b)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(b.name, Modifier.weight(1.5f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), Modifier.weight(0.8f), height = 6.dp)
+                                Text(b.name, Modifier.weight(BAR_NAME), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), Modifier.weight(BAR), height = 6.dp)
                                 Text("${Math.round(bi.pct * 100)}%", Modifier.width(columnWidth(state.budgets.take(5).map { x -> "${Math.round(Finance.budgetInfo(state, x).pct * 100)}%" }, MaterialTheme.typography.bodySmall)), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                             }
                         }

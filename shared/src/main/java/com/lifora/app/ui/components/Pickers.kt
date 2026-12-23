@@ -1,5 +1,7 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.foundation.layout.width
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.uses24Hours
 import com.lifora.app.platform.colorNumber
 import com.lifora.app.platform.screen
@@ -83,7 +85,7 @@ private fun PickBox(text: String, placeholder: String, icon: androidx.compose.ui
         Row(
             Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = "$description: ${text.ifEmpty { placeholder }}" }
-                .padding(start = 16.dp, end = Space.sm, top = 10.dp, bottom = 10.dp),
+                .padding(start = if (IS_COMPUTER) 14.dp else 16.dp, end = Space.sm, top = if (IS_COMPUTER) 6.dp else 10.dp, bottom = if (IS_COMPUTER) 6.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             Icon(icon, null, tint = Lc.muted, modifier = Modifier.size(20.dp))
@@ -354,7 +356,7 @@ fun ColorField(
     val name = label ?: "Colour"
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         InputBox(onClick = { open = true }) {
-            Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = if (IS_COMPUTER) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 Box(Modifier.size(22.dp).clip(CircleShape).background(parseHexColor(value)))
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
@@ -404,11 +406,11 @@ fun WeekdaysField(value: List<Int>, onChange: (List<Int>) -> Unit, modifier: Mod
             for (d in 0..6) {
                 val on = d in value
                 Box(
-                    Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.Checkbox) { onChange(if (on) value - d else (value + d).sorted()) }
+                    (if (IS_COMPUTER) Modifier.width(44.dp) else Modifier.weight(1f)).heightIn(min = Space.tap).clickable(role = Role.Checkbox) { onChange(if (on) value - d else (value + d).sorted()) }
                         .semantics { selected = on; contentDescription = DAY_NAMES[d] },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(38.dp).clip(CircleShape).background(if (on) Lc.accent else Lc.panel2).border(1.dp, if (on) Color.Transparent else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(if (IS_COMPUTER) 32.dp else 38.dp).clip(CircleShape).background(if (on) Lc.accent else Lc.panel2).border(1.dp, if (on) Color.Transparent else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {
                         Text(DAY_LETTERS[d], style = MaterialTheme.typography.labelLarge, color = if (on) Lc.onAccent else Lc.ink)
                     }
                 }

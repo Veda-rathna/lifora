@@ -200,7 +200,7 @@ private fun BriefSection(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun BriefRow(lead: @Composable () -> Unit, title: String, sub: String? = null, titleColor: androidx.compose.ui.graphics.Color = Lc.ink, dim: Boolean = false, done: Boolean = false, onClick: (() -> Unit)? = null, trail: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier),
+        Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp).then(if (onClick != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Box(Modifier.width(if (IS_COMPUTER) 64.dp else 52.dp), contentAlignment = Alignment.CenterStart) { lead() }
@@ -232,7 +232,7 @@ fun BriefCard(modifier: Modifier = Modifier) {
     val showMoney = state.settings.briefMoney != false && m.hasIncome
     val left = timed.count { it.done != true } + due.size + b.overdue.size
     val nothing = timed.isEmpty() && due.isEmpty() && b.overdue.isEmpty() && b.habitsLeft.isEmpty()
-    if (seen && !evening) {
+    if (seen && !evening && !IS_COMPUTER) {
         LCard(modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Column(Modifier.weight(1f)) {
@@ -257,7 +257,7 @@ fun BriefCard(modifier: Modifier = Modifier) {
                 for (t in shown) BriefRow(
                     { Text(ScheduleRules.niceTime(t.time), style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, t.title,
                     dim = (t.end ?: 0) <= nowMin, done = t.done == true || t.id in app.finishing,
-                    trail = { if (t.done != true) GlassCheck(t.id in app.finishing, Modifier.semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishTask(t.id) }) },
+                    trail = { if (t.done != true) GlassCheck(t.id in app.finishing, (if (IS_COMPUTER) Modifier.rowCheck() else Modifier).semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishTask(t.id) }) },
                 )
                 if (timed.size > 4) GhostButton(if (more) "Show less" else "${timed.size - 4} more", { more = !more })
             }
@@ -272,7 +272,7 @@ fun BriefCard(modifier: Modifier = Modifier) {
                 for (h in b.habitsLeft.take(3)) BriefRow(
                     { Icon(Icons.Outlined.LocalFireDepartment, null, Modifier.size(16.dp), tint = Lc.muted) }, h.name,
                     done = habitKey(h.id) in app.finishing,
-                    trail = { GlassCheck(habitKey(h.id) in app.finishing, Modifier.semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) }) },
+                    trail = { GlassCheck(habitKey(h.id) in app.finishing, (if (IS_COMPUTER) Modifier.rowCheck() else Modifier).semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) }) },
                 )
                 if (b.habitsLeft.size > 3) GhostButton("${b.habitsLeft.size - 3} more", { app.go(Tab.TRACK) })
             }
@@ -358,14 +358,16 @@ fun NowBar(modifier: Modifier = Modifier) {
 @Composable
 fun SidePanel(modifier: Modifier = Modifier) {
     var view by remember { mutableStateOf("today") }
+    // ends on the line where every page ends
+    val end = if (IS_COMPUTER) Space.pageX else Space.lg
     Row(modifier.fillMaxSize().then(if (IS_COMPUTER) Modifier else Modifier.background(Lc.bg))) {
         Box(Modifier.width(1.dp).fillMaxSize().background(Lc.line))
         Column(Modifier.weight(1f).fillMaxSize()) {
-        Segmented(listOf("today" to "Today", "focus" to "Focus"), view, { view = it }, Modifier.padding(horizontal = Space.lg, vertical = Space.sm))
+        Segmented(listOf("today" to "Today", "focus" to "Focus"), view, { view = it }, Modifier.padding(start = Space.lg, end = end, top = Space.sm, bottom = Space.sm))
         val scroll = rememberScrollState()
         Box(Modifier.weight(1f)) {
             ScrollBar(scroll)
-            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.lg, vertical = Space.sm)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = Space.lg, end = end, top = Space.sm, bottom = Space.sm)) {
                 if (view == "today") BriefCard(Modifier.fillMaxWidth()) else FocusPanel()
             }
         }

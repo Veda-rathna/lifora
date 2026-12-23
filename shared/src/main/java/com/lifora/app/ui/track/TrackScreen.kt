@@ -51,6 +51,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
         f == "insights" -> "insights"
         f == "timer" -> "focus"
         f == "review" -> "review"
+        f == "balance" -> "balance"
         f == "goals" || (f != null && state.goals.any { it.id == f }) -> "goals"
         else -> "habits"
     }
@@ -85,7 +86,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
         val list = rememberLazyListState()
         val columns = pageColumns()
         if (at == "goals") OnFocus(focus) { f ->
-            val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true)
+            val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true, columns)
             if (i >= 0) list.animateScrollToItem(i)
         }
         ScrollBar(list)
@@ -96,11 +97,11 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             when (at) {
-                "habits" -> habitsItems(columns, state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
+                "habits" -> habitsItems(columns.coerceAtMost(2), state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
                 "goals" -> goalsItems(columns, state, focus, showDone, { showDone = it }, { editGoal = it })
-                "focus" -> focusItems(state, app)
+                "focus" -> focusItems(columns, state, app)
                 "review" -> reviewItems(state, app, from, { from = it }, { picking = it })
-                "balance" -> balanceItems(state, app)
+                "balance" -> balanceItems(columns, state, app)
                 else -> item("insights") { InsightsView(state, app, onBalance = { view = "balance" }) }
             }
         }
