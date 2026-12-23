@@ -46,6 +46,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.DonutLarge
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.lifora.app.ui.components.Segmented
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Range
@@ -73,7 +84,25 @@ import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** Sub-tab ids and labels, in the web's order (Money.tsx VIEWS). */
+/**
+ * The tabs of Money. The web has 14 sections (Money.tsx VIEWS); the ones that belong together share a tab here, with a switch at
+ * the top of the page. The first three fit on every phone, the other six are the tiles under More.
+ */
+private class MoneyTab(val label: String, val icon: ImageVector, val views: List<String>)
+
+private val MONEY_TABS = listOf(
+    MoneyTab("Overview", Icons.Outlined.PieChart, listOf("overview")),
+    MoneyTab("Expenses", Icons.Outlined.ShoppingCart, listOf("expenses", "report")),
+    MoneyTab("Bills", Icons.Outlined.Receipt, listOf("bills", "subs")),
+    MoneyTab("Budgets", Icons.Outlined.DonutLarge, listOf("budgets")),
+    MoneyTab("Income", Icons.Outlined.Payments, listOf("income", "received")),
+    MoneyTab("Accounts", Icons.Outlined.AccountBalance, listOf("accounts", "networth")),
+    MoneyTab("Savings", Icons.Outlined.Savings, listOf("goals")),
+    MoneyTab("Shared", Icons.Outlined.Groups, listOf("owed", "groups")),
+    MoneyTab("Trading", Icons.AutoMirrored.Outlined.ShowChart, listOf("trading")),
+)
+
+/** Section ids and names, as on the web. */
 internal val MONEY_VIEWS = listOf(
     "overview" to "Overview", "expenses" to "Expenses", "accounts" to "Accounts", "budgets" to "Budgets", "bills" to "Bills", "subs" to "Subscriptions",
     "income" to "Income", "received" to "Received", "goals" to "Savings", "networth" to "Net worth", "report" to "Report",
@@ -81,7 +110,6 @@ internal val MONEY_VIEWS = listOf(
 )
 
 private val FOCUS_TABS = setOf("accounts", "bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received")
-private const val MORE_TAB = "__more"
 private val NARROW = 760.dp
 private val WIDE = 1100.dp
 
@@ -165,12 +193,17 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
         }
     }
 
+    val tab = MONEY_TABS.first { view in it.views }
+    val show = { v: String -> groupId = null; accountId = null; view = v }
+    // one account or one group is open: the page is about that, with its own way back
+    val inside = view == "accounts" && state.accounts.any { it.id == accountId } || view == "groups" && state.groups.any { it.id == groupId }
+
     val wide = view == "overview" || view == "report"
     val budCols = if (screenWidthDp() >= 700) 2 else 1
     GlassPage(header = {
         PageHeader("Money", addLabel, onAdd)
         // the tabs share the list's width and left edge on a tablet
-        Box(Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = { if (it == "groups" && view == "groups") groupId = null; if (it == "accounts") accountId = null; view = it }) }
+        Box(Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_TABS.map { it.views.first() to it.label }, tab.views.first(), onChange = show, icons = MONEY_TABS.associate { it.views.first() to it.icon }) }
     }) { pad ->
         LazyColumn(
             Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
@@ -184,6 +217,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             }
             val setRange = { r: Range -> from = r.from; to = r.to }
             fun LazyListScope.picker(more: List<MoreItem> = emptyList()) { item("period") { PeriodPicker(period, setPeriod, range, setRange, more) } }
+            if (tab.views.size > 1 && !inside) item("switch") { Segmented(MONEY_VIEWS.filter { it.first in tab.views }, view, show) }
             when (view) {
                 "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
                 "accounts" -> item("accounts") { AccountsView(accountId, { accountId = it }) }
@@ -216,11 +250,11 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
 
 /**
  * Section tabs (SubNav with `show`): as many tabs as fit on one line (at most 5 from 600dp, 7 from 1200dp), the rest behind a final
- * "More" tab. The open section always has a visible tab. Track uses it too (show: tablet 6, wide 6). Back returns to the section the page opened on.
+ * "More" tab. The open section always has a visible tab. Progress uses it too. Back returns to the section the page opened on.
  */
 @Composable
-internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7) =
-    com.lifora.app.ui.components.OverflowTabs(items, value, onChange, tabletCap = tabletCap, wideCap = wideCap)
+internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7, icons: Map<String, ImageVector> = emptyMap()) =
+    com.lifora.app.ui.components.OverflowTabs(items, value, onChange, tabletCap = tabletCap, wideCap = wideCap, icons = icons)
 
 /** "December 2026", "14\u201320 Dec", "2026", "1 Dec \u2013 31 Dec" (rangeLabel.ts). */
 internal fun rangeLabel(from: String, to: String, mode: String): String {

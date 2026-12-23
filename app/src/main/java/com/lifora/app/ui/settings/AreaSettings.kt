@@ -31,7 +31,6 @@ fun AreaSettings() {
     var renaming by remember { mutableStateOf<String?>(null) }
     var colouring by remember { mutableStateOf<String?>(null) }
     fun change(id: String, f: (LifeArea) -> LifeArea) = app.update { s -> s.copy(lifeAreas = s.lifeAreas.map { if (it.id == id) f(it) else it }) }
-    SHead("Life areas")
     SCard {
         for (a in state.lifeAreas) key(a.id) {
             SItem(a.name, a.color, meta = if (a.hidden == true) "Hidden" else null, onClick = { renaming = a.id }, menu = listOf(

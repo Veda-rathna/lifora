@@ -22,7 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The main places. Phones show Home, Calendar, Tasks, Money in the bottom bar and the rest under More. */
+/** The main places. Home, Calendar, Tasks and Money are in the bar; the rest is reached through the [Place]s under More. */
 enum class Tab(val route: String, val label: String) {
     HOME("home", "Home"), CALENDAR("calendar", "Calendar"), TASKS("tasks", "Tasks"), MONEY("money", "Money"),
     TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
@@ -30,7 +30,6 @@ enum class Tab(val route: String, val label: String) {
     companion object {
         val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)
         val MORE = listOf(TRACK, ASSETS, SETTINGS)
-        val NAV = listOf(HOME, CALENDAR, TASKS, MONEY, TRACK, ASSETS, SETTINGS)
         fun of(route: String?): Tab? = entries.firstOrNull { route?.substringBefore('?') == it.route }
     }
 }
@@ -94,7 +93,7 @@ class AppController(
     /** Opens what a link, shortcut or notification asked for (App.tsx takeUrl). */
     fun handleLaunch(r: com.lifora.app.domain.LaunchRequest) {
         if (r.google != null) { toast(com.lifora.app.domain.Launch.googleMessage(r.google)); google.reloadLater() }
-        r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
+        r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus ?: if (r.google != null) "google" else null) } }
         when (r.action) {
             "quick" -> { quickStart = QuickStart(r.voice); add = AddKind.MENU }
             "task" -> add = AddKind.TASK
@@ -119,6 +118,12 @@ class AppController(
             launchSingleTop = true
             if (tab == Tab.HOME) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
         }
+    }
+
+    /** Opens a place picked under More, always from its start: a page of the same tab that is open now is left first. */
+    fun open(place: Place) {
+        if (nav.previousBackStackEntry != null && Tab.of(nav.currentDestination?.route) == place.tab) nav.popBackStack()
+        go(place.tab, place.focus)
     }
 
     fun back() { nav.popBackStack() }

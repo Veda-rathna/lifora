@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "2.6.0"
+        versionCode = 12
+        versionName = "2.7.0"
         // the Lifora server (accounts, sync, Google Calendar); the same one the web app uses
         buildConfigField("String", "API_BASE", "\"https://remember-life-app.vercel.app\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -46,6 +46,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keyProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
+        // for trying something out: installs as "Lifora Test" next to the real app (docs/BUILD.md)
+        create("lab") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".lab"
+            versionNameSuffix = "-test"
+            matchingFallbacks += "release"
         }
     }
 

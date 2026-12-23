@@ -91,6 +91,17 @@ class ReadmeShots {
 
     private fun page(name: String, route: String, section: String? = null) { open(route, section); save(name) }
 
+    private fun openMore() { open("home"); tap(isTab and hasContentDescription("More")) }
+
+    /** A page under More, and one of its tabs. */
+    private fun place(name: String, label: String, section: String? = null) {
+        openMore()
+        tap(hasText(label) and hasClickAction() and hasAnyAncestor(isDialog()))
+        if (section != null) tap(isTab and hasText(section))
+        rule.mainClock.advanceTimeBy(3000); rule.waitForIdle()
+        save(name)
+    }
+
     private fun calendar(name: String, view: String) {
         CalPrefs(rule.activity).apply { setView(view); setFull(false); setDone(false); setHidden(emptyList()) }
         page(name, "calendar")
@@ -104,22 +115,29 @@ class ReadmeShots {
     @Test fun money() = page("money", "money")
     @Test fun bills() = page("bills", "money", "Bills")
     @Test fun budgets() = page("budgets", "money", "Budgets")
-    @Test fun netWorth() = page("net-worth", "money", "Net worth")
+    @Test fun netWorth() { open("money", "Accounts"); tap(hasText("Net worth") and hasClickAction()); save("net-worth") }
 
-    @Test fun habits() = page("habits", "track")
-    @Test fun goals() = page("goals", "track", "Goals")
-    @Test fun focus() = page("focus", "track", "Focus")
+    @Test fun habits() = place("habits", "Habits")
+    @Test fun goals() = place("goals", "Goals")
+    @Test fun focus() = place("focus", "Focus")
     @Test fun focusRunning() {
         val task = sample.tasks.first { it.title == "Finish structural drawings" }
         val t = JSONObject().put("mode", Focus.FOCUS).put("kind", Focus.TIMER).put("timerMin", 50).put("running", true).put("round", 0).put("taskId", task.id)
             .put("leftMs", 50 * 60_000L).put("ranMs", 0L).put("startedAt", System.currentTimeMillis() - 18 * 60_000L).put("endsAt", System.currentTimeMillis() + 32 * 60_000L)
         UiPrefs(rule.activity).set("remember.focus.${Harness.user.id}", t.toString())
-        page("focus-running", "track", "Focus")
+        place("focus-running", "Focus")
     }
-    @Test fun insights() = page("insights", "track", "Insights")
+    @Test fun insights() = place("insights", "Progress", "Insights")
 
     @Test fun asset() { open("assets"); tap(hasText("Splendor bike") and hasClickAction()); save("asset") }
-    @Test fun renewals() = page("renewals", "assets", "Renewals")
+    @Test fun renewals() = place("renewals", "Renewals")
+
+    @Test fun more() { openMore(); saveScreen("more") }
+    @Test fun moreInMoney() { open("money"); tap(hasContentDescription("More sections") and hasClickAction()); saveScreen("more-money") }
+    @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun moreLargeText() { openMore(); saveScreen("more-large-text") }
+    @Test fun progress() = place("progress", "Progress")
+    @Test fun settings() = place("settings", "Settings")
+    @Test @Config(qualifiers = TABLET) fun tabletMore() { openMore(); saveScreen("tablet-more") }
 
     @Test fun addMenu() { open("home"); tap(hasContentDescription("Add") and hasClickAction()); saveScreen("add-menu") }
 

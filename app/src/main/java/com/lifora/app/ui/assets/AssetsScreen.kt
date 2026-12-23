@@ -39,7 +39,6 @@ import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.PageHeader
-import com.lifora.app.ui.components.SubNav
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
@@ -47,11 +46,10 @@ import com.lifora.app.ui.tasks.PageMaxWidth
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-private val SECTIONS = listOf("assets" to "Assets", "renewals" to "Renewals")
 private val ORDER = listOf("overdue", "due", "soon", "ok", "none")
 
 /**
- * The Assets tab (Assets.tsx): sections Assets | Renewals. [focus] is a renewal id (opens Renewals with that row marked)
+ * What the web has in its Assets tab (Assets.tsx), as two pages: Assets and Renewals. [focus] is "assets", "renewals", a renewal id (opens Renewals with that row marked)
  * or an asset id (opens its page). [initialTab] and [initialOpen] only set where the screen starts (previews and screenshots).
  */
 @Composable
@@ -59,7 +57,7 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     val app = LocalApp.current
     val state = appState()
     val isRenewal = focus != null && state.renewals.any { it.id == focus }
-    var tab by rememberSaveable { mutableStateOf(initialTab ?: if (isRenewal) "renewals" else "assets") }
+    var tab by rememberSaveable { mutableStateOf(initialTab ?: if (isRenewal || focus == "renewals") "renewals" else "assets") }
     var sel by rememberSaveable { mutableStateOf<String?>(initialOpen ?: focus?.takeIf { f -> state.assets.any { it.id == f } }) }
     var hl by rememberSaveable { mutableStateOf(if (isRenewal) focus else null) }
     var reading by rememberSaveable { mutableStateOf<String?>(null) }
@@ -69,6 +67,7 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     LaunchedEffect(focus) {
         if (focus != null && app.state.renewals.any { it.id == focus }) { sel = null; tab = "renewals"; hl = focus }
         else if (focus != null && app.state.assets.any { it.id == focus }) sel = focus
+        else if (focus == "assets" || focus == "renewals") tab = focus
     }
 
     val selected = state.assets.find { it.id == sel }
@@ -76,8 +75,7 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
 
     val renewalsTab = tab == "renewals"
     GlassPage(header = {
-        PageHeader("Assets", if (renewalsTab) "New renewal" else "New asset", { if (renewalsTab) ui.creating = true else app.add = AddKind.ASSET })
-        Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { SubNav(SECTIONS, tab, { tab = it }) }
+        PageHeader(if (renewalsTab) "Renewals" else "Assets", if (renewalsTab) "New renewal" else "New asset", { if (renewalsTab) ui.creating = true else app.add = AddKind.ASSET })
     }) { pad ->
         if (renewalsTab) {
             LazyColumn(

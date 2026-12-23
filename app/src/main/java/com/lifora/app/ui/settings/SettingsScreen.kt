@@ -15,7 +15,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
@@ -61,93 +74,115 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val CURRENCIES = listOf("INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD", "LKR", "MYR")
+/** The pages of Settings, in the three cards of its first page. [key] is what a link may name as focus. */
+private enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int) {
+    NOTIFY("notifications", "Notifications", Icons.Outlined.Notifications, 0),
+    PLANNING("planning", "Planning", Icons.Outlined.Schedule, 0),
+    GOOGLE("google", "Google Calendar", Icons.Outlined.CalendarMonth, 0),
+    AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
+    CATEGORIES("categories", "Categories", Icons.Outlined.Sell, 1),
+    TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
+    GENERAL("general", "General", Icons.Outlined.Tune, 2),
+    BACKUP("backup", "Backup and export", Icons.Outlined.Backup, 2);
+
+    companion object {
+        /** A notification names a backup as "backup:2026-12". */
+        fun of(focus: String?) = entries.find { it.key == focus?.substringBefore(':') }
+    }
+}
 
 /**
- * The Settings page (More.tsx Settings): one long scroll, every change saved at once. [focus] is not used (the web ignores it too). [initialScroll] (pixels) is only for screenshots.
- * Sections: Account, Notifications, Planning, Money and reminders, Life areas, Categories, Templates, Google Calendar, App, Extras, Backup.
+ * Settings (More.tsx Settings): the account and a short list of pages, one per subject (the web has all of it in one long scroll).
+ * Every change is saved at once. [focus] names a page to open (see [SPage]).
  */
 @Composable
-fun SettingsScreen(focus: String?, initialScroll: Int = 0) {
+fun SettingsScreen(focus: String?) {
+    var page by rememberSaveable { mutableStateOf(SPage.of(focus)) }
+    LaunchedEffect(focus) { SPage.of(focus)?.let { page = it } }
+    BackHandler(enabled = page != null) { page = null }
+    val at = page
+
+    GlassPage(header = { PageHeader(at?.label ?: "Settings", onBack = if (at != null) ({ page = null }) else null) }) { pad ->
+        // each page starts at its top
+        key(at) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
+                    if (at == null) SettingsHome { page = it } else SettingsPage(at)
+                }
+            }
+        }
+    }
+}
+
+/** The first page: the account, then every page by name. */
+@Composable
+private fun SettingsHome(open: (SPage) -> Unit) {
     val app = LocalApp.current
-    val state = appState()
-    val s = state.settings
+    AccountCard()
+    for (card in SPage.entries.groupBy { it.card }.values) {
+        Spacer(Modifier.height(Space.md))
+        SCard { for (p in card) ActionRow(p.label, { open(p) }, icon = p.icon) }
+    }
+    Text(
+        "Lifora \u00b7 signed in as ${app.user.email} \u00b7 ${Dates.nice(Dates.today(), true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
+    )
+}
+
+@Composable
+private fun SettingsPage(page: SPage) {
+    val app = LocalApp.current
+    val s = appState().settings
+    fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
+    when (page) {
+        SPage.NOTIFY -> {
+            SCard { Column(Modifier.padding(vertical = Space.xs)) { NotifySettings() } }
+            SHead("Remind me before")
+            SCard {
+                SRow("Tasks", desc = "Days before", controlWidth = CONTROL_W) { OffsetsBox(s.taskReminders, "Task reminder days") { v -> set { it.copy(taskReminders = v) } } }
+                SRow("Bills", desc = "Days before", controlWidth = CONTROL_W) { OffsetsBox(s.subReminders, "Subscription reminder days") { v -> set { it.copy(subReminders = v) } } }
+            }
+        }
+        SPage.PLANNING -> PlanSettings()
+        SPage.GOOGLE -> SCard { Column(Modifier.padding(vertical = Space.xs)) { GoogleSettings() } }
+        SPage.AREAS -> AreaSettings()
+        SPage.CATEGORIES -> CategorySettings()
+        SPage.TEMPLATES -> TemplateSettings()
+        SPage.GENERAL -> AppSettings()
+        SPage.BACKUP -> {
+            var exp by remember { mutableStateOf<String?>(null) }
+            BackupSection(onExport = { exp = it })
+            exp?.let { k -> if (k == "excel") ExcelModal({ exp = null }) else PdfModal({ exp = null }) }
+        }
+    }
+}
+
+/** Who is signed in, whether everything is saved, Sync now and Sign out. */
+@Composable
+private fun AccountCard() {
+    val app = LocalApp.current
     val status by app.store.status.collectAsState()
     val lastSynced by app.store.lastSynced.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
-    val scroll = rememberScrollState()
-    LaunchedEffect(Unit) { if (initialScroll > 0) scroll.scrollTo(initialScroll) }
     var syncing by remember { mutableStateOf(false) }
-    var exp by remember { mutableStateOf<String?>(null) }
-    fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
-
-    GlassPage(header = { PageHeader("Settings") }) { pad ->
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(scroll).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
-                // ---- 8.1 Account
-                SCard {
-                    SBlock {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(app.user.name.ifEmpty { app.user.email }, style = MaterialTheme.typography.titleSmall)
-                            if (app.user.name.isNotEmpty()) Text(app.user.email, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val text = when (status) {
-                                SyncStatus.SAVED -> "Saved"; SyncStatus.SAVING -> "Saving\u2026"; SyncStatus.LOADING -> "Loading\u2026"
-                                SyncStatus.OFFLINE -> "Offline, changes wait on this device"; SyncStatus.ERROR -> "Could not save, retrying soon"
-                            }
-                            Text("$text \u00b7 synced ${Offline.agoText(lastSynced, now)}", style = MaterialTheme.typography.bodySmall, color = if (status == SyncStatus.ERROR) Lc.bad else Lc.muted)
-                        }
-                        BtnRow {
-                            SecondaryButton(if (syncing) "Syncing\u2026" else "Sync now", {
-                                syncing = true
-                                app.scope.launch { try { app.store.load() } finally { syncing = false } }
-                            }, enabled = !syncing && status != SyncStatus.LOADING)
-                            SecondaryButton("Sign out", { app.signOut() })
-                        }
-                    }
+    SCard {
+        SBlock {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(app.user.name.ifEmpty { app.user.email }, style = MaterialTheme.typography.titleSmall)
+                if (app.user.name.isNotEmpty()) Text(app.user.email, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val text = when (status) {
+                    SyncStatus.SAVED -> "Saved"; SyncStatus.SAVING -> "Saving\u2026"; SyncStatus.LOADING -> "Loading\u2026"
+                    SyncStatus.OFFLINE -> "Offline, changes wait on this device"; SyncStatus.ERROR -> "Could not save, retrying soon"
                 }
-
-                // ---- 8.2 Notifications (reminders work)
-                SHead("Notifications")
-                SCard { Column(Modifier.padding(vertical = Space.xs)) { NotifySettings() } }
-
-                // ---- 8.3 Planning
-                PlanSettings()
-
-                // ---- 8.4 Money and reminders
-                SHead("Money and reminders")
-                SCard {
-                    SRow("Currency", controlWidth = CONTROL_W) {
-                        SelectField(CURRENCIES.map { it to it }, s.currency, { v -> set { it.copy(currency = v) } }, sheetTitle = "Currency")
-                    }
-                    SRow("Task reminders", desc = "Days before", controlWidth = CONTROL_W) {
-                        OffsetsBox(s.taskReminders, "Task reminder days") { v -> set { it.copy(taskReminders = v) } }
-                    }
-                    SRow("Bill reminders", desc = "Days before", controlWidth = CONTROL_W) {
-                        OffsetsBox(s.subReminders, "Subscription reminder days") { v -> set { it.copy(subReminders = v) } }
-                    }
-                }
-
-                // ---- 8.5 Life areas, 8.6 Categories, 8.7 Templates
-                AreaSettings()
-                CategorySettings()
-                TemplateSettings()
-
-                // ---- 8.8 Google Calendar (Google work)
-                SHead("Google Calendar")
-                SCard { Column(Modifier.padding(vertical = Space.xs)) { GoogleSettings() } }
-
-                // ---- 8.9 App, 8.10 Extras
-                AppSettings()
-
-                // ---- 8.11 Backup
-                BackupSection(onExport = { exp = it })
-                exp?.let { k -> if (k == "excel") ExcelModal({ exp = null }) else PdfModal({ exp = null }) }
-
-                Text(
-                    "Lifora \u00b7 signed in as ${app.user.email} \u00b7 ${Dates.nice(Dates.today(), true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
-                )
+                Text("$text \u00b7 synced ${Offline.agoText(lastSynced, now)}", style = MaterialTheme.typography.bodySmall, color = if (status == SyncStatus.ERROR) Lc.bad else Lc.muted)
+            }
+            BtnRow {
+                SecondaryButton(if (syncing) "Syncing\u2026" else "Sync now", {
+                    syncing = true
+                    app.scope.launch { try { app.store.load() } finally { syncing = false } }
+                }, enabled = !syncing && status != SyncStatus.LOADING)
+                SecondaryButton("Sign out", { app.signOut() })
             }
         }
     }
@@ -172,7 +207,6 @@ private fun CategorySettings() {
     var renaming by remember { mutableStateOf<String?>(null) }
     var colouring by remember { mutableStateOf<String?>(null) }
     fun change(id: String, f: (Category) -> Category) = app.update { s -> s.copy(categories = s.categories.map { if (it.id == id) f(it) else it }) }
-    SHead("Categories")
     SCard {
         for (c in state.categories) key(c.id) {
             SItem(c.name, c.color, onClick = { renaming = c.id }, menu = listOf(
@@ -215,7 +249,6 @@ private fun BackupSection(onExport: (String) -> Unit) {
         app.scope.launch { restore(app, ctx, uri) }
     }
 
-    SHead("Backup")
     SCard {
         ActionRow("Download backup", { pendingJson = BackupFile.write(app.store.rawJson()); create.launch(BackupFile.name(Dates.today())) },
             desc = s.lastBackup?.takeIf { it.isNotEmpty() }?.let { "Last one: ${Dates.nice(it, true)}" })
