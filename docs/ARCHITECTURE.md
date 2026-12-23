@@ -107,6 +107,11 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
 - `GlassPage`: a page whose content scrolls under its header. Add its padding to the scrolling content.
+- Page changes (`ui/components/Motion.kt`): every page fades into the next, all with `pageEnter`/`pageExit`. Tabs do it in the `NavHost`, sections under
+  a header with `GlassPage(section, ...)`, pages opened from a page (Settings, one asset, a life area) with `PageFade` around their `GlassPage`. Both
+  pages are drawn for a moment: draw the page you are given and use `kept` for data of the current one. A new page or section must do the same.
+- The page that is open never animates when it is picked again. `app.go` to the open tab only changes its `focus`, it does not navigate (`NavHost` would
+  redraw the page from nothing); screens behind More report themselves with `Showing`. `PageFadeTest` checks both rules.
 - One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are
   `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
 - `TapThroughTest` opens every page, menu and add form; keep it passing.

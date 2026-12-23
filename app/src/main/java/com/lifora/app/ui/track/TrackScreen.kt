@@ -1,5 +1,9 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.shell.Showing
+import com.lifora.app.ui.shell.Place
+import com.lifora.app.ui.components.kept
+import com.lifora.app.ui.components.PageFade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -55,38 +59,39 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     var editGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var from by rememberSaveable { mutableStateOf(CalendarRules.weekStart(Dates.today())) }
     var picking by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
-    val list = rememberLazyListState()
-
     LaunchedEffect(focus) {
         if (focus == null) return@LaunchedEffect
         view = viewFor(focus)
         if (state.habits.any { it.id == focus }) pick = focus
         state.goals.find { it.id == focus }?.let { g -> if (g.done == true) showDone = true }
     }
-    LaunchedEffect(focus, view) {
-        if (focus != null && view == "goals") {
-            val i = goalListIndex(state.goals, focus, showDone || state.goals.find { it.id == focus }?.done == true)
-            if (i >= 0) list.animateScrollToItem(i)
-        }
-    }
+    val place = when (view) { "habits" -> Place.HABITS; "goals" -> Place.GOALS; "focus" -> Place.FOCUS; else -> Place.PROGRESS }
+    Showing(place.takeIf { if (view == "habits") !showArchived else view != "balance" && view != "insights" })
 
-    GlassPage(header = {
+    PageFade(place) { onPlace ->
+    val shownView = kept(onPlace == place, view)
+    GlassPage(shownView, header = {
         when {
-            view == "habits" && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW })
-            view == "goals" -> PageHeader("Goals", "New goal", { editGoal = NEW })
-            view == "habits" -> PageHeader("Habits")
-            view == "focus" -> PageHeader("Focus")
+            onPlace == Place.HABITS && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW })
+            onPlace == Place.GOALS -> PageHeader("Goals", "New goal", { editGoal = NEW })
+            onPlace == Place.HABITS -> PageHeader("Habits")
+            onPlace == Place.FOCUS -> PageHeader("Focus")
             else -> PageHeader("Progress")
         }
-        if (PROGRESS.any { it.first == view }) Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(PROGRESS, view, { view = it }) }
-    }) { pad ->
+        if (onPlace == Place.PROGRESS) Box(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(PROGRESS, shownView, { view = it }) }
+    }) { at, pad ->
+        val list = rememberLazyListState()
+        if (at == "goals") LaunchedEffect(focus) {
+            val i = if (focus == null) -1 else goalListIndex(state.goals, focus, showDone || state.goals.find { it.id == focus }?.done == true)
+            if (i >= 0) list.animateScrollToItem(i)
+        }
         LazyColumn(
             Modifier.widthIn(max = TrackMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
             state = list,
             contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            when (view) {
+            when (at) {
                 "habits" -> habitsItems(state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
                 "goals" -> goalsItems(state, focus, showDone, { showDone = it }, { editGoal = it })
                 "focus" -> focusItems(state, app)
@@ -95,6 +100,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
                 else -> item("insights") { InsightsView(state, app, onBalance = { view = "balance" }) }
             }
         }
+    }
     }
     editHabit?.let { id -> HabitForm(state.habits.find { it.id == id }, { editHabit = null }) }
     editGoal?.let { id -> GoalForm(state.goals.find { it.id == id }, { editGoal = null }) }

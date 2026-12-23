@@ -1,5 +1,8 @@
 package com.lifora.app.ui.shell
 
+import androidx.compose.runtime.mutableIntStateOf
+import com.lifora.app.ui.components.pageExit
+import com.lifora.app.ui.components.pageEnter
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -161,11 +164,15 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                 if (wide) SideRail(tab, short, onGo = { app.go(it) }, onMore = { moreOpen = true })
                 Box(Modifier.weight(1f)) {
                     CompositionLocalProvider(LocalBottomBar provides if (showBar) navInset + TAB_BAR else navInset, LocalOwnLight provides !wide) {
-                        NavHost(nav, startDestination = "$startRoute?focus={focus}") {
+                        NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
                                 for (t in Tab.entries) composable(
                                     route = "${t.route}?focus={focus}",
                                     arguments = listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }),
-                                ) { e -> ScreenRegistry.Screen(t, e.arguments?.getString("focus")) }
+                                ) { e ->
+                                    // starts as the route's focus; AppController.go changes it while the tab stays open
+                                    val focus by remember(e) { e.savedStateHandle.getStateFlow<String?>("focus", null) }.collectAsState()
+                                    ScreenRegistry.Screen(t, focus)
+                                }
                             }
                     }
                 }
@@ -276,7 +283,7 @@ internal fun tabEdges(n: Int, width: Float, pos: Float, open: Float): FloatArray
 
 /**
  * The phone tab bar: a floating pill of clear glass over the page. A glass pill glides to the current tab and, right after a
- * tap, opens for a moment to show its name. Two numbers ([pos] of the pill, how far it is [open]) place everything in one
+ * tap (also on the tab that is open already), opens for a moment to show its name. Two numbers ([pos] of the pill, how far it is [open]) place everything in one
  * go, so the pill, the icons and the name can never run apart.
  */
 @Composable
@@ -288,7 +295,8 @@ private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
     val current = if (inMore) items.lastIndex else Tab.PHONE_MAIN.indexOf(tab)
     var saying by remember { mutableStateOf(false) }
     var first by remember { mutableStateOf(true) }
-    LaunchedEffect(tab) {
+    var again by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tab, again) {
         if (first) { first = false; return@LaunchedEffect }
         saying = true; kotlinx.coroutines.delay(1700); saying = false
     }
@@ -312,7 +320,7 @@ private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
                     val (t, icon, label) = item
                     val press = remember(i) { MutableInteractionSource() }
                     Box(
-                        Modifier.fillMaxSize().clickable(role = Role.Tab, interactionSource = press, indication = null) { if (i == n - 1) onMore() else onGo(t!!) }
+                        Modifier.fillMaxSize().clickable(role = Role.Tab, interactionSource = press, indication = null) { if (t == null) onMore() else { if (t == tab) again++; onGo(t) } }
                             .semantics { contentDescription = label; selected = i == current },
                     )
                     Icon(icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f).graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = .66f + .34f * near(i) })

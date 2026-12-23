@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -113,6 +115,9 @@ private val FOCUS_TABS = setOf("accounts", "bills", "budgets", "report", "owed",
 private val NARROW = 760.dp
 private val WIDE = 1100.dp
 
+/** What the Money tab shows: a section, or the account or group [open] in it. */
+private data class MoneyPage(val view: String, val open: String?) { val wide get() = view == "overview" || view == "report" }
+
 /** What is being edited in a form of this screen. */
 private sealed interface Editing {
     data class Sub(val sub: Subscription) : Editing
@@ -194,19 +199,22 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     }
 
     val tab = MONEY_TABS.first { view in it.views }
-    val show = { v: String -> groupId = null; accountId = null; view = v }
-    // one account or one group is open: the page is about that, with its own way back
-    val inside = view == "accounts" && state.accounts.any { it.id == accountId } || view == "groups" && state.groups.any { it.id == groupId }
+    // where each section was scrolled to, for the way back from one account or one group; a section picked in the tabs starts at its top
+    val scrolls = remember { HashMap<String, LazyListState>() }
+    val show = { v: String -> if (v != view) scrolls.remove(v); groupId = null; accountId = null; view = v }
+    // one account or one group can be open: the page is about that, with its own way back
+    val page = MoneyPage(view, accountId.takeIf { view == "accounts" && state.accounts.any { a -> a.id == it } } ?: groupId.takeIf { view == "groups" && state.groups.any { g -> g.id == it } })
 
-    val wide = view == "overview" || view == "report"
     val budCols = if (screenWidthDp() >= 700) 2 else 1
-    GlassPage(header = {
+    GlassPage(page, header = {
         PageHeader("Money", addLabel, onAdd)
         // the tabs share the list's width and left edge on a tablet
-        Box(Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_TABS.map { it.views.first() to it.label }, tab.views.first(), onChange = show, icons = MONEY_TABS.associate { it.views.first() to it.icon }) }
-    }) { pad ->
+        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_TABS.map { it.views.first() to it.label }, tab.views.first(), onChange = show, icons = MONEY_TABS.associate { it.views.first() to it.icon }) }
+    }) { at, pad ->
+        val sameTab = tab.takeIf { at.view in it.views }
         LazyColumn(
-            Modifier.widthIn(max = if (wide) WIDE else NARROW).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
+            Modifier.widthIn(max = if (at.wide) WIDE else NARROW).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
+            state = if (at.open != null) rememberLazyListState() else remember(at, scrolls[at.view]) { scrolls.getOrPut(at.view) { LazyListState() } },
             contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
@@ -217,10 +225,11 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             }
             val setRange = { r: Range -> from = r.from; to = r.to }
             fun LazyListScope.picker(more: List<MoreItem> = emptyList()) { item("period") { PeriodPicker(period, setPeriod, range, setRange, more) } }
-            if (tab.views.size > 1 && !inside) item("switch") { Segmented(MONEY_VIEWS.filter { it.first in tab.views }, view, show) }
-            when (view) {
+            val switch = MONEY_TABS.first { at.view in it.views }.views
+            if (switch.size > 1 && at.open == null) item("switch") { Segmented(MONEY_VIEWS.filter { it.first in switch }, if (sameTab != null) view else at.view, show) }
+            when (at.view) {
                 "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
-                "accounts" -> item("accounts") { AccountsView(accountId, { accountId = it }) }
+                "accounts" -> item("accounts") { AccountsView(at.open, { accountId = it }) }
                 "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }) }
                 "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, budCols)
                 "bills" -> billsItems(state, ref, { id -> state.subscriptions.find { it.id == id }?.let { editing = Editing.Sub(it) } }, { app.add = AddKind.SUB })
@@ -230,7 +239,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 "goals" -> goalsItems(state, goalId, { goalId = it }, addingGoal, { addingGoal = it })
                 "report" -> reportItems(state) { app.add = AddKind.EXPENSE }
                 "owed" -> item("owed") { OwedView(personId, { personId = it }) }
-                "groups" -> item("groups") { GroupsView(groupId, { groupId = it }) }
+                "groups" -> item("groups") { GroupsView(at.open, { groupId = it }) }
                 "trading" -> item("trading") { TradingView() }
                 "networth" -> item("networth") { NetWorthView() }
             }

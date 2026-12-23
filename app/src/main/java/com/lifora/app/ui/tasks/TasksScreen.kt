@@ -1,5 +1,7 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.components.kept
+import com.lifora.app.ui.components.PageFade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -157,10 +159,11 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     /** "Waiting 2": the number stands in the switch, where it says what is counted. */
     fun listLabel(l: String): String = l.replaceFirstChar { it.uppercase() } + (if (l == Inbox.TAB_WAITING) Inbox.waitingCount(state.tasks).let { if (it > 0) "  $it" else "" } else "")
 
-    val inArea = areaOpen && area != null
-    GlassPage(header = {
+    PageFade(area.takeIf { areaOpen }) { atArea ->
+    val inArea = atArea != null
+    GlassPage(tab, header = {
         PageHeader(
-            if (inArea) state.lifeAreas.find { it.id == area }?.name ?: "Tasks" else "Tasks",
+            if (inArea) state.lifeAreas.find { it.id == atArea }?.name ?: "Tasks" else "Tasks",
             if (tab == Inbox.TAB_PLANS && !inArea) "Import schedule" else "New task",
             { app.add = if (tab == Inbox.TAB_PLANS && !inArea) AddKind.IMPORT else AddKind.TASK },
             onBack = if (inArea) ({ areaOpen = false }) else null,
@@ -171,24 +174,29 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                 counts = counts, icons = TABS.associate { it.lists.first() to it.icon }, tight = true,
             )
         }
-    }) { pad ->
-        if (inArea) {
-            Box(Modifier.widthIn(max = PageMaxWidth).align(Alignment.TopCenter)) { AreaPage(area!!, onBack = { areaOpen = false }, pad = pad) }
+    }) { at, pad ->
+        if (atArea != null) {
+            Box(Modifier.widthIn(max = PageMaxWidth).align(Alignment.TopCenter)) { AreaPage(atArea, onBack = { areaOpen = false }, pad = pad) }
         } else {
+            // the list that fades out keeps its own rows
+            val list = kept(at == tab, list)
+            val narrowed = kept(at == tab, narrowed)
+            val hideTools = kept(at == tab, hideTools)
+            val lists = TABS.first { at in it.lists }.lists
             LazyColumn(
                 Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                if (group.lists.size > 1) item("switch") { Segmented(group.lists.map { it to listLabel(it) }, tab, { tab = it }) }
-                if (tab != Inbox.TAB_PLANS && !hideTools) {
+                if (lists.size > 1) item("switch") { Segmented(lists.map { it to listLabel(it) }, if (tab in lists) tab else at, { tab = it }) }
+                if (at != Inbox.TAB_PLANS && !hideTools) {
                     item("tools") {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                             LTextField(q, { q = it }, Modifier.weight(1f).widthIn(min = 96.dp), placeholder = "Search tasks", description = "Search tasks")
                             FiltersButton(nFilters) { filtering = true }
                             MoreMenu("More task actions", listOf(
-                                MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }, hidden = tab != Inbox.TAB_ACTIVE),
-                                MoreItem("Auto-plan", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }, hidden = tab != Inbox.TAB_ACTIVE),
+                                MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }, hidden = at != Inbox.TAB_ACTIVE),
+                                MoreItem("Auto-plan", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }, hidden = at != Inbox.TAB_ACTIVE),
                                 MoreItem("Export", Icons.Outlined.Download, { exporting = true }),
                             ), glass = true)
                         }
@@ -202,14 +210,14 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                         }
                     }
                 }
-                if (tab == Inbox.TAB_PLANS) plansItems(state, { app.add = AddKind.IMPORT })
+                if (at == Inbox.TAB_PLANS) plansItems(state, { app.add = AddKind.IMPORT })
                 else if (list.isEmpty()) item("empty") {
                     if (narrowed) EmptyState("Nothing matches", "Try another word or fewer filters.", actionLabel = "Clear", onAction = { q = ""; cat = null; plan = ""; area = null; tag = null }, icon = Icons.Outlined.Search)
-                    else TabEmpty(tab) { app.add = AddKind.TASK }
+                    else TabEmpty(at) { app.add = AddKind.TASK }
                 } else items(list, key = { it.id }) { t ->
                     // rows below one that left slide up; nothing fades, the row does that itself
                     Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { TaskRow(
-                        t, tab, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
+                        t, at, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
                         areaLabel = areaLabel(t), stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) },
                         onOpen = { editId = t.id },
                         onDone = { app.finishAsking(t) },
@@ -219,6 +227,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                 }
             }
         }
+    }
     }
 
     state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }

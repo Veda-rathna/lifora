@@ -113,19 +113,26 @@ class AppController(
     /** Changes the data; saved on this phone at once and in Google Drive shortly after. */
     fun update(fn: (State) -> State) = store.update(fn)
 
-    /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. */
+    private val openTab: Tab? get() = Tab.of(nav?.currentDestination?.route)
+
+    /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. The tab that is open stays as it is and only gets the new [focus]. */
     fun go(tab: Tab, focus: String? = null) {
         if (nav == null) return leave(tab, focus)
+        // never navigate to the tab that is open: NavHost then draws the page anew from nothing, which looks like it disappears and comes back
+        if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.set("focus", focus); return }
         val route = if (focus != null) "${tab.route}?focus=${android.net.Uri.encode(focus)}" else tab.route
         nav.navigate(route) {
-            launchSingleTop = true
             if (tab == Tab.HOME) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
         }
     }
 
-    /** Opens a place picked under More, always from its start: a page of the same tab that is open now is left first. */
+    /** The place on screen, null when it is not at its start (a page of Settings, one asset). Kept by the screens behind More through [Showing]. */
+    internal var showing: Place? = null
+
+    /** Opens a place picked under More, always from its start: a page of the same tab that is open now is left first. Nothing happens when it is on screen already. */
     fun open(place: Place) {
-        if (nav?.previousBackStackEntry != null && Tab.of(nav.currentDestination?.route) == place.tab) nav.popBackStack()
+        if (openTab == place.tab && showing == place) return
+        if (nav?.previousBackStackEntry != null && openTab == place.tab) nav.popBackStack()
         go(place.tab, place.focus)
     }
 
@@ -180,6 +187,13 @@ class AppController(
 }
 
 val LocalApp = staticCompositionLocalOf<AppController> { error("No AppController") }
+
+/** A screen behind More says which [Place] it shows, so picking that place again changes nothing. */
+@Composable
+fun Showing(place: Place?) {
+    val app = LocalApp.current
+    androidx.compose.runtime.LaunchedEffect(place) { app.showing = place }
+}
 
 /** The current data, refreshed on every change. */
 @Composable
