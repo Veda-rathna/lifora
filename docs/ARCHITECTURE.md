@@ -42,6 +42,8 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 - `WidgetTicks`: ticks go straight to `StateStore`; the row stays struck out with Undo for 6 seconds. A tap carries what the row showed (`Act.was`), so
   a tap on an outdated row changes nothing. Offline ticks are sent by `RefreshWorker` when the connection is back.
 - `WidgetClickActivity`: a list allows one target for all taps, so it passes them on (tick or open). It never shows.
+- `WidgetAddActivity`: every add button (links that start with `action=`) opens the app's own Add menu or form in a see-through activity over the home
+  screen, with an `AppController` that has no pages (`inApp` is false), and closes after Save. A launcher allows no typing inside a widget itself.
 - `FocusRemote`: start and pause without the app. The open app's timer does it when there is one, else the timer kept by `FocusStore`.
 - Give a shape a fill, or use a vector: a shape with only an outline is painted solid once it gets a colour filter.
 - Pictures for the picker (`drawable-nodpi/w_preview_*.webp`) come from `HomeWidgetShots`, folder `home-widgets/preview`, at 75%.

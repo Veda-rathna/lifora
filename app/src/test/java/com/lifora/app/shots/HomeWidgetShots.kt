@@ -1,5 +1,15 @@
 package com.lifora.app.shots
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import android.app.Activity
 import android.appwidget.AppWidgetHostView
 import android.graphics.drawable.GradientDrawable
@@ -106,6 +116,23 @@ class HomeWidgetShots {
 
     /** Four of five columns. */
     @Test fun four() { for (k in WidgetKind.entries) if (sizes.getValue(k).first > 200) draw("home-widgets/four-${k.name.lowercase()}", k, 304, sizes.getValue(k).second, input()) }
+
+    /** An add button of a widget: the form over the home screen (WidgetAddActivity). The layer behind it is drawn here; a phone blurs the home screen too. */
+    @Test fun addBox() {
+        Harness.shoot(Device.GALAXY_360, "widget-add-box") {
+            val app = androidx.compose.runtime.remember { com.lifora.app.ui.shell.AppController(Harness.session(), Harness.user, Harness.store(sample), null, androidx.compose.material3.SnackbarHostState(), kotlinx.coroutines.MainScope()) }
+            val day = androidx.compose.ui.graphics.Brush.linearGradient(listOf(0xFF7FB2C9, 0xFFE9C9A3, 0xFF6B5B8C).map { androidx.compose.ui.graphics.Color(it) })
+            Box(Modifier.fillMaxSize().background(day)) {
+                Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (k in listOf(WidgetKind.MONEY, WidgetKind.QUICK)) AndroidView({ WidgetViews.preview(it, k, input(), WidgetViews.Box(336, sizes.getValue(k).second), WidgetOptions()) }, Modifier.size(336.dp, sizes.getValue(k).second.dp))
+                }
+                Box(Modifier.fillMaxSize().background(com.lifora.app.ui.components.ScrimColor))
+                androidx.compose.runtime.CompositionLocalProvider(com.lifora.app.ui.shell.LocalApp provides app, com.lifora.app.ui.add.LocalInlineSheets provides true) {
+                    com.lifora.app.ui.add.ExpenseForm(null, {}, initial = com.lifora.app.model.ManualExpense("", "2026-12-18", 250.0, "food", "Vegetables"))
+                }
+            }
+        }
+    }
 
     /** Every option away from its usual choice, in each look and text size. */
     @Test fun options() {

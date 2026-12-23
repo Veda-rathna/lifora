@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -85,7 +84,7 @@ internal val LocalCalInline = androidx.compose.runtime.compositionLocalOf { fals
 internal fun CalField(
     value: String, onChange: (String) -> Unit, placeholder: String, description: String, modifier: Modifier = Modifier,
     leading: androidx.compose.ui.graphics.vector.ImageVector? = null, trailing: (@Composable () -> Unit)? = null,
-    focus: androidx.compose.ui.focus.FocusRequester? = null, onDone: () -> Unit = {},
+    onDone: () -> Unit = {},
 ) {
     Row(
         modifier.glass(Lc, com.lifora.app.ui.components.FieldShape, Lc.field).heightIn(min = 48.dp).padding(start = 16.dp),
@@ -97,7 +96,7 @@ internal fun CalField(
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Lc.ink),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
-            modifier = Modifier.weight(1f).then(if (focus != null) Modifier.focusRequester(focus) else Modifier).semantics { contentDescription = description },
+            modifier = Modifier.weight(1f).semantics { contentDescription = description },
             decorationBox = { inner ->
                 Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -157,6 +157,10 @@
         <!-- taps on list rows pass through here; it never shows -->
         <activity android:name=".widget.WidgetClickActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
             android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
+        <!-- the add buttons of the widgets: the form over the home screen, without opening the app -->
+        <activity android:name=".widget.WidgetAddActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask"
+            android:taskAffinity="" android:theme="@style/Theme.Lifora.Over" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
         <!-- the options of one widget: opened by the home screen (touch and hold the widget) and from Settings -->
         <activity android:name=".widget.WidgetOptionsActivity" android:exported="false" android:excludeFromRecents="true" android:label="@string/w_options"
             android:taskAffinity="" android:theme="@style/Theme.Lifora" android:windowSoftInputMode="adjustResize">

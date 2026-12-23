@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -169,8 +168,6 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     fun complete(e: CalEvent) = app.finishTask(e.refId, now = true)
     fun tapHabit(e: CalEvent, stepBy: Int) = app.checkHabit(e.refId, e.date, stepBy)
 
-    val searchFocus = remember { FocusRequester() }
-    LaunchedEffect(searchOpen) { if (searchOpen) runCatching { searchFocus.requestFocus() } }
     val closeSearch = { query = ""; searchOpen = false }
     val titleText = if (searching) "Search" else CalLayout.title(view, cursor, range.days, phone)
 
@@ -204,10 +201,10 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         }
                     }
                     if (tabsInline) ViewTabs(view, { setView(it); query = "" }, Modifier.widthIn(max = 460.dp))
-                    if (phone && searchOpen) CalField(query, { query = it }, "Search events", "Search events", Modifier.weight(1f), leading = Icons.Outlined.Search, focus = searchFocus,
+                    if (phone && searchOpen) CalField(query, { query = it }, "Search events", "Search events", Modifier.weight(1f), leading = Icons.Outlined.Search,
                         trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
                     if (!phone && !foldSearch) {
-                        if (searchOpen || query.isNotEmpty()) CalField(query, { query = it }, "Search events", "Search events", Modifier.width(220.dp), leading = Icons.Outlined.Search, focus = searchFocus,
+                        if (searchOpen || query.isNotEmpty()) CalField(query, { query = it }, "Search events", "Search events", Modifier.width(220.dp), leading = Icons.Outlined.Search,
                             trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
                         else GlassIconButton(Icons.Outlined.Search, "Search events", { searchOpen = true })
                     }

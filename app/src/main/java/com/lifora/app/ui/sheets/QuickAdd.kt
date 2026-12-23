@@ -126,7 +126,7 @@ private data class Edit(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoFocus: Boolean = false, compact: Boolean = false, voice: Boolean = false, onDone: (() -> Unit)? = null) {
+fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", compact: Boolean = false, voice: Boolean = false, onDone: (() -> Unit)? = null) {
     val app = LocalApp.current
     val state = appState()
     val cur = state.settings.money
@@ -141,7 +141,6 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", autoF
         if (parsed != null) delay(150)
         parsed = Quick.parseEntry(text, Dates.today(), app.state, forced)
     }
-    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     fun save() {
         val p = parsed ?: return
