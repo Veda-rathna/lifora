@@ -96,6 +96,21 @@ class MoneyTest {
         assertEquals("INR", Currencies.ofCountry("in")?.code); assertNull(Currencies.ofCountry("")); assertNull(Currencies.ofCountry("ZZ"))
     }
 
+    @Test fun `starts with the currency of the person's country`() {
+        fun guess(zone: String?, vararg regions: String?, sim: String? = null) = Currencies.guess(sim, regions.toList(), zone)?.code
+        assertEquals("the SIM card comes first, also on a trip", "INR", guess("Asia/Dubai", "US", sim = "in"))
+        assertEquals("GBP", guess("Asia/Kolkata", "GB")) // a region somebody chose
+        assertEquals("nobody chose a region", "INR", guess("Asia/Calcutta", "US")); assertEquals("INR", guess("Asia/Kolkata", null, "")); assertEquals("INR", guess("Asia/Kolkata", "US", "FR"))
+        assertEquals("USD", guess("America/New_York", "US", "FR")); assertEquals("USD", guess("UTC", "US")); assertEquals("INR", guess("UTC", "US", "IN"))
+        assertEquals("EUR", guess("Europe/Berlin", "US")); assertEquals("SEK", guess("Europe/Stockholm", null)); assertEquals("LKR", guess("Asia/Colombo", "US", sim = ""))
+        assertNull(guess("UTC")); assertNull(guess(null, "ZZ"))
+    }
+
+    @Test fun `time zones name their country`() {
+        for ((z, c) in listOf("Asia/Kolkata" to "IN", "Asia/Calcutta" to "IN", "America/Argentina/Buenos_Aires" to "AR", "Europe/Kiev" to "UA", "US/Pacific" to "US")) assertEquals(z, c, Zones.country(z))
+        for (z in listOf("UTC", "", "GMT+05:30", "Asia", "IN", null)) assertNull("$z", Zones.country(z))
+    }
+
     @Test fun `stored reminder texts get the currency`() {
         assertEquals("$499 due on 22 Dec", style("USD").inSentence("499 due on 2026-12-22"))
         assertEquals("Spent €120 of €100", style("EUR").inSentence("Spent 120 of 100"))

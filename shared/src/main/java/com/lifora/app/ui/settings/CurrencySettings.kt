@@ -1,7 +1,6 @@
 package com.lifora.app.ui.settings
 
 import com.lifora.app.platform.platformContext
-import com.lifora.app.platform.countries
 import com.lifora.app.platform.PlatformContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +34,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lifora.app.data.guessCurrency
 import com.lifora.app.domain.Currencies
 import com.lifora.app.domain.Currency
 import com.lifora.app.domain.MoneyStyle
@@ -110,20 +110,22 @@ private fun setCurrency(app: AppController, code: String) {
     }
 }
 
-/** The currency as one box that opens the list (the quick guide). */
+/** The currency as one box that opens the list (the quick guide). It was picked for the person's country (Session.fresh). */
 @Composable
 internal fun CurrencyField() {
     val app = LocalApp.current
     val c = appState().settings.money.currency
     var choosing by remember { mutableStateOf(false) }
     if (choosing) CurrencySheet(c.code, { choosing = false }) { setCurrency(app, it); choosing = false }
-    SCard { ActionRow("Currency", { choosing = true }, desc = "${c.name} (${c.symbol})") }
+    val ctx = platformContext
+    val here = remember { guessCurrency(ctx) }
+    val name = if (c.symbol == c.name) c.name else "${c.name} (${c.symbol})"
+    SCard { ActionRow("Currency", { choosing = true }, desc = if (c == here) "$name \u00b7 picked for your country, tap to change" else "$name \u00b7 tap to change") }
 }
 
-/** The chosen one, the phone's own country, then the ones used most. */
+/** The chosen one, the one of the person's country, then the ones used most. */
 internal fun suggested(ctx: PlatformContext, chosen: String): List<Currency> {
-    val here = countries(ctx).firstNotNullOfOrNull { Currencies.ofCountry(it) }
-    return (listOf(Currencies.of(chosen)) + listOfNotNull(here) + listOf("INR", "USD", "EUR", "GBP", "AED").map(Currencies::of)).distinctBy { it.code }
+    return (listOf(Currencies.of(chosen)) + listOfNotNull(guessCurrency(ctx)) + listOf("INR", "USD", "EUR", "GBP", "AED").map(Currencies::of)).distinctBy { it.code }
 }
 
 /** Every currency, with a search by name, code, sign or country. */

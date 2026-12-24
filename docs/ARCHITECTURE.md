@@ -108,6 +108,9 @@ Not linked: service costs, Owed, Groups and savings deposits.
 amounts. `settings.money` gives the `MoneyStyle`: pass that on and call `format` (or `fmtMoney`), `short` for widgets, `full` for reports, `read` for
 typed numbers, `marked` for sentences. Never format from the code or write a sign by hand. `Currencies` lists every currency with its sign, decimals
 (0 to 3) and usual look. Sums are kept to a thousandth (`roundMoney`), because some currencies have three decimals.
+Somebody new starts with the currency of their country (`Session.fresh`, `Currencies.guess`): the SIM card, then the region the device is set to, then its time zone (`Zones`), which
+also decides when the region is "United States", because devices say that when nobody chose. No permission, no request to a server. Google tells an app nothing about a person's country without
+an extra permission. Data already in Google Drive keeps its currency. When nothing is known it is INR.
 
 ## Adding by voice
 
