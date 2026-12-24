@@ -46,8 +46,8 @@ class LiforaMain(swift: SwiftParts?, private val ctx: PlatformContext = Platform
         CompositionLocalProvider(LocalPlatform provides ctx) { LiforaTheme { Dressed(); Root(session) } }
     }
 
-    /** A button in the Dynamic Island or on the lock screen: pause or go on, or end. */
-    fun focusButton(end: Boolean) = PhoneNotes.look { if (end) FocusIsland.end(ctx, session) else FocusIsland.toggle(ctx, session) }
+    /** A button in the Dynamic Island or on the lock screen: pause or go on, or end. [done] comes when it has happened: Lifora may be asleep behind other apps, and only stays awake until then. */
+    fun focusButton(end: Boolean, done: () -> Unit) = PhoneNotes.look { if (end) FocusIsland.end(ctx, session) else FocusIsland.toggle(ctx, session); done() }
 
     /** A widget was tapped: "lifora://open?tab=tasks". */
     fun open(url: String) = OpenLinks.offer("/?" + url.substringAfter('?', ""))

@@ -18,6 +18,13 @@ enum FocusShow {
         }
     }
 
+    /// Returns when all that was asked for until now is on the screen.
+    @MainActor static func settled() async {
+        // what [show] was just asked is taken up first
+        await Task { @MainActor in }.value
+        await last?.value
+    }
+
     @MainActor private static func change(_ state: FocusAttributes.ContentState?) async {
         let open = Activity<FocusAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
         guard let state else {

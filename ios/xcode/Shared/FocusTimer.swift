@@ -16,9 +16,9 @@ struct FocusAttributes: ActivityAttributes {
     }
 }
 
-/// What a button of the timer does in the app; the app sets it at its start.
+/// What a button of the timer does in the app; the app sets it at its start. It returns once the Dynamic Island shows the change.
 enum FocusPress {
-    @MainActor static var run: ((_ end: Bool) -> Void)?
+    @MainActor static var run: (@MainActor (_ end: Bool) async -> Void)?
 }
 
 /// Pause or go on, and end. The iPhone runs it inside Lifora, which it starts for that without showing it.
@@ -32,11 +32,9 @@ struct FocusButtonIntent: LiveActivityIntent {
     init() { end = false }
     init(end: Bool) { self.end = end }
 
-    func perform() async throws -> some IntentResult {
-        let end = end
-        await MainActor.run { FocusPress.run?(end) }
-        // the change goes to the Dynamic Island a moment later, and Lifora may be put to sleep as soon as this returns
-        try? await Task.sleep(nanoseconds: 700_000_000)
+    @MainActor func perform() async throws -> some IntentResult {
+        // Lifora is put to sleep again as soon as this returns, so all of it has to be done by then
+        await FocusPress.run?(end)
         return .result()
     }
 }
