@@ -78,6 +78,9 @@ class AppController(
     /** On-device UI preferences (what the web keeps in localStorage). */
     val prefs = UiPrefs(context)
 
+    /** Where the person put the tiles of the pages (ui/components/MoveWall.kt). */
+    val tiles = TileOrder(prefs)
+
     /** The global focus timer; survives tab switches. */
     val focus = FocusController(this, prefs)
 

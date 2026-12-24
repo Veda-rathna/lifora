@@ -1,10 +1,12 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
@@ -104,16 +101,21 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
                 if (hasRoom(columns) && state.renewals.isNotEmpty()) item("room") { RenewalsRoom(state, Dates.today(), columns) { ui.editing = it } }
             }
         } else {
-            val grid = rememberLazyGridState()
-            ScrollBar(grid)
-            LazyVerticalGrid(
-                if (IS_COMPUTER) GridCells.Fixed(columns) else GridCells.Adaptive(300.dp), Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), grid,
+            val list = rememberLazyListState()
+            ScrollBar(list)
+            LazyColumn(
+                Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), list,
                 contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
-                verticalArrangement = Arrangement.spacedBy(Space.sm), horizontalArrangement = Arrangement.spacedBy(if (IS_COMPUTER) Space.sm else Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                if (state.assets.isEmpty()) item("empty", span = { GridItemSpan(maxLineSpan) }) { AssetTip("assets", Icons.Outlined.Inventory2) { app.add = AddKind.ASSET } }
-                else items(state.assets, key = { it.id }) { a -> AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }, onEdit = { editing = a.id }) }
-                if (hasRoom(columns) && state.assets.isNotEmpty()) item("room", span = { GridItemSpan(maxLineSpan) }) { AssetsRoom(state, Dates.today(), columns) { sel = it } }
+                if (state.assets.isEmpty()) item("empty") { AssetTip("assets", Icons.Outlined.Inventory2) { app.add = AddKind.ASSET } }
+                else item("wall") { BoxWithConstraints {
+                    // on a phone and a tablet as many as fit with 300dp each
+                    val across = if (IS_COMPUTER) Space.sm else Space.md
+                    MoveWall("assets", state.assets.map { a -> a.id to { AssetCard(a, onOpen = { sel = a.id }, onReading = { reading = a.id }, onEdit = { editing = a.id }) } },
+                        if (IS_COMPUTER) columns else ((maxWidth + across) / (300.dp + across)).toInt().coerceAtLeast(1), gap = Space.sm, across = across, lines = true)
+                } }
+                if (hasRoom(columns) && state.assets.isNotEmpty()) item("room") { AssetsRoom(state, Dates.today(), columns) { sel = it } }
             }
         }
     }

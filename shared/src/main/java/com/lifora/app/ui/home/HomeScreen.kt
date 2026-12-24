@@ -1,6 +1,7 @@
 package com.lifora.app.ui.home
 
-import com.lifora.app.ui.components.CardWall
+import com.lifora.app.ui.components.WallTile
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -176,46 +177,50 @@ private fun HomeBody() {
         QuickAddPanel(Modifier.padding(top = Space.xs), compact = true)
 
         // Today shelf
-        ShelfHeader("Today", todayList.size) {
-            GhostButton("All tasks", { app.go(Tab.TASKS) })
-        }
-        if (todayList.isEmpty()) {
-            TipEmpty("home-today", { app.add = AddKind.TASK })
-        } else {
-            val rows = if (phone) todayList.take(4) else todayList
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val across = if (IS_COMPUTER && maxWidth >= 1080.dp) 3 else 2
-                if (maxWidth >= 560.dp) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        for (pair in rows.chunked(across)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                            for (i in pair) androidx.compose.runtime.key(i.key) { ItemRow(i, Modifier.weight(1f)) }
-                            repeat(across - pair.size) { Box(Modifier.weight(1f)) }
+        val today: @Composable () -> Unit = { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            ShelfHeader("Today", todayList.size) {
+                GhostButton("All tasks", { app.go(Tab.TASKS) })
+            }
+            if (todayList.isEmpty()) {
+                TipEmpty("home-today", { app.add = AddKind.TASK })
+            } else {
+                val rows = if (phone) todayList.take(4) else todayList
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val across = if (IS_COMPUTER && maxWidth >= 1080.dp) 3 else 2
+                    if (maxWidth >= 560.dp) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            for (pair in rows.chunked(across)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                                for (i in pair) androidx.compose.runtime.key(i.key) { ItemRow(i, Modifier.weight(1f)) }
+                                repeat(across - pair.size) { Box(Modifier.weight(1f)) }
+                            }
                         }
+                    } else Column(Modifier.fillMaxWidth()) { // each row carries its own gap, so the gap goes with it when the row leaves
+                        for ((n, i) in rows.withIndex()) androidx.compose.runtime.key(i.key) { ItemRow(i, gapBelow = if (n < rows.lastIndex) Space.sm else 0.dp) }
                     }
-                } else Column(Modifier.fillMaxWidth()) { // each row carries its own gap, so the gap goes with it when the row leaves
-                    for ((n, i) in rows.withIndex()) androidx.compose.runtime.key(i.key) { ItemRow(i, gapBelow = if (n < rows.lastIndex) Space.sm else 0.dp) }
                 }
             }
+        } }
+
+        val blocks = buildList<WallTile> {
+            add("today" to today)
+            add("week" to { WorkloadMeter(Modifier.padding(top = Space.lg)) })
+
+            // life-area nudge
+            if (nudge != null && !nudgeGone) add("nudge" to { AreaNudge(
+                nudge,
+                onAdd = {
+                    app.addPrefill = Task(id = "", title = "", priority = Priority.MEDIUM, status = TaskStatus.ACTIVE, dueDate = ref, reminders = state.settings.taskReminders, createdAt = ref, areaId = nudge.areaId)
+                    app.add = AddKind.TASK
+                },
+                onDismiss = { app.prefs.set("bal-nudge-$ref", "1"); nudgeGone = true },
+            ) })
+
+            // this month at a glance
+            add("month" to { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { StatStrip(inc, out, cur, if (ob != null && overall != null) Triple(ob.pct, if (ob.left >= 0) "${fmtMoney(Math.floor(ob.perDay + 0.5), cur)}/day left" else "Over budget", overall.id) else null) } })
         }
 
-        // this week
-        WorkloadMeter(Modifier.padding(top = Space.lg))
-
-        // life-area nudge
-        if (nudge != null && !nudgeGone) AreaNudge(
-            nudge,
-            onAdd = {
-                app.addPrefill = Task(id = "", title = "", priority = Priority.MEDIUM, status = TaskStatus.ACTIVE, dueDate = ref, reminders = state.settings.taskReminders, createdAt = ref, areaId = nudge.areaId)
-                app.add = AddKind.TASK
-            },
-            onDismiss = { app.prefs.set("bal-nudge-$ref", "1"); nudgeGone = true },
-        )
-
-        // this month at a glance
-        StatStrip(inc, out, cur, if (ob != null && overall != null) Triple(ob.pct, if (ob.left >= 0) "${fmtMoney(Math.floor(ob.perDay + 0.5), cur)}/day left" else "Over budget", overall.id) else null)
-
         // further sections
-        val sections = buildList<Pair<String, @Composable () -> Unit>> {
+        val sections = buildList<WallTile> {
             if (activeGoals.isNotEmpty()) add("goals" to {
                 ShelfHeader("Goals") { GhostButton("See all", { app.go(Tab.TRACK, "goals") }) }
                 for ((g, p) in activeGoals.take(3)) ListRow(
@@ -248,9 +253,11 @@ private fun HomeBody() {
             if (state.plans.isNotEmpty() || state.tasks.any { !it.dueTime.isNullOrEmpty() && it.status == TaskStatus.ACTIVE }) add("health" to { Box(Modifier.padding(top = Space.md)) { HealthCard() } })
         }
         val collapsed = narrow && sections.size > 2 && !more
-        if (IS_COMPUTER) BoxWithConstraints(Modifier.fillMaxWidth()) {
-            CardWall(sections.map { (_, s) -> { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { s() } } }, if (maxWidth >= 1080.dp) 3 else if (maxWidth >= 640.dp) 2 else 1)
-        } else for ((k, s) in (if (collapsed) sections.take(2) else sections)) androidx.compose.runtime.key(k) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { s() } }
+        val further = sections.map { (k, show) -> k to @Composable { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { show() } } }
+        if (IS_COMPUTER) {
+            MoveWall("home", blocks, 1, gap = Space.sm, bare = true)
+            if (further.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth()) { MoveWall("home-further", further, if (maxWidth >= 1080.dp) 3 else if (maxWidth >= 640.dp) 2 else 1, bare = true) }
+        } else MoveWall("home", blocks + further, 1, gap = Space.sm, bare = true, most = if (collapsed) blocks.size + 2 else Int.MAX_VALUE)
         if (!IS_COMPUTER && narrow && sections.size > 2) SecondaryButton(if (more) "Show less" else "Show more", {
             more = !more; app.prefs.set("home-more", if (more) "1" else "0")
         }, Modifier.fillMaxWidth().padding(top = Space.sm))

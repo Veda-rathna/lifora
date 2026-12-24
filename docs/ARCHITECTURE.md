@@ -40,8 +40,8 @@ separate product; the app began as a port of it, which is why names and rules be
 - The window has no title bar of its own; the app starts at its very top and `WindowBar` draws the three buttons there. How that is done differs (`WindowFrame.Kind`):
   Windows keeps its real window and only the bar goes (`WindowsFrame`: `WM_NCCALCSIZE`, `WM_NCHITTEST`), so window layouts, shadows and snapping stay; Linux opens without a frame and hands
   dragging to the window manager (`LinuxFrame`); a Mac lets the page reach under its own three buttons. Every box over the page calls `BlurBehind()`, which also keeps the top of the window in reach.
-- Every page starts and ends on the same two lines: `Space.pageX`, wider in a very wide window. Cards of different heights go in a `CardWall`, rows of a list in `cardRows` or `CardRows`,
-  both with `pageColumns()` (1, 2 or 3). A change of layout for the computer is behind `IS_COMPUTER`: the phone's pages must not move.
+- Every page starts and ends on the same two lines: `Space.pageX`, wider in a very wide window. Cards of different heights go in a `MoveWall`, rows of a list in `cardRows` or `CardRows`,
+  all with `pageColumns()` (1, 2 or 3). A change of layout for the computer is behind `IS_COMPUTER`: the phone's pages must not move.
 - Under its list a page of a wide window shows what comes next and what happened: `RoomCard`, `BarsCard` and `RoomLine` (`ui/components/RoomCards.kt`) in `RoomWall`, behind `hasRoom(columns)`.
   Their numbers come from `domain/Outlook.kt`. A card without anything to say is left out. What a menu (`DropdownMenu`) holds may not use `BoxWithConstraints`: that breaks the app.
 - "Size on the screen" (`Zoom`) scales the pages, not the window's buttons. On Linux it also carries the scale of the desktop that Java does not see.
@@ -175,6 +175,18 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are
   `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
 - `TapThroughTest` opens every page, menu and add form; keep it passing.
+
+## Tiles people can move
+
+Cards that have no order of their own stand in a `MoveWall` (`ui/components/MoveWall.kt`): the mouse drags one at once, a finger holds first, so a swipe still scrolls and a tap still opens.
+
+- Give each wall a `place` and each tile a name that never changes (the id of a goal, `"cash-flow"`), never its number in the list. `AppController.tiles` (`TileOrder`) remembers the order by them, on this
+  device only (`UiPrefs`: `tiles`). Renaming one loses its place.
+- Lists with an order that means something stay as they are: tasks, bills, expenses, renewals, notifications (by date), Balance (by score).
+- Budgets and people who owe money start in the order of their numbers and keep the person's order once one was moved.
+- Where a tile stands is worked out in `domain/Arrange.kt`, without any drawing (`ArrangeTest`). `MoveTilesTest` moves them: with a finger in `app`, with the mouse in `desktop`.
+- What inside a tile consumes the pointer keeps it (the handle of the focus ring). A wall may stand in a tile of another wall; the inner one takes the touch.
+- Settings > Look and colours > Tiles says how it works and puts everything back.
 
 ## Looks and colours
 

@@ -171,7 +171,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
         if (moreOpen) {
             fun open(p: Place) { moreOpen = false; app.open(p) }
-            TileSheet("More", Place.TILES.map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
+            TileSheet("more", "More", Place.TILES.map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
                 ListRow(Place.SETTINGS.label, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
             }
         }

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.WallTile
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.domain.money
 import androidx.compose.foundation.clickable
@@ -89,8 +90,8 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
             if (totalIn > 0) StatItem("Savings rate", "${Math.round(rate * 100)}%", color = if (rate < 0) Lc.bad else Color.Unspecified) else null,
         )
         if (stats.isNotEmpty()) StatPanel(stats)
-        TwoCol(listOf(
-            {
+        TwoCol("money", listOf<WallTile>(
+            "accounts" to {
                 val pay = Accounts.payable(state)
                 val moved = remember(state, ref) { Accounts.moved(state, ref) }
                 LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(start = Space.lg, end = Space.lg, top = Space.lg, bottom = if (pay.isEmpty()) Space.lg else Space.xs)) {
@@ -106,7 +107,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     }
                 }
             },
-            {
+            "cash-flow" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Cash flow, last 6 months")
                     if (maxFlow <= 1.0) Text("No income or spending in the last 6 months yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
@@ -121,7 +122,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     }
                 }
             },
-            {
+            "categories" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Where the money went")
                     if (byCat.isEmpty()) Text("No spending in this period.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
@@ -131,7 +132,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     }
                 }
             },
-            {
+            "next" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Next 30 days")
                     val rows = (expected.map { Triple(it.date, it.name, it.amount) to true } + upcoming.map { Triple(it.date, it.label, it.amount) to false })
@@ -143,7 +144,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     }
                 }
             },
-            {
+            "beyond" to {
                 LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(start = Space.lg, end = Space.lg, top = Space.lg, bottom = Space.xs)) {
                     SubTitle("Beyond spending", gap = 0.dp)
                     LinkRow("Net worth", fm(worth, state)) { goTo("networth") }
@@ -154,7 +155,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     LinkRow("Trading, booked", (if (realized < 0) MINUS else if (realized > 0) "+" else "") + fm(Math.abs(realized), state)) { goTo("trading") }
                 }
             },
-            {
+            "budgets" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Budgets now")
                     if (state.budgets.isEmpty()) {

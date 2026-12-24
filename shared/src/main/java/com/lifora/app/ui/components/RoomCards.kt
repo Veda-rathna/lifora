@@ -39,10 +39,10 @@ import com.lifora.app.ui.theme.pressRow
  */
 fun hasRoom(columns: Int): Boolean = IS_COMPUTER && columns > 1
 
-/** The wall of such cards, under the page's list. */
+/** The wall of such cards, under the page's list; they can be moved ([MoveWall]). */
 @Composable
-fun RoomWall(columns: Int, cards: List<@Composable () -> Unit>) {
-    if (cards.isNotEmpty()) CardWall(cards, columns, Modifier.padding(top = Space.xs))
+fun RoomWall(place: String, columns: Int, cards: List<WallTile>) {
+    if (cards.isNotEmpty()) MoveWall(place, cards, columns, Modifier.padding(top = Space.xs))
 }
 
 /** A titled card, with one short fact on the right of the title. */

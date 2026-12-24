@@ -1,6 +1,7 @@
 package com.lifora.app.ui.track
 
-import com.lifora.app.ui.components.CardWall
+import com.lifora.app.ui.components.WallTile
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.Choice
 import com.lifora.app.ui.components.ChoiceBox
@@ -161,28 +162,32 @@ private fun clockIn(ms: Long, h24: Boolean): String {
 internal fun LazyListScope.focusItems(columns: Int, state: State, app: AppController) {
     if (hasRoom(columns)) return item("focus-wall") {
         var all by rememberSaveable { mutableStateOf(false) }
-        CardWall(buildList {
-            add { FocusCard(state, app, corners = false) }
-            add {
+        MoveWall("focus", buildList<WallTile> {
+            add("timer" to { FocusCard(state, app, corners = false) })
+            add("on" to {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     FocusingOn(state, app)
                     if (state.focusSessions.isNotEmpty()) FocusTotals(state)
                     if (app.focus.timer.kind == Focus.POMODORO) TimerLengths(state, app)
                 }
-            }
+            })
             if (state.focusSessions.isNotEmpty()) {
-                add { FocusLatestCard(state, app) { all = true } }
-                add { FocusDaysCard(state) }
-                add { FocusTopCard(state) }
+                add("latest" to { FocusLatestCard(state, app) { all = true } })
+                add("days" to { FocusDaysCard(state) })
+                add("most" to { FocusTopCard(state) })
             }
         }, columns)
         if (all) GlassForm("Focus history", { all = false }, messages = true) { FocusHistory(state, app) }
     }
-    item("focus-card") { FocusCard(state, app) }
-    item("focus-on") { FocusingOn(state, app) }
-    // nothing to count before the first session
-    if (state.focusSessions.isNotEmpty()) item("focus-stats") { FocusTotals(state) }
-    if (app.focus.timer.kind == Focus.POMODORO) item("focus-lengths") { TimerLengths(state, app) }
+    item("focus-wall") {
+        MoveWall("focus", buildList<WallTile> {
+            add("timer" to { FocusCard(state, app) })
+            add("on" to { FocusingOn(state, app) })
+            // nothing to count before the first session
+            if (state.focusSessions.isNotEmpty()) add("stats" to { FocusTotals(state) })
+            if (app.focus.timer.kind == Focus.POMODORO) add("lengths" to { TimerLengths(state, app) })
+        }, 1, gap = Space.sm)
+    }
 }
 
 @Composable

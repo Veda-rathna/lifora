@@ -1,11 +1,11 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.GroupsRoom
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.wideButton
 import com.lifora.app.ui.components.pageColumns
-import com.lifora.app.ui.components.CardRows
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
@@ -77,12 +77,8 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupGrid(groups: List<ExpenseGroup>, cur: MoneyStyle, onOpen: (String) -> Unit) {
-    if (IS_COMPUTER) return CardRows(groups, pageColumns(), { it.id }) { g -> GroupCard(g, cur, { onOpen(g.id) }, Modifier.fillMaxWidth()) }
-    val cols = if (MoreWide) 2 else 1
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalArrangement = Arrangement.spacedBy(Space.md), maxItemsInEachRow = cols) {
-        for (g in groups) GroupCard(g, cur, { onOpen(g.id) }, Modifier.weight(1f))
-        if (cols == 2 && groups.size % 2 == 1) Spacer(Modifier.weight(1f))
-    }
+    val tiles = groups.map { g -> g.id to @Composable { GroupCard(g, cur, { onOpen(g.id) }, Modifier.fillMaxWidth()) } }
+    MoveWall("groups", tiles, if (IS_COMPUTER) pageColumns() else if (MoreWide) 2 else 1, gap = if (IS_COMPUTER) Space.sm else Space.md, lines = true)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

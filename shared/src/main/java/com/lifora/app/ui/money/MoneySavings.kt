@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.pageColumns
@@ -74,10 +75,7 @@ private fun GoalsBody(state: State, goalId: String?, setGoalId: (String?) -> Uni
         )
         if (stats.isNotEmpty()) StatPanel(stats)
         if (goals.isEmpty()) TipEmpty("money-savings", { setAdding(true) })
-        else for (row in goals.chunked(cols)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            for (g in row) Box(Modifier.weight(1f)) { GoalCard(g, state, { setGoalId(g.id) }, { dep = g.id to false }, { dep = g.id to true }) }
-            if (row.size < cols) Box(Modifier.weight(cols - row.size.toFloat())) {}
-        }
+        else MoveWall("savings", goals.map { g -> g.id to { GoalCard(g, state, { setGoalId(g.id) }, { dep = g.id to false }, { dep = g.id to true }) } }, cols, lines = true)
         if (hasRoom(cols)) SavingsRoom(state, cols)
     }
     val editing = goals.find { it.id == goalId }

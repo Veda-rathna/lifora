@@ -281,7 +281,7 @@ fun <T> OverflowTabs(
         val h = placeables.maxOfOrNull { it.height } ?: 0
         layout(constraints.maxWidth, h) { placeables.forEach { it.placeRelative(0, 0) } }
     }
-    if (more && icons.isNotEmpty()) TileSheet("More", behind.map { (v, label) -> Tile(label, icons.getValue(v)) { more = false; onChange(v) } }, { more = false })
+    if (more && icons.isNotEmpty()) TileSheet("more-tabs", "More", behind.map { (v, label) -> Tile(label, icons.getValue(v)) { more = false; onChange(v) } }, { more = false })
     else if (more) {
         val at = items.indexOfFirst { it.first == value }
         OptionSheet("More sections", items.mapIndexed { i, (v, label) -> "$i" to (if ((counts[v] ?: 0) > 0) "$label  ${counts[v]}" else label) }, "$at", { more = false }) { more = false; onChange(items[it.toInt()].first) }
