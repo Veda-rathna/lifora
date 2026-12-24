@@ -223,7 +223,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                 else if (list.isEmpty()) item("empty") {
                     if (narrowed) EmptyState("Nothing matches", "Try another word or fewer filters.", actionLabel = "Clear", onAction = { q = ""; cat = null; plan = ""; area = null; tag = null }, icon = Icons.Outlined.Search)
                     else TabEmpty(at) { app.add = AddKind.TASK }
-                } else items(list.chunked(columns), key = { it[0].id }) { line -> Columns(line, columns) { t -> androidx.compose.runtime.key(t.id) {
+                } else items(list.chunked(columns), key = { it[0].id }, contentType = { "task" }) { line -> Columns(line, columns) { t -> androidx.compose.runtime.key(t.id) {
                     // rows below one that left slide up; nothing fades, the row does that itself
                     Box(if (columns == 1) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null) else Modifier) { TaskRow(
                         t, at, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),

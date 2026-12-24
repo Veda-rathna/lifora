@@ -10,7 +10,7 @@ Measure first, then look, then fix. The rules are in the `lifora-design` skill a
 ## 1. Measure
 | Command | Checks |
 | --- | --- |
-| `LIFORA_CLEAN_SHOTS=1 ./gradlew :app:recordRoborazziDebug --tests '*EveryPageTest*'` | every phone page, three sizes, with pictures and contrast (3 minutes) |
+| `LIFORA_CLEAN_SHOTS=1 ./gradlew :app:recordRoborazziDebug --tests '*EveryPageTest*'` | every phone page, six sizes, with pictures and contrast (6 minutes) |
 | the same with `LIFORA_LOOK=glass-light` in front | another look: `<look>-<dark or light>` |
 | `LIFORA_PAGE_PICTURES=1 ./gradlew :desktop:test --tests '*EveryPageTest*'` | every page of the computer app, usual window, small window, light page |
 

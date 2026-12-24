@@ -168,7 +168,7 @@ fun LTextField(
                     Row(Modifier.padding(horizontal = if (IS_COMPUTER) 14.dp else 18.dp, vertical = if (IS_COMPUTER) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (prefix != null) Text(prefix, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, modifier = Modifier.padding(end = 6.dp))
                         Box(Modifier.weight(1f)) {
-                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, maxLines = if (singleLine && !tight()) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet)
                             inner()
                         }
                         if (suffix != null) Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.padding(start = 6.dp).widthIn(max = 80.dp))

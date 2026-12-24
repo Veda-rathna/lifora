@@ -274,7 +274,7 @@ fun <T> Columns(items: List<T>, columns: Int, card: @Composable (T) -> Unit) {
 /** The rows of [list] in lines of [columns]; each row keeps its own state when the others move. */
 fun <T : Any> androidx.compose.foundation.lazy.LazyListScope.cardRows(list: List<T>, columns: Int, key: (T) -> Any, card: @Composable (T) -> Unit) {
     val lines = list.chunked(columns.coerceAtLeast(1))
-    items(lines.size, key = { key(lines[it][0]) }) { n -> Columns(lines[n], columns) { androidx.compose.runtime.key(key(it)) { card(it) } } }
+    items(lines.size, key = { key(lines[it][0]) }, contentType = { "row" }) { n -> Columns(lines[n], columns) { androidx.compose.runtime.key(key(it)) { card(it) } } }
 }
 
 /** [cardRows] for a page that is not a list itself. */

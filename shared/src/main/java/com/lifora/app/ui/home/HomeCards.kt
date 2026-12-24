@@ -104,7 +104,8 @@ fun WorkloadMeter(modifier: Modifier = Modifier) {
     val ref = Dates.today()
     val w = remember(state, ref) { Workload.workload(state, ref, 7, minuteNow()) }
     if (w.plannedMin <= 0) return
-    val over = w.overBy > 0
+    // a few minutes too many is not worth a warning, and would read "0 h over"
+    val over = w.overBy >= 15
     ListRow(
         if (over) "${Workload.hoursText(w.overBy)} over your free time" else "${Workload.hoursText(w.plannedMin)} planned, ${Workload.hoursText(w.freeMin)} free",
         modifier, meta = "Next 7 days", metaColor = if (over) Lc.warn else Color.Unspecified, onClick = { app.modal = ShellModal.AutoPlan() },
@@ -203,7 +204,9 @@ private fun BriefRow(lead: @Composable () -> Unit, title: String, slim: Boolean 
         Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp).then(if (onClick != null) Modifier.pressRow(Modifier.clickable(role = Role.Button, onClick = onClick)) else Modifier),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Box(Modifier.width(if (slim) 24.dp else if (IS_COMPUTER) 64.dp else 52.dp), contentAlignment = Alignment.CenterStart) { lead() }
+        // "10:30 AM" on one line, also when the words are a little larger
+        val time = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp * fontScale.coerceIn(1f, 1.3f) }
+        Box(Modifier.width(if (slim) 24.dp else time), contentAlignment = Alignment.CenterStart) { lead() }
         Column(Modifier.weight(1f)) {
             StrikeText(title, done, style = MaterialTheme.typography.bodyMedium, color = if (dim) Lc.faint else titleColor)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)

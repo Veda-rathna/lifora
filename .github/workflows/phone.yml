@@ -1,4 +1,4 @@
-# The phone app's tests, on every change to its pages or to what it shares with the computer. EveryPageTest opens every page at three sizes.
+# The phone app's tests, on every change to its pages or to what it shares with the computer. EveryPageTest opens every page at six sizes.
 name: Phone app
 on:
   workflow_dispatch:
