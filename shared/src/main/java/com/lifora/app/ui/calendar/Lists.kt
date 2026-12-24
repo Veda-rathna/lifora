@@ -3,6 +3,18 @@ package com.lifora.app.ui.calendar
 import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.theme.Inter
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +48,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,23 +153,56 @@ internal fun DayList(date: String, list: List<CalEvent>, onPickDay: (String) -> 
     }
 }
 
+/** One day's list fades into the next. */
+@Composable
+private fun DayFade(day: String, content: @Composable (String) -> Unit) =
+    AnimatedContent(day, Modifier.fillMaxWidth(), transitionSpec = { (fadeIn(tween(DAY_FADE)) togetherWith fadeOut(tween(DAY_FADE))).using(SizeTransform(clip = false) { _, _ -> snap() }) }, label = "day") { content(it) }
+private const val DAY_FADE = 220
+
+/** How a page moves up or down to today. */
+internal val SEEK: AnimationSpec<Float> = spring(Spring.DampingRatioNoBouncy, 90f)
+
+/** Runs [go] each time Today is pressed, not when the page opens. */
+@Composable
+internal fun OnSeek(seek: Int, go: suspend () -> Unit) {
+    val first = remember { intArrayOf(seek) }
+    LaunchedEffect(seek) { if (seek != first[0]) { first[0] = seek; go() } }
+}
+
+/** Tells whether what stands from [top] to [bottom] of a scrolling page can be seen; null when it is not there. */
+@Composable
+private fun TellSeen(scroll: ScrollState, top: Int?, bottom: Int?, onSeen: (Boolean) -> Unit) {
+    val tell by rememberUpdatedState(onSeen)
+    LaunchedEffect(scroll, top, bottom) {
+        if (top == null || bottom == null) tell(true)
+        else snapshotFlow { scroll.viewportSize == 0 || minOf(bottom, scroll.value + scroll.viewportSize) - maxOf(top, scroll.value) > minOf(bottom - top, scroll.viewportSize) / 3 }.collect { tell(it) }
+    }
+}
+
 /* =====================================================================
    Month
    ===================================================================== */
 
 @Composable
+private fun monthCompact(phone: Boolean) = phone || screen().screenWidthDp < 1200
+
+/** Tablets: the day list sits below the grid only on tall screens, otherwise tapping a day opens Day view. */
+@Composable
+internal fun monthHasList(phone: Boolean) = monthCompact(phone) && (phone || screen().screenWidthDp >= 1100 || screen().screenHeightDp >= 900)
+
+@Composable
 internal fun MonthView(
     days: List<String>, cursor: String, refDate: String, byDay: Map<String, List<CalEvent>>, phone: Boolean, selDay: String, setSelDay: (String) -> Unit,
-    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, modifier: Modifier = Modifier,
+    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, seek: Int = 0, modifier: Modifier = Modifier,
 ) {
     val cfg = screen()
     val month = cursor.take(7)
-    val compact = phone || cfg.screenWidthDp < 1200
-    // tablets: the day list sits below the grid only on tall screens, otherwise tapping a day opens Day view
-    val showList = compact && (phone || cfg.screenWidthDp >= 1100 || cfg.screenHeightDp >= 900)
+    val compact = monthCompact(phone)
+    val showList = monthHasList(phone)
     val short = cfg.screenHeightDp < 500
     val rowH = if (short) 40.dp else if (phone) 44.dp else 56.dp
     val scroll = rememberScrollState()
+    OnSeek(seek) { scroll.animateScrollTo(0, SEEK) }
     Column(modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
             Row(Modifier.fillMaxWidth().height(28.dp)) {
@@ -171,7 +218,7 @@ internal fun MonthView(
                 }
             }
         }
-        if (showList) DayList(selDay, byDay[selDay].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp))
+        if (showList) DayFade(selDay) { d -> DayList(d, byDay[d].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp)) }
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -180,9 +227,10 @@ internal fun MonthView(
 private fun CompactCell(d: String, list: List<CalEvent>, month: String, refDate: String, sel: Boolean, phone: Boolean, h: androidx.compose.ui.unit.Dp, showList: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val out = d.take(7) != month
     val today = d == refDate
+    val back by animateColorAsState(if (sel) Lc.panel2 else Lc.panel2.copy(alpha = 0f), tween(DAY_FADE))
     val desc = "${Dates.nice(d, true)}, ${if (list.isEmpty()) "nothing planned" else "${list.size} ${if (list.size == 1) "event" else "events"}"}"
     Column(
-        modifier.height(h).padding(1.dp).clip(Corners.Box).background(if (sel) Lc.panel2 else Color.Transparent)
+        modifier.height(h).padding(1.dp).clip(Corners.Box).background(back)
             .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = desc; selected = sel },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
@@ -221,17 +269,20 @@ private fun WideCell(d: String, list: List<CalEvent>, month: String, refDate: St
 @Composable
 internal fun PhoneWeek(
     days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, selDay: String, setSelDay: (String) -> Unit,
-    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, modifier: Modifier = Modifier,
+    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, seek: Int = 0, modifier: Modifier = Modifier,
 ) {
+    val scroll = rememberScrollState()
+    OnSeek(seek) { scroll.animateScrollTo(0, SEEK) }
     val sel = if (selDay in days) selDay else if (refDate in days) refDate else days[0]
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
             for (d in days) {
                 val n = byDay[d].orEmpty()
                 val today = d == refDate
                 val isSel = d == sel
+                val back by animateColorAsState(if (isSel) Lc.panel2 else Lc.panel2.copy(alpha = 0f), tween(DAY_FADE))
                 Column(
-                    Modifier.weight(1f).heightIn(min = 60.dp).padding(1.dp).clip(Corners.Box).background(if (isSel) Lc.panel2 else Color.Transparent)
+                    Modifier.weight(1f).heightIn(min = 60.dp).padding(1.dp).clip(Corners.Box).background(back)
                         .clickable(role = Role.Button) { if (isSel) onPickDay(d) else setSelDay(d) }
                         .semantics { selected = isSel; contentDescription = "${CalLayout.wdName(d)} ${Dates.nice(d, true)}, ${if (n.isEmpty()) "nothing planned" else "${n.size} ${if (n.size == 1) "event" else "events"}"}" }
                         .padding(vertical = 4.dp),
@@ -245,7 +296,7 @@ internal fun PhoneWeek(
                 }
             }
         }
-        DayList(sel, byDay[sel].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp))
+        DayFade(sel) { d -> DayList(d, byDay[d].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp)) }
     }
 }
 
@@ -254,7 +305,7 @@ internal fun PhoneWeek(
    ===================================================================== */
 
 @Composable
-internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, onPickDay: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, onPickDay: (String) -> Unit, seek: Int = 0, onSeen: (Boolean) -> Unit = {}, modifier: Modifier = Modifier) {
     val cfg = screen()
     // phones: one full-width month per row
     val cols = if (cfg.screenWidthDp >= 1000) 4 else if (cfg.screenWidthDp >= 600) 3 else 1
@@ -265,6 +316,9 @@ internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, o
     // bring the current month into view on open: scroll to the top of its row once the rows are laid out
     // (row heights change with screen width and font size, so they are measured, not guessed)
     var curTop by remember(year, cols) { mutableStateOf<Int?>(null) }
+    var curEnd by remember(year, cols) { mutableStateOf<Int?>(null) }
+    OnSeek(seek) { curTop?.let { scroll.animateScrollTo(it, SEEK) } }
+    TellSeen(scroll, curTop, curEnd, onSeen)
     LaunchedEffect(year, curTop) {
         if (curIndex < 0) scroll.scrollTo(0) else curTop?.let { scroll.scrollTo(it) }
     }
@@ -276,7 +330,7 @@ internal fun YearView(year: String, refDate: String, counts: Map<String, Int>, o
         val rowH = if (cols == 1) least + 12.dp else maxOf(least, (maxHeight - gap * (n - 1)) / n)
         Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (rowStart in 0 until 12 step cols) Row(
-                Modifier.fillMaxWidth().height(rowH).then(if (curIndex in rowStart until rowStart + cols) Modifier.onPlaced { curTop = it.positionInParent().y.toInt() } else Modifier),
+                Modifier.fillMaxWidth().height(rowH).then(if (curIndex in rowStart until rowStart + cols) Modifier.onPlaced { curTop = it.positionInParent().y.toInt(); curEnd = curTop!! + it.size.height } else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 for (i in rowStart until minOf(12, rowStart + cols)) {
@@ -339,16 +393,24 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
    ===================================================================== */
 
 @Composable
-internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, onOpen: (CalEvent) -> Unit, onMore: () -> Unit, onNew: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, onOpen: (CalEvent) -> Unit, onMore: () -> Unit, onNew: (String) -> Unit, seek: Int = 0, onSeen: (Boolean) -> Unit = {}, modifier: Modifier = Modifier) {
+    val scroll = rememberScrollState()
     val withEv = days.filter { byDay[it]?.isNotEmpty() == true }
     val narrow = screen().screenWidthDp < 360
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // today, or the next day that has something
+    val near = if (refDate in days) withEv.firstOrNull { it >= refDate } else null
+    var top by remember(near) { mutableStateOf<Int?>(null) }
+    var end by remember(near) { mutableStateOf<Int?>(null) }
+    OnSeek(seek) { scroll.animateScrollTo(top ?: 0, SEEK) }
+    TellSeen(scroll, top, end, onSeen)
+    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.widthIn(max = 920.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (withEv.isEmpty()) EmptyDay(days.first(), onNew, "The next 30 days are free.")
-            for (d in withEv) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (d in withEv) Row(if (d == near) Modifier.onPlaced { top = it.positionInParent().y.toInt(); end = top!! + it.size.height } else Modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val today = d == refDate
                 Column(Modifier.width(if (narrow) 44.dp else 58.dp).padding(top = 12.dp)) {
-                    Text(CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (narrow) 18.sp else 24.sp, lineHeight = if (narrow) 22.sp else 28.sp, fontWeight = FontWeight.Medium), color = if (today) Lc.ink else Lc.ink, maxLines = 1)
+                    Text(CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (narrow) 18.sp else 24.sp, lineHeight = if (narrow) 22.sp else 28.sp, fontWeight = FontWeight.Medium), color = if (today) Lc.onAccent else Lc.ink, maxLines = 1,
+                        modifier = if (today) Modifier.clip(Corners.Pill).background(Lc.accent).padding(horizontal = 7.dp) else Modifier)
                     Text(CalLayout.wdName(d), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Normal), color = if (today) Lc.ink else Lc.muted, maxLines = 1)
                     if (!narrow) Text(Dates.nice(d, true).replace(Regex("^\\d+ "), "").replace(Regex(" \\d{4}$"), ""), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp), color = Lc.muted, maxLines = 1)
                 }

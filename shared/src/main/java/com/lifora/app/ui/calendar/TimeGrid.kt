@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,14 +63,19 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
-/** Day, 3 days and Week (tablet and up): day headers, an all-day row, and hours with overlapping events side by side. */
+/**
+ * Day, 3 days and Week (tablet and up): day headers, an all-day row, and hours with overlapping events side by side. The hours at the left stand still
+ * while the days move past them; the hour at the top stays the same from day to day. [seek] grows when Today is pressed.
+ */
 @Composable
 internal fun TimeGrid(
-    phone: Boolean, days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, nowMin: Int, full: Boolean,
+    phone: Boolean, slide: Slide, pages: List<CalPage>, seek: Int, refDate: String, nowMin: Int, full: Boolean,
     onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onCreate: (date: String, startMin: Int, minutes: Int) -> Unit, onMany: (List<CalEvent>) -> Unit, modifier: Modifier = Modifier,
 ) {
+    // the page of the cursor; the others are only there while something moves
+    val page = pages[0]
+    val days = page.days
     val edge = Lc.line
     val density = LocalDensity.current
     val fs = density.fontScale
@@ -82,46 +88,52 @@ internal fun TimeGrid(
         val tight = colW < 140.dp
         val slim = colW < 90.dp
         val narrow = maxWidth / days.size < 70.dp
-        val dayEvents = days.flatMap { byDay[it].orEmpty() }
-        val (lo, hi) = CalendarRules.hourRange(dayEvents, full)
-        val allDay = { d: String -> byDay[d].orEmpty().filter { !CalendarRules.isTimed(it) } }
-        val maxAD = days.maxOf { allDay(it).size }
-        // "+2 more" opens the whole row in place, "Show less" folds it again
-        var allOpen by remember(days) { mutableStateOf(false) }
-        val adRows = if (allOpen) maxAD else if (tight && week) 1 else minOf(maxAD, if (maxHeight < 420.dp || !single && phone || tight || week) 2 else 3)
+        val (lo, hi) = CalendarRules.hourRange(pages.flatMap { p -> p.days.flatMap { p.byDay[it].orEmpty() } }, full)
+        val roomy = maxHeight >= 420.dp
+        fun CalPage.allDay(d: String) = byDay[d].orEmpty().filter { !CalendarRules.isTimed(it) }
         val showNowDay = refDate in days
 
         Column(Modifier.fillMaxSize()) {
             // day headers
             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height)) }) {
                 Box(Modifier.width(gut))
-                for (d in days) DayHeader(d, d == refDate, single, narrow, onPickDay, Modifier.weight(1f))
+                SlideColumns(slide, pages, Modifier.weight(1f).fillMaxHeight()) { p -> Row(Modifier.fillMaxWidth()) { for (d in p.days) DayHeader(d, d == refDate, single, narrow, onPickDay, Modifier.weight(1f)) } }
             }
             // all-day row
-            if (maxAD > 0) Row(
-                Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .45f).drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height)) }
-                    .verticalScroll(rememberScrollState()).height(androidx.compose.foundation.layout.IntrinsicSize.Min),
-            ) {
-                Box(Modifier.width(gut).fillMaxHeight().heightIn(min = 30.dp).padding(end = 8.dp), contentAlignment = Alignment.CenterEnd) {
-                    Text("All day", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 13.sp), color = Lc.muted, maxLines = 1, softWrap = false)
-                }
-                for (d in days) {
-                    val list = allDay(d)
-                    val extra = list.size - adRows
-                    val nShow = if (allOpen || list.size <= 2) list.size else if (tight && week) 1 else if (extra > 0) adRows - 1 else adRows
-                    val nMore = list.size - nShow
-                    Column(Modifier.weight(1f).heightIn(min = 30.dp).padding(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        for (ev in list.take(nShow)) EventChip(ev, onOpen, modifier = Modifier.fillMaxWidth(), lines = if (tight && !week) 2 else 1)
-                        val folds = allOpen && list.size > 2
-                        if (nMore > 0 || folds) Text(
-                            if (folds) (if (colW < 80.dp) "Less" else "Show less") else "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp), color = Lc.muted, maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(Corners.Event).clickable(role = Role.Button) { allOpen = !allOpen }
-                                .semantics { contentDescription = if (folds) "Show fewer all-day items" else "Show $nMore more all-day" }.wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 6.dp),
-                        )
+            SlideRow(
+                slide, pages, gut, has = { p -> p.days.any { p.allDay(it).isNotEmpty() } },
+                Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .45f).drawBehind { if (size.height > 1f) drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height)) }.verticalScroll(rememberScrollState()),
+                label = {
+                    Box(Modifier.fillMaxSize().padding(end = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                        Text("All day", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 13.sp), color = Lc.muted, maxLines = 1, softWrap = false)
+                    }
+                },
+            ) { p ->
+                val maxAD = p.days.maxOf { p.allDay(it).size }
+                // "+2 more" opens the whole row in place, "Show less" folds it again
+                var allOpen by remember { mutableStateOf(false) }
+                val adRows = if (allOpen) maxAD else if (tight && week) 1 else minOf(maxAD, if (!roomy || !single && phone || tight || week) 2 else 3)
+                Row(Modifier.fillMaxWidth()) {
+                    for (d in p.days) {
+                        val list = p.allDay(d)
+                        val extra = list.size - adRows
+                        val nShow = if (allOpen || list.size <= 2) list.size else if (tight && week) 1 else if (extra > 0) adRows - 1 else adRows
+                        val nMore = list.size - nShow
+                        Column(Modifier.weight(1f).heightIn(min = 30.dp).padding(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            for (ev in list.take(nShow)) EventChip(ev, onOpen, modifier = Modifier.fillMaxWidth(), lines = if (tight && !week) 2 else 1)
+                            val folds = allOpen && list.size > 2
+                            if (nMore > 0 || folds) Text(
+                                if (folds) (if (colW < 80.dp) "Less" else "Show less") else "+$nMore${if (colW < 80.dp) "" else " more"}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp), color = Lc.muted, maxLines = 1,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = if (!IS_COMPUTER) 32.dp else 24.dp).clip(Corners.Event).clickable(role = Role.Button) { allOpen = !allOpen }
+                                    .semantics { contentDescription = if (folds) "Show fewer all-day items" else "Show $nMore more all-day" }.wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 6.dp),
+                            )
+                        }
                     }
                 }
             }
-            if (single && dayEvents.isEmpty()) Text(if (!IS_COMPUTER) "Tap a time to plan something, or hold and drag" else "Click a time to plan something, or drag over the hours", style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, modifier = Modifier.padding(start = gut + 8.dp, top = 8.dp, bottom = 8.dp))
+            if (single) SlideRow(slide, pages, gut, has = { p -> p.byDay[p.days[0]].isNullOrEmpty() }, Modifier.fillMaxWidth(), label = {}) {
+                Text(if (!IS_COMPUTER) "Tap a time to plan something, or hold and drag" else "Click a time to plan something, or drag over the hours", style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp), color = Lc.muted, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp))
+            }
             // hours
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val ppm = CalLayout.pixelsPerMinute(maxHeight.value, lo, hi, full)
@@ -130,18 +142,30 @@ internal fun TimeGrid(
                 val minH = minOf(40f, maxOf(12f, 60 * ppm - 2))
                 val sparse = 60 * ppm < 26
                 val showNow = showNowDay && nowMin >= lo * 60 && nowMin <= hi * 60
-                // on open and when the days change: the first event (or now, if earlier) sits near the top
-                val starts = dayEvents.filter { CalendarRules.isTimed(it) }.map { it.start!! }
-                val first = if (starts.isEmpty()) 8 * 60 else starts.min()
-                val at = if (showNowDay) minOf(first, nowMin) else first
-                val target = (maxOf(lo * 60, at - 30) - lo * 60) * ppm
-                LaunchedEffect(days.joinToString(","), full, (ppm * 1000).roundToInt(), maxHeight) {
+                // on open: the first event (or now, if earlier) sits near the top
+                val top = { p: CalPage ->
+                    val first = p.days.flatMap { p.byDay[it].orEmpty() }.filter { CalendarRules.isTimed(it) }.minOfOrNull { it.start!! } ?: (8 * 60)
+                    val at = if (refDate in p.days) minOf(first, nowMin) else first
+                    with(density) { ((maxOf(lo * 60, at - 30) - lo * 60) * ppm).dp.roundToPx() }
+                }
+                LaunchedEffect(days.size, full) {
                     androidx.compose.runtime.withFrameNanos { }
-                    scroll.scrollTo(with(density) { target.dp.roundToPx() })
+                    scroll.scrollTo(top(page))
+                }
+                OnSeek(seek) { scroll.animateScrollTo(top(pages.firstOrNull { refDate in it.days } ?: page), SEEK) }
+                // the same hour stays at the top when an early event of another day makes the hours start sooner, or the window changes its height
+                val pxPerMin = with(density) { ppm.dp.toPx() }
+                val drawn = remember { floatArrayOf(lo * 60f, pxPerMin) }
+                SideEffect {
+                    if (drawn[0] != lo * 60f || drawn[1] != pxPerMin) {
+                        val minute = drawn[0] + scroll.value / drawn[1]
+                        drawn[0] = lo * 60f; drawn[1] = pxPerMin
+                        scroll.dispatchRawDelta((minute - lo * 60) * pxPerMin - scroll.value)
+                    }
                 }
                 val planner = rememberPlanner(scroll, days)
                 planner.from = lo * 60; planner.to = hi * 60
-                with(density) { planner.pxPerMin = ppm.dp.toPx(); planner.viewport = maxHeight.toPx(); planner.edgeZone = 48.dp.toPx() }
+                with(density) { planner.pxPerMin = pxPerMin; planner.viewport = maxHeight.toPx(); planner.edgeZone = 48.dp.toPx() }
                 val plan = planner.plan
                 val picked = plan != null && !planner.dragging
                 val leave = { planner.clear() }
@@ -185,10 +209,14 @@ internal fun TimeGrid(
                                 modifier = Modifier.align(Alignment.TopEnd).offset(y = ((nowMin - lo * 60) * ppm).dp - 8.dp).padding(end = 3.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 6.dp, vertical = 1.dp),
                             )
                         }
-                        for (d in days) DayColumn(
-                            d, d == refDate, byDay[d].orEmpty(), lo, ppm, minH.dp, colW, tight, week, days.size > 1, fs, showNow && d == refDate, nowMin,
-                            { y -> onCreate(d, CalLayout.slotStart(y, lo, ppm), 60) }, onPickDay, onOpen, onMany, planner, go, Modifier.weight(1f).fillMaxHeight(),
-                        )
+                        SlideColumns(slide, pages, Modifier.weight(1f).fillMaxHeight()) { p ->
+                            Row(Modifier.fillMaxSize()) {
+                                for (d in p.days) DayColumn(
+                                    d, d == refDate, p.byDay[d].orEmpty(), lo, ppm, minH.dp, colW, tight, week, p.days.size > 1, fs, d == refDate && nowMin >= lo * 60 && nowMin <= hi * 60, nowMin,
+                                    { y -> onCreate(d, CalLayout.slotStart(y, lo, ppm), 60) }, onPickDay, onOpen, onMany, planner, go, Modifier.weight(1f).fillMaxHeight(),
+                                )
+                            }
+                        }
                     }
                     // room to bring the last hours above the bar
                     if (picked) Spacer(Modifier.height(PLAN_BAR))

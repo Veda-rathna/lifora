@@ -87,6 +87,14 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
         onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, androidx.compose.ui.geometry.Offset(x * scale, y * scale), scrollDelta = androidx.compose.ui.geometry.Offset(0f, notches)) }; settle(12)
     }
 
+    /** The wheel or a touchpad to the side: [x] and [y] as the system sends them, [alt] held or not. */
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    fun sideways(atX: Int, atY: Int, x: Float, y: Float = 0f, alt: Boolean = false, frames: Int = 1) {
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, androidx.compose.ui.geometry.Offset(atX * scale, atY * scale), scrollDelta = androidx.compose.ui.geometry.Offset(x, y), timeMillis = clock / 1_000_000,
+            keyboardModifiers = androidx.compose.ui.input.pointer.PointerKeyboardModifiers(isAltPressed = alt)) }
+        settle(frames)
+    }
+
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
     fun key(code: Int) = onUi {
         for (type in listOf(androidx.compose.ui.input.key.KeyEventType.KeyDown, androidx.compose.ui.input.key.KeyEventType.KeyUp)) scene.sendKeyEvent(androidx.compose.ui.input.key.KeyEvent(androidx.compose.ui.input.key.Key(code), type))
