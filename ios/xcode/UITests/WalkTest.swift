@@ -131,7 +131,7 @@ final class WalkTest: XCTestCase {
     func settle() {
         let from = Date()
         var load = [0.0]
-        while getloadavg(&load, 1) == 1, load[0] > 4, Date().timeIntervalSince(from) < 300 { Thread.sleep(forTimeInterval: 10) }
+        while getloadavg(&load, 1) == 1, load[0] > 10, Date().timeIntervalSince(from) < 300 { Thread.sleep(forTimeInterval: 10) }
         print("Test note: waited \(Int(Date().timeIntervalSince(from))) s for the Mac to settle, load \(load[0])")
     }
 
