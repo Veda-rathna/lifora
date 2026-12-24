@@ -86,6 +86,11 @@ class ComputerTest {
         }
     }
 
+    /** The money setting of a Linux desktop: "en_IN.UTF-8". */
+    @Test fun readsTheCountryOfALocale() {
+        for ((l, c) in listOf("en_IN.UTF-8" to "IN", "de_DE@euro" to "DE", "ta_IN" to "IN", "C.UTF-8" to null, "POSIX" to null, "en" to null)) assertEquals(l, c, com.lifora.app.platform.localeCountry(l))
+    }
+
     @Test fun noTwoShortcutsShareKeys() {
         assertEquals(SHORTCUTS.size, SHORTCUTS.distinctBy { it.keys }.size)
         assertEquals(SHORTCUTS.size, SHORTCUTS.distinctBy { listOf(it.key, it.ctrl, it.alt, it.shift) }.size)

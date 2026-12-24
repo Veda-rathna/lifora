@@ -56,6 +56,10 @@ jobs:
           build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }
           # on a Mac the tool that makes the .dmg sometimes finds its own disk busy
           build || { sleep 20; build; }
+      # Gradle only says where these are
+      - name: What the packaging tools said
+        if: failure()
+        run: tail -n 60 desktop/build/compose/logs/*/*.txt || true
       # the name says which kind of Mac it is for; both would be called the same
       - name: Name the Mac installer
         if: matrix.arch
@@ -77,13 +81,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download computer-1.1.0 --repo $env:GITHUB_REPOSITORY --pattern '*Windows.msi' --dir old
-          ./.github/desktop/windows-setup.ps1 (Get-ChildItem desktop/build/compose/binaries/main/setup/*.exe).FullName (Get-ChildItem old/*.msi).FullName
+          ./.github/desktop/windows-setup.ps1 (Get-ChildItem desktop/build/compose/binaries/main/setup/*.exe).FullName (Get-ChildItem old/*.msi).FullName (Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi).FullName
       - name: Start it on Linux
         if: matrix.name == 'linux'
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb openbox xdotool wmctrl imagemagick x11-utils
           ./gradlew :desktop:createDistributable
           ./.github/desktop/linux.sh desktop/build/compose/binaries/main/app/Lifora/bin/Lifora
+      - name: Install and remove it on Linux
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get install -yq desktop-file-utils rpm
+          ./.github/desktop/linux-remove.sh desktop/build/compose/binaries/main/deb/*.deb desktop/build/compose/binaries/main/rpm/*.rpm
       - name: Start it on a Mac
         if: matrix.arch
         run: ./.github/desktop/mac.sh desktop/build/mac/*.dmg ${{ matrix.arch }}

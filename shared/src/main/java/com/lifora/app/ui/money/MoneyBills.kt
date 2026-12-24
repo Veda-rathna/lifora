@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.hasRoom
 import androidx.compose.foundation.layout.widthIn
 import com.lifora.app.platform.IS_COMPUTER
@@ -167,8 +168,8 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
             if (r.daily.all { it == 0.0 }) Text("No spending recorded this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             else BarChart(r.daily.map { it.toFloat() }, labels = r.daily.indices.map { "${it + 1}" }, color = barTone(), description = "Spending by day")
         }
-        TwoCol(listOf(
-            {
+        TwoCol("report", listOf<WallTile>(
+            "categories" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("By category")
                     // the two bars of each row
@@ -198,7 +199,7 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
                     }
                 }
             },
-            {
+            "types" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("By type", gap = Space.xs)
                     if (r.spent == 0.0) Text("Nothing spent this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)

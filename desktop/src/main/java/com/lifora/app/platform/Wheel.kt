@@ -57,12 +57,15 @@ internal class Glide {
 object Wheel {
     /** How many elements under the mouse use the wheel for themselves ([onWheel]). They get whole notches. */
     internal var takers = 0
+    /** How many elements under the mouse move sideways ([onSideWheel]). With Alt or Shift held they get whole notches and glide themselves. */
+    internal var sides = 0
     /** True while a part of a glide is on its way: it belongs to the page, also when something with [onWheel] came under the mouse meanwhile. */
     internal var gliding = false
         private set
 
     /** The mouse button for "back" as Java numbers it: Linux counts its wheel as two buttons before it. */
     private val BACK = if (IS_WINDOWS || IS_MAC) 4 else 6
+    private const val LINUX_PART = .4
     private val glide = Glide()
     private val work = Channel<Unit>(Channel.CONFLATED)
     private var last: MouseWheelEvent? = null
@@ -78,6 +81,11 @@ object Wheel {
                     at = e.point.takeIf { e.component === last?.component }
                     // the button for "back" at the side of a mouse does what Esc does
                     if (e.id == MouseEvent.MOUSE_PRESSED && e.button == BACK) return escape(e.component)
+                    // Linux has no sideways wheel: a touchpad presses buttons 4 and 5, one for each bit of the way
+                    if (BACK == 6 && (e.button == 4 || e.button == 5)) {
+                        if (e.id == MouseEvent.MOUSE_PRESSED) super.dispatchEvent(wheel(e.component, e.point, e.modifiersEx and MouseEvent.ALT_DOWN_MASK.inv() or MouseEvent.SHIFT_DOWN_MASK, if (e.button == 4) -LINUX_PART else LINUX_PART))
+                        return
+                    }
                 }
                 return super.dispatchEvent(e)
             }
@@ -87,6 +95,7 @@ object Wheel {
                 while (abs(zoomed) >= 1) { val up = zoomed < 0; zoomed += if (up) 1 else -1; onZoom(if (up) 1 else -1) }
                 return
             }
+            if (sides > 0 && (e.isAltDown || e.isShiftDown)) { glide.stop(); return super.dispatchEvent(e) }
             val whole = abs(e.preciseWheelRotation - e.wheelRotation) < .001 && e.wheelRotation != 0
             if (IS_MAC || !whole || e.scrollType != MouseWheelEvent.WHEEL_UNIT_SCROLL || takers > 0 && !glide.active) return super.dispatchEvent(e)
             if (last?.isShiftDown != e.isShiftDown) glide.stop()

@@ -37,18 +37,25 @@ separate product; the app began as a port of it, which is why names and rules be
 - Texts say `$DEVICE` where they would say "phone".
 - A computer page is not a stretched phone page: two columns (`pageColumns()`, `Columns`), a `ScrollBar`, Settings with its pages on the left. `ListRow` opens the menu of its three
   dots with a right click; other rows get that with `LocalRowMenu` and `Modifier.rowMenu`.
+- The menu at the left (`SideBar`, `SideMenu` in `AppShell.kt`) starts as a strip of icons. Lifora's sign at its top opens and closes it (Ctrl+B); under the mouse the sign turns into the usual three lines. A wide window
+  keeps the choice (`desktop.menu`); below 980dp the open menu lies over the page and closes after a click. The sign must stay below `WindowFrame.room`: the strip above it belongs to the window and takes every click.
+  Tests open it unless `Shot(menu = false)`.
+- Scroll bars (`ScrollBar` in `platform/Mouse.kt`) show while something moves or the mouse is on them, and fade away after that.
 - The window has no title bar of its own; the app starts at its very top and `WindowBar` draws the three buttons there. How that is done differs (`WindowFrame.Kind`):
   Windows keeps its real window and only the bar goes (`WindowsFrame`: `WM_NCCALCSIZE`, `WM_NCHITTEST`), so window layouts, shadows and snapping stay; Linux opens without a frame and hands
   dragging to the window manager (`LinuxFrame`); a Mac lets the page reach under its own three buttons. Every box over the page calls `BlurBehind()`, which also keeps the top of the window in reach.
-- Every page starts and ends on the same two lines: `Space.pageX`, wider in a very wide window. Cards of different heights go in a `CardWall`, rows of a list in `cardRows` or `CardRows`,
-  both with `pageColumns()` (1, 2 or 3). A change of layout for the computer is behind `IS_COMPUTER`: the phone's pages must not move.
+- Every page starts and ends on the same two lines: `Space.pageX`, wider in a very wide window. Cards of different heights go in a `MoveWall`, rows of a list in `cardRows` or `CardRows`,
+  all with `pageColumns()` (1, 2 or 3). A change of layout for the computer is behind `IS_COMPUTER`: the phone's pages must not move.
 - Under its list a page of a wide window shows what comes next and what happened: `RoomCard`, `BarsCard` and `RoomLine` (`ui/components/RoomCards.kt`) in `RoomWall`, behind `hasRoom(columns)`.
   Their numbers come from `domain/Outlook.kt`. A card without anything to say is left out. What a menu (`DropdownMenu`) holds may not use `BoxWithConstraints`: that breaks the app.
 - "Size on the screen" (`Zoom`) scales the pages, not the window's buttons. On Linux it also carries the scale of the desktop that Java does not see.
-- Mouse and keyboard: `platform/Wheel.kt` smooths the wheel for the whole window (never animate the wheel in a page). `Modifier.onWheel` lets one element use the wheel itself, `Modifier.pageKeys` gives a
+- Mouse and keyboard: `platform/Wheel.kt` smooths the wheel for the whole window (never animate the wheel in a page). `Modifier.onWheel` lets one element use the wheel itself, `Modifier.onSideWheel` the sideways wheel and touchpad, `Modifier.pageKeys` gives a
   page Space and the arrow keys. What lights up under the mouse is `ClickLook`: a soft round light, so a row needs no `clip` for it.
 - A list to choose from is `OptionSheet`; on a computer it draws a `ChoiceBox` (search in long lists, arrow keys, groups).
 - The Windows setup is `desktop/installer/lifora.iss`. It asks a running copy to end with `Lifora.exe --quit` and takes the older .msi away. CI installs 1.1.0, updates it and removes it on a real Windows.
+- Removing Lifora is part of every installer. Windows: the button "Remove Lifora" on the setup's page when a Lifora is there (`RemoveLifora` in `lifora.iss`); the .msi has Windows' own Remove.
+  Mac: "Remove Lifora.app" in the .dmg (`desktop/installer/mac`, Gradle task `macRemover`). Linux: an action in the menu of the icon (`desktop/installer/linux`).
+  A phone installs and removes apps itself, so there it is a row in Settings, General (`DeviceLastRows`). CI presses the buttons on Windows and on a Mac.
 - Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
 - Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux, `~/Library/Application Support/Lifora` on a Mac. Uninstalling leaves it there.
 
@@ -104,6 +111,9 @@ Not linked: service costs, Owed, Groups and savings deposits.
 amounts. `settings.money` gives the `MoneyStyle`: pass that on and call `format` (or `fmtMoney`), `short` for widgets, `full` for reports, `read` for
 typed numbers, `marked` for sentences. Never format from the code or write a sign by hand. `Currencies` lists every currency with its sign, decimals
 (0 to 3) and usual look. Sums are kept to a thousandth (`roundMoney`), because some currencies have three decimals.
+Somebody new starts with the currency of their country (`Session.fresh`, `Currencies.guess`): the SIM card, then the region the device is set to, then its time zone (`Zones`), which
+also decides when the region is "United States", because devices say that when nobody chose. No permission, no request to a server. Google tells an app nothing about a person's country without
+an extra permission. Data already in Google Drive keeps its currency. When nothing is known it is INR.
 
 ## Adding by voice
 
@@ -163,6 +173,9 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Nothing below a control may appear or go while a finger is dragging it; it follows once on release, with a short fade.
 - Picking a time by dragging is `Planner` (`ui/calendar/DragPlan.kt`). One gesture handler on the day's column does taps, new drags and changes, because only the column stands still while the
   picked time grows. Its tests: `DragPlanTest` (finger), `CalendarDragTest` (mouse).
+- The calendar moves to the side with one `Slide` (`ui/calendar/Slide.kt`), whatever asks for it: finger, touchpad, Alt or Shift with the wheel, the arrows, Today. The page of the cursor is
+  always the one mostly seen; neighbours exist only while something moves. Never set the cursor to go to another day from a button: call `slide.step` or `slide.travel`, so nothing jumps.
+  The hours at the left and the hour at the top stay still. A view that can scroll today out of sight reports it (`onSeen`), and the Today button comes back. Tests: `SlideTest` (finger), `CalendarSlideTest` (mouse).
 - Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
@@ -175,6 +188,18 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are
   `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
 - `TapThroughTest` opens every page, menu and add form; keep it passing.
+
+## Tiles people can move
+
+Cards that have no order of their own stand in a `MoveWall` (`ui/components/MoveWall.kt`): the mouse drags one at once, a finger holds first, so a swipe still scrolls and a tap still opens.
+
+- Give each wall a `place` and each tile a name that never changes (the id of a goal, `"cash-flow"`), never its number in the list. `AppController.tiles` (`TileOrder`) remembers the order by them, on this
+  device only (`UiPrefs`: `tiles`). Renaming one loses its place.
+- Lists with an order that means something stay as they are: tasks, bills, expenses, renewals, notifications (by date), Balance (by score).
+- Budgets and people who owe money start in the order of their numbers and keep the person's order once one was moved.
+- Where a tile stands is worked out in `domain/Arrange.kt`, without any drawing (`ArrangeTest`). `MoveTilesTest` moves them: with a finger in `app`, with the mouse in `desktop`.
+- What inside a tile consumes the pointer keeps it (the handle of the focus ring). A wall may stand in a tile of another wall; the inner one takes the touch.
+- Settings > Look and colours > Tiles says how it works and puts everything back.
 
 ## Looks and colours
 
@@ -217,6 +242,10 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
 - Lengths in forms (`DurationField`) are never typed: "Custom" opens the same `LengthDialog`, 5 minutes to 24 hours.
+- The timer away from its page: `FocusPill` (`ui/shell/FocusBar.kt`), shown while `app.focusAway`. On phones `FocusFloat` lays it over the page, a finger moves it, and its place is
+  kept as parts of the free room (`FloatSpot`). On a computer it is `FocusWindow`, a small window above every program, also while Lifora is minimised or in the tray.
+  Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the iPhone a Live Activity
+  (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic Island and lock screen). Both take their words from `FocusNotice`; their buttons go through `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
 - Accounts and Google Calendar: the web's sign-in, server and Google Calendar sync do not exist here since 3.0.0. Tasks that once came from Google Calendar stay as ordinary tasks.

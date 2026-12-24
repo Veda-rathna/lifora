@@ -126,6 +126,43 @@ final class WalkTest: XCTestCase {
         picture("53-template-used")
     }
 
+    /// The focus timer over another page, and in the Dynamic Island when Lifora is left.
+    func testFocusOutside() {
+        app.launch()
+        if app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 10) {
+            tap("Use without Google"); tap("Try with sample data"); tap("Skip")
+        }
+        see("Home", wait: 40)
+        app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
+        tap("Start session", part: true)
+        see("Pause")
+        tap("Tasks")
+        see("Focus timer")
+        picture("60-focus-bar")
+        XCUIDevice.shared.press(.home)
+        // GitHub's Mac is slow: the island needs a while to settle
+        Thread.sleep(forTimeInterval: 10)
+        picture("61-focus-island")
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // touched and held, the Dynamic Island opens
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 32)).press(forDuration: 1.2)
+        Thread.sleep(forTimeInterval: 3)
+        picture("62-focus-island-open")
+        let pause = home.buttons["Pause"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 5), "no timer in the Dynamic Island: \(home.debugDescription.prefix(3000))")
+        if pause.exists { pause.tap() }
+        // Lifora has slept for a while by now, and has to change it without being opened
+        XCTAssertTrue(home.buttons["Resume"].firstMatch.waitForExistence(timeout: 20), "the Dynamic Island did not pause")
+        picture("63-focus-island-paused")
+        app.activate()
+        see("Resume")
+        picture("64-focus-back")
+        tap("End and save")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        picture("65-focus-ended")
+    }
+
     /// The data is still there after the app was ended, and a widget's link opens its page.
     func testRestartAndLink() {
         app.launch()

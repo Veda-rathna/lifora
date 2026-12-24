@@ -1,6 +1,5 @@
 package com.lifora.app.ui.home
 
-import com.lifora.app.ui.theme.cardFace
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,7 +91,6 @@ import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.habitKey
-import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -294,7 +291,7 @@ fun BriefCard(modifier: Modifier = Modifier) {
     }
 }
 
-/* ---------- Focus: right panel and the "now" bar ---------- */
+/* ---------- Focus: right panel ---------- */
 
 private fun modeLabel(mode: String) = if (mode == Focus.FOCUS) "Focus" else if (mode == Focus.SHORT) "Short break" else "Long break"
 
@@ -331,29 +328,6 @@ fun FocusPanel(modifier: Modifier = Modifier) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             if (f.active) GhostButton("Stop and save", { f.stop() })
             GhostButton("Pick task and settings", { app.go(Tab.TRACK, "timer") })
-        }
-    }
-}
-
-/** A slim bar at the top of Home while a focus period is running or paused: time left, task, start/pause. Tap opens the timer. */
-@Composable
-fun NowBar(modifier: Modifier = Modifier) {
-    val app = LocalApp.current
-    val state = appState()
-    val f = app.focus
-    if (!f.active) return
-    val task = state.tasks.find { it.id == f.timer.taskId }
-    Row(
-        modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box, Lc.panel).clickable(role = Role.Button) { app.go(Tab.TRACK, "timer") }.padding(start = 16.dp, end = 4.dp).heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
-    ) {
-        Icon(Icons.Outlined.Timer, null, tint = if (f.timer.running) Lc.ink else Lc.muted)
-        Column(Modifier.weight(1f)) {
-            Text("${modeLabel(f.timer.mode)} ${f.clock}", style = MaterialTheme.typography.labelLarge)
-            Text(task?.title ?: if (f.timer.running) "Running" else "Paused", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
-        IconButton(onClick = { if (f.timer.running) f.pause() else f.start() }, Modifier.size(Space.tap)) {
-            Icon(if (f.timer.running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = if (f.timer.running) "Pause" else "Start focus")
         }
     }
 }

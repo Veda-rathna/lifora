@@ -6,8 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -35,10 +33,10 @@ import com.lifora.app.ui.theme.Space
 /** One place in a [TileSheet]: a picture and one word. */
 data class Tile(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
-/** The sheet behind every "More" with places in it: big tiles, three in a row (two with large text). [below] is for what is not a place of its own. */
+/** The sheet behind every "More" with places in it: big tiles, three in a row (two with large text), which can be moved ([MoveWall], [place]). [below] is for what is not a place of its own. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun TileSheet(title: String, tiles: List<Tile>, onDismiss: () -> Unit, below: (@Composable () -> Unit)? = null) {
+fun TileSheet(place: String, title: String, tiles: List<Tile>, onDismiss: () -> Unit, below: (@Composable () -> Unit)? = null) {
     GlassSheet(onDismiss) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = Space.lg, end = Space.lg, bottom = Space.lg),
@@ -46,10 +44,8 @@ fun TileSheet(title: String, tiles: List<Tile>, onDismiss: () -> Unit, below: (@
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Space.xs, vertical = Space.xs).semantics { heading() })
             val columns = if (screen().screenWidthDp / LocalDensity.current.fontScale < 300) 2 else 3
-            for (row in tiles.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                for (t in row) TileBox(t, Modifier.weight(1f))
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
+            // the sheet itself would take the scrolling
+            MoveWall(place, tiles.map { t -> t.label to { TileBox(t, Modifier.fillMaxWidth()) } }, columns, gap = Space.sm, lines = true, scrolls = false)
             below?.invoke()
         }
     }

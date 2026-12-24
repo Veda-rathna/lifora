@@ -1,8 +1,9 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.WallTile
+import com.lifora.app.ui.components.MoveWall
 import androidx.compose.foundation.layout.Spacer
 import com.lifora.app.platform.IS_COMPUTER
-import com.lifora.app.ui.components.CardWall
 import com.lifora.app.ui.components.pageColumns
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -82,14 +83,7 @@ private val KINDS = listOf("week" to "Week", "month" to "Month", "year" to "Year
 internal fun hoursText(min: Int): String =
     if (min >= 600) "${JsCompat.round(min / 60.0)} h" else if (min >= 60) "${JsNumber.toString(JsCompat.round(min / 6.0) / 10.0)} h" else "$min min"
 
-private fun pc(x: Double) = "${JsCompat.round(x * 100)}%"
-
-/** "+3 vs before", "Same as before"; blank when there is nothing to compare. */
-private fun deltaText(n: Double?, unit: String = ""): String = when {
-    n == null -> ""
-    n == 0.0 -> "Same as before"
-    else -> "${if (n > 0) "+" else "-"}${JsNumber.toString(Math.abs(n))}$unit vs before"
-}
+private fun pc(x: Double) = Insights.percent(x)
 
 /** Insights sub-tab (Insights.tsx): a week, month or year with the change from the period before. */
 @Composable
@@ -104,13 +98,12 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
     val prev = Insights.prevRange(kind, ref, offset)
     val cur = remember(state, range.from, range.to, ref) { Insights.insights(state, range.from, range.to, ref) }
     val before = remember(state, prev.from, prev.to, ref) { Insights.insights(state, prev.from, prev.to, ref) }
-    val d = Insights.compare(cur, before)
+    val d = Insights.changes(cur, before, ::hoursText)
     val bal = remember(state, ref) { Balance.areaBalance(state, ref).filter { it.score != null }.sortedBy { it.score } }
     val t = cur.tasks
     val quiet = t.done == 0 && cur.focusMin == 0 && cur.habits.planned == 0 && cur.routines.planned == 0 && t.postponed == 0
     val est = cur.estimates
     val hasTrend = cur.trend.any { it.done > 0 || it.habitRate > 0 }
-    val cmp = before.tasks.done > 0 || before.focusMin > 0 || before.habits.planned > 0
 
     fun download() {
         if (kind == "week" || busy) return
@@ -147,53 +140,53 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
         if (quiet) Text("Nothing recorded for this period yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         else {
             StatPanel(listOf(
-                item("Tasks done", "${t.done}", deltaText(if (cmp) d.done.toDouble() else null)),
-                item("On time", if (t.done > 0) pc(t.onTime.toDouble() / t.done) else "No data", deltaText(if (cmp && t.done > 0 && before.tasks.done > 0) d.onTimePct.toDouble() else null, " pts")),
-                item("Habit consistency", if (cur.habits.planned > 0) pc(cur.habits.rate) else "No data", deltaText(if (cmp && cur.habits.planned > 0 && before.habits.planned > 0) d.habitPct.toDouble() else null, " pts")),
-                item("Focus time", hoursText(cur.focusMin), deltaText(if (cmp && (cur.focusMin != 0 || before.focusMin != 0)) JsCompat.round(d.focusMin / 6.0) / 10.0 else null, " h")),
+                item("Tasks done", "${t.done}", d.done),
+                item("On time", if (t.done > 0) pc(Insights.onTimeRate(cur)) else "No data", d.onTime),
+                item("Habit consistency", if (cur.habits.planned > 0) pc(cur.habits.rate) else "No data", d.habits),
+                item("Focus time", hoursText(cur.focusMin), d.focus),
             ))
             if (!IS_COMPUTER) ListRow(
                 "More numbers", Modifier.semantics { stateDescription = if (moreNumbers) "Open" else "Closed" }, onClick = { moreNumbers = !moreNumbers },
                 trailing = { Icon(if (moreNumbers) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(end = Space.md), tint = Lc.muted) },
             )
             if (moreNumbers || IS_COMPUTER) StatPanel(listOf(
-                item("Postponed", "${t.postponed}", deltaText(if (cmp) d.postponed.toDouble() else null)),
-                item("Goals reached", "${cur.goals.reached}", deltaText(if (cmp) d.goalsReached.toDouble() else null)),
+                item("Postponed", "${t.postponed}", d.postponed),
+                item("Goals reached", "${cur.goals.reached}", d.goals),
             ))
         }
 
-        val cards = buildList<@Composable () -> Unit> {
-            if (cur.timeByArea.isNotEmpty()) add { InsCard("Time by area") {
+        val cards = buildList<WallTile> {
+            if (cur.timeByArea.isNotEmpty()) add("time-by-area" to { InsCard("Time by area") {
                 val maxArea = maxOf(1, cur.timeByArea.maxOf { it.minutes })
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (r in cur.timeByArea) BarRow(r.name, hoursText(r.minutes), r.minutes.toFloat() / maxArea, parseHexColor(r.color))
                 }
-            } }
-            if (hasTrend) add { InsCard("Trend") {
+            } })
+            if (hasTrend) add("trend" to { InsCard("Trend") {
                 TrendChart(cur.trend)
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     LegendLine(Lc.accent, 2.dp, "Tasks done")
                     LegendLine(Lc.faint, 1.5.dp, "Habit rate")
                 }
-            } }
-            if (cur.routines.planned > 0 || cur.habits.planned > 0) add { InsCard("Routines") {
+            } })
+            if (cur.routines.planned > 0 || cur.habits.planned > 0) add("routines" to { InsCard("Routines") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for ((name, v) in listOf("Repeating tasks" to cur.routines, "Habits" to cur.habits)) if (v.planned > 0) BarRow(name, "${pc(v.rate)} (${v.done} of ${v.planned})", v.rate.toFloat(), Lc.accent)
                 }
-            } }
-            if (est.count > 0) add { InsCard("Estimates") {
+            } })
+            if (est.count > 0) add("estimates" to { InsCard("Estimates") {
                 if (est.count >= 5) Text(
                     androidx.compose.ui.text.buildAnnotatedString {
                         append("You take about "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append("${JsNumber.toString(est.ratio)}x"); pop()
                         append(" your estimate (from ${est.count} tasks).")
                     }, style = MaterialTheme.typography.bodyMedium,
                 ) else Muted("Not enough timed tasks yet to compare estimates (${est.count} so far, 5 needed).")
-            } }
-            if (cur.mostPostponed.isNotEmpty()) add { Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            } })
+            if (cur.mostPostponed.isNotEmpty()) add("most-postponed" to { Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 SectionHeader("Most postponed")
                 for (m in cur.mostPostponed) ListRow(m.title, amount = "${m.count}x", onClick = { if (state.tasks.any { it.id == m.taskId }) editId = m.taskId })
-            } }
-            if (bal.isNotEmpty()) add { InsCard("Life balance") {
+            } })
+            if (bal.isNotEmpty()) add("life-balance" to { InsCard("Life balance") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     for (b in bal) Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -205,9 +198,9 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
                     }
                 }
                 GhostButton("Open Balance", onBalance)
-            } }
+            } })
         }
-        if (IS_COMPUTER) CardWall(cards, pageColumns()) else for (card in cards) card()
+        if (cards.isNotEmpty()) MoveWall("insights", cards, pageColumns())
     }
     state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }
 }

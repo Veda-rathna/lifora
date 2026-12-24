@@ -7,8 +7,8 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 A native app for Android, Windows, Linux and Mac. No account, no server, no ads.
 
-[![Phone](https://img.shields.io/badge/Phone-3.6.0-f2f2f3?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
-[![Computer](https://img.shields.io/badge/Computer-1.4.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
+[![Phone](https://img.shields.io/badge/Phone-3.7.0-f2f2f3?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
+[![Computer](https://img.shields.io/badge/Computer-1.5.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Compose-Multiplatform-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](#architecture)
 [![Tests](https://img.shields.io/badge/Tests-850%2B-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=1e1e22)](#testing)
@@ -36,12 +36,12 @@ Everything is on the [**latest release**](https://github.com/Veda-rathna/lifora/
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | `Lifora-3.6.0.apk` | Android 8.0 or newer, phones and tablets |
-| **Windows** | `Lifora-1.4.0-Windows.exe` | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | `Lifora-1.4.0-Mac-Apple-chip.dmg` | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | `Lifora-1.4.0-Mac-Intel.dmg` | macOS 12 or newer |
-| **Ubuntu, Mint** | `Lifora-1.4.0-Linux.deb` | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | `Lifora-1.4.0-Linux.rpm` | 64-bit |
+| **Android** | `Lifora-3.7.0.apk` | Android 8.0 or newer, phones and tablets |
+| **Windows** | `Lifora-1.5.0-Windows.exe` | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | `Lifora-1.5.0-Mac-Apple-chip.dmg` | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | `Lifora-1.5.0-Mac-Intel.dmg` | macOS 12 or newer |
+| **Ubuntu, Mint** | `Lifora-1.5.0-Linux.deb` | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | `Lifora-1.5.0-Linux.rpm` | 64-bit |
 
 The release also has a `.msi` for people who install programs on many Windows computers, and an `.aab` for the Google Play Console.
 
@@ -57,6 +57,16 @@ The computer installers are not signed with a paid certificate, so Windows and m
 > To see your phone's data on a computer, first open Lifora 3.4.0 or newer once on the phone while it is online. Then connect the same Google account on the computer.
 
 A new version installs over the old one and keeps your data.
+
+### Remove Lifora
+
+- **Windows:** start the setup again and press **Remove Lifora**, or use the Windows settings under Apps. The `.msi` has **Remove** when you start the same version again.
+- **Mac:** open the `.dmg` and then **Remove Lifora**, beside Lifora. macOS warns about it the same way as about the app.
+- **Linux:** right-click Lifora's icon and choose **Remove Lifora**.
+- **Android:** Settings, General, **Remove Lifora**.
+- **iPhone:** hold Lifora's icon, then **Remove App**.
+
+On a computer your data stays unless you choose to delete it. On a phone the data on it goes with the app. What is in your Google Drive always stays.
 
 ## Features
 
@@ -104,7 +114,7 @@ A new version installs over the old one and keeps your data.
 
 The same Lifora, laid out for a window, a mouse and a keyboard.
 
-- **A side bar** with every page, and pages that use the whole window
+- **A menu at the left** behind the Lifora sign (Ctrl+B): icons only, or open with every name, and pages that use the whole window
 - **Keyboard shortcuts**: Ctrl+N adds, Ctrl+K searches, Ctrl+1 to Ctrl+0 open the pages (Command on a Mac). The full list is in Settings > General
 - **Right-click menus** on tasks, bills and other rows
 - **Focus timer** set with the mouse wheel, started and paused from any page with Ctrl+Space
@@ -290,6 +300,8 @@ The phone app and the computer app have their own version numbers.
 
 | Version | Highlights |
 | :-- | :-- |
+| [Computer 1.5.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.5.0) | Tiles you can move, a floating focus timer above every program, a menu behind the Lifora sign, sideways scrolling in the calendar, Remove Lifora in every installer |
+| [3.7.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.7.0) | Tiles you can move, a floating focus timer and a live notification, a calendar that follows the finger, week notes with Save, Insights in percent, your country's currency from the start |
 | [Computer 1.4.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.4.0) | Make your own task templates and edit every one of them |
 | [3.6.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.6.0) | Make your own task templates and edit every one of them |
 | [Computer 1.3.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.3.0) | Wide windows filled with useful cards, looks and colours, drag on the calendar to plan, a crash in the calendar filters fixed |

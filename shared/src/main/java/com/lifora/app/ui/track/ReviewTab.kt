@@ -55,6 +55,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
@@ -125,14 +126,37 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
         else Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) { time(); missed() }
     }
     if (Stuck.stuckTasks(state, ref).isNotEmpty()) item("rv-stuck") { StuckSection() }
-    item("rv-notes") {
-        LCard(Modifier.fillMaxWidth()) {
-            Text("Notes for this week", style = MaterialTheme.typography.titleSmall)
+    item("rv-notes") { WeekNotes(app, from, note) }
+}
+
+/** The notes of the week that starts on [from]: a saved [note] is text with Edit, otherwise a box with Save. What is not saved yet stays in [AppController.noteDrafts]. */
+@Composable
+private fun WeekNotes(app: AppController, from: String, note: String) {
+    val draft = app.noteDrafts[from]
+    val editing = draft != null || note.isBlank()
+    fun put(text: String) = app.update { st -> st.copy(reviews = st.reviews.filter { it.id != from } + (if (text.isNotEmpty()) listOf(WeekReview(from, text)) else emptyList())) }
+    fun save() {
+        val text = draft.orEmpty().trim()
+        put(text)
+        app.noteDrafts.remove(from)
+        if (text.isEmpty()) app.toast("Notes removed") { put(note) } else app.toast("Notes saved")
+    }
+    LCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Notes for this week", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (!editing) GhostButton("Edit", { app.noteDrafts[from] = note })
+        }
+        if (!editing) Text(note, Modifier.padding(top = Space.sm), style = MaterialTheme.typography.bodyLarge)
+        else {
             Box(Modifier.padding(top = Space.sm)) {
                 LTextField(
-                    note, { v -> app.update { st -> st.copy(reviews = st.reviews.filter { it.id != from } + (if (v.isNotEmpty()) listOf(WeekReview(from, v)) else emptyList())) } },
+                    draft ?: note, { app.noteDrafts[from] = it },
                     singleLine = false, minLines = 3, placeholder = "What went well? What will you change next week?", description = "Notes for this week",
                 )
+            }
+            Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
+                if (draft != null) GhostButton("Cancel", { app.noteDrafts.remove(from) })
+                PrimaryButton("Save", ::save, enabled = draft != null && draft.trim() != note.trim())
             }
         }
     }

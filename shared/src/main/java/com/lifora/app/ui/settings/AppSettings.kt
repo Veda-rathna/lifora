@@ -30,6 +30,7 @@ fun AppSettings() {
         if (!IS_COMPUTER) SRow("Voice language", desc = "What you speak to add things", controlWidth = CONTROL_W) {
             SelectField(listOf("en-IN" to "English (India)", "ta-IN" to "Tamil"), s.voiceLang ?: "en-IN", { v -> set { it.copy(voiceLang = v) } }, sheetTitle = "Voice language")
         }
+        DeviceLastRows()
     }
     SHead("Extras")
     SCard {

@@ -33,3 +33,7 @@ internal fun DeviceRows() {
     ActionRow("Keyboard shortcuts", { keys = true })
     if (keys) ShortcutsDialog { keys = false }
 }
+
+/** Only on the phones: a computer's installer removes Lifora itself (desktop/installer). */
+@Composable
+internal fun DeviceLastRows() {}

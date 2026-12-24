@@ -15,10 +15,6 @@ import java.io.ByteArrayOutputStream
 internal object InsightsPdf {
     private fun hrs(min: Int) = "${numText(JsCompat.round(min / 6.0) / 10.0)} h"
     private fun numText(x: Double) = if (x == Math.floor(x)) x.toLong().toString() else x.toString()
-    private fun sg(n: Number, u: String = ""): String {
-        val v = n.toDouble()
-        return if (v == 0.0) "Same as before" else "${if (v > 0) "+" else "-"}${numText(Math.abs(v))}$u vs before"
-    }
 
     fun build(st: State, kind: String, key: String, ref: String = Dates.today()): ByteArray {
         val refDay = if (kind == "month") "$key-01" else "$key-01-01"
@@ -26,8 +22,7 @@ internal object InsightsPdf {
         val cur = Insights.insights(st, range.from, range.to, ref)
         val pr = Insights.prevRange(kind, refDay)
         val before = Insights.insights(st, pr.from, pr.to, ref)
-        val d = Insights.compare(cur, before)
-        val cmp = before.tasks.done > 0 || before.focusMin > 0 || before.habits.planned > 0
+        val d = Insights.changes(cur, before, ::hrs)
 
         val doc = PdfDocument()
         val w = 595; val h = 842; val m = 40f
@@ -63,12 +58,12 @@ internal object InsightsPdf {
         grey.textSize = 8f
         val t = cur.tasks
         val tiles = listOf(
-            Triple("Tasks done", "${t.done}", if (cmp) sg(d.done) else ""),
-            Triple("On time", if (t.done > 0) "${JsCompat.round(t.onTime.toDouble() / t.done * 100)}%" else "-", if (cmp && t.done > 0 && before.tasks.done > 0) sg(d.onTimePct, " pts") else ""),
-            Triple("Postponed", "${t.postponed}", if (cmp) sg(d.postponed) else ""),
-            Triple("Habits", if (cur.habits.planned > 0) "${JsCompat.round(cur.habits.rate * 100)}%" else "-", if (cmp && cur.habits.planned > 0 && before.habits.planned > 0) sg(d.habitPct, " pts") else ""),
-            Triple("Goals reached", "${cur.goals.reached}", if (cmp) sg(d.goalsReached) else ""),
-            Triple("Focus", hrs(cur.focusMin), if (cmp && (cur.focusMin > 0 || before.focusMin > 0)) sg(JsCompat.round(d.focusMin / 6.0) / 10.0, " h") else ""),
+            Triple("Tasks done", "${t.done}", d.done),
+            Triple("On time", if (t.done > 0) Insights.percent(Insights.onTimeRate(cur)) else "-", d.onTime),
+            Triple("Postponed", "${t.postponed}", d.postponed),
+            Triple("Habits", if (cur.habits.planned > 0) Insights.percent(cur.habits.rate) else "-", d.habits),
+            Triple("Goals reached", "${cur.goals.reached}", d.goals),
+            Triple("Focus", hrs(cur.focusMin), d.focus),
         )
         val tw = (w - 2 * m) / 6
         val savedY = y

@@ -124,6 +124,7 @@ fun main(args: Array<String>) {
         if (hasTray) LiforaTray(icon, onOpen = { showWindow() }, onAdd = { showWindow(); handle.app?.add = AddKind.MENU }, focus = { handle.app?.focus }, onQuit = { quit() })
 
         val frame = remember { WindowFrame(WindowFrame.ofSystem) }
+        var front by remember { mutableStateOf(false) }
         // when Windows does not let go of its title bar, the app starts below it
         var fused by remember { mutableStateOf(true) }
         Window(onCloseRequest = ::close, state = window, visible = visible, title = "Lifora", icon = icon, undecorated = frame.kind == WindowFrame.Kind.LINUX, onKeyEvent = { e -> handle.app?.let { handleShortcut(e, it, back) } == true }) {
@@ -146,6 +147,15 @@ fun main(args: Array<String>) {
                     this@Window.window.toFront(); this@Window.window.requestFocus()
                 }
                 onDispose { mainFrame = null; onShow = {}; windows?.release() }
+            }
+            DisposableEffect(Unit) {
+                val native = this@Window.window
+                val onFocus = object : java.awt.event.WindowFocusListener {
+                    override fun windowGainedFocus(e: java.awt.event.WindowEvent?) { front = true }
+                    override fun windowLostFocus(e: java.awt.event.WindowEvent?) { front = false }
+                }
+                native.addWindowFocusListener(onFocus); front = native.isFocused
+                onDispose { native.removeWindowFocusListener(onFocus) }
             }
             // the colour of the window itself shows at its edges while it is made larger
             val colors = Appearance.colors(SystemShade.dark)
@@ -173,6 +183,7 @@ fun main(args: Array<String>) {
             }
             CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides if (fused) frame else remember { WindowFrame(WindowFrame.Kind.SYSTEM) }) { LiforaApp(session, handle) }
         }
+        FocusWindow(handle.app, prefs, front)
     }
 }
 

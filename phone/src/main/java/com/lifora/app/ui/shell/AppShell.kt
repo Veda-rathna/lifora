@@ -123,6 +123,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
     androidx.compose.runtime.SideEffect { if (app.user != user) app.user = user }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
+    androidx.compose.runtime.SideEffect { app.tab = tab }
     val config = screen()
     val wide = config.screenWidthDp >= 600
     val short = config.screenHeightDp < 500
@@ -156,6 +157,13 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                     }
                 }
             }
+            val clear = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal).asPaddingValues()
+            val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+            CompositionLocalProvider(LocalGlassBackdrop provides if (wide) null else page) {
+                FocusFloat(app, androidx.compose.foundation.layout.PaddingValues(clear.calculateLeftPadding(dir) + 14.dp, clear.calculateTopPadding() + 6.dp, clear.calculateRightPadding(dir) + 14.dp, navInset + if (wide) 14.dp else TAB_BAR), message = snackbar.currentSnackbarData != null) {
+                    if (LocalGlassBackdrop.current != null) Modifier.liquidGlass(CircleShape, blur = 14.dp, tint = Lc.glassMessage) else Modifier.glass(Lc, CircleShape, Lc.glassBar)
+                }
+            }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 val pending by app.store.pending.collectAsState()
                 val note = syncNote(app)
@@ -171,7 +179,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
         if (moreOpen) {
             fun open(p: Place) { moreOpen = false; app.open(p) }
-            TileSheet("More", Place.TILES.map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
+            TileSheet("more", "More", Place.TILES.map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
                 ListRow(Place.SETTINGS.label, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
             }
         }

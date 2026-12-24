@@ -59,6 +59,10 @@ interface SwiftParts {
     fun widgetsFolder(): String?
     /** The home screen widgets read their file again. */
     fun reloadWidgets()
+    /**
+     * The focus timer in the Dynamic Island and on the lock screen; [title] null takes it away. It runs from [start] to [end] (epoch ms), or stands still at [paused].
+     */
+    fun focusTimer(title: String?, detail: String?, start: Long, end: Long, countsUp: Boolean, paused: String?)
 }
 
 /** Where this app keeps its things. Tests give a folder of their own. */
@@ -100,7 +104,10 @@ fun systemDark(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()
 @Composable
 fun uses24Hours(): Boolean = androidx.compose.runtime.remember { 'a' !in NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty() }
 
-/** The person's country as two letters, best guess first. */
+/** An iPhone tells no app about its SIM card. */
+fun simCountry(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): String? = null
+
+/** The region the iPhone is set to, as two letters. */
 fun countries(ctx: PlatformContext): List<String?> = listOf(Locale.getDefault().country)
 
 /** "#4c78a8" as an ARGB number; throws when it is not a colour. */

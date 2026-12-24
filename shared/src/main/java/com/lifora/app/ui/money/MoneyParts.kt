@@ -1,6 +1,7 @@
 package com.lifora.app.ui.money
 
-import com.lifora.app.ui.components.CardWall
+import com.lifora.app.ui.components.WallTile
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
@@ -66,19 +67,10 @@ internal fun SubTitle(text: String, modifier: Modifier = Modifier, gap: Dp = Spa
     Text(text, modifier.padding(bottom = gap), style = MaterialTheme.typography.titleSmall)
 }
 
-/** Cards side by side from 820dp, stacked below it (web .two-col). On a computer each card moves up under the one above it (see [CardWall]). */
+/** Cards that can be moved ([MoveWall]): side by side from 820dp, stacked below it (web .two-col). On a computer each card moves up under the one above it. */
 @Composable
-internal fun TwoCol(items: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
-    if (IS_COMPUTER) return CardWall(items, pageColumns(), modifier)
-    if (screenWidthDp() >= 820) {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            for (pair in items.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.Top) {
-                for (it in pair) Box(Modifier.weight(1f)) { it() }
-                if (pair.size == 1) Box(Modifier.weight(1f)) {}
-            }
-        }
-    } else Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) { for (it in items) it() }
-}
+internal fun TwoCol(place: String, tiles: List<WallTile>) =
+    if (IS_COMPUTER) MoveWall(place, tiles, pageColumns()) else MoveWall(place, tiles, if (screenWidthDp() >= 820) 2 else 1, lines = true)
 
 /** Width of the widest of [texts], so a column of dates or amounts lines up at any text size. */
 @Composable

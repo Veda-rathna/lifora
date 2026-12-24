@@ -6,8 +6,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
@@ -56,6 +56,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.lifora.app
             CFBundleURLSchemes: [lifora]
+        # the focus timer in the Dynamic Island and on the lock screen; it needs no right from Apple, so a free account can sign it
+        NSSupportsLiveActivities: true
         NSMicrophoneUsageDescription: Lifora listens while you add things by voice.
         NSSpeechRecognitionUsageDescription: Lifora turns what you say into tasks and money entries.
         ITSAppUsesNonExemptEncryption: false

@@ -19,8 +19,8 @@ import java.awt.EventQueue
 import java.io.File
 import java.nio.file.Files
 
-/** The whole app drawn without a window, so tests can click through it and take pictures (build/shots). */
-class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null, val frame: WindowFrame = WindowFrame(WindowFrame.Kind.WINDOWS)) : AutoCloseable {
+/** The whole app drawn without a window, so tests can click through it and take pictures (build/shots). The menu at the left is open unless [menu] is false; in the real app it starts closed. */
+class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null, val frame: WindowFrame = WindowFrame(WindowFrame.Kind.WINDOWS), menu: Boolean = true) : AutoCloseable {
     val session: Session = onUi { session ?: Session(ctx) }
     val handle = ShellHandle()
     val back = BackStack()
@@ -34,6 +34,7 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
     val scene: ImageComposeScene
 
     init {
+        if (menu) com.lifora.app.ui.shell.UiPrefs(ctx).set("desktop.menu", "open")
         if (state != null) onUi { this.session.startOnPhone(); (this.session.auth.value as Session.Auth.SignedIn).store.update { state } }
         scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale)) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides frame, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }
         settle()
@@ -65,15 +66,18 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
 
     /** Presses at the first point, moves to the last in steps and lets go, unless [hold]. */
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
-    fun drag(x: Int, from: Int, to: Int, hold: Boolean = false) {
+    fun drag(x: Int, from: Int, to: Int, hold: Boolean = false) = drag(x, from, x, to, hold)
+
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    fun drag(x: Int, y: Int, toX: Int, toY: Int, hold: Boolean = false) {
         val b = androidx.compose.ui.input.pointer.PointerButton.Primary
         val held = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = true)
-        fun at(y: Float) = androidx.compose.ui.geometry.Offset(x * scale, y * scale)
-        move(x, from)
-        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at(from.toFloat()), buttons = held, button = b) }; settle(2)
-        for (i in 1..12) { onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at(from + (to - from) * i / 12f), buttons = held) }; settle(1) }
+        fun at(part: Float) = androidx.compose.ui.geometry.Offset((x + (toX - x) * part) * scale, (y + (toY - y) * part) * scale)
+        move(x, y)
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at(0f), buttons = held, button = b) }; settle(2)
+        for (i in 1..12) { onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at(i / 12f), buttons = held) }; settle(1) }
         if (hold) return
-        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at(to.toFloat()), buttons = androidx.compose.ui.input.pointer.PointerButtons(), button = b) }; settle()
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at(1f), buttons = androidx.compose.ui.input.pointer.PointerButtons(), button = b) }; settle()
     }
 
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -84,6 +88,14 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
     fun wheel(x: Int, y: Int, notches: Float) {
         move(x, y)
         onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, androidx.compose.ui.geometry.Offset(x * scale, y * scale), scrollDelta = androidx.compose.ui.geometry.Offset(0f, notches)) }; settle(12)
+    }
+
+    /** The wheel or a touchpad to the side: [x] and [y] as the system sends them, [alt] held or not. */
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+    fun sideways(atX: Int, atY: Int, x: Float, y: Float = 0f, alt: Boolean = false, frames: Int = 1) {
+        onUi { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, androidx.compose.ui.geometry.Offset(atX * scale, atY * scale), scrollDelta = androidx.compose.ui.geometry.Offset(x, y), timeMillis = clock / 1_000_000,
+            keyboardModifiers = androidx.compose.ui.input.pointer.PointerKeyboardModifiers(isAltPressed = alt)) }
+        settle(frames)
     }
 
     @OptIn(androidx.compose.ui.InternalComposeUiApi::class)

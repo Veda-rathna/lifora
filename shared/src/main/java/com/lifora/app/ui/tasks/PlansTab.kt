@@ -1,5 +1,7 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.rememberFileSave
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyListScope
@@ -54,7 +56,7 @@ internal fun rememberFileSaver(mime: String, saved: () -> Unit = {}): (String, B
 /** The Plans sub-tab: the plan cards (or the empty tip). */
 internal fun LazyListScope.plansItems(state: State, onImport: () -> Unit) {
     if (state.plans.isEmpty()) item("plans-empty") { TipEmpty("tasks-plans", onImport) }
-    else items(state.plans, key = { it.id }) { PlanCard(it, state) }
+    else item("plans-wall") { MoveWall("plans", state.plans.map { p -> p.id to { PlanCard(p, state) } }, 1, gap = Space.sm) }
 }
 
 /** "11 to 24 Dec", or "28 Dec to 3 Jan". */

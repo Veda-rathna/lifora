@@ -1,6 +1,7 @@
 package com.lifora.app.platform
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
@@ -11,11 +12,15 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,8 +34,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -41,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -50,8 +60,10 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -63,6 +75,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaColors
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /*
@@ -120,6 +136,78 @@ fun Modifier.onWheel(enabled: Boolean, on: (steps: Int, fine: Boolean) -> Unit):
     }
 }
 
+/**
+ * Sideways movement over this element, right counting as more: [onNotch] gets the notches of a wheel turned with Alt or Shift held (or pushed to the side),
+ * [onPan] the way two fingers went on a touchpad. A gesture that starts up or down stays with the page until it ends, and the other way round, so a
+ * slightly slanted swipe never does both.
+ */
+fun Modifier.onSideWheel(enabled: Boolean, onNotch: (Int) -> Unit, onPan: (Dp) -> Unit): Modifier = if (!enabled) this else composed {
+    val notch = rememberUpdatedState(onNotch)
+    val pan = rememberUpdatedState(onPan)
+    val over = remember { booleanArrayOf(false) }
+    fun hover(v: Boolean) { if (v != over[0]) { over[0] = v; Wheel.sides += if (v) 1 else -1 } }
+    DisposableEffect(Unit) { onDispose { hover(false) } }
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            val gesture = SideGesture()
+            while (true) {
+                // before the page under it gets the event
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                when (e.type) {
+                    PointerEventType.Enter, PointerEventType.Move -> hover(true)
+                    PointerEventType.Exit -> hover(false)
+                    PointerEventType.Scroll -> {
+                        val c = e.changes.first()
+                        val d = c.scrollDelta
+                        when (val m = gesture.next(c.uptimeMillis, d.x, d.y, e.keyboardModifiers.isAltPressed)) {
+                            is SideGesture.Move.Notch -> notch.value(m.steps)
+                            is SideGesture.Move.Pan -> pan.value(PAN * m.by)
+                            SideGesture.Move.Hold -> Unit
+                            null -> continue
+                        }
+                        e.changes.forEach { it.consume() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** How far one unit of a touchpad goes: a Mac counts ten points as one, the others a notch of a wheel. */
+private val PAN = if (IS_MAC) 10.dp else 100.dp
+
+/** Tells sideways gestures from those of the page, event by event. */
+internal class SideGesture {
+    sealed interface Move {
+        data class Notch(val steps: Int) : Move
+        data class Pan(val by: Float) : Move
+        /** Belongs to a sideways gesture, but goes nowhere. */
+        data object Hold : Move
+    }
+    private var last = Long.MIN_VALUE / 2
+    /** null while it cannot be told yet */
+    private var side: Boolean? = null
+    private var x = 0f
+    private var y = 0f
+
+    /** What an event at [time] (ms) means; null leaves it to the page. */
+    fun next(time: Long, dx: Float, dy: Float, alt: Boolean): Move? {
+        val fresh = time - last > 160
+        last = time
+        val turn = if (dx != 0f) dx else if (alt) dy else 0f
+        // a wheel sends whole notches, a touchpad small parts; a whole one in the middle of a swipe is part of it
+        if (turn != 0f && (alt || dy == 0f) && abs(turn - turn.roundToInt()) < .001f && (fresh || side == null)) { side = null; return Move.Notch(turn.roundToInt()) }
+        if (alt) { side = true; return Move.Pan(turn) }
+        if (fresh) { side = null; x = 0f; y = 0f }
+        if (side == null) {
+            x += dx; y += dy
+            if (abs(x) + abs(y) < .02f) return if (dy == 0f) Move.Hold else null
+            side = abs(x) > abs(y)
+        }
+        return if (side == true) { if (dx != 0f) Move.Pan(dx) else Move.Hold } else if (dx != 0f && dy == 0f) Move.Hold else null
+    }
+}
+
 /** Keys that work on the whole page while nothing on it is being typed in: Space, and up and down as 1 and -1. */
 fun Modifier.pageKeys(onSpace: () -> Unit, onStep: (steps: Int, fine: Boolean) -> Unit): Modifier = composed {
     val focus = remember { FocusRequester() }
@@ -174,7 +262,7 @@ private fun bar(c: LiforaColors) = ScrollbarStyle(minimalHeight = 32.dp, thickne
 
 /**
  * The scroll bar of the page or box this stands in, at its right edge. The mouse wheel also works in the empty space beside a column that is narrower
- * than the window.
+ * than the window. The bar shows while the page moves and while the mouse is on it, and fades away after that.
  */
 @Composable
 fun BoxScope.ScrollBar(state: ScrollableState) {
@@ -185,9 +273,22 @@ fun BoxScope.ScrollBar(state: ScrollableState) {
         is ScrollState -> rememberScrollbarAdapter(state)
         else -> return
     }
+    val mouse = remember { MutableInteractionSource() }
+    val over by mouse.collectIsHoveredAsState()
+    val held by mouse.collectIsDraggedAsState()
+    var moved by remember { mutableStateOf(false) }
+    // also when a page opens: a short look at how much more there is
+    LaunchedEffect(adapter) { snapshotFlow { adapter.scrollOffset }.collectLatest { moved = true; delay(BAR_STAYS); moved = false } }
+    val shown = over || held || moved
+    val light = animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 120 else 450), label = "scroll bar")
     // in a box of the parent's size, so the bar never makes a short form tall
-    Box(Modifier.matchParentSize().zIndex(1f)) { VerticalScrollbar(adapter, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 3.dp), style = bar(Lc)) }
+    Box(Modifier.matchParentSize().zIndex(1f)) {
+        // the mouse finds it up to the very edge of the window, also while it cannot be seen
+        VerticalScrollbar(adapter, Modifier.align(Alignment.CenterEnd).fillMaxHeight().graphicsLayer { alpha = light.value }.hoverable(mouse).padding(top = 4.dp, bottom = 4.dp, end = 3.dp), style = bar(Lc), interactionSource = mouse)
+    }
 }
+/** How long the bar stays after the last movement, in milliseconds. */
+private const val BAR_STAYS = 900L
 
 /** The most a page's column takes: no limit of its own, [pageEdge] keeps every page of the window to the same two lines. */
 fun pageWidth(@Suppress("UNUSED_PARAMETER") phone: Dp): Dp = Dp.Infinity

@@ -1,5 +1,12 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.MoveWall
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.border
@@ -45,7 +52,6 @@ import com.lifora.app.domain.money
 import com.lifora.app.model.Goal
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
-import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.LCard
@@ -64,16 +70,9 @@ import com.lifora.app.ui.theme.Space
 import kotlin.math.ceil
 
 /** Index in the Track list of goal [id] (for scrolling to the goal named by `focus`), or -1. */
-internal fun goalListIndex(goals: List<Goal>, id: String, showDone: Boolean, columns: Int = 1): Int {
-    // in a wide window the cards are one wall, and the card itself comes into view; only the wall of the done ones may still be out of sight
-    if (hasRoom(columns)) return if (showDone && goals.any { it.id == id && it.done == true }) (if (goals.any { it.done != true }) 2 else 1) else -1
-    val active = goals.filter { it.done != true }
-    val i = active.indexOfFirst { it.id == id }
-    if (i >= 0) return i / columns
-    val done = goals.filter { it.done == true }
-    val j = done.indexOfFirst { it.id == id }
-    return if (j >= 0 && showDone) (active.size + columns - 1) / columns + 1 + j / columns else -1
-}
+internal fun goalListIndex(goals: List<Goal>, id: String, showDone: Boolean): Int =
+    // the cards are one wall, and the card itself comes into view; only the wall of the done ones may still be out of sight
+    if (showDone && goals.any { it.id == id && it.done == true }) (if (goals.any { it.done != true }) 2 else 1) else -1
 
 /** Goals sub-tab (Goals.tsx `Goals`): goal cards, then the "Done N" toggle. */
 internal fun LazyListScope.goalsItems(columns: Int, state: State, focus: String?, showDone: Boolean, setShowDone: (Boolean) -> Unit, onEdit: (String?) -> Unit) {
@@ -86,8 +85,7 @@ internal fun LazyListScope.goalsItems(columns: Int, state: State, focus: String?
     fun cards(list: List<Goal>) {
         if (list.isEmpty()) return
         if (hasRoom(columns)) return item("wall-" + (list[0].done == true)) { GoalWall(list, state, focus, columns, onEdit) }
-        val rows = list.chunked(columns)
-        items(rows.size, key = { "g-" + rows[it][0].id }) { k -> Columns(rows[k], columns) { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, focus == g.id) { onEdit(g.id) } } } }
+        item("wall-" + (list[0].done == true)) { MoveWall("goals", list.map { g -> g.id to { GoalCard(g, focus == g.id) { onEdit(g.id) } } }, columns, gap = Space.sm, lines = true) }
     }
     cards(active)
     if (done.isNotEmpty()) {
@@ -132,7 +130,11 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
     val p = Goals.goalProgress(state, goal, ref)
     val col = parseHexColor(goal.color)
     var all by rememberSaveable(goal.id) { mutableStateOf(false) }
-    LCard(Modifier.fillMaxWidth().alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, Corners.Box) else Modifier), onClick = if (IS_COMPUTER) onOpen else null) {
+    val into = remember { BringIntoViewRequester() }
+    val room = with(LocalDensity.current) { 120.dp.toPx() }
+    // clear of the header and the tab bar, which float over the page
+    LaunchedEffect(on) { if (on) into.bringIntoView(Rect(0f, -room, 1f, 2 * room)) }
+    LCard(Modifier.fillMaxWidth().bringIntoViewRequester(into).alpha(if (goal.done == true) .7f else 1f).then(if (on) Modifier.border(1.dp, col, Corners.Box) else Modifier), onClick = if (IS_COMPUTER) onOpen else null) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).then(if (IS_COMPUTER) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)).clearAndSetSemantics {
                 role = Role.Button; contentDescription = "Open ${goal.name}"; stateDescription = "${Math.round(p.overall * 100)}%, ${dueText(goal, p.daysLeft)}"

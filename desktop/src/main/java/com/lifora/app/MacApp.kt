@@ -9,6 +9,7 @@ import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.SHORTCUT_PAGES
 import com.lifora.app.ui.shell.ShellHandle
 import com.lifora.app.ui.shell.ShellModal
+import com.lifora.app.ui.shell.SideMenu
 import com.lifora.app.ui.shell.keyText
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
@@ -44,5 +45,5 @@ internal fun FrameWindowScope.MacMenu(handle: ShellHandle, onClose: () -> Unit, 
         Separator()
         for ((i, page) in SHORTCUT_PAGES.withIndex()) entry(page.first, "Ctrl+${(i + 1) % 10}", page.second)
     }
-    Menu("Window") { Item("Minimise", shortcut = KeyShortcut(Key.M, meta = true), onClick = onMinimise) }
+    Menu("Window") { entry("Open or close the menu", "Ctrl+B") { SideMenu.toggle(it.prefs) }; Item("Minimise", shortcut = KeyShortcut(Key.M, meta = true), onClick = onMinimise) }
 }

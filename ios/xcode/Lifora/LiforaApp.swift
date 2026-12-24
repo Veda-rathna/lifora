@@ -22,6 +22,10 @@ final class Start: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         _ = phone
+        FocusPress.run = { @MainActor [phone = self.phone] end in
+            await withCheckedContinuation { c in phone.focusButton(end: end) { c.resume() } }
+            if #available(iOS 16.2, *) { await FocusShow.settled() }
+        }
         return true
     }
 }

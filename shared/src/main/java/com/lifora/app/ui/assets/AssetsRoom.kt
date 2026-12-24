@@ -1,5 +1,6 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.components.WallTile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.lifora.app.domain.Dates
@@ -38,19 +39,19 @@ internal fun AssetsRoom(state: State, ref: String, columns: Int, onOpen: (String
     val months = remember(state, ref) { Outlook.serviceMonths(state, 12, ref) }
     val last = remember(state) { next.flatMap { s -> s.schedule.records.map { s to it } }.sortedByDescending { it.second.date }.take(LINES) }
     val cost = remember(state) { next.groupBy { it.asset.id }.map { (_, l) -> l[0].asset.name to l.sumOf { s -> s.schedule.records.sumOf { it.cost ?: 0.0 } } }.filter { it.second > 0 }.sortedByDescending { it.second }.take(8) }
-    RoomWall(columns, buildList {
-        if (next.isNotEmpty()) add {
+    RoomWall("assets-room", columns, buildList<WallTile> {
+        if (next.isNotEmpty()) add("service-due" to {
             RoomCard("Service due") {
                 for (s in next.take(LINES)) RoomLine(s.schedule.title, s.asset.name, dueWords(s.asset, s.info, ref), when (s.info.status) { "overdue" -> Lc.bad; "due", "soon" -> Lc.warn; else -> Lc.muted }) { onOpen(s.asset.id) }
             }
-        }
-        if (months.any { it.amount > 0 }) add { MonthsCard("Service costs", "Last 12 months, ${fm(months.sumOf { it.amount }, state)}", months, state) }
-        if (last.isNotEmpty()) add {
+        })
+        if (months.any { it.amount > 0 }) add("service-costs" to { MonthsCard("Service costs", "Last 12 months, ${fm(months.sumOf { it.amount }, state)}", months, state) })
+        if (last.isNotEmpty()) add("last-services" to {
             RoomCard("Last services") {
                 for ((s, r) in last) RoomLine(s.schedule.title, listOfNotNull(Dates.nice(r.date, true), s.asset.name).joinToString(" \u00b7 "), r.cost?.takeIf { it > 0 }?.let { fm(it, state) }) { onOpen(s.asset.id) }
             }
-        }
-        if (cost.size > 1) add { SharesCard("Service costs by asset", "In all", cost, state) }
+        })
+        if (cost.size > 1) add("service-costs-by-asset" to { SharesCard("Service costs by asset", "In all", cost, state) })
     })
 }
 
@@ -60,11 +61,11 @@ internal fun RenewalsRoom(state: State, ref: String, columns: Int, onEdit: (Stri
     val months = remember(state, ref) { Outlook.renewalMonths(state, 12, ref) }
     val year = remember(state, ref) { Outlook.renewalsUntil(state, Dates.addMonths(ref, 12), ref).filter { it.amount > 0 } }
     val last = remember(state) { state.renewals.flatMap { r -> r.history.map { r to it } }.sortedByDescending { it.second.date }.take(LINES) }
-    RoomWall(columns, buildList {
-        if (months.any { it.amount > 0 }) add { MonthsCard("Cost by month", "Next 12 months, ${fm(months.sumOf { it.amount }, state)}", months, state) }
-        if (year.size > 1) add { SharesCard("What costs most", "Next 12 months", year.groupBy { it.label }.map { (n, l) -> n to l.sumOf { it.amount } }.sortedByDescending { it.second }.take(8), state) }
-        if (last.isNotEmpty()) add {
+    RoomWall("renewals-room", columns, buildList<WallTile> {
+        if (months.any { it.amount > 0 }) add("cost-by-month" to { MonthsCard("Cost by month", "Next 12 months, ${fm(months.sumOf { it.amount }, state)}", months, state) })
+        if (year.size > 1) add("what-costs-most" to { SharesCard("What costs most", "Next 12 months", year.groupBy { it.label }.map { (n, l) -> n to l.sumOf { it.amount } }.sortedByDescending { it.second }.take(8), state) })
+        if (last.isNotEmpty()) add("last-renewed" to {
             RoomCard("Last renewed") { for ((r, h) in last) RoomLine(r.title, "${Dates.nice(h.date, true)} \u00b7 until ${Dates.nice(h.expires, true)}", h.cost?.takeIf { it > 0 }?.let { fm(it, state) }) { onEdit(r.id) } }
-        }
+        })
     })
 }

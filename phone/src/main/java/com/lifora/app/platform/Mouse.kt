@@ -22,6 +22,9 @@ fun Modifier.resizeCursor(): Modifier = this
 /** Turns of the wheel over this element. */
 fun Modifier.onWheel(@Suppress("UNUSED_PARAMETER") enabled: Boolean, @Suppress("UNUSED_PARAMETER") on: (steps: Int, fine: Boolean) -> Unit): Modifier = this
 
+/** Sideways turns of the wheel and sideways swipes on a touchpad over this element. */
+fun Modifier.onSideWheel(@Suppress("UNUSED_PARAMETER") enabled: Boolean, @Suppress("UNUSED_PARAMETER") onNotch: (Int) -> Unit, @Suppress("UNUSED_PARAMETER") onPan: (Dp) -> Unit): Modifier = this
+
 /** Keys that work on the whole page. */
 fun Modifier.pageKeys(@Suppress("UNUSED_PARAMETER") onSpace: () -> Unit, @Suppress("UNUSED_PARAMETER") onStep: (steps: Int, fine: Boolean) -> Unit): Modifier = this
 

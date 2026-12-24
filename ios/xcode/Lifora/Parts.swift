@@ -28,4 +28,10 @@ final class Parts: LiforaParts {
     func widgetsFolder() -> String? { AppGroup.folder?.path }
 
     func reloadWidgets() { WidgetCenter.shared.reloadAllTimelines() }
+
+    func focusTimer(title: String?, detail: String?, start: Int64, end: Int64, countsUp: Bool, paused: String?) {
+        guard #available(iOS 16.2, *) else { return }
+        func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
+        FocusShow.show(title.map { FocusAttributes.ContentState(title: $0, detail: detail, start: date(start), end: date(end), countsUp: countsUp, paused: paused) })
+    }
 }

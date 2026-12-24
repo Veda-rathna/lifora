@@ -1,20 +1,27 @@
 package com.lifora.app.ui.shell
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,11 +36,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuOpen
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -46,23 +55,34 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -75,13 +95,14 @@ import com.lifora.app.data.StateStore
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Offline
 import com.lifora.app.model.User
+import com.lifora.app.platform.BackHandler
 import com.lifora.app.platform.LocalBack
 import com.lifora.app.platform.LocalFrame
 import com.lifora.app.platform.LocalScreen
+import com.lifora.app.platform.Screen
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.WindowFrame
 import com.lifora.app.platform.Zoom
-import com.lifora.app.platform.Screen
 import com.lifora.app.platform.platformContext
 import com.lifora.app.ui.components.GlassAsk
 import com.lifora.app.ui.components.LocalBottomBar
@@ -95,13 +116,29 @@ import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaLogo
 
-/** Below this window width the side bar shows icons only. */
+/** Below this window width the open menu lies over the page instead of beside it. */
 private const val SMALL_WINDOW = 980
 private val SIDE = 236.dp
 private val SIDE_SMALL = 64.dp
+private val ICON = 19.dp
+/** How much further Lifora's sign reaches than the other icons, on each side. */
+private val LOGO_MORE = 1.5.dp
 
 /** What the window needs from the running app: its shortcuts and closing. */
-class ShellHandle { var app: AppController? = null }
+class ShellHandle { var app: AppController? by androidx.compose.runtime.mutableStateOf(null) }
+
+/** The menu at the left. In a wide window the person's choice is kept; in a small one it opens over the page and closes again after a click. */
+object SideMenu {
+    private const val KEY = "desktop.menu"
+    var open by mutableStateOf(false)
+        private set
+    var over by mutableStateOf(false)
+    internal var small by mutableStateOf(false)
+    val shown: Boolean get() = if (small) over else open
+
+    fun load(prefs: UiPrefs) { open = prefs.get(KEY) == "open"; over = false }
+    fun toggle(prefs: UiPrefs) { if (small) over = !over else { open = !open; prefs.set(KEY, if (open) "open" else null) } }
+}
 
 /**
  * Lifora's window on a computer: a side bar with every page in reach of one click, and the open page beside it. The phone's shell (bottom bar, More) is
@@ -113,11 +150,12 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = platformContext
-    val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope, context) }
+    val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope, context).also { SideMenu.load(it.prefs) } }
     SideEffect { if (app.user != user) app.user = user }
     DisposableEffect(app) { handle.app = app; onDispose { if (handle.app === app) handle.app = null } }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
+    SideEffect { app.tab = tab }
 
     CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> MessagePill(d) } }) {
         BoxWithConstraints(Modifier.fillMaxSize().ambient(Lc)) {
@@ -125,11 +163,16 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
             // on a Mac the three round buttons of the window stand over the side bar
             val mac = LocalFrame.current.kind == WindowFrame.Kind.MAC
             val top = LocalFrame.current.room
-            val side = if (!small) SIDE else if (mac) maxOf(SIDE_SMALL, 74.dp / Zoom.percent * 100) else SIDE_SMALL
+            val rail = if (mac) maxOf(SIDE_SMALL, 74.dp / Zoom.percent * 100) else SIDE_SMALL
+            SideEffect { if (SideMenu.small != small) { SideMenu.small = small; SideMenu.over = false } }
+            LaunchedEffect(tab, app.showing) { SideMenu.over = false }
+            val t by animateFloatAsState(if (if (small) SideMenu.over else SideMenu.open) 1f else 0f, tween(220), label = "menu")
+            // what the page has once the menu stands still
+            val side = if (!small && SideMenu.open) SIDE else rail
             val screen = Screen((maxWidth - side).value.toInt(), (maxHeight - top).value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)
             CompositionLocalProvider(LocalScreen provides screen, LocalOwnLight provides false, LocalBottomBar provides 24.dp) {
                 Row(Modifier.fillMaxSize()) {
-                    SideBar(app, tab, small, Modifier.width(side))
+                    Spacer(Modifier.width(if (small) rail else lerp(rail, SIDE, t)))
                     Box(Modifier.weight(1f).fillMaxHeight().padding(top = top)) {
                         NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
                             for (t in Tab.entries) composable("${t.route}?focus={focus}", listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
@@ -147,6 +190,9 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
                         }
                     }
                 }
+                if (small && t > 0f) Box(Modifier.fillMaxSize().background(Lc.bg.copy(alpha = .6f * t)).pointerInput(Unit) { detectTapGestures { SideMenu.over = false } })
+                BackHandler(small && SideMenu.over) { SideMenu.over = false }
+                SideBar(app, tab, t, rail, small && t > 0f, Modifier.width(lerp(rail, SIDE, t)))
                 ScreenRegistry.GlobalSheets()
                 ShellHooks()
                 com.lifora.app.notify.NotifyHooks(app)
@@ -156,39 +202,70 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     }
 }
 
-/** Everything one click away: add and search on top, the pages, and at the bottom notifications, settings and where the data is. */
+/**
+ * Everything one click away: add and search on top, the pages, and at the bottom notifications, settings and where the data is. Closed it shows icons
+ * only; [t] goes from 0 (closed) to 1 (open). The icons stay where they are on the way, the names come in beside them.
+ */
 @Composable
-private fun SideBar(app: AppController, tab: Tab, small: Boolean, modifier: Modifier) {
+private fun SideBar(app: AppController, tab: Tab, t: Float, rail: Dp, floating: Boolean, modifier: Modifier) {
     val c = Lc
     val state = appState()
+    val frame = LocalFrame.current
     val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= com.lifora.app.domain.Dates.today()) }
-    Row(modifier.fillMaxHeight().background(c.side)) {
-        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (small) 10.dp else 12.dp).padding(top = if (LocalFrame.current.kind == WindowFrame.Kind.MAC) LocalFrame.current.room + 6.dp else 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = if (small) 0.dp else 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (small) Arrangement.Center else Arrangement.spacedBy(10.dp)) {
-                Icon(LiforaLogo, null, Modifier.size(22.dp), tint = c.ink)
-                if (!small) Text("Lifora", style = MaterialTheme.typography.titleMedium)
-            }
+    // the top strip of the window moves it and takes every click there, so the menu button stands below it, on the line of the page's title
+    val top = when (frame.kind) { WindowFrame.Kind.SYSTEM -> 14.dp; WindowFrame.Kind.MAC -> frame.room + 6.dp; else -> frame.room + 2.dp }
+    val side = lerp(10.dp, 12.dp, t)
+    // in the middle of the closed bar, which has a line at its right edge
+    val start = lerp((rail - 1.dp - 20.dp - ICON) / 2, 10.dp, t)
+    fun pick(f: () -> Unit) { SideMenu.over = false; f() }
+    // over the page it must not let the page shine through
+    Row(modifier.fillMaxHeight().then(if (floating) Modifier.background(c.bg) else Modifier).background(c.side).clipToBounds()) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = side).padding(top = top, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            MenuButton(t, start) { SideMenu.toggle(app.prefs) }
             Spacer(Modifier.height(10.dp))
-            SideItem(Icons.Outlined.Add, "Add", small, keys = keyText("Ctrl+N"), filled = true) { app.add = AddKind.MENU }
-            SideItem(Icons.Outlined.Search, "Search", small, keys = keyText("Ctrl+K")) { app.modal = ShellModal.Search }
+            SideItem(Icons.Outlined.Add, "Add", t, start, keys = keyText("Ctrl+N"), filled = true) { pick { app.add = AddKind.MENU } }
+            SideItem(Icons.Outlined.Search, "Search", t, start, keys = keyText("Ctrl+K")) { pick { app.modal = ShellModal.Search } }
             Spacer(Modifier.height(10.dp))
             val pages = rememberScrollState()
             Box(Modifier.weight(1f)) { Box(Modifier.matchParentSize().offset(x = 10.dp)) { ScrollBar(pages) }; Column(Modifier.fillMaxSize().verticalScroll(pages), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                for (t in Tab.PHONE_MAIN) SideItem(t.icon, t.label, small, on = tab == t) { app.go(t) }
+                for (x in Tab.PHONE_MAIN) SideItem(x.icon, x.label, t, start, on = tab == x) { pick { app.go(x) } }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).height(1.dp).background(c.line))
-                for (p in Place.TILES) SideItem(p.icon, p.label, small, on = tab == p.tab && app.showing == p) { app.open(p) }
+                for (p in Place.TILES) SideItem(p.icon, p.label, t, start, on = tab == p.tab && app.showing == p) { pick { app.open(p) } }
             } }
-            SideItem(Icons.Outlined.Notifications, "Notifications", small, on = tab == Tab.NOTIFICATIONS, count = unread) { app.go(Tab.NOTIFICATIONS) }
-            SideItem(Icons.Outlined.Settings, "Settings", small, on = tab == Tab.SETTINGS) { app.open(Place.SETTINGS) }
-            DriveLine(app, small)
+            SideItem(Icons.Outlined.Notifications, "Notifications", t, start, on = tab == Tab.NOTIFICATIONS, count = unread) { pick { app.go(Tab.NOTIFICATIONS) } }
+            SideItem(Icons.Outlined.Settings, "Settings", t, start, on = tab == Tab.SETTINGS) { pick { app.open(Place.SETTINGS) } }
+            DriveLine(app, t, start) { pick { app.open(Place.SETTINGS) } }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(c.line))
     }
 }
 
+/** Lifora's own sign opens and closes the menu. Under the mouse, and when reached with the keyboard, it turns into the usual three lines, so it is clear what a click does. */
+@Composable
+private fun MenuButton(t: Float, start: Dp, onClick: () -> Unit) {
+    val c = Lc
+    val mouse = remember { MutableInteractionSource() }
+    val over by mouse.collectIsHoveredAsState()
+    val focused by mouse.collectIsFocusedAsState()
+    val name = if (SideMenu.shown) "Close the menu" else "Open the menu"
+    Tip("$name  ${keyText("Ctrl+B")}", t == 0f) {
+        Row(
+            Modifier.fillMaxWidth().height(36.dp).clip(Corners.Pill).clickable(mouse, LocalIndication.current, role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = name }
+                .padding(start = start - LOGO_MORE, end = 10.dp * t),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Crossfade((over || focused) && !SideMenu.shown, animationSpec = tween(140), label = "menu sign") { lines -> Icon(if (lines) Icons.Outlined.Menu else LiforaLogo, null, Modifier.size(ICON + LOGO_MORE * 2), tint = c.ink) }
+            if (t > 0f) {
+                Text("Lifora", Modifier.weight(1f).padding(start = 10.dp).alpha(t), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                Icon(Icons.AutoMirrored.Outlined.MenuOpen, null, Modifier.size(18.dp).alpha(t), tint = c.muted)
+            }
+        }
+    }
+}
+
 /** Where the data is and whether it is safe there; a click opens Settings. */
 @Composable
-private fun ColumnScope.DriveLine(app: AppController, small: Boolean) {
+private fun DriveLine(app: AppController, t: Float, start: Dp, onClick: () -> Unit) {
     val status by app.store.status.collectAsState()
     val offline = isOffline(app)
     val (icon, text) = when {
@@ -199,26 +276,26 @@ private fun ColumnScope.DriveLine(app: AppController, small: Boolean) {
         status == SyncStatus.SAVED -> Icons.Outlined.CloudDone to "Saved in Drive"
         else -> Icons.Outlined.CloudSync to "Saving to Drive"
     }
-    SideItem(icon, text, small, quiet = true, tint = if (status == SyncStatus.SIGN_IN || status == SyncStatus.ERROR) Lc.warn else Lc.muted) { app.open(Place.SETTINGS) }
+    SideItem(icon, text, t, start, quiet = true, tint = if (status == SyncStatus.SIGN_IN || status == SyncStatus.ERROR) Lc.warn else Lc.muted, onClick = onClick)
 }
 
 @Composable
-private fun SideItem(icon: ImageVector, label: String, small: Boolean, on: Boolean = false, keys: String? = null, count: Int = 0, filled: Boolean = false, quiet: Boolean = false, tint: Color? = null, onClick: () -> Unit) {
+private fun SideItem(icon: ImageVector, label: String, t: Float, start: Dp, on: Boolean = false, keys: String? = null, count: Int = 0, filled: Boolean = false, quiet: Boolean = false, tint: Color? = null, onClick: () -> Unit) {
     val c = Lc
     val shape = Corners.Pill
     val fg = tint ?: if (on || filled) c.ink else c.muted
-    Tip(label + (keys?.let { "  $it" } ?: ""), small) {
+    Tip(label + (keys?.let { "  $it" } ?: ""), t == 0f) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape)
                 .then(if (on) Modifier.background(c.pill) else if (filled) Modifier.background(c.glass).border(1.dp, c.line2, shape) else Modifier)
                 .clickable(role = Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { selected = on; contentDescription = if (count > 0) "$label, $count unread" else label }
-                .padding(horizontal = if (small) 0.dp else 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (small) Arrangement.Center else Arrangement.spacedBy(11.dp),
+                .padding(start = start, end = 10.dp * t),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box { Icon(icon, null, Modifier.size(19.dp), tint = fg); if (small && count > 0) Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(c.ink, Corners.Pill)) }
-            if (!small) {
-                Text(label, Modifier.weight(1f), style = if (quiet) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (keys != null) Text(keys, style = MaterialTheme.typography.labelSmall, color = c.faint, maxLines = 1)
+            Box { Icon(icon, null, Modifier.size(ICON), tint = fg); if (t < 1f && count > 0) Box(Modifier.align(Alignment.TopEnd).alpha(1 - t).size(7.dp).background(c.ink, Corners.Pill)) }
+            if (t > 0f) Row(Modifier.weight(1f).padding(start = 11.dp).alpha(t), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                Text(label, Modifier.weight(1f), style = if (quiet) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false, overflow = if (t < 1f) TextOverflow.Clip else TextOverflow.Ellipsis)
+                if (keys != null) Text(keys, style = MaterialTheme.typography.labelSmall, color = c.faint, maxLines = 1, softWrap = false)
                 if (count > 0) Text(if (count > 99) "99+" else "$count", Modifier.background(c.pill, Corners.Pill).padding(horizontal = 7.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall, color = c.ink)
             }
         }
@@ -229,9 +306,12 @@ private fun SideItem(icon: ImageVector, label: String, small: Boolean, on: Boole
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Tip(text: String, on: Boolean = true, content: @Composable () -> Unit) {
-    if (!on) return content()
+    // the same thing with and without its name, so it keeps the mouse and the keyboard when this changes
+    val now by rememberUpdatedState(content)
+    val body = remember { movableContentOf { now() } }
+    if (!on) return body()
     TooltipArea(
         tooltip = { Text(text, Modifier.background(Lc.panel3, Corners.Pill).border(1.dp, Lc.line2, Corners.Pill).padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = Lc.ink) },
-        delayMillis = 400, tooltipPlacement = TooltipPlacement.CursorPoint(offset = DpOffset(12.dp, 12.dp)), content = content,
+        delayMillis = 400, tooltipPlacement = TooltipPlacement.CursorPoint(offset = DpOffset(12.dp, 12.dp)), content = body,
     )
 }

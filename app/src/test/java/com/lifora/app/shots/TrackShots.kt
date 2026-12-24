@@ -16,6 +16,7 @@ import com.lifora.app.domain.Focus
 import com.lifora.app.domain.Sample
 import com.lifora.app.domain.StateRules
 import com.lifora.app.model.State
+import com.lifora.app.model.WeekReview
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.GlassForm
 import com.lifora.app.ui.components.GlassPanel
@@ -85,6 +86,13 @@ class TrackShots {
         panel("history") { a -> GlassForm("Focus history", {}, inline = true) { FocusHistory(sample, a) } }
     }
     @Test fun review() = view("review")
+    /** The notes of the week, high enough to be in the picture: saved, and being changed. */
+    @Test fun reviewNotes() {
+        val monday = "2026-12-14"
+        val st = empty.copy(reviews = listOf(WeekReview(monday, "Columns poured on time. Kept pushing the estimates review, do it first thing Monday.")))
+        shoot("track_review_notes", st) { TrackScreen(null, initialView = "review") }
+        for (d in TRACK_DEVICES) Harness.shoot(d, "track_review_notes_edit") { Host(st, { it.noteDrafts[monday] = "Columns poured on time. Slab next." }) { TrackScreen(null, initialView = "review") } }
+    }
     @Test fun balance() = view("balance")
     @Test fun insights() = view("insights")
     @Test fun habitFormNew() = shoot("track_habitform_new", sample) { HabitForm(null, {}) }

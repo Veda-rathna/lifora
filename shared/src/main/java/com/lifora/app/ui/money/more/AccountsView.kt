@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.AccountsRoom
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
@@ -110,15 +111,15 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                 if (cash.isNotEmpty() && rest.isNotEmpty()) Text("Cash ${sum(cash)} \u00B7 Bank ${sum(rest)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             }
             if (live.size > 1) SecondaryButton("Transfer between accounts", { transfer = true }, Modifier.wideButton(), icon = Icons.Outlined.SwapHoriz)
-            CardGroups(listOf(
+            CardGroups("account-groups", listOf(
                 "Cash and bank" to mine,
                 "Cards and loans" to live.filter { it.liability },
                 "Deposits and gold" to live.filter { !it.liability && it !in mine },
             ).filter { it.second.isNotEmpty() }.map { (name, list) -> name to @Composable {
-                for (a in list) ListRow(
+                MoveWall("accounts", list.map { a -> a.id to { ListRow(
                     a.name, meta = if (a.liability) "${KIND_LABEL[a.kind]} \u00B7 you owe" else KIND_LABEL[a.kind], amount = fmtMoney(Accounts.balance(a, moved), cur),
                     leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
-                )
+                ) } }, 1, gap = Space.sm)
             } })
             if (hasRoom(pageColumns())) AccountsRoom(state, pageColumns()) { setOpenId(it) }
         }

@@ -41,6 +41,8 @@ class StateStore(
     /** Lifora's folder in Google Drive turned out to be empty although this phone had saved there. */
     private val onWiped: () -> Unit = {},
     private val saveDelayMs: Long = 2500,
+    /** What somebody new starts with. */
+    private val fresh: () -> State = { State() },
 ) {
     /**
      * @property base the last copy this phone and Google Drive agreed on (before Drive is connected: the last copy of the old account)
@@ -102,7 +104,7 @@ class StateStore(
     /** Starts with empty data when there is none on this phone yet. */
     fun startEmpty() {
         if (_ready.value) return
-        local = normalize(State()).toJson(); dirty = true
+        local = normalize(fresh()).toJson(); dirty = true
         show(); writeCache()
     }
 
@@ -200,7 +202,7 @@ class StateStore(
                 // a new Drive, or the person deleted Lifora's data there: this phone's copy goes (back) up
                 if (rev != null) onWiped()
                 rev = null; dirty = true
-                if (local.isEmpty()) local = normalize(State()).toJson()
+                if (local.isEmpty()) local = normalize(fresh()).toJson()
             }
             is Copy.Doc -> {
                 val first = rev == null

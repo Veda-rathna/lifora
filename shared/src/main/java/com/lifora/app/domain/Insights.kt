@@ -184,17 +184,33 @@ object Insights {
         )
     }
 
-    data class Deltas(val done: Int, val onTimePct: Int, val postponed: Int, val habitPct: Int, val goalsReached: Int, val focusMin: Int)
+    /** The headline numbers of the period, each with its change from the period before; blank when there is nothing to compare. */
+    data class Changes(val done: String, val onTime: String, val postponed: String, val habits: String, val goals: String, val focus: String)
 
-    private fun pct(n: Int, of: Int): Int = if (of != 0) JsCompat.round(n.toDouble() / of * 100).toInt() else 0
+    /** "80%" */
+    fun percent(rate: Double): String = "${JsCompat.round(rate * 100)}%"
 
-    /** Change from the previous period for the headline numbers (percent values are in points). */
-    fun compare(cur: Report, prev: Report): Deltas = Deltas(
-        done = cur.tasks.done - prev.tasks.done,
-        onTimePct = pct(cur.tasks.onTime, cur.tasks.done) - pct(prev.tasks.onTime, prev.tasks.done),
-        postponed = cur.tasks.postponed - prev.tasks.postponed,
-        habitPct = JsCompat.round(cur.habits.rate * 100).toInt() - JsCompat.round(prev.habits.rate * 100).toInt(),
-        goalsReached = cur.goals.reached - prev.goals.reached,
-        focusMin = cur.focusMin - prev.focusMin,
-    )
+    fun onTimeRate(r: Report): Double = if (r.tasks.done > 0) r.tasks.onTime.toDouble() / r.tasks.done else 0.0
+
+    /** The difference in percent of the number before, and that number: "+33%, was 60%". From zero there is no percentage: "Was 0". */
+    fun change(now: Int, before: Int, was: String): String {
+        if (now == before) return "Same as before"
+        val p = if (before == 0) 0 else JsCompat.round((now - before) * 100.0 / before).toInt()
+        return if (p == 0) "Was $was" else "${if (p > 0) "+" else "-"}${Math.abs(p)}%, was $was"
+    }
+
+    /** [length] writes minutes the way the page does. */
+    fun changes(cur: Report, prev: Report, length: (Int) -> String): Changes {
+        val any = prev.tasks.done > 0 || prev.focusMin > 0 || prev.habits.planned > 0
+        fun count(now: Int, before: Int) = if (any) change(now, before, "$before") else ""
+        fun rate(now: Double, before: Double, both: Boolean) = if (both) change(JsCompat.round(now * 100).toInt(), JsCompat.round(before * 100).toInt(), percent(before)) else ""
+        return Changes(
+            done = count(cur.tasks.done, prev.tasks.done),
+            onTime = rate(onTimeRate(cur), onTimeRate(prev), cur.tasks.done > 0 && prev.tasks.done > 0),
+            postponed = count(cur.tasks.postponed, prev.tasks.postponed),
+            habits = rate(cur.habits.rate, prev.habits.rate, cur.habits.planned > 0 && prev.habits.planned > 0),
+            goals = count(cur.goals.reached, prev.goals.reached),
+            focus = if (any && (cur.focusMin > 0 || prev.focusMin > 0)) change(cur.focusMin, prev.focusMin, length(prev.focusMin)) else "",
+        )
+    }
 }
