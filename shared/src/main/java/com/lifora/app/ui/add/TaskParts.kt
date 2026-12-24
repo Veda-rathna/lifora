@@ -99,19 +99,21 @@ internal fun TagField(value: List<String>, onChange: (List<String>) -> Unit, kno
     }
 }
 
-/** "Steps": list with tick, editable name and a menu (move up / down / delete); an "Add a step" box; "done with steps" checkbox. */
+/** "Steps": list with tick, editable name and a menu (move up / down / delete); an "Add a step" box; "done with steps" checkbox. A template has no ticks: [onDoneWith] is null there. [onTyping] tells of a step typed but not added yet. */
 @Composable
-internal fun StepsField(steps: List<TaskStep>?, doneWithSteps: Boolean?, onSteps: (List<TaskStep>?) -> Unit, onDoneWith: (Boolean?) -> Unit) {
+internal fun StepsField(
+    steps: List<TaskStep>?, doneWithSteps: Boolean?, onSteps: (List<TaskStep>?) -> Unit, onDoneWith: ((Boolean?) -> Unit)?, onTyping: (String) -> Unit = {},
+) {
     var text by remember { mutableStateOf("") }
     val list = steps.orEmpty()
     fun put(l: List<TaskStep>) = onSteps(l.ifEmpty { null })
-    fun add() { val n = text.trim(); if (n.isNotEmpty()) { put(list + TaskStep(Ids.uid(), n, false)); text = "" } }
+    fun add() { val n = text.trim(); if (n.isNotEmpty()) { put(list + TaskStep(Ids.uid(), n, false)); text = ""; onTyping("") } }
     fun move(i: Int, dir: Int) { val j = i + dir; if (i in list.indices && j in list.indices) put(list.toMutableList().also { val x = it[i]; it[i] = it[j]; it[j] = x }) }
     Field("Steps") {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             list.forEachIndexed { i, s -> androidx.compose.runtime.key(s.id) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GlassCheck(s.done, Modifier.semantics { contentDescription = "Done: ${s.title}" }, onChange = { put(list.map { x -> if (x.id == s.id) x.copy(done = !x.done) else x }) })
+                    if (onDoneWith != null) GlassCheck(s.done, Modifier.semantics { contentDescription = "Done: ${s.title}" }, onChange = { put(list.map { x -> if (x.id == s.id) x.copy(done = !x.done) else x }) })
                     LTextField(s.title, { v -> put(list.map { x -> if (x.id == s.id) x.copy(title = v) else x }) }, Modifier.weight(1f), description = "Step name")
                     MoreMenu("More for step ${s.title}", listOf(
                         MoreItem("Move up", null, { move(i, -1) }, hidden = i == 0),
@@ -121,11 +123,11 @@ internal fun StepsField(steps: List<TaskStep>?, doneWithSteps: Boolean?, onSteps
                 }
             } }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                LTextField(text, { text = it }, Modifier.weight(1f), placeholder = "Add a step", description = "New step",
+                LTextField(text, { text = it; onTyping(it) }, Modifier.weight(1f), placeholder = "Add a step", description = "New step",
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
                 IconButton({ add() }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Add, contentDescription = "Add step") }
             }
-            if (list.isNotEmpty()) ToggleRow("Mark the task done when all steps are ticked", doneWithSteps == true, { onDoneWith(if (it) true else null) })
+            if (list.isNotEmpty() && onDoneWith != null) ToggleRow("Mark the task done when all steps are ticked", doneWithSteps == true, { onDoneWith(if (it) true else null) })
         }
     }
 }

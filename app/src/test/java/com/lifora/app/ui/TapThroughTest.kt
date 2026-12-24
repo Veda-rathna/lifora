@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.lifora.app.data.StateStore
@@ -255,6 +256,34 @@ class TapThroughTest {
             if (dialogs() != 0) { problems += "$item: Close left ${dialogs()} window(s) open"; closeAll() }
         }
         report()
+    }
+
+    @Test fun `a template can be made, edited and used`() {
+        start(); goTab("Home")
+        fun openPicker() { tap(cd("Add")); tap(inDialog(hasText("From template") and hasClickAction())) }
+        fun field(label: String) = inDialog(hasSetTextAction() and hasContentDescription(label))
+        openPicker()
+        tap(inDialog(button("New template")))
+        rule.onNode(field("Template name")).performTextInput("Monthly shopping")
+        rule.onNode(field("New step")).performTextInput("Rice")
+        tap(inDialog(cd("Add step")))
+        // typed, but the plus was not pressed
+        rule.onNode(field("New step")).performTextInput("Oil")
+        tap(inDialog(button("Save")))
+        val made = state.templates.single { it.name == "Monthly shopping" }
+        assertEquals(listOf("Rice", "Oil"), made.steps)
+        // back in the list; a ready-made one can be edited there
+        tap(inDialog(cd("Edit Trip packing")))
+        rule.onAllNodes(field("Step name")).onFirst().performTextReplacement("Shirts")
+        tap(inDialog(button("Save")))
+        assertEquals("Shirts", state.templates.single { it.name == "Trip packing" }.steps[0])
+        assertEquals(1, com.lifora.app.domain.Templates.allTemplates(state).count { it.name == "Trip packing" })
+        // a tap on the row adds the task
+        tap(inDialog(hasText("Monthly shopping") and hasClickAction()))
+        assertEquals(0, dialogs())
+        val task = state.tasks.first()
+        assertEquals("Monthly shopping", task.title)
+        assertEquals(listOf("Rice", "Oil"), task.steps?.map { it.title })
     }
 
     /**

@@ -479,15 +479,17 @@ Step 2 (editable grid):
 - Import: `buildPlan` → append plan, new categories, tasks; toast "Plan “<name>” added with N items"; `go('tasks','plans')`.
 
 ### 3.9 Templates (src/pages/Templates.tsx; lib `allTemplates`, `toTask`, `fromTask`, `STARTER_TEMPLATES` (templates.ts))
-- **TemplatePicker** modal "Task from template": list of user templates then non-hidden starters (name, "N step(s)"); tap → TaskForm prefilled;
-  "Use as is" → task added with `inbox:true`, toast "Added to Inbox". Empty "No templates yet" / "Open any task and choose Save as template." Footer "Cancel".
+- **TemplatePicker** modal "Task from template": list of user templates then non-hidden starters (name, "N step(s)"); the line under the name shows the steps. Tap → task added with `inbox:true`,
+  toast "Added to Inbox" with Undo. Pencil → TemplateForm. ⋯ "Choose a date first" (TaskForm prefilled), "Edit template", "Delete". Footer "New template".
+- **TemplateForm** ("New template" / "Edit template"): "Template name", "Task name" (empty: the template name), steps (add, rename, move, delete; a step typed but not added is saved too),
+  More details: notes, length, category, area, priority, tags. Saving an edited starter keeps it in `templates` under the starter's id and hides the starter.
 - Starter templates: "Month-end bills" (Pay month-end bills: Pay rent, Pay electricity bill, Pay phone bill, Pay credit card bill, Pay EMI);
   "Trip packing" (Pack for the trip: Clothes, Phone charger, ID cards, Tickets, Medicines, Cash); "Car service" (Get the car serviced: Book a service slot,
   Check insurance, Note the odometer reading, Collect the bill); "Site visit" (Visit the site: Check the drawings, Measure the site, Take photos, Note any issues,
   Update the client); "New month money check" (Check money for the new month: Update account balances, Check budgets, Pay credit card, Move savings).
-- **TemplateSettings** (Settings): list name + "N steps"; ⋯ "Rename" (inline input + "Save"/"Cancel"; renaming a starter copies it into `templates` and hides the starter)
-  and "Delete" (ask title "Delete \"<name>\"?", body "Tasks already made from it are not changed.", ok "Delete", danger; starters go into `settings.hiddenStarters`; toast "Template deleted").
-  Empty: "No templates yet. Open a task and choose Save as template."
+- **TemplateSettings** (Settings): list name + "N steps"; tap or ⋯ "Edit" → TemplateForm; "New template"; "Bring back deleted starters" when a starter was deleted;
+  ⋯ "Delete" (ask title "Delete \"<name>\"?", body "Tasks already made from it are not changed.", ok "Delete", danger; starters go into `settings.hiddenStarters`; toast "Template deleted").
+  Empty: "No templates yet."
 
 ### 3.10 AreaPage (src/pages/AreaPage.tsx; from Tasks filter "Open area" or `focus=area:<id>`; back returns)
 lib `areaSummary` (areaView.ts), `areaById` (areas.ts). Back button, colour dot, area name.

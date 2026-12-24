@@ -34,13 +34,13 @@ import com.lifora.app.domain.InputsParse
 import com.lifora.app.domain.Pushes
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.domain.TaskFlow
+import com.lifora.app.domain.Templates
 import com.lifora.app.domain.WaitingRules
 import com.lifora.app.model.Anchor
 import com.lifora.app.model.Priority
 import com.lifora.app.model.Recurrence
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
-import com.lifora.app.model.TaskTemplate
 import com.lifora.app.model.TimeUnit
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
@@ -297,11 +297,7 @@ private fun SaveAsTemplate(task: Task, onClose: () -> Unit) {
     val app = LocalApp.current
     var name by remember { mutableStateOf(task.title.trim()) }
     fun save() {
-        val tpl = TaskTemplate(
-            id = Ids.uid(), name = name.trim().ifEmpty { task.title.trim() }, title = task.title.trim(), steps = task.steps.orEmpty().map { it.title },
-            notes = task.notes?.takeIf { it.isNotEmpty() }, areaId = task.areaId?.takeIf { it.isNotEmpty() }, categoryId = task.categoryId?.takeIf { it.isNotEmpty() },
-            tags = task.tags?.takeIf { it.isNotEmpty() }, durationMin = task.durationMin?.takeIf { it != 0 }, priority = task.priority, createdAt = today(),
-        )
+        val tpl = Templates.fromTask(task, name)
         app.update { it.copy(templates = it.templates + tpl) }
         app.toast("Template saved")
         onClose()
