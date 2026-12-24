@@ -155,9 +155,12 @@ final class WalkTest: XCTestCase {
         let pause = home.buttons["Pause"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "no timer in the Dynamic Island: \(home.debugDescription.prefix(3000))")
         if pause.exists { pause.tap() }
-        // Lifora has slept for a while by now, and has to change it without being opened
+        // Lifora has slept for a while by now, and has to change it without being opened. On GitHub's Mac that took 17 to more than 71 seconds; a wait
+        // this long tells a slow change from one that never comes
         let pressed = Date()
-        XCTAssertTrue(home.buttons["Resume"].firstMatch.waitForExistence(timeout: 60), "the Dynamic Island did not pause")
+        NSLog("Focus timer: test pressed Pause")
+        XCTAssertTrue(home.buttons["Resume"].firstMatch.waitForExistence(timeout: 180), "the Dynamic Island did not pause")
+        NSLog("Focus timer: test sees Resume")
         print("Test note: the Dynamic Island took \(Int(Date().timeIntervalSince(pressed))) s to pause")
         picture("63-focus-island-paused")
         app.activate()
