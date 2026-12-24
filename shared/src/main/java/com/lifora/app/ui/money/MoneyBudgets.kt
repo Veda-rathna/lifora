@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.domain.money
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -67,7 +66,7 @@ private fun SuggestHost(empty: Boolean) {
         val tip = Tips.TIPS.getValue("money-budgets")
         EmptyState(tip.title, tip.text, tip.example, "Set up from my spending", { open = true }, tipIcon(tip.icon))
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Budgets", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        CardTitle("Budgets", Modifier.weight(1f))
         MoreMenu("More for budgets", listOf(MoreItem("Set up from my spending", Icons.Outlined.AutoFixHigh, { open = true })))
     }
     if (open) SuggestBudgets { open = false }

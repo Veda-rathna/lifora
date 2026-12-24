@@ -166,12 +166,12 @@ fun LTextField(
                 modifier = Modifier.fillMaxWidth().then((description ?: label)?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier),
                 decorationBox = { inner ->
                     Row(Modifier.padding(horizontal = if (IS_COMPUTER) 14.dp else 18.dp, vertical = if (IS_COMPUTER) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (prefix != null) Text(prefix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, modifier = Modifier.padding(end = 6.dp))
+                        if (prefix != null) Text(prefix, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, modifier = Modifier.padding(end = 6.dp))
                         Box(Modifier.weight(1f)) {
-                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, maxLines = if (singleLine && !tight()) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             inner()
                         }
-                        if (suffix != null) Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Lc.muted, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.padding(start = 6.dp).widthIn(max = 80.dp))
+                        if (suffix != null) Text(suffix, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.padding(start = 6.dp).widthIn(max = 80.dp))
                     }
                 },
             )
@@ -259,7 +259,7 @@ fun SelectField(
             contentDescription = "${label ?: sheetTitle ?: "Choose"}: ${shown ?: placeholder}"
         }) {
             Row(if (IS_COMPUTER) Modifier.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp) else Modifier.padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(shown ?: placeholder, style = MaterialTheme.typography.bodyLarge, color = if (shown == null) Lc.faint else Lc.ink, modifier = Modifier.weight(1f))
+                Text(shown ?: placeholder, style = MaterialTheme.typography.bodyLarge, color = if (shown == null) Lc.quiet else Lc.ink, modifier = Modifier.weight(1f))
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
             }
         }

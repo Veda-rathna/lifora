@@ -1,5 +1,8 @@
 package com.lifora.app.ui.calendar
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.platformContext
 import com.lifora.app.platform.screen
@@ -254,7 +257,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                modifier = (if (phone) Modifier.clip(Corners.Box).clickable(onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier.weight(1f, fill = false)),
+                                modifier = Modifier.semantics { heading() }.then(if (phone) Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier.weight(1f, fill = false)),
                             )
                             if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(front.days.first())}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
                         }
@@ -317,7 +320,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             when {
                 at == null -> SearchResults(remember(state, query, ref, visible) { searchEvents(state, query, ref, visible) }, ref, ::openEv)
                 at == CalendarRules.CalView.DAY || at == CalendarRules.CalView.THREE_DAY || at == CalendarRules.CalView.WEEK && !phone ->
-                    TimeGrid(phone, slide, pages, seek, ref, nowM, full, ::pickDay, ::openEv, onCreate = { d, start, len -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = len)) }, onMany = { many = it })
+                    FixedWords { TimeGrid(phone, slide, pages, seek, ref, nowM, full, ::pickDay, ::openEv, onCreate = { d, start, len -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = len)) }, onMany = { many = it }) }
                 else -> SlidePages(slide, pages, edge) { p ->
                     val current = p.rel == 0f
                     when (at) {
@@ -327,7 +330,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             val counts = remember(state, year, ref, visible) {
                                 HashMap<String, Int>().also { m -> for (e in CalendarRules.buildEvents(state, "$year-01-01", "$year-12-31", ref, habits = false)) if (visible(e)) m[e.date] = (m[e.date] ?: 0) + 1 }
                             }
-                            YearView(year, ref, counts, ::pickDay, seek, onSeen = { seen = p.key to it })
+                            FixedWords { YearView(year, ref, counts, ::pickDay, seek, onSeen = { seen = p.key to it }) }
                         }
                         CalendarRules.CalView.AGENDA -> Agenda(p.days, p.byDay, ref, ::openEv, onMore = { step(1) }, onNew = new, seek = seek, onSeen = { seen = p.key to it })
                         else -> PhoneWeek(p.days, p.byDay, ref, if (far != null && !current) ref else selDay, { selDay = it }, ::pickDay, ::openEv, onNew = new, seek = seek)

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
@@ -197,7 +198,7 @@ private fun HeatCard(habits: List<Habit>, ref: String, pick: String?, setPick: (
         Habits.heatmap(heatFor, ref, weeks).map { col -> col.map { HeatCell(it.date, it.level, it.ratio.toFloat(), it.planned, it.future, it.date == ref) } }
     }
     LCard(Modifier.fillMaxWidth()) {
-        Text("Last $weeks weeks", Modifier.padding(bottom = Space.md), style = MaterialTheme.typography.titleSmall)
+        CardTitle("Last $weeks weeks", Modifier.padding(bottom = Space.md))
         SelectField(listOf("" to "All habits") + habits.map { it.id to it.name }, shown ?: "", { setPick(it.ifEmpty { null }) }, Modifier.fillMaxWidth(), placeholder = "All habits", sheetTitle = "Habit")
         Box(Modifier.padding(top = Space.md)) { HeatmapGrid(cols, description = "Habit heatmap for the last $weeks weeks") }
         FlowRow(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {

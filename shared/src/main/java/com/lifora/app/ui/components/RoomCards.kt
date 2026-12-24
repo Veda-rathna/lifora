@@ -50,7 +50,7 @@ fun RoomWall(place: String, columns: Int, cards: List<WallTile>) {
 fun RoomCard(title: String, note: String? = null, content: @Composable ColumnScope.() -> Unit) {
     LCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(bottom = Space.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
         }
         content()
@@ -82,7 +82,7 @@ fun RoomLine(title: String, sub: String?, amount: String?, amountColor: Color = 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = if (subColor == Color.Unspecified) Lc.muted else subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (amount != null) Text(amount, style = MaterialTheme.typography.titleSmall, color = if (amountColor == Color.Unspecified) Lc.ink else amountColor, maxLines = 1, softWrap = false)

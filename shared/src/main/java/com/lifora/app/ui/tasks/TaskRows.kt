@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -136,9 +135,9 @@ internal fun TaskRow(
     val done = t.status == TaskStatus.DONE
     ListRow(
         t.title,
-        Modifier.alpha(if (blockers.isNotEmpty()) 0.6f else 1f).then(if (isCrit) Modifier.semantics { stateDescription = "Critical" + (if (critReason != null) ": $critReason" else "") } else Modifier),
+        if (isCrit) Modifier.semantics { stateDescription = "Critical" + (if (critReason != null) ": $critReason" else "") } else Modifier,
         meta = meta.ifEmpty { null }, metaColor = if (paused) Color.Unspecified else if (overdue) Lc.bad else if (buffer) Lc.warn else Color.Unspecified,
-        onClick = onOpen, done = done, leaving = t.id in app.finishing,
+        metaLines = if (blockers.isNotEmpty()) 2 else 1, quiet = blockers.isNotEmpty(), onClick = onOpen, done = done, leaving = t.id in app.finishing,
         leading = if (active || done) ({ GlassCheck(done || t.id in app.finishing, Modifier.rowCheck().semantics { contentDescription = if (done) "Reopen ${t.title}" else "Mark ${t.title} done" }, onChange = { if (done) reopen() else onDone() }) }) else null,
         trailing = {
             if (t.recurrence != null) Icon(Icons.Outlined.Repeat, "Repeats", Modifier.padding(end = Space.xs).size(14.dp), tint = Lc.muted)

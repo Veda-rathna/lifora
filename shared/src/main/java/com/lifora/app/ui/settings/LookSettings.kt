@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.SecondaryButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +57,7 @@ internal fun LookSettings() {
     val prefs = LocalApp.current.prefs
     SCard {
         SBlock {
-            Text("Light or dark", style = MaterialTheme.typography.titleSmall)
+            CardTitle("Light or dark")
             SettingChoice(Shade.entries.map { it to it.label }, Appearance.shade, { Appearance.set(prefs, it) })
             if (Appearance.shade == Shade.AUTO) Text("Follows the setting of your $DEVICE.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
@@ -142,7 +143,8 @@ private fun Preview(c: LiforaColors) {
 private fun Accents(prefs: com.lifora.app.ui.shell.UiPrefs) {
     val light = Lc.light
     Text(Appearance.accent?.label ?: "The look's own", style = MaterialTheme.typography.titleSmall)
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    // eight in one line, or two even lines of four
+    androidx.compose.foundation.layout.BoxWithConstraints { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp), maxItemsInEachRow = if (maxWidth < 400.dp) 4 else 8) {
         for (a in listOf<Accent?>(null) + Accent.entries) {
             val c = lookColors(Appearance.look, light, a)
             val on = Appearance.accent == a
@@ -156,5 +158,5 @@ private fun Accents(prefs: com.lifora.app.ui.shell.UiPrefs) {
                 }
             }
         }
-    }
+    } }
 }

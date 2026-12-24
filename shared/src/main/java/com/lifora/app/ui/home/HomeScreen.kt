@@ -1,5 +1,6 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.IS_COMPUTER
@@ -162,11 +163,16 @@ private fun HomeBody() {
         val facts = listOfNotNull("$overdue overdue".takeIf { overdue > 0 }, "$week this week".takeIf { week > 0 }, "$inbox to sort".takeIf { inbox > 0 })
         Column(Modifier.fillMaxWidth().padding(top = Space.xs)) {
             Text("$hello${if (first != null) ", $first" else ""}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            val tight = tight()
+            val line: @Composable (Modifier) -> Unit = { m ->
                 Box(
-                    (if (inbox > 0) Modifier.pressRow(Modifier.clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") }) else Modifier).weight(1f).heightIn(min = Space.tap),
+                    m.then(if (inbox > 0) Modifier.pressRow(Modifier.clickable(role = Role.Button, onClickLabel = "Sort the inbox") { app.go(Tab.TASKS, "inbox") }) else Modifier).heightIn(min = Space.tap),
                     contentAlignment = Alignment.CenterStart,
                 ) { Text(if (facts.isEmpty()) "Nothing urgent. Enjoy your day." else facts.joinToString(", ") { it.replace(' ', '\u00A0') }, style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+            }
+            if (tight) line(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                if (!tight) line(Modifier.weight(1f))
                 GhostButton("Summary", { app.modal = ShellModal.Today })
             }
         }
@@ -269,7 +275,7 @@ private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<
     if (inc == 0.0 && out == 0.0) return
     ShelfHeader("This month")
     StatPanel(listOfNotNull(
-        StatItem("Income", fmtMoney(inc, cur), color = if (inc > 0) Lc.ok else Color.Unspecified),
+        StatItem("Income", fmtMoney(inc, cur)),
         StatItem("Spent", fmtMoney(out, cur)),
         StatItem(if (inc - out >= 0) "Left" else "Over", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
         budget?.let { StatItem("Budget used", "${Math.round(it.first * 100)}%", it.second, if (it.first > 1) Lc.bad else Color.Unspecified) },

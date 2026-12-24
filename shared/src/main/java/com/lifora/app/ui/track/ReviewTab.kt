@@ -1,5 +1,10 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.ProgressBar
+import com.lifora.app.ui.money.MINUS
+import com.lifora.app.ui.components.signedPercent
+import com.lifora.app.ui.components.PeriodBar
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.screen
@@ -16,17 +21,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,8 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.CalendarRules
@@ -98,16 +96,12 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
         return
     }
     item("rv-nav") {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            IconButton({ setFrom(Dates.addDays(from, -7)) }) { Icon(Icons.Outlined.ChevronLeft, "Previous week") }
-            Text(weekRangeLabel(from, Dates.addDays(from, 6)), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
-            IconButton({ setFrom(Dates.addDays(from, 7)) }, enabled = from < CalendarRules.weekStart(ref), modifier = Modifier.alpha(if (from < CalendarRules.weekStart(ref)) 1f else 0f)) { Icon(Icons.Outlined.ChevronRight, "Next week") }
-        }
+        PeriodBar(weekRangeLabel(from, Dates.addDays(from, 6)), { setFrom(Dates.addDays(from, -7)) }, { setFrom(Dates.addDays(from, 7)) }, "Previous week", "Next week", canNext = from < CalendarRules.weekStart(ref))
     }
     if (nothingYet) item("rv-none") { Text("Nothing recorded this week.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
     else item("rv-stats") {
         StatPanel(listOf(
-            StatItem("Done of planned", "${JsCompat.round(r.rate * 100)}%", if (r.prevRate != 0.0 || delta != 0) "${if (delta >= 0) "+" else ""}$delta vs last week" else "${r.done} of ${r.planned}",
+            StatItem("Done of planned", "${JsCompat.round(r.rate * 100)}%", if (r.prevRate != 0.0 || delta != 0) "${if (delta >= 0) "+" else MINUS}${Math.abs(delta)} vs last week" else "${r.done} of ${r.planned}",
                 if (delta < 0 && (r.prevRate != 0.0 || delta != 0)) Lc.bad else Color.Unspecified),
             StatItem("Done", "${r.done} / ${r.planned}", "${r.onTime} on time${if (r.skipped > 0) " \u00b7 ${r.skipped} skipped" else ""}"),
             StatItem("Focus time", Focus.fmtDuration(r.focusMin), "${r.sessions} session${if (r.sessions == 1) "" else "s"}"),
@@ -143,7 +137,7 @@ private fun WeekNotes(app: AppController, from: String, note: String) {
     }
     LCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Notes for this week", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            CardTitle("Notes for this week", Modifier.weight(1f))
             if (!editing) GhostButton("Edit", { app.noteDrafts[from] = note })
         }
         if (!editing) Text(note, Modifier.padding(top = Space.sm), style = MaterialTheme.typography.bodyLarge)
@@ -181,7 +175,7 @@ internal fun PickNewDate(app: AppController, task: Pair<String, String>, onClose
 private fun TimeCard(r: Review.ReviewData, cur: MoneyStyle) {
     val maxCat = max(1, r.byCategory.maxOfOrNull { it.focusMin + it.taskMin } ?: 1)
     LCard(Modifier.fillMaxWidth()) {
-        Text("Time by category", style = MaterialTheme.typography.titleSmall)
+        CardTitle("Time by category")
         if (r.byCategory.isEmpty()) Text("Finish timed tasks or use the focus timer to see your time here.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted, modifier = Modifier.padding(top = Space.xs))
         else Column(Modifier.padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             for (c in r.byCategory) {
@@ -192,12 +186,7 @@ private fun TimeCard(r: Review.ReviewData, cur: MoneyStyle) {
                         Text(c.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Text(Focus.fmtDuration(c.focusMin + c.taskMin), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                     }
-                    Row(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Lc.panel3)) {
-                        if (c.focusMin > 0) Box(Modifier.weight(c.focusMin.toFloat() / maxCat).height(8.dp).background(col))
-                        if (c.taskMin > 0) Box(Modifier.weight(c.taskMin.toFloat() / maxCat).height(8.dp).background(col.copy(alpha = .4f)))
-                        val rest = 1f - (c.focusMin + c.taskMin).toFloat() / maxCat
-                        if (rest > 0.001f) Box(Modifier.weight(rest))
-                    }
+                    ProgressBar((c.focusMin + c.taskMin).toFloat() / maxCat, col)
                 }
             }
         }
@@ -206,7 +195,7 @@ private fun TimeCard(r: Review.ReviewData, cur: MoneyStyle) {
             Text("Spent this week", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             Text(fmtMoney(r.spent, cur), style = MaterialTheme.typography.titleSmall)
             if (r.prevSpent != 0.0) Text(
-                "${if (r.spent <= r.prevSpent) "" else "+"}${JsCompat.round((r.spent - r.prevSpent) / r.prevSpent * 100)}% vs last week",
+                "${signedPercent(JsCompat.round((r.spent - r.prevSpent) / r.prevSpent * 100).toInt())} vs last week",
                 style = MaterialTheme.typography.bodySmall, color = Lc.muted,
             )
         }

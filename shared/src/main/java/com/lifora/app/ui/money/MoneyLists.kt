@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
 import androidx.compose.foundation.clickable
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.outlined.Store
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -182,7 +182,7 @@ private fun ByKind(by: List<Pair<String, Double>>, state: State) {
             Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = if (open) "Hide" else "Show") { open = !open },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("By kind", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            CardTitle("By kind", Modifier.weight(1f))
             Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Lc.muted)
         }
         if (open) Column(Modifier.padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(10.dp)) {

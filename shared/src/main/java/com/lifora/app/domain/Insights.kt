@@ -17,9 +17,9 @@ object Insights {
     private fun weekLabel(from: String, to: String): String {
         val (fy, fm, fd) = Dates.parse(from)
         val (ty, tm, td) = Dates.parse(to)
-        if (fy != ty) return "$fd ${short(fm)} $fy to $td ${short(tm)} $ty"
-        if (fm != tm) return "$fd ${short(fm)} to $td ${short(tm)}"
-        return "$fd to $td ${short(tm)}"
+        if (fy != ty) return "$fd ${short(fm)} $fy \u2013 $td ${short(tm)} $ty"
+        if (fm != tm) return "$fd ${short(fm)} \u2013 $td ${short(tm)}"
+        return "$fd\u2013$td ${short(tm)}"
     }
 
     /** The week (Monday to Sunday), month or year that is `offset` periods away from the one holding `ref`. */
@@ -45,7 +45,8 @@ object Insights {
     data class TimeRow(val areaId: String?, val name: String, val color: String, val minutes: Int)
     data class GoalTime(val goalId: String, val name: String, val minutes: Int)
     data class PlanTime(val planId: String, val name: String, val minutes: Int)
-    data class TrendPoint(val label: String, val done: Int, val habitRate: Double)
+    /** One point of the trend line. [ahead]: this day, week or month has not begun yet. */
+    data class TrendPoint(val label: String, val done: Int, val habitRate: Double, val ahead: Boolean = false)
     data class TaskCounts(val done: Int, val onTime: Int, val postponed: Int, val missed: Int, val skipped: Int)
     data class HabitStats(val planned: Int, val done: Int, val rate: Double)
     data class GoalStats(val reached: Int, val stepsDone: Int)
@@ -169,7 +170,7 @@ object Insights {
         val days = Dates.diffDays(from, to) + 1
         val trend = subPeriods(from, to, days).map { p ->
             val h = Habits.habitRate(st.habits, p.from, p.to, ref)
-            TrendPoint(p.label, doneIn(st, p.from, p.to), rate(h.done, h.planned))
+            TrendPoint(p.label, doneIn(st, p.from, p.to), rate(h.done, h.planned), ahead = p.from > ref)
         }
 
         return Report(
@@ -196,7 +197,7 @@ object Insights {
     fun change(now: Int, before: Int, was: String): String {
         if (now == before) return "Same as before"
         val p = if (before == 0) 0 else JsCompat.round((now - before) * 100.0 / before).toInt()
-        return if (p == 0) "Was $was" else "${if (p > 0) "+" else "-"}${Math.abs(p)}%, was $was"
+        return if (p == 0) "Was $was" else "${if (p > 0) "+" else "\u2212"}${Math.abs(p)}%, was $was"
     }
 
     /** [length] writes minutes the way the page does. */

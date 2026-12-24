@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.pageColumns
@@ -85,7 +86,7 @@ fun TradingView() {
             EmptyState(tip.title, TRADING_TEXT, tip.example, tip.actionLabel, { adding = true }, tipIcon(tip.icon))
         } else {
             val stats = listOfNotNull(
-                if (s.closedCount > 0) StatItem("Booked profit", signed(s.realized, cur), "${s.closedCount} closed trade${if (s.closedCount == 1) "" else "s"}", if (s.realized < 0) Lc.bad else Color.Unspecified) else null,
+                if (s.closedCount > 0) StatItem("Booked profit", signed(s.realized, cur), "${s.closedCount} closed trade${if (s.closedCount == 1) "" else "s"}", if (s.realized != 0.0) tone(s.realized) else Color.Unspecified) else null,
                 if (s.openCount > 0) StatItem("On paper", signed(s.unrealized, cur),
                     "${fmtMoney(s.openInvested, cur)} invested" + (if (s.unpriced > 0) " \u00B7 ${s.unpriced} without a price" else ""),
                     if (s.unrealized != 0.0) tone(s.unrealized) else Color.Unspecified) else null,
@@ -102,7 +103,7 @@ fun TradingView() {
                     MoreCard(m) {
                         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                             SubTitle("Booked profit by month")
-                            MonthBars(s.byMonth, cur)
+                            FixedWords { MonthBars(s.byMonth, cur) }
                         }
                     }
                 }

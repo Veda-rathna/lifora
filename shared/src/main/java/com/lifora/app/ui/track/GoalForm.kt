@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -145,11 +146,11 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
         if (saving == NEW_SAVING) AmountField(newTarget, { newTarget = it }, label = "Amount to save", hint = "A savings goal with this name, colour and date is created", currency = cur)
         LTextField(g.note ?: "", { g = g.copy(note = it.ifEmpty { null }) }, label = "Note", singleLine = false, minLines = 2)
         if (goal != null) {
-            Text("Linked tasks", style = MaterialTheme.typography.titleSmall)
+            CardTitle("Linked tasks")
             if (tasks.isEmpty()) Text("No tasks linked.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             else for (t in tasks) LinkRow(t.title) { unlink("tasks", t.id) }
             SecondaryButton("Link tasks", { pick = "tasks" })
-            Text("Linked habits", style = MaterialTheme.typography.titleSmall)
+            CardTitle("Linked habits")
             if (habits.isEmpty()) Text("No habits linked.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             else for (h in habits) LinkRow(h.name) { unlink("habits", h.id) }
             SecondaryButton("Link habits", { pick = "habits" })

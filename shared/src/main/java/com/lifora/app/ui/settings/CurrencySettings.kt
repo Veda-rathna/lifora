@@ -66,7 +66,7 @@ internal fun CurrencySettings() {
     SCard {
         SBlock {
             Text(m.format(SAMPLE), style = MaterialTheme.typography.headlineMedium, color = Lc.ink)
-            Text("${m.format(-2500.0)}  \u00b7  ${m.short(1_250_000.0)} on widgets", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            Text("\u2212${m.format(2500.0)}  \u00b7  ${m.short(1_250_000.0)} on widgets", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         }
         ActionRow(c.name, { choosing = true }, desc = if (c.name == c.code) "Tap to change" else "${c.code} \u00b7 tap to change")
     }

@@ -36,7 +36,12 @@ class LooksTest {
     @Test fun theChosenTabIsRead() = check(4.5f, { mapOf("ink" to it.ink) }, { c -> mapOf("pill" to c.pill.compositeOver(c.glassBar)) })
     @Test fun wordsOnTheMainButton() = check(4.5f, { mapOf("onAccent" to it.onAccent) }, { mapOf("accent" to it.accent) })
 
-    @Test fun calendarEntriesAreRead() = check(4.1f, { mapOf("ink" to it.ink, "muted" to it.muted) }, { c ->
+    /** Placeholders, tabs that are not chosen and counts stand on glass that is lighter (or darker) than any card. */
+    @Test fun quietWordsAreReadOnGlass() = check(4.5f, { mapOf("quiet" to it.quiet) }, { c ->
+        listOf("page" to c.bg, "card" to c.card.compositeOver(c.bg), "sheet" to c.sheet).flatMap { (n, p) -> listOf("glass" to c.glass, "field" to c.field).map { (g, f) -> "$g on $n" to c.gloss.compositeOver(f.compositeOver(p)) } }.toMap()
+    })
+
+    @Test fun calendarEntriesAreRead() = check(4.5f, { mapOf("ink" to it.ink, "quiet" to it.quiet) }, { c ->
         listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#b69cff", "#8fbcff", "#f2a0c0").associateWith { h -> lerp(c.panel2, c.seen(Color(("ff" + h.drop(1)).toLong(16))), .16f) }
     })
 

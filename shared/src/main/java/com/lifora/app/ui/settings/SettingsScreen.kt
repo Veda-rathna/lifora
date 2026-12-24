@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.components.CardTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -97,7 +98,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The pages of Settings, in the three cards of its first page. [key] is what a link may name as focus. */
-private enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int) {
+internal enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int) {
     NOTIFY("notifications", "Notifications", Icons.Outlined.Notifications, 0),
     PLANNING("planning", "Planning", Icons.Outlined.Schedule, 0),
     AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
@@ -227,10 +228,10 @@ private fun AccountCard() {
         SBlock {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (status == SyncStatus.PHONE) {
-                    Text("On this $DEVICE only", style = MaterialTheme.typography.titleSmall)
+                    CardTitle("On this $DEVICE only")
                     Text("Connect Google Drive to keep a safe copy and use Lifora on another device.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 } else {
-                    Text("Google Drive", style = MaterialTheme.typography.titleSmall)
+                    CardTitle("Google Drive")
                     Text(app.user.email, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val ago = "last saved ${Offline.agoText(lastSynced, now)}"
                     val text = when (status) {

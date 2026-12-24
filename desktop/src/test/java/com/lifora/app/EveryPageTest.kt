@@ -1,0 +1,118 @@
+package com.lifora.app
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import com.lifora.app.domain.Dates
+import com.lifora.app.ui.money.MONEY_VIEWS
+import com.lifora.app.ui.settings.SPage
+import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.AppController
+import com.lifora.app.ui.shell.SHORTCUT_PAGES
+import com.lifora.app.ui.shell.ShellModal
+import com.lifora.app.ui.shell.Tab
+import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.Shade
+import com.lifora.app.ui.theme.contrast
+import com.lifora.app.ui.track.PROGRESS
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+
+/** Every page, section, settings page, form and box of the computer app. It reads the app's own lists, so a new one is in here by itself. */
+internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildList {
+    for ((name, go) in SHORTCUT_PAGES) add(name.lowercase() to go)
+    for ((id, _) in MONEY_VIEWS) if (id != "overview") add("money-$id" to { it.go(Tab.MONEY, id) })
+    for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
+    add("notifications" to { it.go(Tab.NOTIFICATIONS) })
+    for (p in SPage.entries) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
+    // one asset, account and group opened from their lists
+    add("one-asset" to { it.go(Tab.ASSETS, it.state.assets.first().id) })
+    add("one-account" to { it.go(Tab.MONEY, it.state.accounts.first().id) })
+    add("one-group" to { it.go(Tab.MONEY, it.state.groups.first().id) })
+    // the bar at the side, the forms of the Add menu and the shell's own boxes
+    add("bar" to { it.go(Tab.HOME) })
+    for (k in AddKind.entries) add("add-" + k.name.lowercase() to { it.add = k })
+    add("box-search" to { it.modal = ShellModal.Search }); add("box-today" to { it.modal = ShellModal.Today }); add("box-autoplan" to { it.modal = ShellModal.AutoPlan() })
+}
+
+/**
+ * The rules of docs/ARCHITECTURE.md, "Every page is checked", on every page of the computer app, in a usual and in a small window
+ * and on a light page. What is found is in build/pages-*.txt, with LIFORA_PAGE_PICTURES=1 the pictures are build/shots/page-*. The phone's half is EveryPageTest in app/.
+ */
+class EveryPageTest {
+    private val found = LinkedHashSet<String>()
+
+    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
+    @After fun back() { Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
+
+    @Test fun usualWindow() = check("usual", 1240, 820)
+    @Test fun smallWindow() = check("small", 720, 520)
+    @Test fun lightPage() = check("light", 1240, 820) { Appearance.set(it.prefs, Shade.LIGHT) }
+
+    private fun check(size: String, w: Int, h: Int, before: (AppController) -> Unit = {}) {
+        Shot(w, h).use { s ->
+            s.onUi { before(s.app) }
+            val look = Look(s)
+            for ((name, go) in everyPlace()) {
+                s.onUi { s.app.add = null; s.app.modal = null; go(s.app) }; s.quick(16)
+                if (System.getenv("LIFORA_PAGE_PICTURES") != null) s.save("page-$size-$name")
+                look.controls { n, words -> control(name, n, words, w) }
+                var title = false
+                // a small window has the same colours, and more that is half scrolled away
+                val picture = if (size == "small") null else s.picture()
+                look.pieces { n -> if (SemanticsProperties.Heading in n.config) title = true; words(name, n, picture) }
+                if (!title) found += "NO TITLE\t$name"
+            }
+        }
+        File("build/pages-$size.txt").writeText(found.joinToString("\n"))
+        assertEquals("see docs/ARCHITECTURE.md, \"Every page is checked\"", "", found.joinToString("\n"))
+    }
+
+    private fun control(page: String, n: SemanticsNode, words: String, width: Int) {
+        val b = n.boundsInWindow
+        if (b.isEmpty) return
+        val whole = b.height >= n.size.height - 1 && b.width >= n.size.width - 1
+        val name = words.replace('\n', ' ').take(80)
+        if (name.isBlank()) found += "NO NAME\t$page\t$b"
+        if (SemanticsActions.SetText !in n.config && n.config.getOrNull(SemanticsProperties.Role) == null) found += "NO ROLE\t$page\t$name"
+        if (whole && (b.width < 20 || b.height < 20)) found += "TOO SMALL\t$page\t$name\t${b.width.toInt()} x ${b.height.toInt()}"
+        if (b.right > width + 1 || b.left < -1) found += "OUTSIDE\t$page\t$name"
+    }
+
+    private fun words(page: String, n: SemanticsNode, picture: PixelMap?) {
+        val r = ArrayList<TextLayoutResult>()
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(r)
+        val l = r.firstOrNull() ?: return
+        val b = n.boundsInWindow
+        if (b.width <= 1 || b.height <= 1 || generateSequence(n) { it.parent }.any { !it.layoutInfo.isPlaced }) return
+        val text = l.layoutInput.text.text
+        val short = text.replace('\n', ' ').take(80)
+        if (short.isBlank()) return
+        val lines = 0 until l.lineCount
+        // a block in the calendar's hours is as big as its time; "5 steps: Pay rent, Pay..." is a taste of a template
+        if (page != "calendar" && !Regex("""\d+ steps: """).containsMatchIn(text) && (lines.any { l.isLineEllipsized(it) } || l.multiParagraph.didExceedMaxLines)) found += "CUT\t$page\t$short"
+        if (page != "calendar") for (i in lines) { val e = l.getLineEnd(i); if (i < l.lineCount - 1 && e in 1 until text.length && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit()) found += "BROKEN\t$page\t$short" }
+        val sp = l.layoutInput.style.fontSize.value
+        if (sp < 9.9f) found += "TINY\t$page\t$short\t$sp"
+        // what cannot be used now may be faint, and so is what is half scrolled away
+        if (picture == null || short.length < 2 || b.height < n.size.height - 1 || generateSequence(n) { it.parent }.any { SemanticsProperties.Disabled in it.config }) return
+        val px = ArrayList<Color>()
+        for (y in b.top.toInt().coerceAtLeast(0) until b.bottom.toInt().coerceAtMost(picture.height)) for (x in b.left.toInt().coerceAtLeast(0) until b.right.toInt().coerceAtMost(picture.width)) px += picture[x, y]
+        if (px.isEmpty()) return
+        val behind = px.groupingBy { it }.eachCount().maxBy { it.value }.key
+        val best = px.map { contrast(it, behind) }.sortedDescending()[(px.size * .004).toInt()]
+        val bold = (l.layoutInput.style.fontWeight?.weight ?: 400) >= 600
+        // 3 and 4.5 of the colours themselves; letters this small are drawn with half-filled edges and measure about a quarter less
+        val need = if (sp >= 18f || bold && sp >= 14f) 2.4f else 3.42f
+        if (best < need) found += "FAINT\t$page\t$short\t${"%.2f".format(best)}"
+    }
+}

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.ui.components.CardTitle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -164,7 +165,7 @@ fun HealthCard(modifier: Modifier = Modifier) {
     val week = remember(state, ref) { ScheduleRules.scheduleHealth(state, ref, Dates.addDays(ref, 6), ref) }
     var open by remember { mutableStateOf<String?>(null) }
     LCard(modifier.fillMaxWidth()) {
-        Text("Schedule health", style = MaterialTheme.typography.titleSmall)
+        CardTitle("Schedule health")
         HealthMeter("Today", day) { open = "day" }
         HealthMeter("This week", week) { open = "week" }
     }

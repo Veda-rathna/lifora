@@ -93,7 +93,7 @@ private fun PickBox(text: String, placeholder: String, icon: androidx.compose.ui
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             Icon(icon, null, tint = Lc.muted, modifier = Modifier.size(20.dp))
-            Text(text.ifEmpty { placeholder }, style = MaterialTheme.typography.bodyLarge, color = if (text.isEmpty()) Lc.faint else Lc.ink)
+            Text(text.ifEmpty { placeholder }, style = MaterialTheme.typography.bodyLarge, color = if (text.isEmpty()) Lc.quiet else Lc.ink)
         }
         if (clearLabel != null && onClear != null && text.isNotEmpty()) {
             IconButton(onClick = onClear, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = clearLabel, tint = Lc.muted, modifier = Modifier.size(18.dp)) }

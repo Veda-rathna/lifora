@@ -312,7 +312,7 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
                     if (ev.recurring && !week && !narrow) { RepeatMark(11); Box(Modifier.width(4.dp)) }
                     Text(ev.title, style = titleStyle, color = if (ev.done) Lc.muted else Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (!narrow) Text(CalendarRules.labelTime(ev.start!!), style = timeStyle, color = Lc.muted, maxLines = 1, softWrap = false)
+                if (!narrow) Text(CalendarRules.labelTime(ev.start!!), style = timeStyle, color = Lc.quiet, maxLines = 1, softWrap = false)
             }
         } else {
             Column(Modifier.fillMaxSize().padding(start = if (narrow) 6.dp else 8.dp, end = if (narrow && extra == 0) 3.dp else endPad, top = if (narrow && bt.h < 44f) 1.dp else 3.dp, bottom = if (narrow) 0.dp else 3.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -321,7 +321,7 @@ private fun EventBlock(ev: CalEvent, bt: CalLayout.BlockText, extra: Int, week: 
                     if (ev.recurring && !week && !narrow) Box(Modifier.padding(top = 3.dp, end = 4.dp)) { RepeatMark(11) }
                     Text(ev.title, style = titleStyle, color = if (ev.done) Lc.muted else Lc.ink, maxLines = bt.lines, overflow = TextOverflow.Ellipsis)
                 }
-                if (bt.showTime) Text(timeText, style = timeStyle, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (bt.showTime) Text(timeText, style = timeStyle, color = Lc.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (extra > 0) Text(

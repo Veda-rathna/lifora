@@ -159,9 +159,9 @@ fun <T> GlassTabs(
                                 .semantics { role = if (radio) Role.RadioButton else Role.Tab; selected = on; description(v)?.let { contentDescription = it } },
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                         ) {
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.ink else c.muted, maxLines = 1, softWrap = false)
+                            Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.ink else c.quiet, maxLines = 1, softWrap = false)
                             val n = counts[v]
-                            if (n != null && n > 0) Text(" $n", style = MaterialTheme.typography.labelSmall, color = c.faint, maxLines = 1)
+                            if (n != null && n > 0) Text(" $n", style = MaterialTheme.typography.labelSmall, color = if (on) c.ink else c.quiet, maxLines = 1)
                         }
                     }
                 }

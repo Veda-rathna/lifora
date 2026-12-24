@@ -37,7 +37,7 @@ import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Space
 
 /** The page "Progress": three ways to look back. Habits, Goals and Focus are pages of their own (see Place). */
-private val PROGRESS = listOf("review" to "Week review", "balance" to "Balance", "insights" to "Insights")
+internal val PROGRESS = listOf("review" to "Week review", "balance" to "Balance", "insights" to "Insights")
 
 /**
  * What the web has in its Track tab (Track.tsx), as four pages: Habits, Goals, Focus and Progress.

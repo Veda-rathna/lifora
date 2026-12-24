@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.EndOrBelow
+import com.lifora.app.ui.components.tight
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.pageColumns
@@ -64,7 +67,7 @@ internal fun screenWidthDp(): Int = screen().screenWidthDp
 /** A card title (the web's .sub-title). Pass a smaller [gap] over rows that bring their own height, so every card looks equally spaced. */
 @Composable
 internal fun SubTitle(text: String, modifier: Modifier = Modifier, gap: Dp = Space.md) {
-    Text(text, modifier.padding(bottom = gap), style = MaterialTheme.typography.titleSmall)
+    CardTitle(text, modifier.padding(bottom = gap))
 }
 
 /** Cards that can be moved ([MoveWall]): side by side from 820dp, stacked below it (web .two-col). On a computer each card moves up under the one above it. */
@@ -83,7 +86,13 @@ internal fun columnWidth(texts: List<String>, style: TextStyle): Dp {
 /** One line of a dated list: date, name, amount. [dateWidth] comes from [columnWidth]. */
 @Composable
 internal fun DatedLine(date: String, dateWidth: Dp, name: String, amount: String, bold: Boolean = false) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+    if (tight()) Column(Modifier.fillMaxWidth()) {
+        Text(name, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(date, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.SemiBold else null, maxLines = 1)
+        }
+    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Text(date, Modifier.width(dateWidth).alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, softWrap = false)
         Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(amount, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.SemiBold else null, maxLines = 1)
@@ -96,11 +105,20 @@ internal val BAR = if (IS_COMPUTER) 1.6f else 0.8f
 
 /** label, bar, value (web .bar-row). [valueWidth] comes from [columnWidth], so all bars of a card start and end in line. */
 @Composable
-internal fun BarRow(label: String, pct: Double, value: String, valueWidth: Dp, top: Boolean = false) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Text(label, Modifier.weight(BAR_NAME), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = Modifier.weight(BAR), height = 6.dp)
-        Text(value, Modifier.width(valueWidth), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
+internal fun BarRow(label: String, pct: Double, value: String, valueWidth: Dp, top: Boolean = false) = NameBar(
+    label, { Text(value, it.width(valueWidth), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, maxLines = 1, softWrap = false) },
+) { ProgressBar(pct.toFloat(), color = if (top) Lc.accent else barTone(), modifier = it, height = 6.dp) }
+
+/** A name, its [bar] and its [value] in one line; when it is [tight] the bar goes under the other two. Every row of bars is made of this. */
+@Composable
+internal fun NameBar(name: String, value: @Composable (Modifier) -> Unit, bar: @Composable (Modifier) -> Unit) {
+    if (tight()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        EndOrBelow(Modifier.fillMaxWidth(), { Text(name, style = MaterialTheme.typography.bodyMedium) }) { value(Modifier) }
+        bar(Modifier)
+    } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Text(name, Modifier.weight(BAR_NAME), style = MaterialTheme.typography.bodyMedium, color = Lc.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        bar(Modifier.weight(BAR))
+        value(Modifier)
     }
 }
 
@@ -126,10 +144,15 @@ internal fun ProgressCard(
     onClick: () -> Unit, actions: @Composable RowScope.() -> Unit = {},
 ) {
     LCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val side: @Composable RowScope.() -> Unit = {
             Text("${Math.round(pct * 100)}%", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             actions()
+        }
+        if (tight()) EndOrBelow(Modifier.fillMaxWidth(), { Text(name, style = MaterialTheme.typography.titleSmall) }) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm), content = side)
+        } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            side()
         }
         ProgressBar(pct.toFloat(), barColor, Modifier.padding(vertical = Space.sm), height = 6.dp, description = "${Math.round(pct * 100)}%")
         Text(

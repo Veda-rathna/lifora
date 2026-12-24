@@ -1,5 +1,8 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.components.CardTitle
+import com.lifora.app.ui.components.tight
+import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.theme.Inter
@@ -119,10 +122,10 @@ internal fun AgendaRow(ev: CalEvent, onOpen: (CalEvent) -> Unit, modifier: Modif
         Box(Modifier.size(8.dp).clip(CircleShape).background(hex(ev.color).copy(alpha = if (ev.done) .5f else 1f)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(ev.title, style = MaterialTheme.typography.bodyLarge.copy(textDecoration = if (ev.done) TextDecoration.LineThrough else null), color = if (ev.done) Lc.muted else Lc.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(ev.title, style = MaterialTheme.typography.bodyLarge.copy(textDecoration = if (ev.done) TextDecoration.LineThrough else null), color = if (ev.done) Lc.muted else Lc.ink, maxLines = if (tight()) 6 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (ev.recurring) { Spacer(Modifier.width(6.dp)); RepeatMark(12) }
             }
-            Text(meta, style = MaterialTheme.typography.bodySmall, color = if (late) Lc.bad else Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = MaterialTheme.typography.bodySmall, color = if (late) Lc.bad else Lc.muted, maxLines = if (tight()) 3 else 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -135,7 +138,7 @@ internal fun DayHead(date: String, onPickDay: (String) -> Unit) {
             .semantics { contentDescription = "${Dates.nice(date, true)}, open Day view" }.padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(Dates.nice(date, true), style = MaterialTheme.typography.titleSmall)
+        CardTitle(Dates.nice(date, true))
         Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Lc.muted)
     }
 }
@@ -204,7 +207,7 @@ internal fun MonthView(
     val scroll = rememberScrollState()
     OnSeek(seek) { scroll.animateScrollTo(0, SEEK) }
     Column(modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
+        FixedWords { Column(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
             Row(Modifier.fillMaxWidth().height(28.dp)) {
                 for (w in CalLayout.WD_SHORT) Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     Text(if (phone) w.take(1) else w, style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp), color = Lc.muted, maxLines = 1)
@@ -217,7 +220,7 @@ internal fun MonthView(
                     else WideCell(d, list, month, refDate, rowH * 2, onPickDay, onOpen, Modifier.weight(1f))
                 }
             }
-        }
+        } }
         if (showList) DayFade(selDay) { d -> DayList(d, byDay[d].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp)) }
         Spacer(Modifier.height(8.dp))
     }
@@ -258,7 +261,7 @@ private fun WideCell(d: String, list: List<CalEvent>, month: String, refDate: St
                 .semantics { contentDescription = "Open ${Dates.nice(d, true)}" }.widthIn(min = 26.dp).padding(horizontal = 6.dp, vertical = 3.dp),
         )
         for (ev in CalLayout.orderedMonth(list).take(show)) EventChip(ev, onOpen, compact = true, modifier = Modifier.fillMaxWidth())
-        if (list.size > show) Text("+${list.size - show} more", style = TextStyle(fontFamily = Inter, fontSize = 13.sp), color = Lc.muted, maxLines = 1, modifier = Modifier.clickable { onPickDay(d) }.padding(start = 18.dp))
+        if (list.size > show) Text("+${list.size - show} more", style = TextStyle(fontFamily = Inter, fontSize = 13.sp), color = Lc.muted, maxLines = 1, modifier = Modifier.clickable(role = Role.Button) { onPickDay(d) }.padding(start = 18.dp))
     }
 }
 
@@ -275,7 +278,7 @@ internal fun PhoneWeek(
     OnSeek(seek) { scroll.animateScrollTo(0, SEEK) }
     val sel = if (selDay in days) selDay else if (refDate in days) refDate else days[0]
     Column(modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
+        FixedWords { Row(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
             for (d in days) {
                 val n = byDay[d].orEmpty()
                 val today = d == refDate
@@ -295,7 +298,7 @@ internal fun PhoneWeek(
                     Box(Modifier.height(6.dp), contentAlignment = Alignment.Center) { Dots(n) }
                 }
             }
-        }
+        } }
         DayFade(sel) { d -> DayList(d, byDay[d].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp)) }
     }
 }

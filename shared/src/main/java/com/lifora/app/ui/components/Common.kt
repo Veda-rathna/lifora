@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.ui.semantics.heading
 import com.lifora.app.ui.theme.cardFace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,7 +61,7 @@ fun LCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
         modifier
             .clip(Corners.Box)
             .cardFace(Lc, Corners.Box)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
     )
@@ -69,12 +70,15 @@ fun LCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
 /** Section title with an optional count and actions on the right. */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(top = Space.lg, bottom = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        if (count != null) Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        Spacer(Modifier.weight(1f))
-        actions()
+    val line = modifier.fillMaxWidth().padding(top = Space.lg, bottom = Space.sm)
+    val name: @Composable (Modifier) -> Unit = { m ->
+        Row(m, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            if (count != null) Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
+        }
     }
+    if (tight()) EndOrBelow(line, { name(Modifier) }) { Row(verticalAlignment = Alignment.CenterVertically, content = actions) }
+    else Row(line, verticalAlignment = Alignment.CenterVertically) { name(Modifier.weight(1f).padding(end = Space.sm)); actions() }
 }
 
 /** A small number card (Money overview, Bills...). */
@@ -122,7 +126,7 @@ private fun LButton(text: String, onClick: () -> Unit, modifier: Modifier, enabl
         ) {
             val col = if (primary) c.onAccent else fg
             if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = col); Spacer(Modifier.width(8.dp)) }
-            Text(text, style = MaterialTheme.typography.labelLarge, color = col, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = MaterialTheme.typography.labelLarge, color = col, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -218,28 +222,37 @@ fun StrikeText(text: String, done: Boolean, modifier: Modifier = Modifier, style
 /**
  * The one list row of the app: optional leading, title, ONE meta line, then an [amount] and/or one trailing control.
  * 56dp minimum height. [below] adds a line under the text (a bar, seven day dots). [accent] marks a row found by a link.
+ * [quiet]: it cannot be done yet, so its name is grey. Never fade a whole row, its small words would be too faint to read.
  */
 @Composable
 fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, metaColor: Color = Color.Unspecified, onClick: (() -> Unit)? = null,
             leading: (@Composable () -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null, accent: Color? = null,
-            amount: String? = null, amountColor: Color = Color.Unspecified, done: Boolean = false, leaving: Boolean = false, gapBelow: androidx.compose.ui.unit.Dp = 0.dp, below: (@Composable ColumnScope.() -> Unit)? = null) {
+            metaLines: Int = 1, amount: String? = null, amountColor: Color = Color.Unspecified, done: Boolean = false, leaving: Boolean = false, gapBelow: androidx.compose.ui.unit.Dp = 0.dp, quiet: Boolean = false, below: (@Composable ColumnScope.() -> Unit)? = null) {
     @Suppress("NAME_SHADOWING") val done = done || leaving
     val menu = remember { RowMenu() }
     CompositionLocalProvider(LocalRowMenu provides menu) { Column(
         modifier.leave(leaving).padding(bottom = gapBelow).fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box, if (accent != null) Lc.panel3 else Lc.card)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).rowMenu(menu),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).rowMenu(menu),
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Space.row + 4.dp).padding(start = if (leading != null) Space.md else Space.lg, end = if (trailing != null) Space.xs else Space.lg, top = if (IS_COMPUTER) 6.dp else Space.sm, bottom = if (IS_COMPUTER) 6.dp else Space.sm),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             leading?.invoke()
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                StrikeText(title, done, maxLines = 2)
-                if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = if (metaColor == Color.Unspecified) Lc.muted else metaColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val figure: @Composable () -> Unit = { if (amount != null) Text(amount, style = MaterialTheme.typography.titleSmall, color = if (amountColor == Color.Unspecified) Lc.ink else amountColor, maxLines = 1, softWrap = false) }
+            // large words: everything stays whole, the amount and a wide control go under the name
+            val tight = tight()
+            val words: @Composable (Modifier) -> Unit = { m -> Column(m, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                StrikeText(title, done, maxLines = if (tight) 6 else 2, color = if (quiet) Lc.muted else Lc.ink)
+                if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = if (metaColor == Color.Unspecified) Lc.muted else metaColor, maxLines = if (tight) 4 else metaLines, overflow = TextOverflow.Ellipsis)
+                if (tight) figure()
+            } }
+            if (tight && trailing != null) EndOrBelow(Modifier.weight(1f), { words(Modifier) }) { trailing() }
+            else {
+                words(Modifier.weight(1f))
+                if (!tight) figure()
+                if (trailing != null) Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
             }
-            if (amount != null) Text(amount, style = MaterialTheme.typography.titleSmall, color = if (amountColor == Color.Unspecified) Lc.ink else amountColor, maxLines = 1, softWrap = false)
-            if (trailing != null) Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
         }
         if (below != null) Column(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.lg, bottom = Space.md), content = below)
     } }
@@ -283,7 +296,7 @@ data class StatItem(val label: String, val value: String, val sub: String? = nul
 fun StatPanel(items: List<StatItem>, modifier: Modifier = Modifier) {
     val line = Lc.line
     Column(modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box)) {
-        val rows = items.chunked(if (isWide()) 4 else 2)
+        val rows = items.chunked(if (isWide()) 4 else if (veryTight()) 1 else 2)
         for ((r, row) in rows.withIndex()) {
             if (r > 0) Box(Modifier.fillMaxWidth().padding(horizontal = Space.lg).height(1.dp).background(line))
             Row(Modifier.fillMaxWidth()) {

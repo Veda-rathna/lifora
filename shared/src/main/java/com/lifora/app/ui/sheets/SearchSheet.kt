@@ -1,8 +1,12 @@
 package com.lifora.app.ui.sheets
 
+import com.lifora.app.ui.components.tight
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,7 +144,7 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
                     q, { q = it }, Modifier.weight(1f).typeAtOnce().semantics { contentDescription = "Search everything" }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { hits.firstOrNull()?.let(::open) }),
-                    decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search everything", style = MaterialTheme.typography.bodyLarge, color = Lc.faint); inner() } },
+                    decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search everything", style = MaterialTheme.typography.bodyLarge, color = Lc.quiet); inner() } },
                 )
                 GlassIconButton(Icons.Outlined.Close, "Close", onClose)
             }
@@ -177,8 +181,8 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
                     ) {
                         Box(Modifier.size(36.dp).clip(Corners.Pill).background(if (i == 0) Lc.panel3 else Lc.panel2), contentAlignment = Alignment.Center) { Icon(kindIcon(h.kind), null, Modifier.size(18.dp), tint = Lc.muted) }
                         Column(Modifier.weight(1f)) {
-                            Text(h.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            if (h.sub.isNotEmpty()) Text(h.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(h.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = if (tight()) 6 else 2, overflow = TextOverflow.Ellipsis)
+                            if (h.sub.isNotEmpty()) Text(h.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = if (tight()) 3 else 1, overflow = TextOverflow.Ellipsis)
                         }
                         val kind = if (h.kind == "add") "Quick add" else KIND[h.kind] ?: h.kind
                         if (kind != h.sub) Text(kind, style = MaterialTheme.typography.labelSmall, color = Lc.muted, maxLines = 1)
@@ -189,10 +193,10 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
     }
 
     val panel: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose).padding(top = if (wide) 48.dp else 12.dp, start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().focusable().pointerInput(Unit) { detectTapGestures { onClose() } }.padding(top = if (wide) 48.dp else 12.dp, start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.TopCenter) {
             com.lifora.app.ui.components.GlassPanel(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth().then(if (wide) Modifier.heightIn(max = (h * 0.7f).dp) else Modifier.fillMaxHeight())
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                    .pointerInput(Unit) { detectTapGestures { } }, // a tap beside the results does not close the search
             ) { body() }
         }
     }
@@ -202,7 +206,7 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
 
 @Composable
 private fun Label(text: String) {
-    Text(text, style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(start = Space.sm, top = Space.md, bottom = Space.xs))
+    Text(text, style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(start = Space.sm, top = Space.md, bottom = Space.xs).semantics { heading() })
 }
 
 @Composable

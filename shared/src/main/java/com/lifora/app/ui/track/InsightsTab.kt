@@ -1,8 +1,15 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.veryTight
+import com.lifora.app.ui.components.tight
+import com.lifora.app.ui.components.FixedWords
+import com.lifora.app.ui.components.Legend
+import com.lifora.app.ui.components.OptionSheet
+import com.lifora.app.ui.components.PeriodChoice
+import com.lifora.app.ui.components.PeriodBar
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.MoveWall
-import androidx.compose.foundation.layout.Spacer
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.pageColumns
 import androidx.compose.foundation.Canvas
@@ -21,11 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +67,6 @@ import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.SectionHeader
-import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.components.LCard
@@ -92,6 +95,7 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
     var kind by rememberSaveable { mutableStateOf("week") }
     var offset by rememberSaveable { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     val save = rememberFileSaver("application/pdf")
     val range = Insights.periodRange(kind, ref, offset)
@@ -126,13 +130,10 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
     fun item(label: String, value: String, delta: String) = StatItem(label, value, delta.ifEmpty { null })
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SelectField(KINDS, kind, { kind = it; offset = 0 }, Modifier.width(116.dp), sheetTitle = "Period")
-            IconButton({ offset-- }) { Icon(Icons.Outlined.ChevronLeft, "Previous $kind") }
-            Text(range.label, if (IS_COMPUTER) Modifier.widthIn(min = 150.dp) else Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-            IconButton({ offset++ }, enabled = offset < 0) { Icon(Icons.Outlined.ChevronRight, "Next $kind") }
-            if (IS_COMPUTER && kind != "week") { Spacer(Modifier.weight(1f)); SecondaryButton(if (busy) "Making PDF" else "Download PDF", { download() }, enabled = !busy, icon = Icons.Outlined.Download) }
+        PeriodBar(range.label, { offset-- }, { offset++ }, "Previous $kind", "Next $kind", canNext = offset < 0, choice = PeriodChoice(KINDS.first { it.first == kind }.second) { choosing = true }) {
+            if (IS_COMPUTER && kind != "week") SecondaryButton(if (busy) "Making PDF" else "Download PDF", { download() }, enabled = !busy, icon = Icons.Outlined.Download)
         }
+        if (choosing) OptionSheet("Period", KINDS, kind, { choosing = false }) { kind = it; offset = 0; choosing = false }
         if (!IS_COMPUTER && kind != "week") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             SecondaryButton(if (busy) "Making PDF" else "Download PDF", { download() }, enabled = !busy, icon = Icons.Outlined.Download)
         }
@@ -163,8 +164,8 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
                 }
             } })
             if (hasTrend) add("trend" to { InsCard("Trend") {
-                TrendChart(cur.trend)
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                FixedWords { TrendChart(cur.trend) }
+                Legend(Modifier.padding(top = 6.dp)) {
                     LegendLine(Lc.accent, 2.dp, "Tasks done")
                     LegendLine(Lc.faint, 1.5.dp, "Habit rate")
                 }
@@ -191,9 +192,9 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
                     for (b in bal) Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Dot(parseHexColor(b.color), 8.dp)
-                            Text(b.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(b.name, style = MaterialTheme.typography.bodyMedium, maxLines = if (tight()) 3 else 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Box(Modifier.width(80.dp)) { ProgressBar((b.score ?: 0) / 100f, parseHexColor(b.color)) }
+                        if (!veryTight()) Box(Modifier.width(80.dp)) { ProgressBar((b.score ?: 0) / 100f, parseHexColor(b.color)) }
                         Text("${b.score}", Modifier.widthIn(min = 30.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, textAlign = TextAlign.End)
                     }
                 }
@@ -205,12 +206,10 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
     state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }
 }
 
-private fun Modifier.widthMin() = this.then(Modifier.width(androidx.compose.ui.unit.Dp.Unspecified.let { 240.dp }))
-
 @Composable
 private fun InsCard(title: String, content: @Composable () -> Unit) {
     LCard(Modifier.fillMaxWidth()) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 10.dp))
+        CardTitle(title, Modifier.padding(bottom = 10.dp))
         content()
     }
 }
@@ -223,7 +222,7 @@ private fun BarRow(name: String, value: String, frac: Float, color: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            Text(value, if (tight()) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.End)
         }
         ProgressBar(frac, color)
     }
@@ -260,10 +259,12 @@ private fun TrendChart(points: List<Insights.TrendPoint>) {
         }
         label("$maxDone", l - 6.dp.toPx(), yD(maxDone.toFloat()), true)
         label("0", l - 6.dp.toPx(), yD(0f), true)
-        fun line(f: (Insights.TrendPoint) -> Float): Path = Path().also { p -> points.forEachIndexed { i, pt -> if (i == 0) p.moveTo(x(i), f(pt)) else p.lineTo(x(i), f(pt)) } }
+        // days that have not come yet have a name but no line
+        val past = points.filter { !it.ahead }
+        fun line(f: (Insights.TrendPoint) -> Float): Path = Path().also { p -> past.forEachIndexed { i, pt -> if (i == 0) p.moveTo(x(i), f(pt)) else p.lineTo(x(i), f(pt)) } }
         drawPath(line { yH(it.habitRate.toFloat()) }, faint.copy(alpha = .8f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawPath(line { yD(it.done.toFloat()) }, accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        points.forEachIndexed { i, p -> drawCircle(accent, 3.dp.toPx(), Offset(x(i), yD(p.done.toFloat()))) }
+        past.forEachIndexed { i, p -> drawCircle(accent, 3.dp.toPx(), Offset(x(i), yD(p.done.toFloat()))) }
         val step = Math.ceil(points.size / maxOf(2.0, Math.floor((w - l) / 56.dp.toPx().toDouble()))).toInt().coerceAtLeast(1)
         points.forEachIndexed { i, p -> if (i % step == 0) label(p.label, x(i), h - 8.dp.toPx(), false) }
     }

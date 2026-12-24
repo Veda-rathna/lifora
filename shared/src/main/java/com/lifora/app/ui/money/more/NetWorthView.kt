@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
@@ -104,7 +105,7 @@ fun NetWorthView() {
                     Text(f(nw.total), style = MaterialTheme.typography.headlineMedium)
                     Text("Owned ${f(nw.assets)} \u00B7 Owed ${f(nw.liabilities)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     if (prev != null) Text((if (diff >= 0) "+" else MINUS) + f(Math.abs(diff)) + " since ${monName(prev.month)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    if (series.size >= 2) NwChart(series, cur)
+                    if (series.size >= 2) FixedWords(1.1f) { NwChart(series, cur) }
                     else Text("Your history starts this month. Lifora saves your net worth at the start of each month.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 }
             }
