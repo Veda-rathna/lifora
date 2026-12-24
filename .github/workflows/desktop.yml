@@ -17,6 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { os: windows-latest, name: windows, tasks: 'packageMsi packageSetup' }
+          - { os: ubuntu-22.04, name: linux, tasks: 'packageDeb packageRpm' }
           - { os: macos-latest, name: mac-apple, tasks: 'packageDmg', arch: arm64 }
           - { os: macos-26-intel, name: mac-intel, tasks: 'packageDmg', arch: x86_64 }
     runs-on: ${{ matrix.os }}
@@ -37,7 +39,7 @@ jobs:
           cache: gradle
       # the Intel Mac machine needs more than half an hour for them; the other Mac runs the same ones
       - name: Test
-        if: false
+        if: matrix.name != 'mac-intel'
         run: ./gradlew :desktop:test
       - name: Google sign-in is in the build
         run: |
@@ -53,15 +55,7 @@ jobs:
         run: |
           build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }
           # on a Mac the tool that makes the .dmg sometimes finds its own disk busy
-          build || {
-            for f in desktop/build/compose/logs/*/*.txt; do echo "== $f"; tail -n 40 "$f"; done
-            a=desktop/build/compose/tmp/packageDmg.args.txt; cat $a; ls -laRe@ desktop/build/mac-remover | head -60
-            rm -rf /tmp/o; jpackage @$a --dest /tmp/o --verbose 2>&1 | tail -120
-            grep -v -A1 -e --mac-dmg-content $a > /dev/null; python3 -c "
-          l=open('$a').read().split(chr(10)); i=l.index('--mac-dmg-content'); del l[i:i+2]; open('/tmp/plain.txt','w').write(chr(10).join(l))"
-            echo "== without it"; rm -rf /tmp/o; jpackage @/tmp/plain.txt --dest /tmp/o --verbose 2>&1 | tail -30
-            exit 1
-          }
+          build || { sleep 20; build; }
       # Gradle only says where these are
       - name: What the packaging tools said
         if: failure()
