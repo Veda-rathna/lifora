@@ -58,6 +58,16 @@ The computer installers are not signed with a paid certificate, so Windows and m
 
 A new version installs over the old one and keeps your data.
 
+### Remove Lifora
+
+- **Windows:** start the setup again and press **Remove Lifora**, or use the Windows settings under Apps. The `.msi` has **Remove** when you start the same version again.
+- **Mac:** open the `.dmg` and then **Remove Lifora**, beside Lifora. macOS warns about it the same way as about the app.
+- **Linux:** right-click Lifora's icon and choose **Remove Lifora**.
+- **Android:** Settings, General, **Remove Lifora**.
+- **iPhone:** hold Lifora's icon, then **Remove App**.
+
+On a computer your data stays unless you choose to delete it. On a phone the data on it goes with the app. What is in your Google Drive always stays.
+
 ## Features
 
 ### Plan the day

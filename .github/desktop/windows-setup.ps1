@@ -1,5 +1,5 @@
 # Installs the last version made with the old setup, updates it with the new one, starts what is installed, and removes it. The data must stay all the time.
-param([string]$setup, [string]$old)
+param([string]$setup, [string]$old, [string]$msi)
 $ErrorActionPreference = 'Stop'
 $failed = @()
 function Check($what, $ok) { Write-Host ("{0}  {1}" -f $(if ($ok) { 'ok    ' } else { 'FAILED' }), $what); if (-not $ok) { $script:failed += $what } }
@@ -40,4 +40,63 @@ Run "$(Split-Path $new)\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' | Out-Null
 foreach ($n in 1..60) { if (-not (Test-Path $new) -and (Listed).Count -eq 0) { break }; Start-Sleep 1 }; Start-Sleep 2
 Check 'it can be removed without a trace' (-not (Test-Path $new) -and -not (Test-Path $desk) -and -not (Test-Path $menu) -and (Listed).Count -eq 0 -and -not (Get-ItemProperty $run -ErrorAction SilentlyContinue).Lifora)
 Check 'the data is still there' ((Get-Content "$data\keep.txt") -eq 'mine' -and @(Get-ChildItem $data -Recurse -File).Count -gt 3)
+
+# The way of a person: the setup of an installed Lifora has a button to remove it. Windows itself puts the same choice into the .msi.
+Add-Type @'
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class B {
+  delegate bool Each(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, Each e, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+  // presses the button with this text in the window with this title; false when there is none
+  public static bool Press(string window, string button, bool only) {
+    bool done = false;
+    Each look = (h, l) => { var s = new StringBuilder(300); GetWindowText(h, s, 300);
+      if (!done && IsWindowVisible(h) && IsWindowEnabled(h) && s.ToString().Replace("&", "") == button) { done = true; if (!only) PostMessage(h, 0xF5, IntPtr.Zero, IntPtr.Zero); } return !done; };
+    EnumWindows((h, l) => { var s = new StringBuilder(300); GetWindowText(h, s, 300); if (IsWindowVisible(h) && s.ToString() == window) EnumChildWindows(h, look, IntPtr.Zero); return !done; }, IntPtr.Zero);
+    return done;
+  }
+}
+'@
+$shots = "$pwd/desktop/build/shots"; Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+function Shot($name) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $i.Save("$shots/windows-$name.png") }
+function Press($window, $button, $name) {
+  foreach ($n in 1..120) { if ([B]::Press($window, $button, $true)) { Start-Sleep 1; Shot $name; [B]::Press($window, $button, $false) | Out-Null; Start-Sleep 1; return }; Start-Sleep -Milliseconds 500 }
+  Shot "$name-missing"; throw "No button '$button' in '$window'"
+}
+function Gone($p) { foreach ($n in 1..60) { if ($p.HasExited -and -not (Test-Path $new) -and (Listed).Count -eq 0) { return $true }; Start-Sleep 1 }; $false }
+function Kept { (Get-Content "$data\keep.txt" -ErrorAction SilentlyContinue) -eq 'mine' }
+
+Check 'it installs for the button' ((Run $setup '/VERYSILENT /SUPPRESSMSGBOXES') -eq 0)
+Start-Process $new; Start-Sleep 12
+$p = Start-Process $setup -PassThru
+Press 'Lifora setup' 'Remove Lifora' 'remove-1'
+Press 'Remove Lifora' 'No' 'remove-2'
+Press 'Lifora setup' 'Remove Lifora' 'remove-3'
+Check 'after a No it is still there' (Test-Path $new)
+Press 'Remove Lifora' 'Yes' 'remove-4'
+Press 'Remove Lifora' 'Keep my data' 'remove-5'
+Press 'Remove Lifora' 'OK' 'remove-6'
+Check 'the button of the setup removes a running Lifora, and the setup ends' ((Gone $p) -and (Running) -eq 0)
+Check 'and keeps the data' (Kept)
+
+Check 'the .msi installs' ((Run 'msiexec.exe' "/i `"$msi`" /qn /norestart") -eq 0)
+$p = Start-Process $setup -PassThru
+Press 'Lifora setup' 'Remove Lifora' 'remove-msi-1'
+Press 'Lifora setup' 'Yes' 'remove-msi-2'
+Press 'Lifora setup' 'Keep my data' 'remove-msi-3'
+Press 'Lifora setup' 'OK' 'remove-msi-4'
+Check 'the button also removes what the .msi installed' ((Gone $p) -and (Kept))
+
+Check 'the .msi installs again' ((Run 'msiexec.exe' "/i `"$msi`" /qn /norestart") -eq 0)
+$p = Start-Process 'msiexec.exe' "/i `"$msi`"" -PassThru
+Press 'Lifora Setup' 'Next' 'msi-1'
+Press 'Lifora Setup' 'Remove' 'msi-2'
+Press 'Lifora Setup' 'Remove' 'msi-3'
+Press 'Lifora Setup' 'Finish' 'msi-4'
+Check 'the .msi has its own Remove' ((Gone $p) -and (Kept))
 if ($failed) { throw "$($failed.Count) checks failed: $($failed -join '; ')" }

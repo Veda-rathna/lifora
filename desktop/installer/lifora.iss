@@ -80,6 +80,7 @@ Filename: "{app}\Lifora.exe"; Flags: nowait; Check: OpensAtEnd
 
 [Code]
 const
+  OwnKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{3C1B0C5E-9C0B-4C5B-8C44-6C1D5B0E9A27}_is1';
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   { the upgrade code of the .msi (build.gradle.kts), which was the only setup up to 1.1.0 }
   MsiFamily = '{7B1F7A52-52C7-4F0E-9D3B-2F5C2F0A9C41}';
@@ -88,7 +89,9 @@ var
   Page: TWizardPage;
   Desktop, Start: TNewCheckBox;
   Place: TNewStaticText;
-  OldMsi, OldVersion: String;
+  RemoveButton: TNewButton;
+  Removed: Boolean;
+  OldMsi, OldVersion, OldRemover: String;
 
 function MsiEnumRelatedProducts(Family: String; Reserved, Index: DWORD; Product: String): UINT; external 'MsiEnumRelatedProductsW@msi.dll stdcall setuponly delayload';
 function MsiGetProductInfo(Product, Name, Value: String; var Size: DWORD): UINT; external 'MsiGetProductInfoW@msi.dll stdcall setuponly delayload';
@@ -97,7 +100,9 @@ function MsiGetProductInfo(Product, Name, Value: String; var Size: DWORD): UINT;
 procedure FindOld;
 var Code, V: String; N: DWORD;
 begin
-  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{3C1B0C5E-9C0B-4C5B-8C44-6C1D5B0E9A27}_is1', 'DisplayVersion', V) then OldVersion := V;
+  OldMsi := ''; OldVersion := ''; OldRemover := '';
+  if RegQueryStringValue(HKCU, OwnKey, 'DisplayVersion', V) then OldVersion := V;
+  if RegQueryStringValue(HKCU, OwnKey, 'UninstallString', V) then OldRemover := RemoveQuotes(V);
   try
     Code := StringOfChar(' ', 39);
     if MsiEnumRelatedProducts(MsiFamily, 0, 0, Code) = 0 then begin
@@ -149,6 +154,71 @@ begin
   T.Caption := Note;
 end;
 
+{ Asks a running Lifora to save and end. Versions up to 1.1.0 cannot be asked: they save every change at once, so ending them is safe. }
+procedure QuitLifora(Dir: String);
+var Code: Integer;
+begin
+  if (Dir <> '') and FileExists(AddBackslash(Dir) + 'app\quits.txt') then
+    Exec(AddBackslash(Dir) + 'Lifora.exe', '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Lifora.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if Code = 0 then Sleep(700);
+end;
+
+function RemoveMsi(var Code: Integer): Boolean;
+begin
+  Result := Exec(ExpandConstant('{sys}\msiexec.exe'), '/x ' + OldMsi + ' /qn /norestart', '', SW_HIDE, ewWaitUntilTerminated, Code) and ((Code = 0) or (Code = 1605) or (Code = 3010));
+end;
+
+procedure AskAboutData;
+var Data: String;
+begin
+  Data := ExpandConstant('{localappdata}\LiforaData');
+  if DirExists(Data) then
+    if TaskDialogMsgBox('Keep your data on this computer?', 'Your tasks, money and settings are still here, and Lifora finds them when you install it again. What is in your Google Drive stays there either way.',
+      mbConfirmation, MB_YESNO, ['Keep my data', 'Delete my data from this computer'], 0) = IDNO then
+      DelTree(Data, True, True, True);
+end;
+
+{ "Remove Lifora" on the page. What this setup installed has its own way out (unins000.exe), which asks everything; for the .msi the same is asked here. }
+procedure RemoveLifora(Sender: TObject);
+var Code: Integer; Own: Boolean;
+begin
+  Own := (OldRemover <> '') and FileExists(OldRemover);
+  if not Own and (OldMsi = '') then begin
+    MsgBox('Lifora is not here any more, so there is nothing to remove.', mbInformation, MB_OK);
+    Exit;
+  end;
+  if not Own and (MsgBox('Remove Lifora from this computer?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES) then Exit;
+  WizardForm.Hide;
+  try
+    { it ends with 0 only when Lifora is gone }
+    if Own and (not Exec(OldRemover, '', '', SW_SHOW, ewWaitUntilTerminated, Code) or (Code <> 0)) then Exit;
+    if OldMsi <> '' then begin
+      QuitLifora('');
+      if not RemoveMsi(Code) then begin
+        MsgBox('Lifora could not be removed (' + IntToStr(Code) + '). Remove it in the Windows settings under Apps. Your data stays.', mbError, MB_OK);
+        Exit;
+      end;
+      RegDeleteValue(HKCU, RunKey, 'Lifora');
+      if not Own then begin
+        AskAboutData;
+        MsgBox('Lifora was removed.', mbInformation, MB_OK);
+      end;
+    end;
+    Removed := True;
+  finally
+    { a hidden page cannot be closed, so it comes back where nobody sees it }
+    if Removed then WizardForm.Left := -20000;
+    WizardForm.Show;
+  end;
+  WizardForm.Close;
+end;
+
+procedure CancelButtonClick(Page: Integer; var Cancel, Confirm: Boolean);
+begin
+  if Removed then Confirm := False;
+end;
+
 { A larger top: the logo, and the title in the size of the app's own page titles beside it. }
 procedure Header;
 var Left, More, X: Integer;
@@ -197,11 +267,20 @@ begin
     Link.SetBounds(0, Page.SurfaceHeight - ScaleY(22), ScaleX(200), ScaleY(18));
     Link.Caption := '<a>Choose another folder</a>';
     Link.OnLinkClick := @ChangePlace;
+  end else begin
+    RemoveButton := TNewButton.Create(WizardForm);
+    RemoveButton.Parent := WizardForm;
+    RemoveButton.Caption := '&Remove Lifora';
+    RemoveButton.SetBounds(WizardForm.InnerNotebook.Left, WizardForm.NextButton.Top, WizardForm.CalculateButtonWidth(['&Remove Lifora']), WizardForm.NextButton.Height);
+    RemoveButton.Anchors := [akLeft, akBottom];
+    RemoveButton.TabOrder := WizardForm.CancelButton.TabOrder + 1;
+    RemoveButton.OnClick := @RemoveLifora;
   end;
 end;
 
 procedure CurPageChanged(Id: Integer);
 begin
+  if Updating then RemoveButton.Visible := Id = Page.ID;
   if Id = Page.ID then begin
     if Updating then WizardForm.NextButton.Caption := '&Update' else WizardForm.NextButton.Caption := '&Install';
     WizardForm.ActiveControl := WizardForm.NextButton;
@@ -213,16 +292,6 @@ begin
   end;
 end;
 
-{ Asks a running Lifora to save and end. Versions up to 1.1.0 cannot be asked: they save every change at once, so ending them is safe. }
-procedure QuitLifora(Dir: String);
-var Code: Integer;
-begin
-  if (Dir <> '') and FileExists(AddBackslash(Dir) + 'app\quits.txt') then
-    Exec(AddBackslash(Dir) + 'Lifora.exe', '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Lifora.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  if Code = 0 then Sleep(700);
-end;
-
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Code: Integer;
 begin
@@ -231,7 +300,7 @@ begin
   QuitLifora(WizardDirValue);
   if OldMsi <> '' then begin
     { its own start with Windows and its shortcuts go; ours come after }
-    if not Exec(ExpandConstant('{sys}\msiexec.exe'), '/x ' + OldMsi + ' /qn /norestart', '', SW_HIDE, ewWaitUntilTerminated, Code) or ((Code <> 0) and (Code <> 1605) and (Code <> 3010)) then
+    if not RemoveMsi(Code) then
       Result := 'The version before could not be removed (' + IntToStr(Code) + '). Remove Lifora in the Windows settings under Apps, then start this setup again. Your data stays.';
   end;
 end;
@@ -246,15 +315,10 @@ begin
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
-var Data: String;
 begin
   if Step = usUninstall then QuitLifora(ExpandConstant('{app}'));
   if Step = usPostUninstall then begin
     RegDeleteValue(HKCU, RunKey, 'Lifora');
-    Data := ExpandConstant('{localappdata}\LiforaData');
-    if not UninstallSilent and DirExists(Data) then
-      if TaskDialogMsgBox('Keep your data on this computer?', 'Your tasks, money and settings are still here, and Lifora finds them when you install it again. What is in your Google Drive stays there either way.',
-        mbConfirmation, MB_YESNO, ['Keep my data', 'Delete my data from this computer'], 0) = IDNO then
-        DelTree(Data, True, True, True);
+    if not UninstallSilent then AskAboutData;
   end;
 end;

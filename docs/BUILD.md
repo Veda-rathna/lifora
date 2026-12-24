@@ -29,7 +29,7 @@ Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/
 | `./gradlew :desktop:packageSetup` | The Windows setup (only on Windows, with [Inno Setup](https://jrsoftware.org) 6.7): `desktop/installer/lifora.iss` |
 | `./gradlew :desktop:packageMsi` | The .msi for administrators (only on Windows) |
 | `./gradlew :desktop:packageDeb :desktop:packageRpm` | Linux packages (only on Linux; needs `dpkg-deb`, `fakeroot`, `rpmbuild`) |
-| `./gradlew :desktop:packageDmg` | Mac installer (only on a Mac, for its own kind of processor) |
+| `./gradlew :desktop:packageDmg` | Mac installer (only on a Mac, for its own kind of processor, with JDK 18 or newer) |
 
 Installers land in `desktop/build/compose/binaries/main/`. The GitHub workflow "Computer app" (`.github/workflows/desktop.yml`) makes all of them, one Mac installer for each kind of processor, and starts each program on its own system (`.github/desktop`).
 The version is `appVersion` in `desktop/build.gradle.kts`; it must grow for Windows to replace the old one. Connecting to Google needs `google-desktop.properties` ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)).

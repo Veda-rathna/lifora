@@ -7,7 +7,11 @@ check() { if [ "$2" = 0 ]; then echo "ok      $1"; else echo "FAILED  $1"; faile
 hdiutil attach "$dmg" -nobrowse -mountpoint /tmp/lifora-dmg || exit 1
 ls -la /tmp/lifora-dmg
 mkdir -p /tmp/lifora-app && ditto /tmp/lifora-dmg/Lifora.app /tmp/lifora-app/Lifora.app; app=/tmp/lifora-app/Lifora.app
-hdiutil detach /tmp/lifora-dmg
+[ -d '/tmp/lifora-dmg/Remove Lifora.app' ]; check 'Remove Lifora lies beside it' $?
+osascript -e 'tell application "Finder" to open (POSIX file "/tmp/lifora-dmg" as alias)'; sleep 4; screencapture -x "$shots/mac-$arch-dmg.png"
+ditto '/tmp/lifora-dmg/Remove Lifora.app' '/tmp/lifora-app/Remove Lifora.app'; remover='/tmp/lifora-app/Remove Lifora.app'
+codesign --verify --strict "$remover"; check 'and its signature is whole' $?
+hdiutil detach /tmp/lifora-dmg -force
 codesign --verify --deep --strict --verbose=2 "$app"; check 'the signature is whole' $?
 plutil -lint "$app/Contents/Info.plist"; check 'Info.plist is right' $?
 lipo -archs "$app/Contents/MacOS/Lifora" | grep -q "$arch"; check "made for $arch" $?
@@ -36,4 +40,25 @@ pid=$(pgrep -f 'Lifora.app/Contents/MacOS/Lifora' | head -1)
 ls -la "$HOME/Library/Application Support/" | grep -i lifora
 osascript -e 'tell application "Lifora" to quit'; sleep 8
 ! pgrep -f 'Lifora.app/Contents/MacOS/Lifora' >/dev/null; check 'Quit ends it' $?
+# removes it as a person does: from the Applications folder, while it runs
+press() {
+  for _ in $(seq 40); do
+    if osascript -e "tell application \"System Events\" to exists button \"$1\" of window 1 of (first process whose bundle identifier is \"com.lifora.remove\")" 2>/tmp/press | grep -q true; then
+      screencapture -x "$shots/mac-$arch-$2.png"
+      osascript -e "tell application \"System Events\" to click button \"$1\" of window 1 of (first process whose bundle identifier is \"com.lifora.remove\")" >/dev/null; sleep 1; return
+    fi
+    sleep 1
+  done
+  cat /tmp/press; screencapture -x "$shots/mac-$arch-$2-missing.png"; false; check "the button $1" $?
+}
+data="$HOME/Library/Application Support/Lifora"; agent="$HOME/Library/LaunchAgents/com.lifora.app.plist"
+ditto "$app" /Applications/Lifora.app; mkdir -p "$(dirname "$agent")"; touch "$agent"
+open /Applications/Lifora.app; sleep 15
+open "$remover"
+press Remove remove-1
+press 'Keep my data' remove-2; sleep 3
+[ ! -e /Applications/Lifora.app ] && [ ! -e "$agent" ]; check 'Remove Lifora takes it away' $?
+! pgrep -x Lifora >/dev/null; check 'also while it runs' $?
+[ -n "$(ls -A "$data")" ]; check 'the data is still there' $?
+! pgrep -f 'Remove Lifora.app/Contents/MacOS' >/dev/null; check 'and it ends itself' $?
 [ $failed = 0 ]
