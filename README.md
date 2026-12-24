@@ -84,7 +84,7 @@ On a computer your data stays unless you choose to delete it. On a phone the dat
 <img src="docs/screenshots/money.webp" alt="Money overview, Bills, Budgets and Net worth" width="100%">
 
 - **Overview and monthly report** of income, spending, savings and where the money went
-- **Bills and subscriptions** with due dates and autopay
+- **Bills, repeating expenses and subscriptions** with due dates and autopay
 - **Budgets** that warn early when the pace is too fast, and **savings goals**
 - **Cash and bank accounts** with transfers, and **net worth** across accounts, gold, loans and cards
 - **Any currency**, with your own choice of sign, place, number style and decimals

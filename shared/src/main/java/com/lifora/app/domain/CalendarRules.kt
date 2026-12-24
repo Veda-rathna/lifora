@@ -127,14 +127,15 @@ object CalendarRules {
         }
         for (s in st.subscriptions) {
             if (s.status == "cancelled" || s.status == "paused") continue
+            if (s.isExpense && s.cycleUnit == "day" && s.cycleEvery < 7) continue // milk every morning would fill every day
             val color = catColor(s.categoryId, KIND_COLOR.getValue("subscription"))
             val first = Engine.subDue(s)
             val dates = if (s.status == "trial") (if (first != null && first >= from && first <= to) listOf(first) else emptyList())
             else project(s.nextRenewal, s.cycleEvery, s.cycleUnit, from, to, s.anchorDay)
-            for (d in dates) out.add(CalEvent(
-                key = "subscription:${s.id}:$d", kind = "subscription", refId = s.id, title = if (s.status == "trial") "${s.name} trial ends" else "${s.name} renews",
+            for (d in dates) if (Engine.runsOn(s, d)) out.add(CalEvent(
+                key = "subscription:${s.id}:$d", kind = "subscription", refId = s.id, title = if (s.status == "trial") "${s.name} trial ends" else if (s.isExpense) "${s.name} due" else "${s.name} renews",
                 date = d, color = color, categoryId = s.categoryId, status = if (d < ref) "overdue" else if (d == ref) "due" else "ok",
-                recurring = s.status != "trial", detail = "Subscription"))
+                recurring = s.status != "trial", detail = if (s.isExpense) "Repeating expense" else "Subscription"))
         }
         for (i in st.incomes) {
             if (!i.active) continue

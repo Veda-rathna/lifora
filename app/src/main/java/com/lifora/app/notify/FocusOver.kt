@@ -62,6 +62,7 @@ object FocusOver {
     private var window: Window? = null
     private var front = false
     private var hidden = false
+    private var watcher: DefaultLifecycleObserver? = null
 
     fun wanted(ctx: Context) = UiPrefs(ctx).get(ON) != null
     fun allowed(ctx: Context) = Settings.canDrawOverlays(ctx)
@@ -73,10 +74,16 @@ object FocusOver {
     }
 
     /** Once, at the start of the process: it goes when Lifora comes to the front and is back when Lifora is left. */
-    fun start(ctx: Context) = ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-        override fun onStart(owner: LifecycleOwner) { front = true; hidden = false; refresh(ctx) }
-        override fun onStop(owner: LifecycleOwner) { front = false; refresh(ctx) }
-    })
+    fun start(ctx: Context) {
+        val app = ProcessLifecycleOwner.get().lifecycle
+        // one process of tests starts Lifora many times: the ones before must not answer for this one
+        watcher?.let(app::removeObserver)
+        front = false; hidden = false
+        watcher = object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) { front = true; hidden = false; refresh(ctx) }
+            override fun onStop(owner: LifecycleOwner) { front = false; refresh(ctx) }
+        }.also(app::addObserver)
+    }
 
     /** Shows [t], null when the timer is not in use. Call whenever the timer changes. */
     fun sync(ctx: Context, t: Focus.Timer?, settings: LiforaSettings?, task: String?) {

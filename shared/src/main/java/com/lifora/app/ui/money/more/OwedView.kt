@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.owedToYouDonut
+import com.lifora.app.ui.money.youOweDonut
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.OwedRoom
 import com.lifora.app.ui.components.hasRoom
@@ -120,6 +122,7 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
                 ListRow(p.name, meta = (if (last != null) "Last ${Dates.nice(last)} \u00B7 " else "") + "Settled", onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
             }
             if (hasRoom(pageColumns())) OwedRoom(state, pageColumns()) { setOpenId(it) }
+            else for ((_, chart) in listOfNotNull(owedToYouDonut(state), youOweDonut(state))) chart()
         }
     }
     if (adding) PersonForm(onClose = { adding = false })

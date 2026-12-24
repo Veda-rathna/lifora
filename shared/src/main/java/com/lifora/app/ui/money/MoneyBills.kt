@@ -3,7 +3,6 @@ package com.lifora.app.ui.money
 import com.lifora.app.ui.components.signedPercent
 import com.lifora.app.ui.components.Legend
 import com.lifora.app.ui.components.PeriodBar
-import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
@@ -36,7 +34,11 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
+import com.lifora.app.domain.Shares
+import com.lifora.app.ui.components.Donut
 import com.lifora.app.model.State
+import com.lifora.app.model.SubStatus
+import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.BarChart
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.ListRow
@@ -85,7 +87,33 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
     }
     val anyCheck = list.any { checkable(it, weekEnd) }
     cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
-    if (hasRoom(columns)) item("bill-room") { BillsRoom(state, ref, columns, tasks = true) }
+    if (hasRoom(columns)) item("bill-room") { BillsRoom(state, ref, columns) }
+    else billsDonut(state)?.let { (_, chart) -> item("bill-donut") { chart() } }
+}
+
+// ---------- Repeating expenses ----------
+
+/** Everything that repeats and is not a subscription: rent, fees, house help, and tasks with an amount that come back. */
+internal fun LazyListScope.repeatItems(state: State, ref: String, onEdit: (String) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
+    val list = Bills.bills(state).filter { it.repeats }
+    val ended = state.subscriptions.filter { it.isExpense && it.status == SubStatus.CANCELLED }
+    if (list.isEmpty() && ended.isEmpty()) { item("rep-empty") { TipEmpty("money-repeats", onAdd) }; return }
+    val weekEnd = Dates.addDays(ref, 7)
+    val monthly = list.sumOf { it.monthly }
+    if (monthly > 0) item("rep-head") {
+        StatPanel(listOf(StatItem("Per month", fm(Math.round(monthly).toDouble(), state)), StatItem("Per year", fm(Math.round(monthly * 12).toDouble(), state))))
+    }
+    val anyCheck = list.any { checkable(it, weekEnd) }
+    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEdit) }
+    if (ended.isNotEmpty()) {
+        item("rep-ended") { SectionHeader("Ended") }
+        cardRows(ended, columns, { "x" + it.id }) { s ->
+            ListRow(s.name, meta = "Ended ${Dates.nice(s.cancelledAt)}", onClick = { onEdit(s.id) }, amount = fm(s.amount, state), quiet = true)
+        }
+    }
+    if (hasRoom(columns) && list.isNotEmpty()) item("rep-room") {
+        BillsRoom(state, ref, columns, state.copy(tasks = state.tasks.filter { it.recurrence != null }, subscriptions = state.subscriptions.filter { it.isExpense }), repeatDonut(state))
+    } else repeatDonut(state)?.let { (_, chart) -> item("rep-donut") { chart() } }
 }
 
 private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd
@@ -98,7 +126,7 @@ private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, k
     val open = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) }
     ListRow(
         b.name,
-        meta = listOfNotNull(b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),
+        meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),
         metaColor = if (late) Lc.bad else Lc.muted, onClick = open, amount = fm(b.amount, state), done = key in app.finishing,
         trailing = {
             if (checkable(b, weekEnd)) RowCheck("Mark ${b.name} paid", key in app.finishing) {
@@ -122,7 +150,7 @@ private fun setAutopay(app: com.lifora.app.ui.shell.AppController, b: Bills.Bill
 
 // ---------- Report (5.11) ----------
 
-private val SOURCE = mapOf("manual" to "Everyday spending", "subscription" to "Subscriptions", "task" to "Bills and tasks", "service" to "Servicing", "group" to "Your share in groups")
+private val SOURCE = mapOf("manual" to "Everyday spending", "subscription" to "Subscriptions", "repeat" to "Repeating expenses", "task" to "Bills and tasks", "service" to "Servicing", "group" to "Your share in groups")
 
 internal fun LazyListScope.reportItems(state: State, onAdd: () -> Unit) {
     item("report") { ReportBody(state, onAdd) }
@@ -195,11 +223,11 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
             },
             "types" to {
                 LCard(Modifier.fillMaxWidth()) {
-                    SubTitle("By type", gap = Space.xs)
+                    SubTitle("By type")
                     if (r.spent == 0.0) Text("Nothing spent this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     else {
-                        for ((k, v) in r.bySource.entries.filter { it.value != 0.0 }.sortedByDescending { it.value }) MiniLine(SOURCE[k] ?: k, f(v), "${Math.round(v / r.spent * 100)}%")
-                        SubTitle("Biggest expenses", Modifier.padding(top = Space.md))
+                        Donut(remember(r) { Shares.split(r.bySource.map { (k, v) -> Shares.Share(SOURCE[k] ?: k, v) }) }, "Spent", ::f)
+                        SubTitle("Biggest expenses", Modifier.padding(top = Space.lg))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             val w = columnWidth(r.top.map { Dates.short(it.date) }, MaterialTheme.typography.bodySmall)
                             for (e in r.top) DatedLine(Dates.short(e.date), w, e.label, f(e.amount))
@@ -208,17 +236,5 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
                 }
             },
         ))
-    }
-}
-
-/** One line of a mini list: name, amount, share of the total. */
-@Composable
-private fun MiniLine(name: String, amount: String, share: String) {
-    val tight = tight()
-    if (tight) Text(name, Modifier.padding(top = Space.sm), style = MaterialTheme.typography.bodyMedium)
-    Row(Modifier.fillMaxWidth().heightIn(min = if (tight) 0.dp else 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        if (!tight) Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(amount, if (tight) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.bodyMedium)
-        Text(share, Modifier.width(columnWidth(listOf("100%"), MaterialTheme.typography.bodySmall)), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }

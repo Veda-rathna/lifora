@@ -17,7 +17,7 @@ import java.time.ZoneId
  * Jobs the web app runs while it is open (src/App.tsx, docs/inventory.md 0.3): 400 ms after start, every 60 s and when the
  * app comes back to the front:
  *  - the time zone setting follows the phone;
- *  - autopay bills and renewals whose date has come are recorded (toast "Autopay recorded: ...");
+ *  - autopay bills and renewals whose date has come are recorded (toast "Recorded as paid: ...");
  *  - new in-app notifications (the Notifications page) are generated, newest first, at most 300.
  * Once per run: last month's net worth snapshot. (Reminders on the lock screen come from [ReminderScheduler], not from here.)
  */
@@ -42,8 +42,8 @@ object AppJobsRun {
         if (paid.paid.isNotEmpty()) {
             // a hidden bill is paid without saying so
             val said = Bills.processAutopay(app.seen, ref).paid
-            app.update { it.copy(subscriptions = paid.state.subscriptions, tasks = paid.state.tasks) }
-            if (said.isNotEmpty()) app.toast(if (said.size == 1) "Autopay recorded: ${said[0].name}" else "Autopay recorded for ${said.size} bills")
+            app.update { it.copy(subscriptions = paid.state.subscriptions, tasks = paid.state.tasks, manualExpenses = paid.state.manualExpenses) }
+            if (said.isNotEmpty()) app.toast(if (said.size == 1) "Recorded as paid: ${said[0].name}" else "Recorded as paid: ${said.size} payments")
         }
         val fresh = Engine.generateNotifications(app.seen, ref)
         if (fresh.isNotEmpty()) app.update { it.copy(notifications = (fresh + it.notifications).take(300)) }

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.paidDonut
+import com.lifora.app.ui.components.tight
 import com.lifora.app.domain.money
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -208,14 +210,21 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     SubTitle("Settle up")
                     if (transfers.isEmpty()) Text(if (group.expenses.isNotEmpty()) "Everyone is square." else "Add expenses to see who owes whom.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                    else for (t in transfers) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Text(buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(memberName(group, t.from)) }
-                            append(if (t.from == Ledger.ME) " pay " else " pays ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(memberName(group, t.to)) }
-                        }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text(fmtMoney(t.amount, cur), style = MaterialTheme.typography.titleSmall)
-                        GhostButton("Paid", { record(t) })
+                    else for (t in transfers) {
+                        val who: @Composable (Modifier) -> Unit = { m ->
+                            Text(buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(memberName(group, t.from)) }
+                                append(if (t.from == Ledger.ME) " pay " else " pays ")
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(memberName(group, t.to)) }
+                            }, m, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        // large words: who pays whom has the line for itself, or the names would be broken
+                        if (tight()) who(Modifier.fillMaxWidth())
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            if (!tight()) who(Modifier.weight(1f))
+                            Text(fmtMoney(t.amount, cur), if (tight()) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.titleSmall)
+                            GhostButton("Paid", { record(t) })
+                        }
                     }
                     var each by rememberSaveable { mutableStateOf(false) }
                     Row(
@@ -265,10 +274,12 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                 }
             }
         }
+        val paid = if (solo) null else paidDonut(group, state)
         if (solo) expensesCard(Modifier.fillMaxWidth())
         else if (MoreWide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.Top) {
-            settleCard(Modifier.weight(1f)); expensesCard(Modifier.weight(1f))
-        } else { settleCard(Modifier.fillMaxWidth()); expensesCard(Modifier.fillMaxWidth()) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.md)) { settleCard(Modifier); paid?.second?.invoke() }
+            expensesCard(Modifier.weight(1f))
+        } else { settleCard(Modifier.fillMaxWidth()); paid?.second?.invoke(); expensesCard(Modifier.fillMaxWidth()) }
     }
     when (val f = form) {
         null -> {}

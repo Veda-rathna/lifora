@@ -607,7 +607,7 @@ Custom: From/To DateInputs (default last 30 days).
 - Empty (no income and no spend in range): TIPS `money-overview` "Nothing here yet" / "Add your salary and what you spend, and this page shows where your money goes." / "Petrol 500" / "Add expense".
 - Stat cards: "Income", "Spent", "Saved"/"Overspent", "Savings rate" ring + "%" (tone ok ≥20%, warn ≥0, over <0).
 - "Cash flow, last 6 months": paired bars income/spending per month, legend "Income", "Spending"; empty "No income or spending in the last 6 months yet."
-- "Where the money went": category bars (label, bar, value) sorted desc; empty "No spending in this period."
+- "Where the money went": donut of the categories with their amounts and percentages (Android and computer; bars on the web); empty "No spending in this period."
 - "Next 30 days": merged expected income (+) and upcoming obligations (−), first 10 by date; empty "No bills or income due in the next 30 days."
 - "Beyond spending" rows (tap → sub-tab): "Net worth" (`netWorth().total`) → Net worth; "Received, not income" (+sum in range) → Received; "People owe you" (peopleTotals.owedToMe) → Owed;
   "You owe" (iOwe) → Owed; "In savings goals" (sum goalInfo.saved) → Savings; "Trading, booked" (± realized) → Trading.
@@ -661,7 +661,7 @@ Save (disabled unless amount>0) → upsert `manualExpenses` (new at top); toast 
   (edit) "Received" list (24 latest).
 
 ### 5.9 Received (one-time money, not income)
-PeriodPicker; stats "Received in period", "Entries", "All time"; "By kind" bars (only if >1 kind). List: kind icon, `receivedTitle` ("One-time money", "<Kind>", "From <from>", "<Kind> from <from>"), "<date> · <note>", "+amount".
+PeriodPicker; stats "Received in period", "Entries", "All time"; "By kind" donut (only if >1 kind). List: kind icon, `receivedTitle` ("One-time money", "<Kind>", "From <from>", "<Kind> from <from>"), "<date> · <note>", "+amount".
 Empty TIPS `money-received` "No received money yet" / "Note money you got one time, from anyone, that does not repeat. It is kept apart from your regular income." / "Dad sent me 5,000" / "Add received money".
 **ReceivedForm** (exported; "Add received money"/"Edit received money"): intro "For money you got one time, from anyone, that does not repeat. It is kept apart from your regular income and does not change your savings rate."
 "Amount" big; "Type (optional)" segmented One-time | Gift | Refund | Cashback | Reimbursed; "From" placeholder by kind (onetime "Anyone, e.g. Dad, a friend, a client", gift "e.g. Uncle, friends",

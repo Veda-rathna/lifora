@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Outlook
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Ledger
 import com.lifora.app.domain.NetWorth
@@ -61,12 +62,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
     val totalGot = got.sumOf { it.amount }
     val saved = totalIn - totalSpent
     val rate = if (totalIn > 0) saved / totalIn else 0.0
-    val byCat = remember(state, range) {
-        val m = LinkedHashMap<String, Double>()
-        for (e in spent) { val k = e.categoryId ?: "other"; m[k] = (m[k] ?: 0.0) + e.amount }
-        m.map { (k, v) -> val c = state.categories.find { it.id == k }; Triple(c?.name ?: "Other", v, c?.color ?: "#888") }.sortedByDescending { it.second }
-    }
-    val maxCat = maxOf(1.0, byCat.maxOfOrNull { it.second } ?: 0.0)
+    val byCat = remember(state, range) { spentByCategory(state, range).filter { it.amount > 0 } }
     val flow = remember(state, ref) {
         Finance.monthsBack(6, ref).map { r ->
             Triple(Dates.short(r.from).substringAfter(' '), Finance.incomeIn(state, r).sumOf { it.amount }, Finance.spentIn(state, r).sumOf { it.amount })
@@ -122,19 +118,16 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                 }
             },
             "categories" to {
-                LCard(Modifier.fillMaxWidth()) {
+                if (byCat.isNotEmpty()) DonutCard("Where the money went", null, "Spent", byCat, state)
+                else LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Where the money went")
-                    if (byCat.isEmpty()) Text("No spending in this period.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                    else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val w = columnWidth(byCat.map { fm(it.second, state) }, MaterialTheme.typography.bodyMedium)
-                        byCat.forEachIndexed { k, r -> BarRow(r.first, r.second / maxCat, fm(r.second, state), w, top = k == 0) }
-                    }
+                    Text("No spending in this period.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                 }
             },
             "next" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Next 30 days")
-                    val rows = (expected.map { Triple(it.date, it.name, it.amount) to true } + upcoming.map { Triple(it.date, it.label, it.amount) to false })
+                    val rows = (expected.map { Triple(it.date, it.name, it.amount) to true } + Outlook.onceIfOften(upcoming).map { Triple(it.date, it.label, it.amount) to false })
                         .sortedBy { it.first.first }.take(10)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val w = columnWidth(rows.map { Dates.short(it.first.first) }, MaterialTheme.typography.bodySmall)

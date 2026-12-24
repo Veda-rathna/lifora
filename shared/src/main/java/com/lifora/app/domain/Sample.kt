@@ -224,6 +224,9 @@ object Sample {
 
         /* ---------- Subscriptions ---------- */
         fun pay(date: String, amount: Double) = Payment(uid(), date, amount)
+        val emi = uid(); val help = uid(); val van = uid(); val water = uid()
+        fun repeating(id: String, name: String, amount: Double, cat: String, next: String, auto: Boolean) =
+            Subscription(id = id, name = name, amount = amount, nextRenewal = next, status = "active", kind = "expense", categoryId = cat, autopay = auto, reminders = listOf(0), createdAt = old)
         val subscriptions = listOf(
             Subscription(id = uid(), name = "Mobile postpaid", amount = 399.0, cycleEvery = 1, cycleUnit = "month", nextRenewal = addDays(t, 5), status = "active", categoryId = "bills", autopay = true, reminders = listOf(3, 1),
                 payments = listOf(1, 2, 3).map { k -> pay(addMonths(addDays(t, 5), -k), 399.0) }, createdAt = old),
@@ -232,6 +235,10 @@ object Sample {
             Subscription(id = uid(), name = "Cloud storage 100 GB", amount = 1300.0, cycleEvery = 1, cycleUnit = "year", nextRenewal = addMonths(t, 4), status = "active", categoryId = "other", reminders = listOf(7, 1), payments = emptyList(), createdAt = old),
             Subscription(id = uid(), name = "Gym membership", amount = 1200.0, cycleEvery = 1, cycleUnit = "month", nextRenewal = addDays(t, 14), status = "active", categoryId = "health", reminders = listOf(3), payments = listOf(1, 2).map { k -> pay(addMonths(addDays(t, 14), -k), 1200.0) }, createdAt = old),
             Subscription(id = uid(), name = "News app", amount = 99.0, cycleEvery = 1, cycleUnit = "month", nextRenewal = addDays(t, 20), status = "cancelled", cancelledAt = addDays(t, -10), categoryId = "entertainment", reminders = listOf(1), payments = emptyList(), createdAt = old),
+            repeating(emi, "Personal loan EMI", 8500.0, "bills", addMonths(addDays(t, -3), 1), auto = true),
+            repeating(help, "House help salary", 4000.0, "home", addMonths(addDays(t, -1), 1), auto = false),
+            repeating(van, "School van", 2500.0, "education", addMonths(addDays(t, -4), 1), auto = true),
+            repeating(water, "Drinking water cans", 80.0, "food", addDays(t, 2), auto = false).copy(cycleUnit = "week"),
         )
 
         /* ---------- Money in ---------- */
@@ -259,7 +266,7 @@ object Sample {
         for (m in 0 until 6) {
             val o = -30 * m
             exp.addAll(listOf(
-                E(o - 3, 8500, "bills", "Personal loan EMI"), E(o - 1, 4000, "home", "House help salary"), E(o - 4, 2500, "education", "School van"),
+                E(o - 3, 8500, "bills", "Personal loan EMI"), E(o - 1, 4000, "home", "House help salary"), E(o - 4, 2500, "education", "School van"), E(o - 5, 80, "food", "Drinking water cans"),
                 E(o - 15, 2200, "food", "Groceries top-up"), E(o - 20, 1800, "food", "Family dinner"), E(o - 9, 900 + m * 50, "health", "Medicines"),
                 E(o - 1, 2400 + m * 300, "food", "Monthly groceries"), E(o - 3, 640, "food", "Vegetables and milk"), E(o - 10, 580, "food", "Vegetables and milk"), E(o - 17, 720, "food", "Vegetables and milk"),
                 E(o - 2, 850, "transport", "Petrol"), E(o - 12, 900, "transport", "Petrol"), E(o - 22, 800, "transport", "Petrol"),
@@ -270,7 +277,8 @@ object Sample {
             E(-5, 1999, "shopping", "Shoes"), E(-8, 450, "entertainment", "Movie"), E(-11, 1200, "health", "Medicines"), E(-19, 2600, "home", "Plumbing parts"),
             E(-40, 3200, "shopping", "Clothes"), E(-44, 650, "health", "Lab test"), E(-55, 4200, "home", "Paint for the gate"), E(-70, 2500, "education", "School books"), E(-78, 700, "entertainment", "Cricket match tickets"),
         ))
-        val manualExpenses = exp.filter { it.d <= 0 }.map { ManualExpense(uid(), addDays(t, it.d), it.amount.toDouble(), it.cat, it.note) }
+        val from = mapOf("Personal loan EMI" to emi, "House help salary" to help, "School van" to van, "Drinking water cans" to water)
+        val manualExpenses = exp.filter { it.d <= 0 }.map { ManualExpense(uid(), addDays(t, it.d), it.amount.toDouble(), it.cat, it.note, repeatId = from[it.note]) }
         val budgets = listOf(
             Budget(id = uid(), name = "Monthly spending", amount = 45000.0, period = "month", createdAt = old),
             Budget(id = uid(), name = "Food & groceries", categoryId = "food", amount = 9000.0, period = "month", warnAt = 0.8, createdAt = old),

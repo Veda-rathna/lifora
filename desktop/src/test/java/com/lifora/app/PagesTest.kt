@@ -12,7 +12,7 @@ class PagesTest {
 
     @Test fun pages() = Shot().use { s ->
         for ((name, go) in SHORTCUT_PAGES) s.page("page-" + name.lowercase()) { go(s.app) }
-        for (f in listOf("bills", "income", "accounts", "budgets", "owed", "goals", "trading", "expenses", "subs", "networth", "report")) s.page("money-$f") { s.app.go(Tab.MONEY, f) }
+        for (f in listOf("bills", "repeats", "income", "accounts", "budgets", "owed", "goals", "trading", "expenses", "subs", "networth", "report")) s.page("money-$f") { s.app.go(Tab.MONEY, f) }
         for (f in listOf("insights", "balance", "goals", "timer", "review")) s.page("track-$f") { s.app.go(Tab.TRACK, f) }
         s.page("page-notifications") { s.app.go(Tab.NOTIFICATIONS) }
         for (f in listOf(null, "notifications", "general", "backup", "currency")) s.page("settings-$f") { s.app.go(Tab.HOME); s.app.go(Tab.SETTINGS, f) }

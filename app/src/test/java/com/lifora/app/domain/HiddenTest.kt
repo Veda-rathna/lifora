@@ -5,6 +5,7 @@ import com.lifora.app.model.AppNotification
 import com.lifora.app.model.Completion
 import com.lifora.app.model.FocusSession
 import com.lifora.app.model.ItemRef
+import com.lifora.app.model.Recurrence
 import com.lifora.app.model.State
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,5 +58,16 @@ class HiddenTest {
         val s = open()
         assertSame(s, Hidden.without(s))
         assertFalse("hiddenCosts" in Hidden.without(hide(s)).toJson().toString())
+    }
+
+    @Test fun `a hidden bill that repeats is in no list of bills and its past costs stay in the report`() {
+        val was = open().let { s -> s.copy(tasks = s.tasks.map { if (it.id == "z") it.copy(amount = 640.0, recurrence = Recurrence(1, "month")) else it }) }
+        val seen = Hidden.without(hide(was))
+        assertTrue(Bills.bills(was).any { it.name == secret && it.repeats })
+        assertTrue(Bills.bills(seen).none { it.name == secret })
+        val a = Bills.monthReport(was, "2026-12"); val b = Bills.monthReport(seen, "2026-12")
+        assertEquals(a.bySource, b.bySource)
+        assertEquals(a.byCat, b.byCat)
+        assertTrue(b.top.none { it.label == secret })
     }
 }

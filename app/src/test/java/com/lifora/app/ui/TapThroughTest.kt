@@ -212,14 +212,14 @@ class TapThroughTest {
 
     @Test fun `money sections`() {
         start(); goTab("Money")
-        // tab, then its two sections when it has a switch; all 14 sections of the web are here
+        // tab, then its two sections when it has a switch; all 14 sections of the web are here, and Repeating
         val adds = listOf(
             "Overview" to listOf(null to "Add to Money"), "Expenses" to listOf("Expenses" to "Add expense", "Report" to "Add expense"),
-            "Bills" to listOf("Bills" to "New bill", "Subscriptions" to "New subscription"), "Budgets" to listOf(null to "New budget"),
+            "Bills" to listOf("Bills" to "New bill", "Repeating" to "New repeating expense", "Subscriptions" to "New subscription"), "Budgets" to listOf(null to "New budget"),
             "Income" to listOf("Income" to "Add income", "Received" to "Add received money"), "Accounts" to listOf("Accounts" to "New account", "Net worth" to "New account"),
             "Savings" to listOf(null to "New savings goal"), "Shared" to listOf("Owed" to "Add money owed", "Groups" to "New group"), "Trading" to listOf(null to "New trade"),
         )
-        assertEquals(14, adds.sumOf { it.second.size })
+        assertEquals(15, adds.sumOf { it.second.size })
         for ((tab, sides) in adds) {
             goSection(tab)
             for ((side, add) in sides) { if (side != null) switchTo(side); pokePage("Money/$tab/${side.orEmpty()}", listOf(add)) }
@@ -333,6 +333,7 @@ class TapThroughTest {
     @Test fun `ticks on Money`() {
         start(); goTab("Money")
         goSection("Bills"); tickAndUndo("Bills", Regex("Mark .* paid"))
+        switchTo("Repeating"); tickAndUndo("Repeating", Regex("Mark .* paid"))
         switchTo("Subscriptions"); tickAndUndo("Subscriptions", Regex("Mark .* paid"))
         goSection("Income"); tickAndUndo("Income", Regex("Mark .* received"))
     }
@@ -387,6 +388,20 @@ class TapThroughTest {
         assertEquals(before + 1, state.manualExpenses.size)
         assertTrue("amount not saved", state.manualExpenses.any { it.amount == 1234.0 })
         assertEquals("form stayed open", 0, dialogs())
+    }
+
+    @Test fun `an expense can repeat`() {
+        start(); goTab("Money")
+        val before = state
+        tap(cd("Add to Money")); tap(inDialog(button("Expense")))
+        rule.onAllNodes(inDialog(hasSetTextAction())).onFirst().performTextReplacement("1500")
+        rule.waitForIdle()
+        tap(inDialog(hasText("Repeats", substring = true) and hasClickAction()))
+        tap(inDialog(button("Save")))
+        assertEquals("form stayed open", 0, dialogs())
+        val rule = state.subscriptions.single { s -> before.subscriptions.none { it.id == s.id } }
+        assertTrue(rule.isExpense); assertEquals(1500.0, rule.amount, 0.0); assertTrue(rule.nextRenewal > com.lifora.app.domain.Dates.today())
+        assertEquals(rule.id, state.manualExpenses.single { e -> before.manualExpenses.none { it.id == e.id } }.repeatId)
     }
 
     @Test fun `the plus on Money adds everything that moves money`() {

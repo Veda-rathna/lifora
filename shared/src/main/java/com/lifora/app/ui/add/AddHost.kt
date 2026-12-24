@@ -34,6 +34,7 @@ fun AddHost() {
         AddKind.TASK -> TaskForm(null, close, prefill = prefill as? Task)
         AddKind.ASSET -> AssetForm(null, close, onSaved = { id -> if (app.inApp) app.go(Tab.ASSETS, id) })
         AddKind.SUB -> SubscriptionForm(null, close)
+        AddKind.REPEAT -> RepeatForm(null, close)
         AddKind.EXPENSE -> ExpenseForm(null, close, initial = prefill as? ManualExpense)
         AddKind.INCOME -> IncomeForm(null, close, initial = prefill as? IncomeSource)
         AddKind.RECEIVED -> ReceivedForm(null, close, initial = prefill as? ReceivedMoney)

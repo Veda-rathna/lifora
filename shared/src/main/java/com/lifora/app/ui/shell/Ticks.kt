@@ -133,14 +133,13 @@ internal fun AppController.checkHabit(id: String, date: String = Dates.today(), 
 
 internal fun habitKey(id: String) = "habit:$id"
 
-/** A subscription was paid, or kept when its trial ends. */
+/** A subscription or a repeating expense was paid, or kept when its trial ends. */
 internal fun AppController.paySub(id: String, key: String) = finish(key) {
-    fun put(s: Subscription) = update { st -> st.copy(subscriptions = st.subscriptions.map { if (it.id == s.id) s else it }) }
     val old = state.subscriptions.find { it.id == id } ?: return@finish
     val trial = old.status == SubStatus.TRIAL
-    val new = Bills.paidOrKept(old)
-    put(new)
-    toast("${old.name} ${if (trial) "kept" else "paid"}${nextOn(new.nextRenewal)}") { put(old) }
+    update { st -> Bills.pay(st, id) }
+    val new = state.subscriptions.find { it.id == id } ?: return@finish
+    toast("${old.name} ${if (trial) "kept" else "paid"}${if (new.status == SubStatus.CANCELLED) ", that was the last one" else nextOn(new.nextRenewal)}") { update { st -> Bills.unpay(st, old) } }
 }
 
 /** Income arrived. */

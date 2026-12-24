@@ -22,6 +22,7 @@ Where one of the outside guides below says something else, Lifora's rule wins. T
 | two to four numbers | `StatPanel` |
 | a card and its title | `LCard` with `CardTitle` or `SubTitle`; `SectionHeader` above a group |
 | a name with a bar and a value | `NameBar` (Money), `ProgressCard` |
+| how a sum splits into parts | `Donut`; in Money `DonutCard`, listed in `MoneyDonuts.kt` |
 | moving through weeks, months, years | `PeriodBar` |
 | buttons | `PrimaryButton` (one on a screen), `SecondaryButton`, `GhostButton`, `GlassIconButton` |
 | a field, a choice, a switch | `LTextField`, `SelectField`, `Segmented`, `ToggleRow`; in Settings `SRow`, `SwitchRow`, `ActionRow` |
