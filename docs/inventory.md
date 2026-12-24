@@ -1020,6 +1020,11 @@ Order of sections on the page (top → bottom):
 
 ### 8.8 Google Calendar (`GoogleSettings`, full flow in §13.4)
 
+### 8.8a Lock and hidden (`LockSettings`, not in the web app)
+- "Lock Lifora": opens with fingerprint, face or the phone's screen lock; on a computer with a PIN, Windows Hello or Touch ID. "Lock after" chooses when. Turning it on and off asks too.
+- Computer: "Set a PIN" / "Change the PIN" (4 to 12 digits, waits after 5 wrong tries); "Forgot PIN?" on the lock page signs out, or erases this computer when there is no Google Drive.
+- "Hide" in the menu of every task and habit, with Undo. "Show them" (asks first) lists what is hidden; "Show again" brings it back.
+
 ### 8.9 App (`AppSettings`)
 - "Quick guide" desc "A short tour of Lifora" → "Show guide" (sets guideDone=false, guideStep=0, fires `lifora:guide` → §10).
 - Install row: label "Installed on this device" / "Install Lifora"; desc installed "Works offline"; iOS "In Safari, tap Share, then Add to Home Screen"; canInstall "Opens full screen and works offline"; else "In your browser menu, choose Install app or Add to Home Screen". Button "Install" (only when canInstall) → ask "Install Lifora on this device?" / "It opens in its own window, works offline and gets a home screen icon. Next, your browser shows its own small box to confirm. Choose **Install**." / ok "Continue" / cancel "Not now" → `install()`. (Native app: row not needed; always "installed".)

@@ -104,7 +104,7 @@ class WidgetOptionsActivity : ComponentActivity() {
     @Composable
     private fun liveInput(): WidgetInput? {
         val flow = remember {
-            session.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) combine(a.store.ready, a.store.state) { _, _ -> Widgets.input(this) } else flowOf(null) }
+            session.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) combine(a.store.ready, a.store.seen) { _, _ -> Widgets.input(this) } else flowOf(null) }
         }
         return flow.collectAsState(remember { Widgets.input(this) }).value
     }

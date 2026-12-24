@@ -119,7 +119,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
         if (t.title.trim().isEmpty()) return
         val out = force ?: build()
         if (force == null) {
-            val c = if (out.status == TaskStatus.ACTIVE) ScheduleRules.clashesForTask(app.state, out) else emptyList()
+            val c = if (out.status == TaskStatus.ACTIVE) ScheduleRules.clashesForTask(app.seen, out) else emptyList()
             if (c.isNotEmpty()) {
                 clash = out to (ScheduleRules.describeClash(c[0]) + if (c.size > 1) " (and ${c.size - 1} more time${if (c.size > 2) "s" else ""})" else "")
                 return
@@ -222,7 +222,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                         DateField(w.followUp, { v -> t = t.copy(waiting = w.copy(followUp = v)) }, label = "Follow up on", optional = true)
                     }
                 }
-                BlockersField(t, state.tasks) { t = t.copy(blockedBy = it) }
+                BlockersField(t, state.tasks, app.state.tasks.filter { b -> b.hidden == true && state.tasks.none { it.id == b.id } }.map { it.id }) { t = t.copy(blockedBy = it) }
             }
             Section(4, "Notes, steps and files") {
                 LTextField(t.notes ?: "", { t = t.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 3)

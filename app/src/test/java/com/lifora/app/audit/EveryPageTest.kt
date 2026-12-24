@@ -31,7 +31,9 @@ import com.lifora.app.domain.Sample
 import com.lifora.app.shots.Harness
 import com.lifora.app.ui.calendar.nowMinOverride
 import com.lifora.app.ui.settings.SPage
+import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.shell.LockGate
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.ui.theme.contrast
@@ -88,10 +90,11 @@ class EveryPageTest {
     // ---------- the walk ----------
 
     private fun walk() {
-        val store = Harness.store(Sample.sampleState(), true)
+        // one task and one habit are hidden, so their page has something to show
+        val store = Harness.store(Sample.sampleState().let { s -> s.copy(tasks = s.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = s.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) }, true)
         val session = Harness.session()
         Harness.online()
-        rule.setContent { LiforaTheme { AppShell(session, Harness.user, store) } }
+        rule.setContent { LiforaTheme { LockGate(session) { AppShell(session, Harness.user, store) } } }
         rule.waitForIdle(); closeAll()
         val bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         look("Home")
@@ -133,6 +136,10 @@ class EveryPageTest {
     private fun settings() {
         look("Settings")
         for (p in SPage.entries) step("Settings ${p.label}") { tap(hasText(p.label) and hasClickAction()); look("Settings ${p.label}"); back() }
+        step("Settings hidden things") { tap(hasText(SPage.LOCK.label) and hasClickAction()); tap(hasText("Show them") and hasClickAction()); look("Settings hidden things"); back() }
+        step("Locked") {
+            try { rule.runOnUiThread { AppLock.lock() }; rule.waitForIdle(); look("Locked") } finally { rule.runOnUiThread { AppLock.open() }; rule.waitForIdle() }
+        }
     }
 
     private val opened = HashSet<String>()

@@ -32,7 +32,7 @@ internal object MacApp {
 @Composable
 internal fun FrameWindowScope.MacMenu(handle: ShellHandle, onClose: () -> Unit, onMinimise: () -> Unit) = MenuBar {
     @Composable fun androidx.compose.ui.window.MenuScope.entry(name: String, keys: String?, run: (com.lifora.app.ui.shell.AppController) -> Unit) =
-        Item(name + (keys?.let { "   " + keyText(it) } ?: ""), onClick = { handle.app?.let(run) })
+        Item(name + (keys?.let { "   " + keyText(it) } ?: ""), onClick = { handle.open?.let(run) })
     Menu("File") {
         entry("Add something", "Ctrl+N") { it.add = AddKind.MENU }
         entry("New task", "Ctrl+T") { it.add = AddKind.TASK }

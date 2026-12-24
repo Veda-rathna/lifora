@@ -29,13 +29,13 @@ fun NotifyHooks(app: AppController) {
 
     LaunchedEffect(app) {
         OpenLinks.pending.collect { url ->
-            if (url != null) { OpenLinks.pending.value = null; OpenLinks.open(app, url) }
+            if (url != null) { OpenLinks.pending.value = null; app.awaitScreens(); OpenLinks.open(app, url) }
         }
     }
 
-    val st by rememberUpdatedState(app.state)
+    val st by rememberUpdatedState(app.seen)
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) { app.focus.timer.let { t -> FocusLive.sync(ctx, t, app.state.settings, app.state.tasks.find { it.id == t.taskId }) }; NotifyRuntime.rescheduleNow(ctx) }
+        if (ok) { app.focus.timer.let { t -> FocusLive.sync(ctx, t, app.state.settings, app.seen.tasks.find { it.id == t.taskId }) }; NotifyRuntime.rescheduleNow(ctx) }
     }
     DisposableEffect(app) {
         FocusRemote.live = app.focus

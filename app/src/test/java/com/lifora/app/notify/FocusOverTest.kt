@@ -36,7 +36,7 @@ class FocusOverTest {
     }
 
     /** A test before this one may have left the app in front. */
-    @Before fun away() { if (app.currentState.isAtLeast(Lifecycle.State.STARTED)) app.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
+    @Before fun away() { app.handleLifecycleEvent(Lifecycle.Event.ON_START); app.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
     @After fun gone() { FocusOver.set(ctx, false); FocusOver.sync(ctx, null, null, null) }
 
     @Test fun onlyWhenWantedAllowedAndLiforaIsNotInFront() {

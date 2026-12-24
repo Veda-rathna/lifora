@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -74,6 +76,7 @@ import com.lifora.app.ui.home.shortCategory
 import com.lifora.app.ui.home.whenText
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.hideTask
 import com.lifora.app.ui.shell.deleteTask
 import com.lifora.app.ui.shell.skipTask
 import com.lifora.app.ui.shell.tickStep
@@ -98,6 +101,9 @@ internal fun gotIt(app: AppController, t: Task) {
     patchTask(app, t.id) { it.copy(waiting = null) }
     app.toast("Got it, back on your lists") { patchTask(app, t.id) { it.copy(waiting = prev) } }
 }
+
+/** "Hide", or "Show again" on the page of the hidden ones. */
+private fun hideItem(app: AppController, t: Task) = (t.hidden == true).let { was -> MoreItem(if (was) "Show again" else "Hide", if (was) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, { app.hideTask(t, !was) }) }
 
 /** One task in a list: round check, title, one meta line, ... menu, and (when asked) its steps. A done task's check reopens it. */
 @Composable
@@ -159,6 +165,7 @@ internal fun TaskRow(
                     app.toast("Archived") { patchTask(app, t.id) { it.copy(status = prev) } }
                 }, hidden = t.status == TaskStatus.ARCHIVED),
                 MoreItem("Restore", Icons.Outlined.Undo, { patchTask(app, t.id) { it.copy(status = TaskStatus.ACTIVE) }; app.toast("Restored") { patchTask(app, t.id) { t } } }, hidden = t.status != TaskStatus.ARCHIVED),
+                hideItem(app, t),
             ))
         },
         below = if (prog.total > 0 && stepsOpen) ({ CardSteps(t) }) else null,
@@ -197,7 +204,7 @@ internal fun InboxTools(task: Task, steps: MoreItem, details: MoreItem) {
         MoreItem("Set area", Icons.Outlined.Category, { areaOpen = true }),
         MoreItem("Someday", Icons.Outlined.Bedtime, { patchTask(app, task.id) { Inbox.sortToSomeday(it) }; app.toast("Moved to Someday", restore) }),
         MoreItem("Done sorting", Icons.Outlined.Check, { patchTask(app, task.id) { Inbox.doneSorting(it) }; app.toast("Sorted", restore) }, hidden = task.areaId.isNullOrEmpty()),
-        details, steps,
+        details, steps, hideItem(app, task),
         MoreItem("Delete", Icons.Outlined.Delete, {
             app.scope.launch {
                 if (app.ask("Delete this task?", ok = "Delete", danger = true)) app.deleteTask(task.id)

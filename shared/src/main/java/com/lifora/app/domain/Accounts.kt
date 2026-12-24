@@ -34,6 +34,7 @@ object Accounts {
         for (r in st.received) add(r.accountId, r.id, r.date, if (r.from.isNullOrEmpty()) "Received money" else "From ${r.from}", "received", r.amount)
         for (s in st.subscriptions) for (p in s.payments) add(p.accountId, p.id, p.date, s.name, "subscription", -p.amount)
         for (t in st.tasks) for (c in t.history) add(c.accountId, c.id, c.doneDate, t.title, "task", -(c.cost ?: 0.0))
+        for (c in st.hiddenCosts) add(c.accountId, c.id, c.date, Hidden.COST_NAME, "task", -c.amount)
         fun name(id: String) = st.accounts.find { it.id == id }?.name ?: "another account"
         for (t in st.transfers) {
             add(t.from, t.id, t.date, "To ${name(t.to)}", "transfer", -t.amount)

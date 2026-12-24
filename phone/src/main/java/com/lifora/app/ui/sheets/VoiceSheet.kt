@@ -94,14 +94,14 @@ fun VoiceSheet(money: Boolean, onClose: () -> Unit, startText: String = "", list
 
     val help = remember {
         SpeechHelp(
-            hints = { MoneyTalk.hints(app.state) },
-            enough = { MoneyTalk.complete("$before $it", Dates.today(), app.state, money) },
-            best = { l, done -> MoneyTalk.best(l, "$before $done", Dates.today(), app.state, money) },
+            hints = { MoneyTalk.hints(app.seen) },
+            enough = { MoneyTalk.complete("$before $it", Dates.today(), app.seen, money) },
+            best = { l, done -> MoneyTalk.best(l, "$before $done", Dates.today(), app.seen, money) },
         )
     }
     val mic = rememberMic(
         onText = { said = "$before $it".trim() },
-        onStart = { if (live.isNotEmpty() && live.all { MoneyTalk.missing(it.heard, app.state) == null }) keep() else before = said },
+        onStart = { if (live.isNotEmpty() && live.all { MoneyTalk.missing(it.heard, app.seen) == null }) keep() else before = said },
         help = help, autoStart = listen,
     )
     /** Something is corrected by hand: what was heard stays as it is from now on. */

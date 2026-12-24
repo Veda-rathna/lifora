@@ -26,6 +26,8 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +66,7 @@ import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.archiveHabit
+import com.lifora.app.ui.shell.hideHabit
 import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
@@ -112,7 +115,7 @@ private fun tap(app: AppController, h: Habit, d: String, step: Int = 1) =
     app.checkHabit(h.id, d, step)
 
 @Composable
-private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?) -> Unit) {
+internal fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?) -> Unit) {
     val app = LocalApp.current
     val sk = Habits.streak(h, ref)
     val c = Habits.countOn(h, ref)
@@ -134,6 +137,7 @@ private fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String?
                 MoreItem(if (h.archived == true) "Restore" else "Archive", Icons.Outlined.Inventory2, {
                     app.archiveHabit(h)
                 }),
+                MoreItem(if (h.hidden == true) "Show again" else "Hide", if (h.hidden == true) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, { app.hideHabit(h, h.hidden != true) }),
             ))
         },
         below = { WeekStrip(h, week) { d -> tap(app, h, d) } },

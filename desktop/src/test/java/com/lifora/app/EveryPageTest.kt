@@ -11,6 +11,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.settings.SPage
 import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.SHORTCUT_PAGES
 import com.lifora.app.ui.shell.ShellModal
@@ -34,6 +35,8 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
     for (p in SPage.entries) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
+    add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenOpen = true })
+    add("locked" to { AppLock.lock() })
     // one asset, account and group opened from their lists
     add("one-asset" to { it.go(Tab.ASSETS, it.state.assets.first().id) })
     add("one-account" to { it.go(Tab.MONEY, it.state.accounts.first().id) })
@@ -52,7 +55,7 @@ class EveryPageTest {
     private val found = LinkedHashSet<String>()
 
     @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun back() { Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
+    @After fun back() { AppLock.open(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
 
     @Test fun usualWindow() = check("usual", 1240, 820)
     @Test fun smallWindow() = check("small", 720, 520)
@@ -61,9 +64,11 @@ class EveryPageTest {
     private fun check(size: String, w: Int, h: Int, before: (AppController) -> Unit = {}) {
         Shot(w, h).use { s ->
             s.onUi { before(s.app) }
+            // one task and one habit are hidden, so their page has something to show
+            s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = st.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) } }
             val look = Look(s)
             for ((name, go) in everyPlace()) {
-                s.onUi { s.app.add = null; s.app.modal = null; go(s.app) }; s.quick(16)
+                s.onUi { s.app.add = null; s.app.modal = null; AppLock.open(); go(s.app) }; s.quick(16)
                 if (System.getenv("LIFORA_PAGE_PICTURES") != null) s.save("page-$size-$name")
                 look.controls { n, words -> control(name, n, words, w) }
                 var title = false

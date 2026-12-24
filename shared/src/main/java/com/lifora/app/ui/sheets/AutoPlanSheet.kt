@@ -47,7 +47,7 @@ import com.lifora.app.ui.theme.Space
 fun AutoPlanSheet(taskIds: List<String>?, startDays: Int?, onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val base = remember { AutoSchedule.defaultAutoOptions(app.state) }
+    val base = remember { AutoSchedule.defaultAutoOptions(app.seen) }
     var days by remember { mutableStateOf(startDays ?: if (taskIds != null) 7 else base.days) }
     var ws by remember { mutableStateOf(base.workStart) }
     var we by remember { mutableStateOf(base.workEnd) }

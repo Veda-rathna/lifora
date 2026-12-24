@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.BuildConfig
 import com.lifora.app.data.GoogleAccess
 import com.lifora.app.data.PlayGoogleAccess
@@ -90,7 +91,7 @@ fun rememberFilePicker(types: List<String> = emptyList(), several: Boolean = fal
     val take = { uris: List<Uri> -> onPicked(uris.map { picked(ctx, it) }) }
     val many = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { take(it) }
     val one = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { take(listOfNotNull(it)) }
-    return { if (several) many.launch("*/*") else one.launch(types.ifEmpty { listOf("*/*") }.toTypedArray()) }
+    return { AppLock.errand(); if (several) many.launch("*/*") else one.launch(types.ifEmpty { listOf("*/*") }.toTypedArray()) }
 }
 
 private fun picked(ctx: Context, u: Uri): Picked {
@@ -121,7 +122,7 @@ fun rememberFileSave(mime: String): (name: String, onPlace: (((ByteArray) -> Uni
         waiting[0] = null
         f?.invoke(uri?.let { u -> { bytes -> (ctx.contentResolver.openOutputStream(u) ?: throw IOException("no output")).use { it.write(bytes) } } })
     }
-    return { name, onPlace -> waiting[0] = onPlace; launcher.launch(name) }
+    return { name, onPlace -> waiting[0] = onPlace; AppLock.errand(); launcher.launch(name) }
 }
 
 /** A folder for copies that other apps are asked to show. */
@@ -130,6 +131,7 @@ fun openDir(ctx: PlatformContext): File = File(ctx.cacheDir, "open")
 /** Shows [file] in another app; false when there is none for it. */
 fun showFile(ctx: PlatformContext, file: File, type: String): Boolean = try {
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
+    AppLock.errand()
     ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
     true
 } catch (_: ActivityNotFoundException) { false }

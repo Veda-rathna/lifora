@@ -527,9 +527,11 @@ internal fun FocusHistory(state: State, app: AppController) {
 /** Deletes a session, with Undo. */
 internal fun deleteSession(app: AppController, x: com.lifora.app.model.FocusSession) {
     val at = app.state.focusSessions.indexOfFirst { it.id == x.id }
+    // the page may have shown it without its name (domain/Hidden.kt)
+    val whole = app.state.focusSessions.getOrNull(at) ?: x
     app.update { st -> st.copy(focusSessions = st.focusSessions.filter { it.id != x.id }) }
     app.toast("Session deleted") {
-        app.update { st -> if (st.focusSessions.any { it.id == x.id }) st else st.copy(focusSessions = st.focusSessions.toMutableList().apply { add(at.coerceIn(0, size), x) }) }
+        app.update { st -> if (st.focusSessions.any { it.id == x.id }) st else st.copy(focusSessions = st.focusSessions.toMutableList().apply { add(at.coerceIn(0, size), whole) }) }
     }
 }
 

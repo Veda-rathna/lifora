@@ -27,7 +27,7 @@ object WidgetTicks {
     /** Does what a tap on a tick asks. True when the data changed and an Undo is now on offer. A tap on a row that is out of date does nothing. */
     fun tap(store: StateStore, a: Act, ref: String = Dates.today()): Boolean {
         if (a.undo) { undo(store, a.key); return false }
-        val st = store.state.value
+        val st = store.seen.value
         when (a.kind) {
             Act.TASK -> {
                 val t = st.tasks.find { it.id == a.id } ?: return false

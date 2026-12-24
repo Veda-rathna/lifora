@@ -54,7 +54,10 @@ import com.lifora.app.platform.prefs
 import com.lifora.app.ui.login.LoginScreen
 import com.lifora.app.ui.settings.KEEP_RUNNING
 import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.shell.LockGate
+import com.lifora.app.ui.shell.LockWatch
 import com.lifora.app.ui.shell.ShellHandle
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.shell.handleShortcut
@@ -82,9 +85,10 @@ fun main(args: Array<String>) {
     val only = OneCopy.claim(ctx.filesDir, onQuit = { java.awt.EventQueue.invokeLater { onQuit() } }) { java.awt.EventQueue.invokeLater { showWindow() } } ?: return
     if (!IS_WINDOWS && !IS_MAC) nameWindows()
     if (IS_WINDOWS) kotlin.concurrent.thread(isDaemon = true, name = "jar times") { JarTimes.setRight() }
+    com.lifora.app.platform.SystemUnlock.look()
     application(exitProcessOnExit = true) {
         val session = remember { Session(ctx) }
-        val prefs = remember { UiPrefs(ctx).also { Zoom.load(it); Appearance.load(it); if (Appearance.shade == Shade.AUTO) SystemShade.ask() } }
+        val prefs = remember { UiPrefs(ctx).also { Zoom.load(it); Appearance.load(it); AppLock.load(it); if (Appearance.shade == Shade.AUTO) SystemShade.ask() } }
         val scope = rememberCoroutineScope()
         val handle = remember { ShellHandle() }
         val back = remember { BackStack() }
@@ -118,16 +122,16 @@ fun main(args: Array<String>) {
         if (IS_MAC) DisposableEffect(Unit) {
             // written again, so it stays right after Lifora was moved to another folder
             if (Startup.on) Startup.on = true
-            MacApp.connect(onQuit = { end -> quit(end) }, onOpen = { showWindow() }, onSettings = { showWindow(); handle.app?.open(com.lifora.app.ui.shell.Place.SETTINGS) })
+            MacApp.connect(onQuit = { end -> quit(end) }, onOpen = { showWindow() }, onSettings = { showWindow(); handle.open?.open(com.lifora.app.ui.shell.Place.SETTINGS) })
             onDispose { }
         }
-        if (hasTray) LiforaTray(icon, onOpen = { showWindow() }, onAdd = { showWindow(); handle.app?.add = AddKind.MENU }, focus = { handle.app?.focus }, onQuit = { quit() })
+        if (hasTray) LiforaTray(icon, onOpen = { showWindow() }, onAdd = { showWindow(); handle.open?.add = AddKind.MENU }, focus = { handle.app?.focus }, onQuit = { quit() })
 
         val frame = remember { WindowFrame(WindowFrame.ofSystem) }
         var front by remember { mutableStateOf(false) }
         // when Windows does not let go of its title bar, the app starts below it
         var fused by remember { mutableStateOf(true) }
-        Window(onCloseRequest = ::close, state = window, visible = visible, title = "Lifora", icon = icon, undecorated = frame.kind == WindowFrame.Kind.LINUX, onKeyEvent = { e -> handle.app?.let { handleShortcut(e, it, back) } == true }) {
+        Window(onCloseRequest = ::close, state = window, visible = visible, title = "Lifora", icon = icon, undecorated = frame.kind == WindowFrame.Kind.LINUX, onKeyEvent = { e -> handle.open?.let { handleShortcut(e, it, back) } == true }) {
             DisposableEffect(Unit) {
                 mainFrame = this@Window.window
                 this@Window.window.minimumSize = WindowMemory.least()
@@ -157,6 +161,7 @@ fun main(args: Array<String>) {
                 native.addWindowFocusListener(onFocus); front = native.isFocused
                 onDispose { native.removeWindowFocusListener(onFocus) }
             }
+            LockWatch(this@Window.window, visible && !window.isMinimized)
             // the colour of the window itself shows at its edges while it is made larger
             val colors = Appearance.colors(SystemShade.dark)
             LaunchedEffect(colors) {
@@ -217,7 +222,7 @@ fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }
                 val auth by session.auth.collectAsState()
                 when (val a = auth) {
                     is Session.Auth.SignedOut -> LoginScreen(session)
-                    is Session.Auth.SignedIn -> androidx.compose.runtime.key(a.user.id) { AppShell(session, a.user, a.store, handle) }
+                    is Session.Auth.SignedIn -> androidx.compose.runtime.key(a.user.id) { LockGate(session) { AppShell(session, a.user, a.store, handle) } }
                 }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides bar) { com.lifora.app.ui.shell.WindowBar(Modifier.align(Alignment.TopCenter)) }
             }

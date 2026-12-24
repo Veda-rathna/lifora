@@ -50,7 +50,7 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
     val spoken: String get() = "$clock ${if (timer.countsUp) "so far" else "left"}"
 
     /** What the small pill and the card show. */
-    fun face(): FocusFace = FocusFace.of(timer, settings, app.state.tasks.find { it.id == timer.taskId }?.title, now)
+    fun face(): FocusFace = FocusFace.of(timer, settings, app.seen.tasks.find { it.id == timer.taskId }?.title, now)
 
     /** Pause or go on. */
     fun press() { if (timer.running) pause() else start() }

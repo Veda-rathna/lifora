@@ -65,11 +65,11 @@ fun WindowBar(modifier: Modifier = Modifier) {
     if (f.kind == Kind.LINUX && !f.maximised) Box(Modifier.fillMaxSize().border(1.dp, Lc.line2))
 }
 
-/** The same once more on top of an open dialog, which otherwise keeps the mouse to itself: the window can still be moved, put away and closed. */
+/** The same once more on top of an open dialog, which otherwise keeps the mouse to itself: the window can still be moved, put away and closed. [covered]: the dialog hides the whole window, so the signs of Windows' buttons are drawn again too. */
 @Composable
-fun WindowBarOverDialog() {
+fun WindowBarOverDialog(covered: Boolean = false) {
     val f = LocalFrame.current
-    if (f.kind != Kind.LINUX && f.kind != Kind.MAC) return
+    if (f.kind != Kind.LINUX && f.kind != Kind.MAC && !(covered && f.kind == Kind.WINDOWS)) return
     val d = LocalDensity.current
     Popup(TopLeft, properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
         CompositionLocalProvider(LocalDensity provides Density(d.density * 100f / Zoom.percent, d.fontScale)) { Strip(f) }

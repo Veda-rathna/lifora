@@ -132,12 +132,12 @@ internal fun StepsField(
     }
 }
 
-/** "Starts after": tasks this one waits for, with a search box for active tasks (6 hits) and a loop guard. */
+/** "Starts after": tasks this one waits for, with a search box for active tasks (6 hits) and a loop guard. [unnamed]: hidden tasks, which stay in the list without being shown. */
 @Composable
-internal fun BlockersField(t: Task, all: List<Task>, onChange: (List<String>?) -> Unit) {
+internal fun BlockersField(t: Task, all: List<Task>, unnamed: List<String> = emptyList(), onChange: (List<String>?) -> Unit) {
     var q by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    val chosen = t.blockedBy.orEmpty()
+    val chosen = t.blockedBy.orEmpty() - unnamed.toSet()
     val byId = all.associateBy { it.id }
     val needle = q.trim().lowercase()
     val hits = if (needle.isEmpty()) emptyList() else all.filter { it.status == TaskStatus.ACTIVE && it.id != t.id && it.id !in chosen && it.title.lowercase().contains(needle) }.take(6)

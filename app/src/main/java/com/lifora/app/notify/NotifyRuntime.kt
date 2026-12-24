@@ -43,7 +43,7 @@ object NotifyRuntime {
         s.launch {
             val states: Flow<State?> = session.auth.flatMapLatest { a ->
                 when (a) {
-                    is Session.Auth.SignedIn -> a.store.state.debounce(debounceMs)
+                    is Session.Auth.SignedIn -> a.store.seen.debounce(debounceMs)
                     Session.Auth.SignedOut -> flowOf(null)
                 }
             }
@@ -57,7 +57,7 @@ object NotifyRuntime {
 
     /** The saved copy of the signed-in person's data, or null when signed out or not known yet. */
     fun currentState(context: Context): State? =
-        ((context.applicationContext as? LiforaApplication)?.session?.auth?.value as? Session.Auth.SignedIn)?.store?.state?.value
+        ((context.applicationContext as? LiforaApplication)?.session?.auth?.value as? Session.Auth.SignedIn)?.store?.seen?.value
 
     /** Recomputes the alarms right now from what is saved (after turning alerts on or off). */
     fun rescheduleNow(context: Context) {

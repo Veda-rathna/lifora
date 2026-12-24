@@ -54,7 +54,7 @@ fun rememberGoogleConnect(session: Session, onDone: (ApiError?) -> Unit): Google
                 try {
                     when (val s = session.google.begin(email)) {
                         is GoogleAccess.Step.Token -> finish { s.token }
-                        is GoogleAccess.Step.Ask -> page.launch(IntentSenderRequest.Builder(s.page.intentSender).build())
+                        is GoogleAccess.Step.Ask -> { com.lifora.app.ui.shell.AppLock.errand(); page.launch(IntentSenderRequest.Builder(s.page.intentSender).build()) }
                     }
                 } catch (e: ApiError) { c?.busy = false; done(e) }
             }
