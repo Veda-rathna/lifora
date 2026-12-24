@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Outlook
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Ledger
 import com.lifora.app.domain.NetWorth
@@ -134,7 +135,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
             "next" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Next 30 days")
-                    val rows = (expected.map { Triple(it.date, it.name, it.amount) to true } + upcoming.map { Triple(it.date, it.label, it.amount) to false })
+                    val rows = (expected.map { Triple(it.date, it.name, it.amount) to true } + Outlook.onceIfOften(upcoming).map { Triple(it.date, it.label, it.amount) to false })
                         .sortedBy { it.first.first }.take(10)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val w = columnWidth(rows.map { Dates.short(it.first.first) }, MaterialTheme.typography.bodySmall)

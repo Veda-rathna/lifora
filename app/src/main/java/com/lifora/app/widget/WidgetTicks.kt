@@ -40,7 +40,7 @@ object WidgetTicks {
                 val s = st.subscriptions.find { it.id == a.id } ?: return false
                 if (Engine.subDue(s) != a.was) return false
                 old[a.key] = s
-                put(store, Bills.paidOrKept(s, ref))
+                store.update { x -> Bills.pay(x, s.id, ref) }
                 return true
             }
             Act.HABIT -> {
@@ -58,7 +58,7 @@ object WidgetTicks {
 
     private fun State.with(x: Any): State = when (x) {
         is Task -> copy(tasks = tasks.map { if (it.id == x.id) x else it })
-        is Subscription -> copy(subscriptions = subscriptions.map { if (it.id == x.id) x else it })
+        is Subscription -> Bills.unpay(this, x)
         else -> this
     }
 

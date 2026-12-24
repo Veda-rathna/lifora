@@ -53,6 +53,7 @@ import com.lifora.app.platform.pageWidth
 import com.lifora.app.ui.add.ExpenseForm
 import com.lifora.app.ui.add.IncomeForm
 import com.lifora.app.ui.add.ReceivedForm
+import com.lifora.app.ui.add.RepeatForm
 import com.lifora.app.ui.add.SubscriptionForm
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GlassPage
@@ -81,7 +82,7 @@ private class MoneyTab(val label: String, val icon: ImageVector, val views: List
 private val MONEY_TABS = listOf(
     MoneyTab("Overview", Icons.Outlined.PieChart, listOf("overview")),
     MoneyTab("Expenses", Icons.Outlined.ShoppingCart, listOf("expenses", "report")),
-    MoneyTab("Bills", Icons.Outlined.Receipt, listOf("bills", "subs")),
+    MoneyTab("Bills", Icons.Outlined.Receipt, listOf("bills", "repeats", "subs")),
     MoneyTab("Budgets", Icons.Outlined.DonutLarge, listOf("budgets")),
     MoneyTab("Income", Icons.Outlined.Payments, listOf("income", "received")),
     MoneyTab("Accounts", Icons.Outlined.AccountBalance, listOf("accounts", "networth")),
@@ -92,12 +93,12 @@ private val MONEY_TABS = listOf(
 
 /** Section ids and names, as on the web. */
 internal val MONEY_VIEWS = listOf(
-    "overview" to "Overview", "expenses" to "Expenses", "accounts" to "Accounts", "budgets" to "Budgets", "bills" to "Bills", "subs" to "Subscriptions",
+    "overview" to "Overview", "expenses" to "Expenses", "accounts" to "Accounts", "budgets" to "Budgets", "bills" to "Bills", "repeats" to "Repeating", "subs" to "Subscriptions",
     "income" to "Income", "received" to "Received", "goals" to "Savings", "networth" to "Net worth", "report" to "Report",
     "owed" to "Owed", "groups" to "Groups", "trading" to "Trading",
 )
 
-private val FOCUS_TABS = setOf("accounts", "bills", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received", "expenses", "income", "subs")
+private val FOCUS_TABS = setOf("accounts", "bills", "repeats", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received", "expenses", "income", "subs")
 private val NARROW = pageWidth(760.dp)
 private val WIDE = pageWidth(1100.dp)
 
@@ -107,6 +108,7 @@ private data class MoneyPage(val view: String, val open: String?) { val wide get
 /** What is being edited in a form of this screen. */
 private sealed interface Editing {
     data class Sub(val sub: Subscription) : Editing
+    data class Repeat(val expense: Subscription) : Editing
     data class Income(val income: IncomeSource?) : Editing
     data class Received(val item: ReceivedMoney?) : Editing
     data class Expense(val expense: ManualExpense?) : Editing
@@ -141,7 +143,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
         val sub = st.subscriptions.find { it.id == f }
         val rc = st.received.find { it.id == f }
         when {
-            sub != null -> { view = "subs"; editing = Editing.Sub(sub) }
+            sub != null -> if (sub.isExpense) { view = "repeats"; editing = Editing.Repeat(sub) } else { view = "subs"; editing = Editing.Sub(sub) }
             st.incomes.any { it.id == f } -> view = "income"
             rc != null -> { view = "received"; editing = Editing.Received(rc) }
             st.budgets.any { it.id == f } -> view = "budgets"
@@ -159,7 +161,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     // the header add button follows the open view
     val addLabel: String? = when (view) {
         "goals" -> "New savings goal"; "budgets" -> "New budget"; "income" -> "Add income"; "received" -> "Add received money"
-        "subs" -> "New subscription"; "bills" -> "New bill"; "owed" -> "Add money owed"
+        "subs" -> "New subscription"; "bills" -> "New bill"; "repeats" -> "New repeating expense"; "owed" -> "Add money owed"
         "groups" -> if (groupId != null && state.groups.any { it.id == groupId }) null else "New group"
         "trading" -> "New trade"; "networth" -> "New account"
         "accounts" -> if (accountId != null && state.accounts.any { it.id == accountId }) "Add to Money" else "New account"
@@ -172,7 +174,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             "budgets" -> editing = Editing.Budget(null)
             "income" -> app.add = AddKind.INCOME
             "received" -> app.add = AddKind.RECEIVED
-            "subs", "bills" -> app.add = AddKind.SUB
+            "subs" -> app.add = AddKind.SUB
+            "bills", "repeats" -> app.add = AddKind.REPEAT
             "owed" -> com.lifora.app.ui.money.more.MoneyMoreAdd.owed()
             "groups" -> com.lifora.app.ui.money.more.MoneyMoreAdd.group()
             "trading" -> com.lifora.app.ui.money.more.MoneyMoreAdd.trade()
@@ -182,6 +185,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             else -> app.add = AddKind.EXPENSE
         }
     }
+
+    val editBill = { id: String -> state.subscriptions.find { it.id == id }?.let { editing = if (it.isExpense) Editing.Repeat(it) else Editing.Sub(it) }; Unit }
 
     val tab = MONEY_TABS.first { view in it.views }
     // where each section was scrolled to, for the way back from one account or one group; a section picked in the tabs starts at its top
@@ -220,7 +225,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 "accounts" -> item("accounts") { AccountsView(at.open, { accountId = it }) }
                 "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }, columns) }
                 "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, budCols)
-                "bills" -> billsItems(state, ref, { id -> state.subscriptions.find { it.id == id }?.let { editing = Editing.Sub(it) } }, { app.add = AddKind.SUB }, columns)
+                "bills" -> billsItems(state, ref, editBill, { app.add = AddKind.REPEAT }, columns)
+                "repeats" -> repeatItems(state, ref, editBill, { app.add = AddKind.REPEAT }, columns)
                 "subs" -> subsItems(state, ref, { editing = Editing.Sub(it) }, { app.add = AddKind.SUB }, columns)
                 "income" -> incomeItems(state, ref, range, { editing = Editing.Income(it) }, { app.add = AddKind.INCOME }, columns)
                 "received" -> { if (state.received.isNotEmpty()) picker(); receivedItems(state, range, { editing = Editing.Received(it) }, { app.add = AddKind.RECEIVED }, columns) }
@@ -237,6 +243,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     if (exporting) ExcelDialog("month") { exporting = false }
     when (val e = editing) {
         is Editing.Sub -> SubscriptionForm(e.sub, { editing = null })
+        is Editing.Repeat -> RepeatForm(e.expense, { editing = null })
         is Editing.Income -> IncomeForm(e.income, { editing = null })
         is Editing.Received -> ReceivedForm(e.item, { editing = null })
         is Editing.Expense -> ExpenseForm(e.expense, { editing = null })

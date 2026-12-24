@@ -45,16 +45,16 @@ internal fun SharesCard(title: String, note: String?, rows: List<Pair<String, Do
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { rows.forEachIndexed { k, (name, n) -> BarRow(name, n / most, whole(n, state), w, top = k == 0) } }
 }
 
-/** Bills and subscriptions: when the money leaves, what a year of it looks like, and the last payments. */
+/** Bills, repeating expenses or subscriptions: when the money leaves, what a year of it looks like, and the last payments. [from] holds only the ones the page is about. */
 @Composable
-internal fun BillsRoom(state: State, ref: String, columns: Int, tasks: Boolean) {
-    val from = if (tasks) state else state.copy(tasks = emptyList())
+internal fun BillsRoom(state: State, ref: String, columns: Int, from: State = state) {
     val soon = remember(state, ref) { Outlook.billsUntil(from, Dates.addDays(ref, 30), ref) }
+    val soonRows = Outlook.onceIfOften(soon)
     val months = remember(state, ref) { Outlook.billMonths(from, 12, ref) }
-    val paid = remember(state) { Engine.expenses(state).filter { it.source == "subscription" || tasks && it.source == "task" }.take(LINES) }
+    val paid = remember(state) { Engine.expenses(from).filter { it.source == "subscription" || it.source == "task" || it.source == "repeat" }.take(LINES) }
     RoomWall("bills-room", columns, buildList<WallTile> {
         if (soon.isNotEmpty()) add("next-30-days" to {
-            RoomCard("Next 30 days", whole(soon.sumOf { it.amount }, state)) { for (o in soon.take(LINES)) RoomLine(o.label, day(o.date, ref), fm(o.amount, state)) }
+            RoomCard("Next 30 days", whole(soon.sumOf { it.amount }, state)) { for (o in soonRows.take(LINES)) RoomLine(o.label, day(o.date, ref), fm(o.amount, state)) }
         })
         if (months.any { it.amount > 0 }) add("by-month" to { MonthsCard("By month", "Next 12 months, ${whole(months.sumOf { it.amount }, state)}", months, state) })
         if (paid.isNotEmpty()) add("last-payments" to { RoomCard("Last payments") { for (e in paid) RoomLine(e.label, Dates.nice(e.date), fm(e.amount, state)) } })

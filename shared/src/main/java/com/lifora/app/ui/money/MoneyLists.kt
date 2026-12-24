@@ -79,7 +79,7 @@ internal fun LazyListScope.expensesItems(
         val cat = state.categories.find { it.id == e.categoryId }
         val manual = state.manualExpenses.find { it.id == e.id }
         val group = if (manual == null && e.source == "group") state.groups.firstOrNull { g -> g.expenses.any { it.id == e.id } } else null
-        val from = if (e.source == "group") "your share" else if (e.source != "manual") "from ${e.source}" else cat?.name
+        val from = if (e.source == "group") "your share" else if (e.source == "repeat") listOfNotNull(cat?.name, "repeats").joinToString(" \u00B7 ") else if (e.source != "manual") "from ${e.source}" else cat?.name
         ListRow(
             e.label, meta = listOfNotNull(Dates.nice(e.date), from).joinToString(" \u00B7 "),
             onClick = if (manual != null) ({ onEdit(manual) }) else if (group != null) ({ openGroup(group.id) }) else null,
@@ -195,7 +195,7 @@ private fun ByKind(by: List<Pair<String, Double>>, state: State) {
 // ---------- Subscriptions (5.7) ----------
 
 internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscription) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
-    val subs = state.subscriptions.sortedBy { Engine.subDue(it) ?: "9999" }
+    val subs = state.subscriptions.filter { !it.isExpense }.sortedBy { Engine.subDue(it) ?: "9999" }
     if (subs.isEmpty()) { item("sub-empty") { TipEmpty("money-subscriptions", onAdd) }; return }
     val live = subs.filter { it.status == SubStatus.ACTIVE || it.status == SubStatus.TRIAL }
     val monthly = live.sumOf { Engine.monthlyEquivalent(it) }
@@ -210,7 +210,7 @@ internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscri
     }
     val anyCheck = subs.any { it.status == SubStatus.ACTIVE }
     cardRows(subs, columns, { it.id }) { s -> SubRow(s, state, ref, anyCheck, onEdit) }
-    if (hasRoom(columns)) item("sub-room") { BillsRoom(state, ref, columns, tasks = false) }
+    if (hasRoom(columns)) item("sub-room") { BillsRoom(state, ref, columns, state.copy(tasks = emptyList(), manualExpenses = emptyList(), subscriptions = subs)) }
 }
 
 @Composable
