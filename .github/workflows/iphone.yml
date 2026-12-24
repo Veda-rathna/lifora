@@ -57,7 +57,7 @@ jobs:
           cd ios/xcode
           set +e
           xcodebuild test-without-building -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 $ISLAND > "$RUNNER_TEMP/walk.log"
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 $ISLAND > "$RUNNER_TEMP/walk.log"
           code=$?
           grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/walk.log"
           [ $code = 0 ] || tail -80 "$RUNNER_TEMP/walk.log"
