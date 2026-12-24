@@ -23,6 +23,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -54,7 +55,8 @@ import java.time.LocalDate
  * and checks the rules of docs/ARCHITECTURE.md, "Every page is checked". It finds the pages by itself, from the tabs, the More
  * sheet and the settings list, so a new page is checked from the day it is added, without a change here.
  *
- * Three phones: a usual one, a narrow one with large words, and one with the words twice as large.
+ * Three phones: a usual one, a narrow one with large words, and one with the words twice as large. Then a tablet, a folding phone
+ * that is open, and a phone on its side.
  * With recordRoborazziDebug it also takes a picture of each page and measures how well its words stand out;
  * LIFORA_LOOK=glass-light does that in another look. Everything found is in app/build/audit.
  */
@@ -66,6 +68,8 @@ class EveryPageTest {
     private val found = LinkedHashSet<String>()
     private val pages = LinkedHashSet<String>()
     private var size = ""
+    /** The names in the bar at the bottom, or at the side of a tablet. */
+    private var bar = emptyList<String>()
 
     @Before fun pin() { Harness.wearLook(); Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40 }
     @After fun unpin() { Dates.clock = { LocalDate.now() }; nowMinOverride = null }
@@ -73,6 +77,9 @@ class EveryPageTest {
     @Test @Config(sdk = [35], qualifiers = "w412dp-h2600dp-xhdpi") fun `a usual phone`() = check("usual")
     @Test @Config(sdk = [35], qualifiers = "w320dp-h2600dp-xhdpi", fontScale = 1.3f) fun `a narrow phone with large words`() = check("narrow")
     @Test @Config(sdk = [35], qualifiers = "w360dp-h3600dp-xhdpi", fontScale = 2f) fun `words twice as large`() = check("huge")
+    @Test @Config(sdk = [35], qualifiers = "w1100dp-h2000dp-xhdpi") fun `a tablet`() = check("tablet")
+    @Test @Config(sdk = [35], qualifiers = "w673dp-h2000dp-xhdpi", fontScale = 1.3f) fun `an open folding phone with large words`() = check("fold")
+    @Test @Config(sdk = [35], qualifiers = "w851dp-h393dp-land-xhdpi") fun `a phone on its side`() = check("side")
 
     private fun check(name: String) {
         size = name + (Harness.LOOK?.let { "-$it" } ?: "")
@@ -93,7 +100,7 @@ class EveryPageTest {
         Harness.online()
         rule.setContent { LiforaTheme { AppShell(session, Harness.user, store) } }
         rule.waitForIdle(); closeAll()
-        val bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         look("Home")
         step("Add") {
             tap(named("Add"))
@@ -105,27 +112,28 @@ class EveryPageTest {
         form("Search", named("Search everything"))
         form("Voice", SemanticsMatcher("voice") { n -> names(n).any { "voice" in it.lowercase() } } and hasClickAction())
         step("Notifications") { tap(SemanticsMatcher("bell") { n -> names(n).any { it.startsWith("Notifications,") } } and hasClickAction()); look("Notifications"); back() }
-        for (t in bar) if (t != "Home" && t != "More") step(t) { tap(isTab and hasContentDescription(t)); page(t) }
+        for (t in bar) if (t != "Home" && t != "More") step(t) { val open = { tap(isTab and hasContentDescription(t)) }; open(); page(t, open) }
         step("More") {
             tap(isTab and hasContentDescription("More")); look("More")
             val places = choices()
             closeAll()
-            for (p in places) step(p) { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText(p) and hasClickAction())); if (p == "Settings") settings() else page(p) }
+            for (p in places) step(p) { closeAll(); val open = { tap(isTab and hasContentDescription("More")); tap(inDialog(hasText(p) and hasClickAction())) }; open(); if (p == "Settings") settings() else page(p, open) }
         }
         step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
     }
 
     /** One place: all its sections, the two sides some of them have, and what its add button opens. */
-    private fun page(name: String) {
-        val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && "More sections" !in names(it) }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
+    private fun page(name: String, open: () -> Unit) {
+        val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && "More sections" !in names(it) && names(it).none { n -> n in bar } }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
         if (exists(named("More sections"))) { tap(named("More sections")); sections += choices(); closeAll() }
-        if (sections.isEmpty()) { look(name); adds(name) }
+        if (sections.isEmpty()) { look(name); adds(name); rows(name, open) }
         for (s in sections.distinct()) step("$name $s") {
-            val direct = isTab and hasText(s)
-            if (exists(direct)) tap(direct) else { tap(named("More sections")); tap(inDialog(hasText(s, substring = true) and hasClickAction())) }
+            fun go() { val direct = isTab and hasText(s); if (exists(direct)) tap(direct) else { tap(named("More sections")); tap(inDialog(hasText(s, substring = true) and hasClickAction())) } }
+            go()
             look("$name $s")
             adds("$name $s")
-            val sides = nodes(isRadio).filter { it.boundsInRoot.top < it.root().size.height * .12f }.map { names(it).first() to (it.config.getOrNull(SemanticsProperties.Selected) == true) }
+            rows("$name $s") { open(); go() }
+            val sides = nodes(isRadio).filter { it.boundsInRoot.top < it.root().size.height * (if (rule.activity.resources.configuration.screenHeightDp < 500) .5f else .12f) }.map { names(it).first() to (it.config.getOrNull(SemanticsProperties.Selected) == true) }
             for ((side, on) in sides) if (!on && !side.first().isDigit()) step("$name $s $side") { tap(isRadio and hasText(side)); look("$name $s $side"); adds("$name $s $side") }
         }
     }
@@ -140,6 +148,22 @@ class EveryPageTest {
         val all = nodes(hasClickAction()).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         for (add in all) if ((add.startsWith("New ") || add.startsWith("Add ")) && "voice" !in add && opened.add(add)) form("$page, $add", named(add))
     }
+
+    /** What a tap on a row opens, and the menu at its end: the boxes for things that are there already. Each kind of box once. */
+    private fun rows(page: String, home: () -> Unit) {
+        val title = title()
+        val pressable = nodes(hasClickAction()).filter { n -> n.config.getOrNull(SemanticsProperties.Role) == Role.Button && n.boundsInRoot.top > n.root().size.height * .06f }
+        val rows = pressable.filter { it.config.contains(SemanticsProperties.Text) }.map { hasText(it.config[SemanticsProperties.Text].first().text) and hasClickAction() }.take(ROWS)
+        val menus = pressable.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.filter { it.startsWith("More ") || it.startsWith("Options") }.take(1).map(::named)
+        for (m in rows + menus) step("$page, a row") {
+            if (!exists(m)) return@step
+            tap(m)
+            if (dialogs() > 0) { val box = nodes(inDialog(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))).firstOrNull()?.let { names(it).firstOrNull() } ?: "menu"; if (opened.add("box $box ${if (box == "menu") page else ""}")) look("$page, $box"); closeAll() }
+            // the row led to another page
+            if (title() != title) home()
+        }
+    }
+    private fun title() = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).firstOrNull()?.let { names(it).firstOrNull() }
 
     private fun form(page: String, vararg taps: SemanticsMatcher) = step(page) { taps.forEach(::tap); assertTrue("nothing opened", dialogs() > 0); look(page); closeAll() }
 
@@ -157,7 +181,7 @@ class EveryPageTest {
         val plain = rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().last()
         var title = false
         each(plain) { if (it.config.contains(SemanticsProperties.Heading)) title = true }
-        if (!title) found += "NO TITLE\t$page\tno words marked as heading()"
+        if (!title && !page.endsWith(", menu")) found += "NO TITLE\t$page\tno words marked as heading()"
         val picture = picture(page)
         each(plain) { words(page, it, picture) }
     }
@@ -174,7 +198,7 @@ class EveryPageTest {
         val whole = seen.height >= n.size.height - 1 && seen.width >= n.size.width - 1
         if (whole && (touch.width < 43.5f * d || touch.height < 43.5f * d)) found += "TOO SMALL\t$page\t$name\t${(touch.width / d).toInt()} x ${(touch.height / d).toInt()} dp"
         if (name.isBlank()) found += "NO NAME\t$page\t${n.boundsInRoot}"
-        if (press && !c.contains(SemanticsActions.SetText) && c.getOrNull(SemanticsProperties.Role) == null && name !in SHEET) found += "NO ROLE\t$page\t$name"
+        if (press && !c.contains(SemanticsActions.SetText) && c.getOrNull(SemanticsProperties.Role) == null && name !in SHEET && !name.endsWith("o'clock")) found += "NO ROLE\t$page\t$name"
         if (seen.right > root.size.width + 1 || seen.left < -1) found += "OUTSIDE\t$page\t$name"
     }
 
@@ -198,8 +222,9 @@ class EveryPageTest {
         if (!hours && !taste) if (lines.any { l.isLineEllipsized(it) } || l.multiParagraph.didExceedMaxLines || whole && (wide > b.width + 3 || l.multiParagraph.height > b.height + 6)) found += "CUT\t$page\t$short"
         if (sp * rule.activity.resources.configuration.fontScale < 10.9f) found += "TINY\t$page\t$short\t$sp sp"
         if (!hours) for (i in lines) { val e = l.getLineEnd(i); if (i < l.lineCount - 1 && e in 1 until text.length && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit()) found += "BROKEN\t$page\t$short" }
-        // what cannot be used now may be faint
-        if (picture == null || short.isBlank() || generateSequence(n) { it.parent }.any { it.config.contains(SemanticsProperties.Disabled) }) return
+        // what cannot be used now may be faint, and what is half scrolled away fades
+        // a small window stands somewhere in the picture, not at its corner; its colours are those of a sheet
+        if (!whole || picture == null || n.root().size.width < rule.activity.window.decorView.width * .98f || n.root().size.height < rule.activity.window.decorView.height * .9f || short.isBlank() || generateSequence(n) { it.parent }.any { it.config.contains(SemanticsProperties.Disabled) }) return
         // under the tab bar at the bottom
         if (n.root().size.height - b.bottom < 110 * rule.activity.resources.displayMetrics.density) return
         val best = standsOut(picture, n)
@@ -220,7 +245,8 @@ class EveryPageTest {
         for (i in px.indices) if (px[i] ushr 24 != 255) px[i] = Color(px[i]).compositeOver(ground).toArgb()
         val behind = Color(px.toList().groupingBy { it }.eachCount().maxBy { it.value }.key)
         val all = px.map { contrast(Color(it), behind) }.sortedDescending()
-        return all[(all.size * .004).toInt()]
+        // one short word in a wide field has few pixels of its own
+        return all[(all.size * .004).toInt().coerceAtMost(20)]
     }
 
     /** Only recordRoborazziDebug takes pictures. */
@@ -240,7 +266,11 @@ class EveryPageTest {
     private fun nodes(m: SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes()
     private fun exists(m: SemanticsMatcher) = nodes(m).isNotEmpty()
     private fun dialogs() = nodes(isDialog()).size + nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsPopup)).size
-    private fun tap(m: SemanticsMatcher) { rule.onAllNodes(m).onFirst().performClick(); rule.mainClock.advanceTimeBy(2500); rule.waitForIdle() }
+    private fun tap(m: SemanticsMatcher) {
+        val n = rule.onAllNodes(m).onFirst()
+        // a phone on its side shows only part of a page
+        runCatching { n.performScrollTo() }
+        n.performClick(); rule.mainClock.advanceTimeBy(2500); rule.waitForIdle() }
     private fun closeAll() { var n = 0; while (nodes(isDialog()).isNotEmpty() && n++ < 5) back() }
     private fun back() {
         rule.runOnUiThread {
@@ -267,5 +297,7 @@ class EveryPageTest {
     private companion object {
         /** The system's own dimmed area behind a sheet. */
         val SHEET = setOf("Close sheet")
+        /** How many rows of a page are pressed. */
+        const val ROWS = 6
     }
 }

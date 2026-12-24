@@ -22,7 +22,8 @@ import org.robolectric.shadows.ShadowWindowManagerImpl
 
 /** The timer's pill over other apps: only for those who want it, with Android's permission, and only while Lifora is not in front. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+// a plain app: Lifora's own start loads its data in the background and, with nobody signed in, takes the timer away in the middle of the test
+@Config(sdk = [35], application = android.app.Application::class)
 class FocusOverTest {
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
     private val settings = Settings()
@@ -36,7 +37,7 @@ class FocusOverTest {
     }
 
     /** A test before this one may have left the app in front. */
-    @Before fun away() { if (app.currentState.isAtLeast(Lifecycle.State.STARTED)) app.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
+    @Before fun away() { FocusOver.start(ctx); if (app.currentState.isAtLeast(Lifecycle.State.STARTED)) app.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
     @After fun gone() { FocusOver.set(ctx, false); FocusOver.sync(ctx, null, null, null) }
 
     @Test fun onlyWhenWantedAllowedAndLiforaIsNotInFront() {

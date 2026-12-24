@@ -14,7 +14,7 @@ sdk.dir=/path/to/Android/Sdk
 | --- | --- |
 | `./gradlew assembleDebug` | Debug APK: `app/build/outputs/apk/debug/app-debug.apk` |
 | `./gradlew testDebugUnitTest` | All unit tests (rules, sync, merge) |
-| `./gradlew :app:testDebugUnitTest --tests '*EveryPageTest*'` | Opens every page at three sizes and looks for cut, faint or unreadable words and buttons without a name (ARCHITECTURE.md, "Every page is checked") |
+| `./gradlew :app:testDebugUnitTest --tests '*EveryPageTest*'` | Opens every page at six sizes and looks for cut, faint or unreadable words and buttons without a name (ARCHITECTURE.md, "Every page is checked") |
 | `./gradlew recordRoborazziDebug` | Screenshots of every screen on 7 device sizes: `app/build/outputs/roborazzi/` |
 | `./gradlew assembleRelease` | Signed release APK (needs `keystore.properties`) |
 | `./gradlew bundleRelease` | Play Store bundle (`.aab`) |

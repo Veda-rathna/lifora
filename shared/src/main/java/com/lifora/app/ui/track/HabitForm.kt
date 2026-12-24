@@ -111,7 +111,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
                     val c = parseHexColor(hex)
                     Box(
                         (if (IS_COMPUTER) Modifier.width(44.dp) else Modifier.weight(1f)).heightIn(min = Space.tap).clickable(role = Role.RadioButton) { h = h.copy(color = hex) }
-                            .semantics { selected = on; contentDescription = "Colour $hex" },
+                            .semantics { selected = on; contentDescription = com.lifora.app.ui.components.colourName(hex) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(if (IS_COMPUTER) 28.dp else 34.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {

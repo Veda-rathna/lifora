@@ -38,6 +38,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.IS_COMPUTER
@@ -87,7 +89,7 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
                     text = { Text(it.label, color = if (it.danger) Lc.bad else Lc.ink) },
                     leadingIcon = it.icon?.let { ic -> { Icon(ic, null, tint = if (it.danger) Lc.bad else Lc.muted) } },
                     onClick = { open = false; it.onClick() },
-                    modifier = if (IS_COMPUTER) Modifier.height(Space.tap).padding(horizontal = 6.dp).clip(Corners.Pill) else Modifier.heightIn(min = Space.tap),
+                    modifier = (if (IS_COMPUTER) Modifier.height(Space.tap).padding(horizontal = 6.dp).clip(Corners.Pill) else Modifier.heightIn(min = Space.tap)).semantics { role = Role.Button },
                 )
             }
         }
