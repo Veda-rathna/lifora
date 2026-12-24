@@ -47,7 +47,8 @@ object NotifyRuntime {
                     Session.Auth.SignedOut -> flowOf(null)
                 }
             }
-            states.collect { if (it == null) FocusLive.hide(app); runCatching { scheduler.reschedule(it) } }
+            // the timer's pill is a window: only the main thread may take it away
+            states.collect { if (it == null) s.launch(Dispatchers.Main) { FocusLive.hide(app) }; runCatching { scheduler.reschedule(it) } }
         }
     }
 
