@@ -27,7 +27,8 @@ struct FocusActivity: Widget {
             } compactLeading: {
                 TimerRing(state: a.state, over: a.isStale, width: 3).frame(width: 22, height: 22)
             } compactTrailing: {
-                Clock(state: a.state, over: a.isStale, size: 14).frame(maxWidth: a.state.long ? 58 : 44)
+                // a counting text asks for all the width there is, which would stretch the island across the screen
+                Clock(state: a.state, over: a.isStale, size: 14).multilineTextAlignment(.trailing).frame(width: a.state.long ? 56 : 42, alignment: .trailing)
             } minimal: {
                 TimerRing(state: a.state, over: a.isStale, width: 3).frame(width: 22, height: 22)
             }
