@@ -70,10 +70,10 @@ internal fun SubTitle(text: String, modifier: Modifier = Modifier, gap: Dp = Spa
     CardTitle(text, modifier.padding(bottom = gap))
 }
 
-/** Cards that can be moved ([MoveWall]): side by side from 820dp, stacked below it (web .two-col). On a computer each card moves up under the one above it. */
+/** Cards that can be moved ([MoveWall]): side by side from 820dp, stacked below it (web .two-col). Each card moves up under the one above it. */
 @Composable
 internal fun TwoCol(place: String, tiles: List<WallTile>) =
-    if (IS_COMPUTER) MoveWall(place, tiles, pageColumns()) else MoveWall(place, tiles, if (screenWidthDp() >= 820) 2 else 1, lines = true)
+    MoveWall(place, tiles, if (IS_COMPUTER) pageColumns() else if (screenWidthDp() >= 820) 2 else 1)
 
 /** Width of the widest of [texts], so a column of dates or amounts lines up at any text size. */
 @Composable

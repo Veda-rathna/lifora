@@ -165,8 +165,8 @@ internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscri
     val trials = subs.count { it.status == SubStatus.TRIAL }
     item("sub-head") {
         val items = listOfNotNull(
-            if (monthly != 0.0) StatItem("Per month", fm(monthly, state), "${live.size} active" + if (trials > 0) ", $trials ${if (trials == 1) "trial" else "trials"}" else "") else null,
-            if (monthly != 0.0) StatItem("Per year", fm(monthly * 12, state)) else null,
+            if (monthly != 0.0) StatItem("Per month", fm(Math.round(monthly).toDouble(), state), "${live.size} active" + if (trials > 0) ", $trials ${if (trials == 1) "trial" else "trials"}" else "") else null,
+            if (monthly != 0.0) StatItem("Per year", fm(Math.round(monthly * 12).toDouble(), state)) else null,
             if (trials > 0 && monthly == 0.0) StatItem("Trials", "$trials", "running") else null,
         )
         if (items.isNotEmpty()) StatPanel(items)

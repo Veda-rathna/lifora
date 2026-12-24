@@ -72,7 +72,7 @@ fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolea
     val at by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = .7f, stiffness = 480f), label = "switch")
     val mid = 1f - kotlin.math.abs(at.coerceIn(0f, 1f) * 2f - 1f)
     Box(
-        modifier.size(width = 50.dp, height = 28.dp).alpha(if (enabled) 1f else .4f).glass(c, CircleShape, lerp(c.glass, c.accent, at.coerceIn(0f, 1f))),
+        modifier.size(width = 50.dp, height = 28.dp).alpha(if (enabled) 1f else .4f).glass(c, CircleShape, lerp(c.pill, c.accent, at.coerceIn(0f, 1f))),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(

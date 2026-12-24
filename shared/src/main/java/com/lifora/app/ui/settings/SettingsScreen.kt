@@ -189,7 +189,7 @@ private fun VersionLine() {
     if (!IS_COMPUTER) {
         val web = androidx.compose.ui.platform.LocalUriHandler.current
         // openUri throws where there is no browser
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GhostButton("Privacy policy", { runCatching { web.openUri(PRIVACY) } }) }
+        Box(Modifier.fillMaxWidth().padding(top = Space.xs), contentAlignment = Alignment.Center) { GhostButton("Privacy policy", { runCatching { web.openUri(PRIVACY) } }) }
     }
 }
 

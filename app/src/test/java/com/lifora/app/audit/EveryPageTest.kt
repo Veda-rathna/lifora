@@ -138,6 +138,12 @@ class EveryPageTest {
             rows("$name $s") { open(); go() }
             val sides = nodes(isRadio).filter { it.boundsInRoot.top < it.root().size.height * (if (rule.activity.resources.configuration.screenHeightDp < 500) .5f else .12f) }.map { names(it).first() to (it.config.getOrNull(SemanticsProperties.Selected) == true) }
             for ((side, on) in sides) if (!on && !side.first().isDigit()) step("$name $s $side") { tap(isRadio and hasText(side)); look("$name $s $side"); adds("$name $s $side") }
+            // where the sides do not fit beside each other they are a list to choose from, with the open one's name on it
+            val list = SemanticsMatcher("sides as a list") { n -> names(n).any { it == "Choose: $s" } } and hasClickAction()
+            if (exists(list)) {
+                tap(list); val all = choices(); closeAll()
+                for (side in all) if (side != s) step("$name $s $side") { open(); go(); tap(list); tap(inDialog(hasText(side) and hasClickAction())); look("$name $s $side"); adds("$name $s $side") }
+            }
         }
     }
 

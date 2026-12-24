@@ -188,16 +188,20 @@ private fun Lines(rows: List<@Composable () -> Unit>, two: Boolean) {
 @Composable
 private fun Part(name: String, color: Color?, amount: String, percent: String, under: Boolean, quiet: Boolean, open: Boolean? = null) {
     val ink = if (quiet) Lc.muted else Lc.ink
+    val arrow: @Composable () -> Unit = { if (open != null) Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp), tint = Lc.muted) }
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(color ?: Color.Transparent))
         if (under) Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("$amount \u00B7 $percent", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         } else {
-            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // the arrow stands at the name, so the amounts stay below each other
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Text(name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                arrow()
+            }
             Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = ink, maxLines = 1, softWrap = false)
         }
-        if (open != null) Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp), tint = Lc.muted)
-        if (!under) Text(percent, Modifier.width(40.dp * LocalDensity.current.fontScale), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
+        if (under) arrow() else Text(percent, Modifier.width(40.dp * LocalDensity.current.fontScale), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }
