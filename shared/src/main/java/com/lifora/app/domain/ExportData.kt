@@ -143,7 +143,7 @@ object ExportData {
         for (s in st.subscriptions) if (s.status != "cancelled") bills.add(linkedMapOf("name" to s.name, "amount" to s.amount, "next" to s.nextRenewal, "repeat" to "Every ${Dates.unitLabel(s.cycleEvery, s.cycleUnit)}", "autopay" to if (s.autopay == true) "Yes" else "No"))
         add("Bills", listOf(col("name", "Bill", "string", 30), col("amount", "Amount", "money", 12), col("next", "Next date", "date", 13), col("repeat", "Repeats", "string", 16), col("autopay", "Autopay", "string", 9)), bills)
 
-        val sourceWord = mapOf("task" to "Task cost", "service" to "Service", "subscription" to "Subscription", "manual" to "Manual", "group" to "Group share")
+        val sourceWord = mapOf("task" to "Task cost", "service" to "Service", "subscription" to "Subscription", "repeat" to "Repeating", "manual" to "Manual", "group" to "Group share")
         add("Expenses", listOf(col("date", "Date", "date", 13), col("amount", "Amount", "money", 12), col("category", "Category"), col("note", "Note", "string", 34), col("source", "Source", "string", 14)),
             Engine.expenses(st).filter { inR(it.date, range) }.map { e ->
                 linkedMapOf("date" to e.date, "amount" to e.amount, "category" to catName(e.categoryId), "note" to e.label, "source" to sourceWord[e.source])
@@ -160,7 +160,7 @@ object ExportData {
                 .map { x -> linkedMapOf("date" to x.date, "kind" to (kindWord[x.kind] ?: x.kind), "from" to (x.from ?: ""), "amount" to x.amount, "note" to (x.note ?: "")) })
 
         add("Subscriptions", listOf(col("name", "Name", "string", 28), col("amount", "Amount", "money", 12), col("cycle", "Every", "string", 12), col("next", "Next date", "date", 13), col("status", "Status", "string", 10), col("category", "Category"), col("autopay", "Autopay", "string", 9)),
-            st.subscriptions.map { s -> linkedMapOf("name" to s.name, "amount" to s.amount, "cycle" to Dates.unitLabel(s.cycleEvery, s.cycleUnit), "next" to s.nextRenewal, "status" to cap(s.status), "category" to catName(s.categoryId), "autopay" to if (s.autopay == true) "Yes" else "No") })
+            st.subscriptions.filter { !it.isExpense }.map { s -> linkedMapOf("name" to s.name, "amount" to s.amount, "cycle" to Dates.unitLabel(s.cycleEvery, s.cycleUnit), "next" to s.nextRenewal, "status" to cap(s.status), "category" to catName(s.categoryId), "autopay" to if (s.autopay == true) "Yes" else "No") })
 
         add("Budgets", listOf(col("name", "Budget", "string", 26), col("category", "Category"), col("period", "Period", "string", 10), col("limit", "Limit", "money", 12), col("spent", "Spent this period", "money", 16), col("left", "Left", "money", 12), col("warn", "Warn at (%)", "number", 11)),
             st.budgets.map { b ->
@@ -249,6 +249,7 @@ object ExportData {
             if (t.status == "active" && !t.dueDate.isNullOrEmpty() && Finance.inRange(t.dueDate, range)) billsDue.add(BillLine(t.title, t.dueDate, amount))
         }
         for (s in st.subscriptions) {
+            if (s.isExpense) for (e in st.manualExpenses) if (e.repeatId == s.id && Finance.inRange(e.date, range)) billsPaid.add(BillLine(s.name, e.date, e.amount))
             for (p in s.payments) if (Finance.inRange(p.date, range)) billsPaid.add(BillLine(s.name, p.date, p.amount))
             if ((s.status == "active" || s.status == "trial") && Finance.inRange(s.nextRenewal, range)) billsDue.add(BillLine(s.name, s.nextRenewal, s.amount))
         }

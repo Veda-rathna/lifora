@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.lifora.app.domain.Accounts
+import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
@@ -48,16 +49,21 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
     val state = appState()
     val cur = state.settings.money
     var e by remember { mutableStateOf(expense ?: (initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ManualExpense(Ids.uid(), today(), 0.0, "food")).let { it.copy(accountId = it.accountId ?: Accounts.defaultFrom(state)) }) }
+    // an expense that comes from a repeating one already repeats; any other can start to
+    val from = e.repeatId?.let { id -> state.subscriptions.find { it.id == id } }
+    var again by remember { mutableStateOf<Subscription?>(null) }
     val hint = if (expense == null && e.amount > 0) Finance.budgetHint(state, e.categoryId ?: "", e.amount) else null
     val catName = state.categories.find { it.id == e.categoryId }?.name ?: hint?.name
 
     AddSheet(
         title = if (expense != null) "Edit expense" else "Add expense", onClose = onClose, saveEnabled = e.amount > 0,
         onSave = {
+            val rule = again?.copy(name = e.note?.trim()?.ifEmpty { null } ?: state.categories.find { it.id == e.categoryId }?.name ?: "Expense")
             app.update { st ->
-                st.copy(manualExpenses = st.manualExpenses.replaceOrAddFirst({ it.id == e.id }, e))
+                val saved = st.copy(manualExpenses = st.manualExpenses.replaceOrAddFirst({ it.id == e.id }, e))
+                if (rule == null) saved else Bills.startRepeating(saved, e, rule)
             }
-            app.toast(if (expense != null) "Expense saved" else "Expense added"); onClose()
+            app.toast(if (rule != null) "Saved, repeats ${repeatWords(rule)}" else if (expense != null) "Expense saved" else "Expense added"); onClose()
         },
         deleteLabel = if (expense != null) "Delete" else null,
         onDelete = {
@@ -88,8 +94,13 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
         }
         Grid2(
             { DateField(e.date, { v -> if (v != null) e = e.copy(date = v) }, label = "Date") },
-            { LTextField(e.note ?: "", { e = e.copy(note = it.ifEmpty { null }) }, label = "Note", placeholder = "e.g. Vegetables") },
+            { LTextField(e.note ?: "", { e = e.copy(note = it.ifEmpty { null }) }, label = "Note", placeholder = if (again != null) "e.g. Rent" else "e.g. Vegetables") },
         )
+        if (from != null) Note("Comes from the repeating expense ${from.name}. Changes here are for this one only.")
+        else {
+            ToggleRow("Repeats", again != null, { on -> again = if (on) newRepeat(state) else null })
+            again?.let { s -> RepeatFields(s, { again = it }, e.date) }
+        }
     }
 }
 
@@ -170,7 +181,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
 
 /** Past payments, one per line. */
 @Composable
-private fun PaymentList(title: String, list: List<Payment>, currency: MoneyStyle) {
+internal fun PaymentList(title: String, list: List<Payment>, currency: MoneyStyle) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         for (p in list) Note("${Dates.nice(p.date, true)} \u00B7 ${money(p.amount, currency)}")

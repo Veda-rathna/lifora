@@ -6,8 +6,8 @@ import org.junit.Test
 class TipsTest {
     @Test
     fun entryCountMatchesWebTips() {
-        // The 29 of remember-app/src/tips.ts, plus money-accounts (Android only).
-        assertEquals(30, Tips.TIPS.size)
+        // The 29 of remember-app/src/tips.ts, plus money-accounts and money-repeats (not on the web).
+        assertEquals(31, Tips.TIPS.size)
     }
 
     @Test

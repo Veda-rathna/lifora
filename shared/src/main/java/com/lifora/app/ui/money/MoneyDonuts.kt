@@ -69,8 +69,11 @@ internal fun incomeDonut(state: State, ref: String): WallTile? {
 /** What each bill takes in a usual month. */
 internal fun billsDonut(state: State) = tile("each-month", "What costs most", "In a usual month", "Bills", Bills.bills(state).map { Share(it.name, it.monthly) }, state)
 
+/** The same for what repeats and is not a subscription. */
+internal fun repeatDonut(state: State) = tile("each-month", "What costs most", "In a usual month", "In all", Bills.bills(state).filter { it.repeats }.map { Share(it.name, it.monthly) }, state)
+
 internal fun subsDonut(state: State) = tile("each-month", "What costs most", "In a usual month", "In all",
-    state.subscriptions.filter { it.status == SubStatus.ACTIVE || it.status == SubStatus.TRIAL }.map { Share(it.name, Engine.monthlyEquivalent(it)) }, state)
+    state.subscriptions.filter { !it.isExpense && (it.status == SubStatus.ACTIVE || it.status == SubStatus.TRIAL) }.map { Share(it.name, Engine.monthlyEquivalent(it)) }, state)
 
 /** What was spent this month without a budget that watches it. */
 internal fun unbudgetedDonut(state: State, ref: String): WallTile? {

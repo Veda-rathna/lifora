@@ -43,7 +43,7 @@ object Outlook {
         for (s in st.subscriptions) {
             if (s.status == SubStatus.CANCELLED || s.status == SubStatus.PAUSED) continue
             val first = Engine.subDue(s) ?: continue
-            for (d in dates(first, ref, end) { Dates.addInterval(it, s.cycleEvery, s.cycleUnit, s.anchorDay) }) out += Obligation(d, s.name, s.amount)
+            for (d in dates(first, ref, end) { Dates.addInterval(it, s.cycleEvery, s.cycleUnit, s.anchorDay) }) if (Engine.runsOn(s, d)) out += Obligation(d, s.name, s.amount)
         }
         for (t in st.tasks) {
             val amount = t.amount
@@ -53,6 +53,13 @@ object Outlook {
             for (d in dates(due, ref, end, r?.let { rule -> { d: String -> ScheduleRules.stepRecurrence(d, rule) } })) out += Obligation(d, t.title, amount)
         }
         return out.sortedBy { it.date }
+    }
+
+    /** [all] to show as a list: what comes more than four times in it (milk every morning) stands there once, with its first date. */
+    fun onceIfOften(all: List<Obligation>): List<Obligation> {
+        val often = all.groupingBy { it.label }.eachCount().filterValues { it > 4 }.keys
+        val seen = HashSet<String>()
+        return all.filter { it.label !in often || seen.add(it.label) }
     }
 
     /** What the bills come to in this month and the ones after it, [n] in all. */

@@ -36,7 +36,7 @@ enum class Tab(val route: String, val label: String) {
 }
 
 /** What the Add menu and page add buttons can open (App.tsx AddKind). */
-enum class AddKind { MENU, TASK, ASSET, SUB, EXPENSE, INCOME, RECEIVED, IMPORT, TEMPLATE, HABIT, MONEY_MENU, TRANSFER, ACCOUNT }
+enum class AddKind { MENU, TASK, ASSET, SUB, EXPENSE, INCOME, RECEIVED, IMPORT, TEMPLATE, HABIT, MONEY_MENU, TRANSFER, ACCOUNT, REPEAT }
 
 /** How long a ticked row stays to show its tick, cross out its title and fold away. */
 const val LEAVE_MS = 620L

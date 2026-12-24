@@ -105,6 +105,17 @@ received money, a subscription payment and a paid bill; `State.transfers` moves 
 income. Always show `Accounts.balance(...)`, never `account.balance`; to type in a new figure use `Accounts.withBalance`.
 Not linked: service costs, Owed, Groups and savings deposits.
 
+## Repeating expenses
+
+Rent, school fees, house help, milk: what comes back and is not a subscription. It is a `Subscription` with `kind = "expense"` (`isExpense`), so bills, reminders, the calendar and widgets know it without
+more work. `domain/Bills.kt`, `ui/add/RepeatForm.kt`, `RepeatTest`.
+
+- Each payment is an ordinary `ManualExpense` with `repeatId`, so it can be corrected or deleted alone; `payments` stays empty. Its id is made from the due date (`Bills.expenseId`), so two devices that
+  add it by themselves add it once. Always tick with `Bills.pay` and take back with `Bills.unpay`, never `renewSub` directly.
+- Autopay adds it on its day and then it asks for nothing (no reminder, not on Home); without autopay it waits for a tick. After `ends` it is "Ended".
+- Money, Bills, Repeating lists these and also the tasks with an amount that come back. "Repeats" in the expense form starts one (`Bills.startRepeating`).
+- A daily one stays out of the calendar, and lists of what is to come show it once (`Outlook.onceIfOften`).
+
 ## Currency
 
 `domain/Money.kt`. One currency for the whole app (`Settings.currency`) plus four optional choices about how amounts look; changing it never converts
@@ -259,7 +270,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   keep working. `app.open(place)` starts a place afresh; `app.go(tab, focus)` is for links to one item.
 - Habits, Goals, Focus and Progress (Week review, Balance, Insights) are the web's Track tab. Assets and Renewals are its Assets tab.
 - Money has nine tabs (`MONEY_TABS`) for the web's 14 sections. Sections that belong together share a tab with a `Segmented` switch on top:
-  Expenses/Report, Bills/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
+  Expenses/Report, Bills/Repeating/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
 - Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
   Done (Done/Archived).
 - Settings is a list of nine pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.

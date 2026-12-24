@@ -63,7 +63,7 @@ data class Item(
     val amount: Double? = null,
 )
 
-/** source: 'task' | 'service' | 'subscription' | 'manual' | 'group' */
+/** source: 'task' | 'service' | 'subscription' | 'manual' | 'repeat' | 'group' */
 data class Expense(val date: String, val amount: Double, val label: String, val categoryId: String? = null, val source: String, val id: String? = null)
 
 data class Obligation(val date: String, val label: String, val amount: Double)
@@ -238,6 +238,9 @@ object Engine {
         return "ok"
     }
 
+    /** Whether [date] is still within the time a repeating expense runs. */
+    fun runsOn(s: Subscription, date: String): Boolean = s.ends.isNullOrEmpty() || date <= s.ends
+
     /** Mark a subscription renewed on [on]: next renewal date, a payment record. Returns the changed subscription. */
     fun renewSub(s: Subscription, on: String = Dates.today()): Subscription {
         val next = Dates.addInterval(s.nextRenewal, s.cycleEvery, s.cycleUnit, s.anchorDay)
@@ -311,10 +314,11 @@ object Engine {
         }
         for (s in st.subscriptions) {
             val d = subDue(s) ?: continue
+            if (s.isExpense && s.autopay == true) continue // adds itself: nothing to do
             out += Item(
                 key = "subscription:${s.id}", kind = "subscription", id = s.id,
-                title = if (s.status == SubStatus.TRIAL) "${s.name} trial ends" else "${s.name} renews",
-                detail = "Subscription", date = d, status = subStatus(s, ref), snoozedUntil = s.snoozedUntil, amount = s.amount,
+                title = if (s.status == SubStatus.TRIAL) "${s.name} trial ends" else if (s.isExpense) "${s.name} due" else "${s.name} renews",
+                detail = if (s.isExpense) "Repeating expense" else "Subscription", date = d, status = subStatus(s, ref), snoozedUntil = s.snoozedUntil, amount = s.amount,
             )
         }
         for (a in st.assets) {
@@ -427,6 +431,12 @@ object Engine {
         }
         for (s in st.subscriptions) {
             val due = subDue(s) ?: continue
+            if (s.isExpense) {
+                if (s.autopay == true) continue
+                if (due < ref) push("sub:${s.id}:$due:over", "subscription", s.id, "${s.name} is not marked paid", "It was due on $due")
+                else offsetsFire(due, s.reminders) { o -> push("sub:${s.id}:$due:$o", "subscription", s.id, if (due == ref) "${s.name} is due today" else "${s.name} is due soon", "${jsNumToString(s.amount)} due on $due") }
+                continue
+            }
             if (due < ref) push("sub:${s.id}:$due:over", "subscription", s.id, "${s.name}: renewal date passed", "Mark it renewed or cancelled")
             else offsetsFire(due, if (s.status == SubStatus.TRIAL) listOf(1, 3) else s.reminders) { o ->
                 push(
@@ -501,7 +511,7 @@ object Engine {
             }
         }
         for (s in st.subscriptions) for (p in s.payments) out += Expense(p.date, p.amount, s.name, s.categoryId, "subscription")
-        for (m in st.manualExpenses) out += Expense(m.date, m.amount, m.note?.takeIf { it.isNotEmpty() } ?: "Expense", m.categoryId, "manual", m.id)
+        for (m in st.manualExpenses) out += Expense(m.date, m.amount, m.note?.takeIf { it.isNotEmpty() } ?: "Expense", m.categoryId, if (m.repeatId.isNullOrEmpty()) "manual" else "repeat", m.id)
         // your own share of shared-group spending (trips), when the group counts it
         for (g in st.groups) {
             if (!g.countMyShare) continue
@@ -521,7 +531,7 @@ object Engine {
             if (s.status == SubStatus.CANCELLED || s.status == SubStatus.PAUSED) continue
             var d = if (s.status == SubStatus.TRIAL && truthy(s.trialEnds)) s.trialEnds!! else s.nextRenewal
             var guard = 0
-            while (d <= end && guard++ < 60) {
+            while (d <= end && runsOn(s, d) && guard++ < 60) {
                 if (d >= ref) rows += Obligation(d, s.name, s.amount)
                 d = Dates.addInterval(d, s.cycleEvery, s.cycleUnit, s.anchorDay)
             }

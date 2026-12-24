@@ -46,6 +46,7 @@ object RepeatKind { const val NONE = "none"; const val DAILY = "daily"; const va
 object MeterUnit { val ALL = listOf("km", "mi", "hours", "litres", "cycles") }
 object AssetType { val ALL = listOf("vehicle", "appliance", "electronics", "property", "machine", "other") }
 object SubStatus { const val TRIAL = "trial"; const val ACTIVE = "active"; const val PAUSED = "paused"; const val CANCELLED = "cancelled" }
+object SubKind { const val EXPENSE = "expense" }
 object IncomeType { val ALL = listOf("salary", "business", "freelance", "rent", "interest", "other") }
 object ReceivedKind { val ALL = listOf("onetime", "gift", "refund", "cashback", "reimbursed") }
 object BudgetPeriod { val ALL = listOf("week", "month", "quarter", "year", "custom") }
@@ -221,7 +222,13 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val createdAt: String = "",
     /** paid from this account; each payment keeps its own */
     val accountId: String? = null,
-)
+    /** null = a subscription. 'expense' = any other expense that repeats (rent, school fees); each payment is a [ManualExpense] of its own */
+    val kind: String? = null,
+    /** the last day a repeating expense can fall on; null = until it is ended by hand */
+    val ends: String? = null,
+) {
+    val isExpense: Boolean get() = kind == SubKind.EXPENSE
+}
 
 @Serializable data class IncomeSource(
     val id: String,
@@ -252,7 +259,10 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val accountId: String? = null,
 )
 
-@Serializable data class ManualExpense(val id: String, val date: String, val amount: Double, val categoryId: String? = null, val note: String? = null, val accountId: String? = null)
+@Serializable data class ManualExpense(val id: String, val date: String, val amount: Double, val categoryId: String? = null, val note: String? = null, val accountId: String? = null,
+    /** the repeating expense (a [Subscription] of kind expense) that made this one */
+    val repeatId: String? = null,
+)
 
 @Serializable data class Budget(
     val id: String,

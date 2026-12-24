@@ -65,6 +65,9 @@ class MoneyShots {
     @Test fun expenses() = tab("expenses")
     @Test fun budgets() = tab("budgets")
     @Test fun bills() = tab("bills")
+    @Test fun repeats() = tab("repeats")
+    @Test fun repeatForm() = shoot("money_repeat_form", sample) { com.lifora.app.ui.add.RepeatForm(sample.subscriptions.first { it.isExpense }, {}) }
+    @Test fun repeatFormNew() = shoot("money_repeat_new", sample) { com.lifora.app.ui.add.RepeatForm(null, {}) }
     @Test fun subs() = tab("subs")
     @Test fun income() = tab("income")
     @Test fun received() = tab("received")
