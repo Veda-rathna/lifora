@@ -35,8 +35,11 @@ class FocusOverTest {
         return (org.robolectric.shadow.api.Shadow.extract<ShadowWindowManagerImpl>(wm)).views.size
     }
 
-    /** A test before this one may have left the app in front. */
-    @Before fun away() { if (app.currentState.isAtLeast(Lifecycle.State.STARTED)) app.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
+    /** A test before this one may have left the app in front, and the app itself, where nobody is signed in, takes the pill away from the background. */
+    @Before fun away() {
+        NotifyRuntime.stop()
+        if (app.currentState.isAtLeast(Lifecycle.State.STARTED)) app.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+    }
     @After fun gone() { FocusOver.set(ctx, false); FocusOver.sync(ctx, null, null, null) }
 
     @Test fun onlyWhenWantedAllowedAndLiforaIsNotInFront() {
