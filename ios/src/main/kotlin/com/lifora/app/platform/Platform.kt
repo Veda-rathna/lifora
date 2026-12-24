@@ -59,6 +59,10 @@ interface SwiftParts {
     fun widgetsFolder(): String?
     /** The home screen widgets read their file again. */
     fun reloadWidgets()
+    /**
+     * The focus timer in the Dynamic Island and on the lock screen; [title] null takes it away. It runs from [start] to [end] (epoch ms), or stands still at [paused].
+     */
+    fun focusTimer(title: String?, detail: String?, start: Long, end: Long, countsUp: Boolean, paused: String?)
 }
 
 /** Where this app keeps its things. Tests give a folder of their own. */

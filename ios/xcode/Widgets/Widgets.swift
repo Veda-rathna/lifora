@@ -12,6 +12,7 @@ struct LiforaWidgets: WidgetBundle {
         MonthWidget()
         AddWidget()
         GlanceWidget()
+        if #available(iOS 16.2, *) { FocusActivity() }
     }
 }
 

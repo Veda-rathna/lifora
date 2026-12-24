@@ -8,6 +8,7 @@ interface LiforaParts {
     fun readKey(): String?
     fun widgetsFolder(): String?
     fun reloadWidgets()
+    fun focusTimer(title: String?, detail: String?, start: Long, end: Long, countsUp: Boolean, paused: String?)
 }
 
 /** The app, for Swift (ios/xcode/Lifora/LiforaApp.swift). Made once, before the first page: a notification that was tapped to start the app is waiting for it. */
@@ -17,10 +18,14 @@ class LiforaPhone(parts: LiforaParts) {
         override fun readKey() = parts.readKey()
         override fun widgetsFolder() = parts.widgetsFolder()
         override fun reloadWidgets() = parts.reloadWidgets()
+        override fun focusTimer(title: String?, detail: String?, start: Long, end: Long, countsUp: Boolean, paused: String?) = parts.focusTimer(title, detail, start, end, countsUp, paused)
     })
 
     /** The page that is the whole app. */
     fun page(): UIViewController = app.page()
+
+    /** A button of the focus timer in the Dynamic Island or on the lock screen. */
+    fun focusButton(end: Boolean) { app.focusButton(end) }
 
     /** A widget was tapped: "lifora://open?tab=tasks". */
     fun open(url: String) = app.open(url)

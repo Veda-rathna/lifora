@@ -56,6 +56,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.lifora.app
             CFBundleURLSchemes: [lifora]
+        # the focus timer in the Dynamic Island and on the lock screen; it needs no right from Apple, so a free account can sign it
+        NSSupportsLiveActivities: true
         NSMicrophoneUsageDescription: Lifora listens while you add things by voice.
         NSSpeechRecognitionUsageDescription: Lifora turns what you say into tasks and money entries.
         ITSAppUsesNonExemptEncryption: false

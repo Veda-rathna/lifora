@@ -22,6 +22,7 @@ final class Start: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         _ = phone
+        FocusPress.run = { [weak self] end in self?.phone.focusButton(end: end) }
         return true
     }
 }

@@ -1,0 +1,40 @@
+package com.lifora.app.notify
+
+import com.lifora.app.data.Session
+import com.lifora.app.domain.Focus
+import com.lifora.app.model.Settings
+import com.lifora.app.model.Task
+import com.lifora.app.platform.PlatformContext
+import com.lifora.app.ui.shell.FocusHand
+import com.lifora.app.ui.shell.FocusNotice
+import com.lifora.app.ui.shell.FocusStore
+import com.lifora.app.ui.shell.UiPrefs
+
+/**
+ * The focus timer outside Lifora: in the Dynamic Island of iPhones that have one, and on the lock screen of all with iOS 16.2 or newer (a "Live Activity", drawn by
+ * ios/xcode/Widgets/FocusActivity.swift). The iPhone counts by itself. Its buttons (iOS 17) come back here through [toggle] and [end], also when Lifora was ended meanwhile.
+ */
+object FocusIsland {
+    /** Shows [t], or takes it away when the timer is not in use. Call whenever the timer changes. */
+    fun sync(ctx: PlatformContext, t: Focus.Timer, settings: Settings, task: Task?) {
+        val n = FocusNotice.of(t, settings, task?.title)
+        ctx.swift?.focusTimer(n?.title, n?.detail, n?.start ?: 0, n?.end ?: 0, n?.countsUp == true, n?.paused)
+    }
+
+    fun hide(ctx: PlatformContext) { ctx.swift?.focusTimer(null, null, 0, 0, false, null) }
+
+    fun toggle(ctx: PlatformContext, s: Session) = change(ctx, s) { a, prefs -> FocusHand.toggle(prefs, a.user.id, a.store) }
+    fun end(ctx: PlatformContext, s: Session) = change(ctx, s) { a, prefs -> FocusHand.end(prefs, a.user.id, a.store) }
+
+    private fun change(ctx: PlatformContext, s: Session, act: (Session.Auth.SignedIn, UiPrefs) -> Focus.Timer?) {
+        val a = s.auth.value as? Session.Auth.SignedIn ?: return hide(ctx)
+        val prefs = UiPrefs(ctx)
+        // the end that an earlier run of the app handed to the iPhone is only known again once it is told
+        if (FocusHand.live == null) PhoneNotes.focusWas(FocusStore.load(prefs, a.user.id, a.store.state.value.settings))
+        val t = act(a, prefs) ?: FocusHand.live?.timer ?: return
+        val st = a.store.state.value
+        val task = st.tasks.find { it.id == t.taskId }
+        PhoneNotes.focus(t, st.settings, task)
+        sync(ctx, t, st.settings, task)
+    }
+}

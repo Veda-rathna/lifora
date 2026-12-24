@@ -132,6 +132,9 @@ object PhoneNotes {
     /** When the focus timer that runs now ends, if its notification was handed over. */
     private var focusEnd: Long? = null
 
+    /** The timer as an earlier run of the app left it. */
+    fun focusWas(t: Focus.Timer) { if (focusEnd == null) focusEnd = t.endsAt?.takeIf { t.running } }
+
     /** The focus timer ends at a fixed time: its notification comes then, whether Lifora is open or not. Call whenever the timer changes. */
     fun focus(t: Focus.Timer, settings: Settings, task: Task?) {
         val end = t.endsAt?.takeIf { t.running && it > System.currentTimeMillis() }

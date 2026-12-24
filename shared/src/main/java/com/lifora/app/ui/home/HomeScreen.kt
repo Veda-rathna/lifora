@@ -170,8 +170,6 @@ private fun HomeBody() {
             }
         }
 
-        NowBar(Modifier.padding(top = Space.xs))
-
         // quick add
         QuickAddPanel(Modifier.padding(top = Space.xs), compact = true)
 

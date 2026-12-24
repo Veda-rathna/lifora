@@ -50,6 +50,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,7 +102,7 @@ private val SIDE = 236.dp
 private val SIDE_SMALL = 64.dp
 
 /** What the window needs from the running app: its shortcuts and closing. */
-class ShellHandle { var app: AppController? = null }
+class ShellHandle { var app: AppController? by androidx.compose.runtime.mutableStateOf(null) }
 
 /**
  * Lifora's window on a computer: a side bar with every page in reach of one click, and the open page beside it. The phone's shell (bottom bar, More) is
@@ -118,6 +119,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     DisposableEffect(app) { handle.app = app; onDispose { if (handle.app === app) handle.app = null } }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
+    SideEffect { app.tab = tab }
 
     CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> MessagePill(d) } }) {
         BoxWithConstraints(Modifier.fillMaxSize().ambient(Lc)) {
