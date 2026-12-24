@@ -53,6 +53,8 @@ jobs:
           code=$?
           grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/walk.log"
           [ $code = 0 ] || tail -80 "$RUNNER_TEMP/walk.log"
+          # when each press in the Dynamic Island was heard and shown
+          xcrun simctl spawn "$ID" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "Focus timer:" OR (process == "liveactivitiesd" AND eventMessage CONTAINS[c] "lifora")' | cut -c1-300 | head -200
           exit $code
       - name: Pictures
         if: always()

@@ -34,6 +34,7 @@ struct FocusButtonIntent: LiveActivityIntent {
 
     @MainActor func perform() async throws -> some IntentResult {
         // Lifora is put to sleep again as soon as this returns, so all of it has to be done by then
+        NSLog("Focus timer: button pressed")
         await FocusPress.run?(end)
         return .result()
     }
