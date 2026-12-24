@@ -13,6 +13,10 @@ struct FocusAttributes: ActivityAttributes {
         var countsUp: Bool
         /// the clock where it stands, while paused
         var paused: String?
+        /// how full the bar was then, 0...1; nil in a timer that an older Lifora started
+        var part: Double?
+        /// the look picked in Lifora (FocusIsland.colors)
+        var colors: [String]?
     }
 }
 

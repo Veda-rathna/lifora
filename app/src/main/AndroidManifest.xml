@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- the running focus timer as a chip beside the clock (Android 16, notify/FocusLive.kt); nobody is asked for it -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- the focus timer over other apps (notify/FocusOver.kt): only for those who turn it on in Settings -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- exact reminder times when the person allows "Alarms and reminders"; without it alarms are inexact. USE_EXACT_ALARM is not requested -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />

@@ -49,6 +49,12 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
     /** [clock] for TalkBack. */
     val spoken: String get() = "$clock ${if (timer.countsUp) "so far" else "left"}"
 
+    /** What the small pill and the card show. */
+    fun face(): FocusFace = FocusFace.of(timer, settings, app.state.tasks.find { it.id == timer.taskId }?.title, now)
+
+    /** Pause or go on. */
+    fun press() { if (timer.running) pause() else start() }
+
     /** Lengths the person saved, in minutes, shortest first. Kept on this device. */
     var saved by mutableStateOf(prefs.get("$key.saved")?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty())
         private set

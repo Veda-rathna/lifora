@@ -1,10 +1,9 @@
 package com.lifora.app
 
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -19,12 +18,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.awt.SwingWindow
+import com.lifora.app.domain.Focus
 import com.lifora.app.platform.MouseMove
 import com.lifora.app.platform.Zoom
 import com.lifora.app.ui.shell.AppController
-import com.lifora.app.ui.shell.FocusPill
+import com.lifora.app.ui.shell.FocusController
+import com.lifora.app.ui.shell.FOCUS_CARD
+import com.lifora.app.ui.shell.FocusCard
+import com.lifora.app.ui.shell.FocusDo
 import com.lifora.app.ui.shell.Place
-import com.lifora.app.ui.shell.PillButton
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
@@ -36,9 +38,9 @@ import java.awt.Point
 import java.awt.Rectangle
 import kotlin.math.roundToInt
 
-/** The size of the bar, as large as the app is drawn. */
-internal val FOCUS_BAR_WIDTH = 216.dp
-internal val FOCUS_BAR_HEIGHT = 50.dp
+/** The size of the window, as large as the app is drawn. */
+internal val FOCUS_BAR_WIDTH = 320.dp
+internal val FOCUS_BAR_HEIGHT = FOCUS_CARD
 
 /**
  * The focus timer in a small window of its own that stays above every other program. It is there while the timer is in use and its page is not in front of the
@@ -84,12 +86,11 @@ fun FocusWindow(app: AppController?, prefs: UiPrefs, front: Boolean) {
 
 /** What stands in the window. */
 @Composable
-internal fun FocusWidget(app: AppController, clear: Boolean, onMove: () -> Unit, onMoved: () -> Unit, onHide: () -> Unit, onOpen: () -> Unit) {
+internal fun FocusWidget(app: AppController, clear: Boolean, onMove: () -> Unit, onMoved: () -> Unit, onHide: () -> Unit, f: FocusController = app.focus, onOpen: () -> Unit) {
     // without a see-through window its corners cannot be round
-    val shape = if (clear) Corners.Pill else androidx.compose.ui.graphics.RectangleShape
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectDragGestures(onDragStart = { onMove() }, onDragEnd = onMoved, onDragCancel = onMoved) { change, _ -> change.consume() } }) {
-        FocusPill(app.focus, Modifier.fillMaxSize().glass(Lc, shape, Lc.glassBar), fill = true, more = { PillButton(Icons.Outlined.Close, "Hide the timer window", onHide) }, onOpen = onOpen)
-    }
+    val shape = if (clear) Corners.Window else androidx.compose.ui.graphics.RectangleShape
+    val move = Modifier.pointerInput(Unit) { detectDragGestures(onDragStart = { onMove() }, onDragEnd = onMoved, onDragCancel = onMoved) { change, _ -> change.consume() } }
+    FocusCard(f.face(), FocusDo(f::press, f::end, onOpen, onHide), Modifier.fillMaxSize().glass(Lc, shape, Lc.glassBar).then(move), "Hide the timer window")
 }
 
 private fun screens(): List<Rectangle> = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.map { it.defaultConfiguration.bounds } }.getOrDefault(emptyList())

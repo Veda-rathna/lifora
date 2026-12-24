@@ -62,7 +62,7 @@ interface SwiftParts {
     /**
      * The focus timer in the Dynamic Island and on the lock screen; [title] null takes it away. It runs from [start] to [end] (epoch ms), or stands still at [paused].
      */
-    fun focusTimer(title: String?, detail: String?, start: Long, end: Long, countsUp: Boolean, paused: String?)
+    fun focusTimer(title: String?, detail: String?, start: Long, end: Long, countsUp: Boolean, paused: String?, part: Double, colors: List<String>)
 }
 
 /** Where this app keeps its things. Tests give a folder of their own. */

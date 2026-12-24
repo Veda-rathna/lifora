@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.asPaddingValues
@@ -113,12 +114,12 @@ fun <T> GlassPage(section: T, modifier: Modifier = Modifier, header: @Composable
     val c = Lc
     val page = rememberLayerBackdrop(onDraw = remember(c) { { drawRect(c.bg); drawContent() } })
     val bottom = LocalBottomBar.current
-    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + LocalTopRoom.current
     SubcomposeLayout(modifier.fillMaxSize()) { cs ->
         val loose = cs.copy(minWidth = 0, minHeight = 0)
         val head = subcompose("header") {
             CompositionLocalProvider(LocalGlassBackdrop provides page) {
-                Column(Modifier.fillMaxWidth().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, content = header)
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = LocalTopRoom.current), horizontalAlignment = Alignment.CenterHorizontally, content = header)
             }
         }.map { it.measure(loose) }
         val top = (head.maxOfOrNull { it.height } ?: 0)

@@ -39,6 +39,7 @@ import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.Tile
 import com.lifora.app.ui.components.TileSheet
 import com.lifora.app.ui.components.LocalBottomBar
+import com.lifora.app.ui.components.LocalTopRoom
 import com.lifora.app.ui.components.LocalGlassBackdrop
 import com.lifora.app.ui.components.LocalOwnLight
 import com.lifora.app.ui.components.FADE
@@ -65,6 +66,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
@@ -127,6 +130,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
     val config = screen()
     val wide = config.screenWidthDp >= 600
     val short = config.screenHeightDp < 500
+    val spot = remember(app) { FocusSpot(app) }
+    val topRoom by animateDpAsState(if (spot.docked) ISLAND else 0.dp, tween(220), label = "room for the timer")
     var moreOpen by remember { mutableStateOf(false) }
 
     LeaveOnBack(app, atStart = tab == Tab.HOME && nav.previousBackStackEntry == null)
@@ -142,7 +147,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
             Row(Modifier.fillMaxSize().then(if (wide) Modifier else Modifier.layerBackdrop(page))) {
                 if (wide) SideRail(tab, short, onGo = { app.go(it) }, onMore = { moreOpen = true })
                 Box(Modifier.weight(1f)) {
-                    CompositionLocalProvider(LocalBottomBar provides if (showBar) navInset + TAB_BAR else navInset, LocalOwnLight provides !wide) {
+                    CompositionLocalProvider(LocalBottomBar provides if (showBar) navInset + TAB_BAR else navInset, LocalOwnLight provides !wide, LocalTopRoom provides topRoom) {
                         NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
                                 for (t in Tab.entries) composable(
                                     route = "${t.route}?focus={focus}",
@@ -160,8 +165,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
             val clear = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal).asPaddingValues()
             val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
             CompositionLocalProvider(LocalGlassBackdrop provides if (wide) null else page) {
-                FocusFloat(app, androidx.compose.foundation.layout.PaddingValues(clear.calculateLeftPadding(dir) + 14.dp, clear.calculateTopPadding() + 6.dp, clear.calculateRightPadding(dir) + 14.dp, navInset + if (wide) 14.dp else TAB_BAR), message = snackbar.currentSnackbarData != null) {
-                    if (LocalGlassBackdrop.current != null) Modifier.liquidGlass(CircleShape, blur = 14.dp, tint = Lc.glassMessage) else Modifier.glass(Lc, CircleShape, Lc.glassBar)
+                FocusFloat(app, spot, androidx.compose.foundation.layout.PaddingValues(clear.calculateLeftPadding(dir) + 14.dp, clear.calculateTopPadding() + 2.dp, clear.calculateRightPadding(dir) + 14.dp, navInset + if (wide) 14.dp else TAB_BAR), message = snackbar.currentSnackbarData != null) {
+                    if (LocalGlassBackdrop.current != null) Modifier.liquidGlass(Corners.Window, blur = 14.dp, tint = Lc.glassMessage) else Modifier.glass(Lc, Corners.Window, Lc.glassBar)
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

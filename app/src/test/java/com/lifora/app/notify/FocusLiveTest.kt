@@ -44,7 +44,7 @@ class FocusLiveTest {
         val t = Focus.start(fresh, 0)
         assertEquals(FocusNotice("Focus", "Slab check", 0, 25 * min, false, null), FocusNotice.of(t, settings, "Slab check", 5 * min))
         val p = Focus.pause(t, 5 * min)
-        assertEquals(FocusNotice("Focus paused", null, 2 * min, 27 * min, false, "20:00"), FocusNotice.of(p, settings, null, 7 * min))
+        assertEquals(FocusNotice("Focus paused", null, 2 * min, 27 * min, false, "20:00", .2f), FocusNotice.of(p, settings, null, 7 * min))
         // going on after a break of two minutes: the ring stays where it was
         assertEquals(2 * min, FocusNotice.of(Focus.start(p, 7 * min), settings, null, 7 * min)!!.start)
         val flow = Focus.start(Focus.withKind(fresh, Focus.FLOW, settings), 0)

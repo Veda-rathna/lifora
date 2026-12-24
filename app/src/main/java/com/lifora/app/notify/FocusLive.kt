@@ -23,8 +23,9 @@ object FocusLive {
 
     /** Shows [t], or takes the notification away when the timer is not in use. Call whenever the timer changes. */
     fun sync(ctx: Context, t: Focus.Timer, settings: Settings, task: Task?, now: Long = System.currentTimeMillis()) {
+        FocusOver.sync(ctx, t, settings, task?.title)
         val n = FocusNotice.of(t, settings, task?.title, now)
-        if (n == null || !Notifier.allowed(ctx)) return hide(ctx)
+        if (n == null || !Notifier.allowed(ctx)) return cancel(ctx)
         Notifier.createChannels(ctx)
         val open = PendingIntent.getActivity(ctx, TAG.hashCode(), Notifier.openIntent(ctx, FocusAlarm.URL).setAction("lifora.OPEN.$TAG"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = NotificationCompat.Builder(ctx, Notifier.CH_FOCUS_LIVE)
@@ -41,7 +42,10 @@ object FocusLive {
         try { NotificationManagerCompat.from(ctx).notify(TAG, 1, b.build()) } catch (_: SecurityException) { /* permission taken away meanwhile */ }
     }
 
-    fun hide(ctx: Context) = NotificationManagerCompat.from(ctx).cancel(TAG, 1)
+    /** Nobody is signed in any more. */
+    fun hide(ctx: Context) { FocusOver.sync(ctx, null, null, null); cancel(ctx) }
+
+    private fun cancel(ctx: Context) = NotificationManagerCompat.from(ctx).cancel(TAG, 1)
 
     private fun press(ctx: Context, action: String) =
         PendingIntent.getBroadcast(ctx, action.hashCode(), Intent(ctx, FocusReceiver::class.java).setAction(action), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
