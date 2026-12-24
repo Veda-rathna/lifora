@@ -17,3 +17,14 @@ internal fun DeviceRows() {
     )
     ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more")
 }
+
+/** The last row. An iPhone removes an app only from its home screen, so this says how. */
+@Composable
+internal fun DeviceLastRows() {
+    var ask by remember { mutableStateOf(false) }
+    if (ask) ExplainDialog(
+        "Remove Lifora", "Hold Lifora's icon on your home screen, tap Remove App, then Delete App. What is only on this iPhone goes with it; what is in your Google Drive stays.",
+        "Done", null, { ask = false }, { ask = false },
+    )
+    ActionRow("Remove Lifora", { ask = true }, desc = "How to delete it from this iPhone", danger = true)
+}

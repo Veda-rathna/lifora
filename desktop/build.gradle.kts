@@ -113,6 +113,7 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
     val root = layout.buildDirectory.dir("compose/binaries/main/app/" + if (mac) "Lifora.app" else "Lifora")
     val classes = project.file("startup-classes.txt")
     inputs.file(classes)
+    inputs.dir("installer/linux")
     doLast {
         val app = root.get().asFile
         fun run(vararg command: String) {
@@ -131,6 +132,8 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         val path = jars.resolve("Lifora.cfg").readLines().filter { it.startsWith("app.classpath=") }.joinToString(File.pathSeparator) { jars.resolve(it.substringAfter('=').replace('\\', '/').substringAfter("\$APPDIR/")).path }
         // tells the setup of a later version that this one can be asked to end (desktop/installer/lifora.iss)
         jars.resolve("quits.txt").writeText("Lifora.exe --quit\n")
+        // "Remove Lifora" in the menu of the icon (installer/linux/Lifora.desktop)
+        if (os.isLinux) project.file("installer/linux/remove.sh").copyTo(jars.resolve("remove.sh"), overwrite = true).setExecutable(true, false)
         val ready = jars.resolve("lifora.jsa")
         run(java.path, "-XX:SharedClassListFile=$classes", "-XX:SharedArchiveFile=$ready", "-cp", path, "-Xshare:dump")
         java.delete(); if (!hadBin) bin.delete()
@@ -162,4 +165,52 @@ tasks.register<Exec>("packageSetup") {
 tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().matching { it.name in setOf("packageMsi", "packageExe", "packageDeb", "packageRpm") }.configureEach {
     dependsOn("createDistributable")
     appImage.set(layout.buildDirectory.dir("compose/binaries/main/app/Lifora"))
+}
+
+// the icon's menu on Linux (installer/linux/Lifora.desktop). Compose gives jpackage a --resource-dir that it empties itself, and the last one counts: a jpackage that adds ours at the end.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().matching { it.name in setOf("packageDeb", "packageRpm") }.configureEach {
+    val ours = project.file("installer/linux")
+    val tool = layout.buildDirectory.file("jpackage-linux/bin/jpackage").get().asFile
+    inputs.dir(ours)
+    doFirst {
+        val real = javaHome.get()
+        javaHome.set(tool.parentFile.parentFile.path)
+        tool.parentFile.mkdirs()
+        tool.writeText("#!/bin/sh\nexec '$real/bin/jpackage' \"$@\" --resource-dir '$ours'\n")
+        tool.setExecutable(true)
+    }
+}
+
+// "Remove Lifora", which lies beside Lifora in the .dmg. --mac-dmg-content needs JDK 18 or newer.
+val macRemover = tasks.register("macRemover") {
+    val from = file("installer/mac")
+    val out = layout.buildDirectory.dir("mac-remover")
+    val version = appVersion
+    inputs.dir(from)
+    inputs.property("version", version)
+    outputs.dir(out)
+    doLast {
+        fun run(vararg command: String) {
+            val p = ProcessBuilder(*command).redirectErrorStream(true).start()
+            val said = p.inputStream.bufferedReader().readText()
+            check(p.waitFor() == 0) { "${command.joinToString(" ")} failed: $said" }
+        }
+        val app = out.get().file("Remove Lifora.app").asFile
+        app.deleteRecursively()
+        run("/usr/bin/osacompile", "-o", app.path, from.resolve("remove.applescript").path)
+        val inside = app.resolve("Contents/Resources")
+        from.resolve("remove.sh").copyTo(inside.resolve("remove.sh"))
+        from.resolve("remove.icns").copyTo(inside.resolve("applet.icns"), overwrite = true)
+        // newer systems put their own picture here, and it would win
+        inside.resolve("Assets.car").delete()
+        val plist = app.resolve("Contents/Info.plist").path
+        ProcessBuilder("/usr/bin/plutil", "-remove", "CFBundleIconName", plist).start().waitFor()
+        for ((k, v) in mapOf("CFBundleIdentifier" to "com.lifora.remove", "CFBundleName" to "Remove Lifora", "CFBundleShortVersionString" to version, "NSAppleEventsUsageDescription" to "Finder moves Lifora to the Bin."))
+            run("/usr/bin/plutil", "-replace", k, "-string", v, plist)
+        run("/usr/bin/codesign", "--force", "--deep", "--sign", "-", app.path)
+    }
+}
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().matching { it.name == "packageDmg" }.configureEach {
+    dependsOn(macRemover)
+    freeArgs.addAll("--mac-dmg-content", "\"${layout.buildDirectory.file("mac-remover/Remove Lifora.app").get().asFile.path}\"")
 }
