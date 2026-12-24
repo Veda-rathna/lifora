@@ -104,7 +104,7 @@ A new version installs over the old one and keeps your data.
 
 The same Lifora, laid out for a window, a mouse and a keyboard.
 
-- **A side bar** with every page, and pages that use the whole window
+- **A menu at the left** behind the Lifora sign (Ctrl+B): icons only, or open with every name, and pages that use the whole window
 - **Keyboard shortcuts**: Ctrl+N adds, Ctrl+K searches, Ctrl+1 to Ctrl+0 open the pages (Command on a Mac). The full list is in Settings > General
 - **Right-click menus** on tasks, bills and other rows
 - **Focus timer** set with the mouse wheel, started and paused from any page with Ctrl+Space
