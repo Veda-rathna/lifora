@@ -1,6 +1,7 @@
 package com.lifora.app
 
 import com.lifora.app.domain.Dates
+import com.lifora.app.platform.IS_MAC
 import com.lifora.app.platform.SideGesture
 import com.lifora.app.platform.SideGesture.Move
 import com.lifora.app.ui.calendar.CalPrefs
@@ -26,6 +27,9 @@ class CalendarSlideTest {
     private fun Shot.press(name: String) = Look(this).buttons().first { it.name == name }.box.center.let { click(it.x.toInt(), it.y.toInt(), frames = 0) }
     private fun Shot.day(d: String) = shows("Add an event on ${Dates.nice(d)}")
 
+    /** Two fingers going [x] and [y] hundreds of points: a Mac says it in tens. */
+    private fun Shot.fingers(x: Float, y: Float = 0f) = (if (IS_MAC) 10f else 1f).let { sideways(800, 500, x * it, y * it) }
+
     @Test fun altAndTheWheelGoAWeekOn() = calendar("week") { s ->
         assertTrue(s.day("2026-12-24")); assertFalse("no Today button on this week", s.shows("Today"))
         s.sideways(800, 500, 0f, 1f, alt = true, frames = 9); s.save("slide-1-week-on-its-way")
@@ -42,12 +46,12 @@ class CalendarSlideTest {
     }
 
     @Test fun twoFingersMoveThePageAndItSettles() = calendar("week") { s ->
-        repeat(10) { s.sideways(800, 500, .13f, .02f) }; s.save("slide-3-touchpad")
+        repeat(10) { s.fingers(.13f, .02f) }; s.save("slide-3-touchpad")
         s.settle(12); assertTrue("nothing snaps while the fingers rest a moment", s.day("2026-12-24") && s.day("2026-12-31"))
         Thread.sleep(200); s.settle(80)
         assertTrue(s.day("2026-12-31")); assertFalse(s.day("2026-12-24"))
         // a small push comes back
-        repeat(3) { s.sideways(800, 500, .1f) }; Thread.sleep(200); s.settle(80)
+        repeat(3) { s.fingers(.11f) }; Thread.sleep(200); s.settle(80)
         assertTrue(s.day("2026-12-31")); assertFalse(s.day("2027-01-07"))
     }
 
