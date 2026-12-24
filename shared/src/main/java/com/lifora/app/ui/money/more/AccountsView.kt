@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.accountsDonut
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.AccountsRoom
 import com.lifora.app.ui.components.hasRoom
@@ -110,6 +111,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                 val rest = mine - cash.toSet()
                 if (cash.isNotEmpty() && rest.isNotEmpty()) Text("Cash ${sum(cash)} \u00B7 Bank ${sum(rest)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             }
+            if (!hasRoom(pageColumns())) accountsDonut(state)?.second?.invoke()
             if (live.size > 1) SecondaryButton("Transfer between accounts", { transfer = true }, Modifier.wideButton(), icon = Icons.Outlined.SwapHoriz)
             CardGroups("account-groups", listOf(
                 "Cash and bank" to mine,
