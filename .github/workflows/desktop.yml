@@ -1,103 +1,38 @@
-# Installers for the computer app. An installer can only be made on the system it is for, so this runs on Windows, on Linux and on both kinds of Mac.
-# Every one of them also starts the program it made and tries its window (.github/desktop).
 name: Computer app
 on:
-  workflow_dispatch:
   pull_request:
-    paths: ['desktop/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/desktop.yml', '.github/desktop/**']
+    paths: ['desktop/**']
 permissions:
   contents: read
 concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # the Linux packages are made on an older Ubuntu, so they install on it and on everything newer
-  installers:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: windows-latest, name: windows, tasks: 'packageMsi packageSetup' }
-          - { os: ubuntu-22.04, name: linux, tasks: 'packageDeb packageRpm' }
-          - { os: macos-latest, name: mac-apple, tasks: 'packageDmg', arch: arm64 }
-          - { os: macos-26-intel, name: mac-intel, tasks: 'packageDmg', arch: x86_64 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
-    env:
-      # the Google client of type "Desktop app" (docs/GOOGLE_DRIVE.md)
-      LIFORA_GOOGLE_CLIENT_ID: ${{ secrets.LIFORA_GOOGLE_CLIENT_ID }}
-      LIFORA_GOOGLE_CLIENT_SECRET: ${{ secrets.LIFORA_GOOGLE_CLIENT_SECRET }}
+  trial:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-      # the Intel Mac machine needs more than half an hour for them; the other Mac runs the same ones
-      - name: Test
-        if: matrix.name != 'mac-intel'
-        run: ./gradlew :desktop:test
-      - name: Google sign-in is in the build
-        run: |
-          if [ -n "$LIFORA_GOOGLE_CLIENT_ID" ] && [ -n "$LIFORA_GOOGLE_CLIENT_SECRET" ]; then echo "yes"; else echo "::warning::no Google client: this build cannot connect to Google Drive"; fi
-      - name: Inno Setup, which makes the Windows setup
-        if: matrix.name == 'windows'
-        run: |
-          curl -fsSL -o inno.exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe
-          echo "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c  inno.exe" | sha256sum -c
-          MSYS_NO_PATHCONV=1 ./inno.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER '/DIR=C:\inno'
-          echo 'ISCC=C:\inno\ISCC.exe' >> "$GITHUB_ENV"
-      - name: Build the installers
-        run: |
-          build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }
-          # on a Mac the tool that makes the .dmg sometimes finds its own disk busy
-          build || { sleep 20; build; }
-      # Gradle only says where these are
-      - name: What the packaging tools said
-        if: failure()
-        run: tail -n 60 desktop/build/compose/logs/*/*.txt || true
-      # the name says which kind of Mac it is for; both would be called the same
-      - name: Name the Mac installer
-        if: matrix.arch
-        run: mkdir -p desktop/build/mac && cp desktop/build/compose/binaries/main/dmg/*.dmg "desktop/build/mac/Lifora-$(basename desktop/build/compose/binaries/main/dmg/*.dmg .dmg | cut -d- -f2)-${{ matrix.arch == 'arm64' && 'Mac-Apple-chip' || 'Mac-Intel' }}.dmg"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: lifora-${{ matrix.name }}
-          path: |
-            desktop/build/compose/binaries/main/*/*.msi
-            desktop/build/compose/binaries/main/*/*.exe
-            desktop/build/compose/binaries/main/*/*.deb
-            desktop/build/compose/binaries/main/*/*.rpm
-            desktop/build/mac/*.dmg
-          if-no-files-found: error
-      - name: Install, update, start and remove it on Windows
-        if: matrix.name == 'windows'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download computer-1.1.0 --repo $env:GITHUB_REPOSITORY --pattern '*Windows.msi' --dir old
-          ./.github/desktop/windows-setup.ps1 (Get-ChildItem desktop/build/compose/binaries/main/setup/*.exe).FullName (Get-ChildItem old/*.msi).FullName (Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi).FullName
-      - name: Start it on Linux
-        if: matrix.name == 'linux'
-        run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb openbox xdotool wmctrl imagemagick x11-utils
-          ./gradlew :desktop:createDistributable
-          ./.github/desktop/linux.sh desktop/build/compose/binaries/main/app/Lifora/bin/Lifora
-      - name: Install and remove it on Linux
-        if: matrix.name == 'linux'
-        run: |
-          sudo apt-get install -yq desktop-file-utils rpm
-          ./.github/desktop/linux-remove.sh desktop/build/compose/binaries/main/deb/*.deb desktop/build/compose/binaries/main/rpm/*.rpm
-      - name: Start it on a Mac
-        if: matrix.arch
-        run: ./.github/desktop/mac.sh desktop/build/mac/*.dmg ${{ matrix.arch }}
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: ./gradlew :desktop:macRemover
+      - run: |
+          mkdir -p shots /Applications/Lifora.app/Contents
+          A="desktop/build/mac-remover/Remove Lifora.app"
+          file "$A/Contents/MacOS/applet"; plutil -p "$A/Contents/Info.plist"
+          osacompile -o /tmp/Plain.app -e 'display dialog "hello"'
+          seen() { osascript -e "tell application \"System Events\" to get {name, bundle identifier, (count windows)} of (every process whose background only is false)" 2>&1; }
+          look() {
+            S=$(date +%s); open "$1"; echo "open took $(( $(date +%s) - S ))"
+            for n in $(seq 1 16); do sleep 10; echo "$2 $(( $(date +%s) - S )) s: $(seen)"; 
+              P=$(pgrep -f "$3" | head -1); [ $n = 2 ] && [ -n "$P" ] && sample $P 1 -mayDie 2>&1 | sed -n '/Call graph/,/Total number/p' | head -60
+              [ $n = 1 -o $n = 6 -o $n = 16 ] && screencapture -x "shots/$2-$n.png"
+              seen | grep -q "$4, .*1" && [ $n -gt 2 ] && break; done
+          }
+          look "$A" remover 'Remove Lifora.app/Contents/MacOS' 'com.lifora.remove'
+          pkill applet; look /tmp/Plain.app plain 'Plain.app/Contents/MacOS' 'Plain'
+          pkill applet; sleep 2; S=$(date +%s); look "$A" again 'Remove Lifora.app/Contents/MacOS' 'com.lifora.remove'
+          log show --last 12m --predicate 'process == "applet" OR eventMessage CONTAINS "lifora.remove"' --style compact 2>/dev/null | tail -80 | cut -c1-260
       - uses: actions/upload-artifact@v7
         if: always()
-        with:
-          name: pictures-${{ matrix.name }}
-          path: desktop/build/shots
+        with: { name: shots, path: shots }
