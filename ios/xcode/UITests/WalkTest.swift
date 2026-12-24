@@ -140,16 +140,18 @@ final class WalkTest: XCTestCase {
         see("Focus timer")
         picture("60-focus-bar")
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 2)
+        // GitHub's Mac is slow: the island needs a while to settle
+        Thread.sleep(forTimeInterval: 10)
         picture("61-focus-island")
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         // touched and held, the Dynamic Island opens
         home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 32)).press(forDuration: 1.2)
+        Thread.sleep(forTimeInterval: 3)
         picture("62-focus-island-open")
         let pause = home.buttons["Pause"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "no timer in the Dynamic Island: \(home.debugDescription.prefix(3000))")
         if pause.exists { pause.tap() }
-        Thread.sleep(forTimeInterval: 2)
+        Thread.sleep(forTimeInterval: 4)
         picture("63-focus-island-paused")
         app.activate()
         see("Resume")
