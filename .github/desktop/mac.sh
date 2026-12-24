@@ -54,9 +54,18 @@ press() {
 data="$HOME/Library/Application Support/Lifora"; agent="$HOME/Library/LaunchAgents/com.lifora.app.plist"
 ditto "$app" /Applications/Lifora.app; mkdir -p "$(dirname "$agent")"; touch "$agent"
 open /Applications/Lifora.app; sleep 15
-open "$remover"
-press Remove remove-1
-press 'Keep my data' remove-2; sleep 3
+if [ "$arch" = arm64 ]; then
+  open "$remover"
+  press Remove remove-1
+  press 'Keep my data' remove-2; sleep 3
+else
+  # GitHub's Intel Mac never answers a program that asks for an icon, and every AppleScript program asks for one before its script starts.
+  # So its windows are tried on the other Mac only; here the same steps run without them.
+  step() { /bin/sh "$remover/Contents/Resources/remove.sh" "$@"; }
+  [ "$(step find)" = /Applications/Lifora.app ]; check 'it finds Lifora' $?
+  step quit /Applications/Lifora.app && step bin /Applications/Lifora.app; check 'it ends Lifora and moves it to the Bin' $?
+  [ "$(step left)" = "$data" ]; check 'and knows where the data is' $?; sleep 3
+fi
 [ ! -e /Applications/Lifora.app ] && [ ! -e "$agent" ]; check 'Remove Lifora takes it away' $?
 ! pgrep -x Lifora >/dev/null; check 'also while it runs' $?
 [ -n "$(ls -A "$data")" ]; check 'the data is still there' $?
