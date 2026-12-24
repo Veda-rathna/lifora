@@ -98,6 +98,11 @@ data class LiforaColors(
         (0..20).map { lerp(muted, ink, it / 20f) }.first { w -> w == ink || grounds.all { contrast(w, it) >= READABLE } }
     }
 
+    /** The slices of a chart whose parts have no colour of their own, in this order: neighbours can be told apart by people who see colours differently too. */
+    val slices: List<Color> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        (if (light) longArrayOf(0xFF257DE0, 0xFFF47230, 0xFF00B894, 0xFFF2A600, 0xFFEE7FAC, 0xFF6A4CE2) else longArrayOf(0xFF338CED, 0xFFE76624, 0xFF00A888, 0xFFD28E05, 0xFFE24D8B, 0xFF9887EF)).map { seen(Color(it)) }
+    }
+
     /** A soft tint over whatever is behind. */
     fun wash(alpha: Float): Color = base.copy(alpha = alpha)
 }

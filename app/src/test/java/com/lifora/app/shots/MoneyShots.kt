@@ -31,7 +31,7 @@ import java.time.LocalDate
 private val DEVICES = Device.entries.toList()
 
 @Composable
-private fun Host(state: State, content: @Composable () -> Unit) {
+internal fun MoneyHost(state: State, content: @Composable () -> Unit) {
     val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     val app = remember { AppController(Harness.session(), Harness.user, Harness.store(state), NavHostController(ctx), SnackbarHostState(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
     CompositionLocalProvider(LocalApp provides app, LocalInlineSheets provides true) { content() }
@@ -47,7 +47,7 @@ class MoneyShots {
     private val empty get() = StateRules.emptyState()
     private val sample get() = Sample.sampleState()
 
-    private fun shoot(name: String, state: State, content: @Composable () -> Unit) { for (d in DEVICES) Harness.shoot(d, name) { Host(state, content) } }
+    private fun shoot(name: String, state: State, content: @Composable () -> Unit) { for (d in DEVICES) Harness.shoot(d, name) { MoneyHost(state, content) } }
 
     private fun tab(t: String) {
         shoot("money_${t}_empty", empty) { MoneyScreen(null, initialView = t) }

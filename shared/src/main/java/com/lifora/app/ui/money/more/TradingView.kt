@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.holdingsDonut
 import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.IS_COMPUTER
@@ -97,7 +98,9 @@ fun TradingView() {
             Segmented(listOf(TradeFilter.OPEN to "Open (${s.openCount})", TradeFilter.CLOSED to "Closed (${s.closedCount})", TradeFilter.ALL to "All"), filter, { filterName = it.name })
             if (list.isEmpty()) Text(if (filter == TradeFilter.OPEN) "No open trades." else "No closed trades yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             else CardRows(list, pageColumns(), { it.id }) { t -> TradeRow(t, cur, onEdit = { edit = t }, onPrice = { pricing = t }, onClose = { closing = t }) }
-            if (s.closedCount > 0) {
+            val holds = holdingsDonut(state)
+            if (s.closedCount == 0) holds?.second?.invoke()
+            else {
                 val insights: @Composable (Modifier) -> Unit = { m -> MoreCard(m) { HowYouTrade(s, cur) } }
                 val bars: @Composable (Modifier) -> Unit = { m ->
                     MoreCard(m) {
@@ -107,7 +110,7 @@ fun TradingView() {
                         }
                     }
                 }
-                MoveWall("trading", listOf("bars" to { bars(Modifier.fillMaxWidth()) }, "insights" to { insights(Modifier.fillMaxWidth()) }), if (MoreWide) 2 else 1, lines = true)
+                MoveWall("trading", listOfNotNull(holds, "bars" to { bars(Modifier.fillMaxWidth()) }, "insights" to { insights(Modifier.fillMaxWidth()) }), if (MoreWide) 2 else 1, lines = true)
             }
         }
     }

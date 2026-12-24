@@ -1,16 +1,7 @@
 package com.lifora.app.ui.money
 
-import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -23,23 +14,14 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Store
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
@@ -51,7 +33,6 @@ import com.lifora.app.model.ReceivedMoney
 import com.lifora.app.model.State
 import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Subscription
-import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
@@ -63,7 +44,6 @@ import com.lifora.app.ui.shell.paySub
 import com.lifora.app.ui.shell.receiveIncome
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
-import com.lifora.app.ui.theme.Space
 
 // ---------- Expenses (5.4) ----------
 
@@ -75,6 +55,7 @@ internal fun LazyListScope.expensesItems(
     item("exp-head") {
         StatPanel(listOf(StatItem("Spent in period", fm(spent.sumOf { it.amount }, state)), StatItem("Entries", "${spent.size}")))
     }
+    spentDonut(state, range)?.let { (_, chart) -> item("exp-donut") { chart() } }
     cardRows(spent.withIndex().toList(), columns, { "e${it.index}-${it.value.id}" }) { (_, e) ->
         val cat = state.categories.find { it.id == e.categoryId }
         val manual = state.manualExpenses.find { it.id == e.id }
@@ -133,6 +114,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
             )
         }
     }
+    if (!hasRoom(columns)) incomeDonut(state, ref)?.let { (_, chart) -> item("inc-donut") { chart() } }
     if (earned.isNotEmpty()) {
         item("inc-hist-title") { SectionHeader("Received ${Dates.nice(range.from)} \u2013 ${Dates.nice(range.to)}") }
         cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = Dates.nice(e.date, true), amount = fm(e.amount, state)) }
@@ -161,34 +143,13 @@ internal fun LazyListScope.receivedItems(state: State, range: Range, onEdit: (Re
     item("rec-head") {
         StatPanel(listOf(StatItem("Received in period", fm(got.sumOf { it.amount }, state)), StatItem("All time", fm(state.received.sumOf { it.amount }, state))))
     }
-    val by = RECEIVED_LABEL.keys.map { k -> k to got.filter { it.kind == k }.sumOf { it.amount } }.filter { it.second > 0 }.sortedByDescending { it.second }
-    if (by.size > 1) item("rec-kinds") { ByKind(by, state) }
+    receivedDonut(state, range)?.let { (_, chart) -> item("rec-donut") { chart() } }
     cardRows(got, columns, { it.id }) { e ->
         ListRow(
             receivedTitle(e), meta = Dates.nice(e.date) + (if (!e.note.isNullOrEmpty()) " \u00B7 ${e.note}" else ""), onClick = { onEdit(e) },
             leading = { Icon(RECEIVED_ICON[e.kind] ?: Icons.Outlined.Payments, null, Modifier.size(20.dp), tint = Lc.muted) },
             amount = "+" + fm(e.amount, state), amountColor = Lc.ok,
         )
-    }
-}
-
-/** "By kind", closed until tapped. */
-@Composable
-private fun ByKind(by: List<Pair<String, Double>>, state: State) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val max = maxOf(1.0, by.maxOf { it.second })
-    LCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = Space.lg, vertical = Space.xs)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = if (open) "Hide" else "Show") { open = !open },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CardTitle("By kind", Modifier.weight(1f))
-            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Lc.muted)
-        }
-        if (open) Column(Modifier.padding(bottom = Space.sm), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val w = columnWidth(by.map { fm(it.second, state) }, MaterialTheme.typography.bodyMedium)
-            for ((k, v) in by) BarRow(RECEIVED_LABEL.getValue(k), v / max, fm(v, state), w)
-        }
     }
 }
 
@@ -210,7 +171,8 @@ internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscri
     }
     val anyCheck = subs.any { it.status == SubStatus.ACTIVE }
     cardRows(subs, columns, { it.id }) { s -> SubRow(s, state, ref, anyCheck, onEdit) }
-    if (hasRoom(columns)) item("sub-room") { BillsRoom(state, ref, columns, state.copy(tasks = emptyList(), manualExpenses = emptyList(), subscriptions = subs)) }
+    if (hasRoom(columns)) item("sub-room") { BillsRoom(state, ref, columns, state.copy(tasks = emptyList(), manualExpenses = emptyList(), subscriptions = subs), subsDonut(state)) }
+    else subsDonut(state)?.let { (_, chart) -> item("sub-donut") { chart() } }
 }
 
 @Composable

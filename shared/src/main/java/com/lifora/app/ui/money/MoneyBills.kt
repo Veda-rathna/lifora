@@ -3,7 +3,6 @@ package com.lifora.app.ui.money
 import com.lifora.app.ui.components.signedPercent
 import com.lifora.app.ui.components.Legend
 import com.lifora.app.ui.components.PeriodBar
-import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
@@ -36,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
+import com.lifora.app.domain.Shares
+import com.lifora.app.ui.components.Donut
 import com.lifora.app.model.State
 import com.lifora.app.model.SubStatus
 import com.lifora.app.ui.components.SectionHeader
@@ -88,6 +88,7 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
     val anyCheck = list.any { checkable(it, weekEnd) }
     cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
     if (hasRoom(columns)) item("bill-room") { BillsRoom(state, ref, columns) }
+    else billsDonut(state)?.let { (_, chart) -> item("bill-donut") { chart() } }
 }
 
 // ---------- Repeating expenses ----------
@@ -111,8 +112,8 @@ internal fun LazyListScope.repeatItems(state: State, ref: String, onEdit: (Strin
         }
     }
     if (hasRoom(columns) && list.isNotEmpty()) item("rep-room") {
-        BillsRoom(state, ref, columns, state.copy(tasks = state.tasks.filter { it.recurrence != null }, subscriptions = state.subscriptions.filter { it.isExpense }))
-    }
+        BillsRoom(state, ref, columns, state.copy(tasks = state.tasks.filter { it.recurrence != null }, subscriptions = state.subscriptions.filter { it.isExpense }), repeatDonut(state))
+    } else repeatDonut(state)?.let { (_, chart) -> item("rep-donut") { chart() } }
 }
 
 private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd
@@ -222,11 +223,11 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
             },
             "types" to {
                 LCard(Modifier.fillMaxWidth()) {
-                    SubTitle("By type", gap = Space.xs)
+                    SubTitle("By type")
                     if (r.spent == 0.0) Text("Nothing spent this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     else {
-                        for ((k, v) in r.bySource.entries.filter { it.value != 0.0 }.sortedByDescending { it.value }) MiniLine(SOURCE[k] ?: k, f(v), "${Math.round(v / r.spent * 100)}%")
-                        SubTitle("Biggest expenses", Modifier.padding(top = Space.md))
+                        Donut(remember(r) { Shares.split(r.bySource.map { (k, v) -> Shares.Share(SOURCE[k] ?: k, v) }) }, "Spent", ::f)
+                        SubTitle("Biggest expenses", Modifier.padding(top = Space.lg))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             val w = columnWidth(r.top.map { Dates.short(it.date) }, MaterialTheme.typography.bodySmall)
                             for (e in r.top) DatedLine(Dates.short(e.date), w, e.label, f(e.amount))
@@ -235,17 +236,5 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
                 }
             },
         ))
-    }
-}
-
-/** One line of a mini list: name, amount, share of the total. */
-@Composable
-private fun MiniLine(name: String, amount: String, share: String) {
-    val tight = tight()
-    if (tight) Text(name, Modifier.padding(top = Space.sm), style = MaterialTheme.typography.bodyMedium)
-    Row(Modifier.fillMaxWidth().heightIn(min = if (tight) 0.dp else 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        if (!tight) Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(amount, if (tight) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.bodyMedium)
-        Text(share, Modifier.width(columnWidth(listOf("100%"), MaterialTheme.typography.bodySmall)), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }
