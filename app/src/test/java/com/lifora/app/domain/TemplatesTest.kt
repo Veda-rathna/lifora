@@ -85,4 +85,32 @@ class TemplatesTest {
         assertEquals(5, names.size)
         assertFalse(names.contains("Trip packing"))
     }
+
+    @Test fun anEditedStarterReplacesTheStarterAndCanBeDeletedAndBroughtBack() {
+        val starter = Templates.STARTER_TEMPLATES[1]
+        val mine = Templates.tidy(starter.copy(name = "Packing", steps = listOf("Clothes ", " ", "Toys")))
+        assertEquals(listOf("Clothes", "Toys"), mine.steps)
+        assertEquals(null, mine.starter)
+        var st = Templates.save(StateRules.emptyState(), mine)
+        assertEquals(5, Templates.allTemplates(st).size)
+        assertEquals(mine, Templates.allTemplates(st).single { it.id == starter.id })
+        assertTrue(Templates.missingStarters(st).isEmpty())
+        st = Templates.save(st, mine.copy(steps = listOf("Toys")))
+        assertEquals(1, st.templates.size)
+        assertEquals("1 step: Toys", Templates.summary(st.templates[0]))
+        st = Templates.remove(st, starter.id)
+        assertEquals(listOf(starter), Templates.missingStarters(st))
+        assertEquals(4, Templates.allTemplates(st).size)
+        st = Templates.restoreStarters(st)
+        assertEquals(Templates.STARTER_TEMPLATES, Templates.allTemplates(st))
+    }
+
+    @Test fun aNewTemplateNeedsOnlyAName() {
+        val tpl = Templates.tidy(Templates.blank().copy(name = " Shopping "))
+        assertEquals("Shopping", tpl.name)
+        assertEquals("Shopping", Templates.toTask(tpl).title)
+        val st = Templates.save(StateRules.emptyState(), tpl)
+        assertEquals(tpl, Templates.allTemplates(st)[0])
+        assertEquals(null, st.settings.hiddenStarters)
+    }
 }
