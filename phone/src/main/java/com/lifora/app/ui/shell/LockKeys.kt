@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,10 @@ import com.lifora.app.platform.rememberUnlock
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.theme.Lc
 import kotlinx.coroutines.launch
+
+/** Only the window of a computer has a bar of its own. */
+@Composable
+internal fun BoxScope.LockBar() = Unit
 
 /** What opens the lock page on a phone: its own fingerprint, face or screen lock, asked for at once and again by the button. */
 @Suppress("UNUSED_PARAMETER")

@@ -159,5 +159,6 @@ internal fun LockPage(session: Session) {
             Text("Lifora is locked", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = Space.md, bottom = Space.xl).semantics { heading() })
             Column(Modifier.widthIn(max = 320.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) { LockKeys(session) }
         }
+        LockBar()
     }
 }

@@ -36,6 +36,7 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
     val scene: ImageComposeScene
 
     init {
+        com.lifora.app.platform.SystemUnlock.looked = true
         if (menu) com.lifora.app.ui.shell.UiPrefs(ctx).set("desktop.menu", "open")
         if (state != null) onUi { this.session.startOnPhone(); (this.session.auth.value as Session.Auth.SignedIn).store.update { state } }
         scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale)) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides frame, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }

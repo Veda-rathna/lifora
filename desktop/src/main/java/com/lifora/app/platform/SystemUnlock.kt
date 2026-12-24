@@ -24,7 +24,8 @@ object SystemUnlock {
     /** Its name for texts; null when this computer has none, or none that is set up. Known a moment after [look]. */
     var name: String? by mutableStateOf(null)
         internal set
-    private var looked = false
+    /** Tests set it, so that no question of the real computer opens. */
+    internal var looked = false
 
     /** Asks the system once, away from the window: Windows takes a moment. */
     fun look() {
