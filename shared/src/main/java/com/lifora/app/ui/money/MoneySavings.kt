@@ -150,8 +150,10 @@ internal fun GoalForm(goal: SavingsGoal?, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 CardTitle("Money in and out")
                 for (p in g.deposits.sortedByDescending { it.date }) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Text(Dates.nice(p.date, true), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    Text(if (p.amount >= 0) "Added" else "Taken out", style = MaterialTheme.typography.bodyMedium)
+                    Column(Modifier.weight(1f)) {
+                        Text(if (p.amount >= 0) "Added" else "Taken out", style = MaterialTheme.typography.bodyMedium)
+                        Text(Dates.nice(p.date, true), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    }
                     Text((if (p.amount >= 0) "+" else MINUS) + fm(Math.abs(p.amount), state), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (p.amount >= 0) Lc.ink else Lc.bad)
                     IconButton({ g = g.copy(deposits = g.deposits.filter { it.id != p.id }) }, Modifier.size(48.dp)) { Icon(Icons.Outlined.Close, "Remove this entry", Modifier.size(16.dp)) }
                 }

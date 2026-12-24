@@ -3,6 +3,7 @@ package com.lifora.app.ui.components
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lifora.app.ui.theme.seen
 import com.lifora.app.ui.theme.LocalLiforaColors
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.uses24Hours
@@ -185,7 +186,7 @@ fun TimePanel(title: String, start: String, h24: Boolean, onClose: () -> Unit, o
     val cfg = screen()
     val beside = cfg.screenHeightDp < cfg.screenWidthDp && cfg.screenHeightDp < 560
     Column(Modifier.widthIn(max = if (beside) 600.dp else 360.dp).verticalScroll(rememberScrollState()).padding(Space.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth().semantics { heading() })
         TimePicker(state, layoutType = if (beside) TimePickerLayoutType.Horizontal else TimePickerLayoutType.Vertical, colors = TimePickerDefaults.colors(
             clockDialColor = Lc.panel2, clockDialSelectedContentColor = Lc.onAccent, clockDialUnselectedContentColor = Lc.ink, selectorColor = Lc.accent,
             containerColor = Color.Transparent, periodSelectorBorderColor = Lc.line2, periodSelectorSelectedContainerColor = Lc.panel3, periodSelectorUnselectedContainerColor = Color.Transparent,
@@ -350,7 +351,7 @@ fun hexColor(hex: String?): Color = try { Color(colorNumber(hex ?: "#7f7f7f")) }
 
 internal fun onColor(c: Color): Color = if (c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f > 0.6f) Color(0xFF111113) else Color.White
 
-/** The colour as one row (swatch and name); tap opens the palette. [inline] shows the palette directly. */
+/** The colour as a field with its name above, like the fields beside it; tap opens the palette. [inline] shows the palette directly. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ColorField(
@@ -363,15 +364,14 @@ fun ColorField(
     }
     var open by remember { mutableStateOf(false) }
     val name = label ?: "Colour"
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        InputBox(onClick = { open = true }) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = if (IS_COMPUTER) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+    Field(name, modifier, hint) {
+        InputBox(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = name }) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = if (IS_COMPUTER) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(22.dp).clip(CircleShape).background(parseHexColor(value)))
-                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.weight(1f))
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
             }
         }
-        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Lc.faint)
     }
     if (open) GlassSheet({ open = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.lg, end = Space.lg, bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -382,6 +382,14 @@ fun ColorField(
 }
 
 /** Palette of swatches; the chosen one shows a tick. */
+/** What TalkBack says for a colour of the palette. */
+internal fun colourName(hex: String): String = when (hex.lowercase()) {
+    "#1f77b4" -> "Dark blue"; "#4c78a8" -> "Steel blue"; "#8fbcff" -> "Light blue"; "#6fd6ff" -> "Sky blue"; "#17becf" -> "Turquoise"; "#2ca02c" -> "Green"
+    "#6be3b0" -> "Mint"; "#bcbd22" -> "Olive"; "#ffc15e" -> "Yellow"; "#ff7f0e" -> "Orange"; "#d62728" -> "Red"; "#ff8fa3" -> "Coral"
+    "#e377c2" -> "Pink"; "#f2a0c0" -> "Light pink"; "#9467bd" -> "Dark purple"; "#b69cff" -> "Purple"; "#8c564b" -> "Brown"; "#7f7f7f" -> "Grey"
+    else -> "Another colour"
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Swatches(value: String?, colors: List<String>, onChange: (String) -> Unit) {
@@ -391,7 +399,7 @@ private fun Swatches(value: String?, colors: List<String>, onChange: (String) ->
             val c = parseHexColor(hex)
             Box(
                 Modifier.size(Space.tap).clickable(role = Role.RadioButton, onClickLabel = null) { onChange(hex) }
-                    .semantics { selected = on; contentDescription = "Colour $hex" },
+                    .semantics { selected = on; contentDescription = colourName(hex) },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(36.dp).clip(CircleShape).background(c).border(if (on) 2.dp else 1.dp, if (on) Lc.ink else Lc.line2, CircleShape), contentAlignment = Alignment.Center) {

@@ -32,6 +32,18 @@ final class WalkTest: XCTestCase {
         return true
     }
 
+    /// Presses a tab of the bar at the bottom and makes sure that its page opened: a press that does nothing would otherwise only show in the picture.
+    private func openTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let all = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
+        guard all.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no tab \(name); there is: \(names())", file: file, line: line) }
+        let found = all.allElementsBoundByIndex
+        let bar = found.max { $0.frame.midY < $1.frame.midY }!
+        let at = bar.frame
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let open = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND selected == true", name)).firstMatch
+        if !open.waitForExistence(timeout: 8) { XCTFail("\(name) did not open; pressed \(at), all of that name: \(found.map(\.frame)); there is: \(names())", file: file, line: line) }
+    }
+
     /// The words above a field, or the button that opened its page, have its name too: the field is the last of them.
     private func write(_ text: String, into name: String, file: StaticString = #filePath, line: UInt = #line) {
         let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
@@ -65,7 +77,7 @@ final class WalkTest: XCTestCase {
         // the name in the bottom bar goes after a moment
         Thread.sleep(forTimeInterval: 2)
         picture("03-home-still")
-        for (n, t) in ["Calendar", "Tasks", "Money"].enumerated() { tap(t); picture("0\(n + 4)-\(t.lowercased())") }
+        for (n, t) in ["Calendar", "Tasks", "Money"].enumerated() { openTab(t); picture("0\(n + 4)-\(t.lowercased())") }
         app.swipeUp()
         picture("07-money-down")
         tap("More")

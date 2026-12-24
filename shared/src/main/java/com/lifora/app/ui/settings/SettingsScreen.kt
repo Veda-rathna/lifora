@@ -70,6 +70,7 @@ import com.lifora.app.platform.APP_VERSION
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.platform.Picked
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.rememberFilePicker
@@ -182,7 +183,15 @@ private fun VersionLine() {
         "Lifora ${APP_VERSION} \u00b7 ${Dates.nice(Dates.today(), true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
     )
+    // Google Play asks for this link inside the app
+    if (!IS_COMPUTER) {
+        val web = androidx.compose.ui.platform.LocalUriHandler.current
+        // openUri throws where there is no browser
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GhostButton("Privacy policy", { runCatching { web.openUri(PRIVACY) } }) }
+    }
 }
+
+private const val PRIVACY = "https://veda-rathna.github.io/lifora/privacy.html"
 
 @Composable
 private fun SettingsPage(page: SPage) {

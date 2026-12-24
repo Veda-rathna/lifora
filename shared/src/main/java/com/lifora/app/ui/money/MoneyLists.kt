@@ -56,9 +56,11 @@ internal fun LazyListScope.expensesItems(
         StatPanel(listOf(StatItem("Spent in period", fm(spent.sumOf { it.amount }, state)), StatItem("Entries", "${spent.size}")))
     }
     spentDonut(state, range)?.let { (_, chart) -> item("exp-donut") { chart() } }
+    // looked up once for the list, not in every row that scrolls in
+    val categories = state.categories.associateBy { it.id }; val byHand = state.manualExpenses.associateBy { it.id }
     cardRows(spent.withIndex().toList(), columns, { "e${it.index}-${it.value.id}" }) { (_, e) ->
-        val cat = state.categories.find { it.id == e.categoryId }
-        val manual = state.manualExpenses.find { it.id == e.id }
+        val cat = categories[e.categoryId]
+        val manual = byHand[e.id]
         val group = if (manual == null && e.source == "group") state.groups.firstOrNull { g -> g.expenses.any { it.id == e.id } } else null
         val from = if (e.source == "group") "your share" else if (e.source == "repeat") listOfNotNull(cat?.name, "repeats").joinToString(" \u00B7 ") else if (e.source != "manual") "from ${e.source}" else cat?.name
         ListRow(

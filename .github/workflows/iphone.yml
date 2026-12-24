@@ -7,6 +7,10 @@ on:
         description: Only press the button in the Dynamic Island, this many times, and keep the iPhone's whole log of it
         type: number
         default: 0
+  # on main only the rules run: what they download and build (the Kotlin compiler for the iPhone, 1 GB) is kept for the pull requests, which cannot see each other's
+  push:
+    branches: [main]
+    paths: ['gradle/**', '*.gradle.kts', 'ios/*.gradle.kts', '.github/workflows/iphone.yml']
   pull_request:
     paths: ['ios/**', 'phone/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/iphone.yml', '.github/iphone/**']
 permissions:
@@ -31,6 +35,7 @@ jobs:
       - run: ./gradlew :ios:iosSimulatorArm64Test
   pages:
     name: Pages on an iPhone
+    if: ${{ github.event_name != 'push' }}
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
@@ -80,7 +85,7 @@ jobs:
         with: { name: island-log, path: "${{ runner.temp }}/island.log.gz", if-no-files-found: ignore }
   file:
     name: File to install
-    if: ${{ !inputs.island }}
+    if: ${{ !inputs.island && github.event_name != 'push' }}
     runs-on: macos-latest
     timeout-minutes: 90
     steps:

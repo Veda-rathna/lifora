@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
@@ -43,6 +42,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
@@ -84,8 +87,8 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
 
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(c.line))
         val spring = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .9f, stiffness = 520f)
-        val x by animateDpAsState(shown.takeWhile { it != at }.fold(0.dp) { a, i -> a + widths[i] + GAP }, spring, label = "tab place")
-        val w by animateDpAsState(widths[at], spring, label = "tab width")
+        val x = animateDpAsState(shown.takeWhile { it != at }.fold(0.dp) { a, i -> a + widths[i] + GAP }, spring, label = "tab place")
+        val w = animateDpAsState(widths[at], spring, label = "tab width")
         // each tab reaches half a gap to both sides; the first word still stands on the page's left line
         Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = -GAP / 2)) {
             for (i in shown) {
@@ -100,7 +103,8 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomStart).offset(x = x).width(w).height(2.dp).background(c.ink, RoundedCornerShape(1.dp)))
+        // read only while drawing, so the page is not put together again for each step of the way
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp).drawBehind { drawRoundRect(c.ink, Offset(x.value.toPx(), 0f), Size(w.value.toPx(), size.height), CornerRadius(1.dp.toPx())) })
     }
 }
 
