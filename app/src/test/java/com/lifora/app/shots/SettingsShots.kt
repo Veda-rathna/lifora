@@ -142,6 +142,12 @@ class SettingsShots {
 
     private fun guide(step: Int, s: State = empty) = s.copy(settings = s.settings.copy(guideStep = step, guideDone = false))
     @Test fun guide0() = shoot("guide_0", guide(0)) { Box(Modifier.fillMaxSize()) { SettingsScreen(null); GuideSheet({}) } }
+    /** The currency that was picked for the person's country, with the longest text. */
+    @Test fun guide0Currency() {
+        val phone = ApplicationProvider.getApplicationContext<android.content.Context>().getSystemService(android.content.Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager
+        org.robolectric.Shadows.shadowOf(phone).setSimCountryIso("in")
+        shoot("guide_0_currency", guide(0), listOf(Device.GALAXY_360, Device.SMALL_320)) { GuideSheet({}) }
+    }
     @Test fun guide0Data() = shoot("guide_0_data", guide(0, data), listOf(Device.GALAXY_360)) { Box(Modifier.fillMaxSize()) { GuideSheet({}) } }
     @Test fun guide1() = shoot("guide_1", guide(1).let { it.copy(settings = it.settings.copy(areas = listOf("tasks", "money"))) }) { GuideSheet({}) }
     @Test fun guide2() = shoot("guide_2", guide(2)) { GuideSheet({}) }

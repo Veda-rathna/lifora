@@ -2,10 +2,14 @@ package com.lifora.app.data
 
 import com.lifora.app.platform.deviceOnlyDir
 import com.lifora.app.platform.googleAccess
+import com.lifora.app.platform.countries
+import com.lifora.app.platform.simCountry
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.prefs
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.core.toJson
+import com.lifora.app.domain.Currencies
+import com.lifora.app.domain.Currency
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.StateRules
@@ -23,7 +27,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+
+/** The currency of the country this device is from ([Currencies.guess]); null when it does not say. */
+fun guessCurrency(ctx: PlatformContext): Currency? = Currencies.guess(simCountry(ctx), countries(ctx), runCatching { ZoneId.systemDefault().id }.getOrNull())
 
 /**
  * Whose data is open. There is no Lifora account and no Lifora server: the data is on this phone, and once the person connects
@@ -64,7 +72,10 @@ class Session(
     }
 
     private fun file(u: User) = File(File(context.filesDir, "data").apply { mkdirs() }, "phone-${u.id}.json")
-    private fun store(u: User, remote: Remote?) = StateStore(file(u), scope, remote, StateRules::normalize, onWiped = { files.sendAgain() })
+    private fun store(u: User, remote: Remote?) = StateStore(file(u), scope, remote, StateRules::normalize, onWiped = { files.sendAgain() }, fresh = ::fresh)
+
+    /** Empty data with the currency of where the person lives. Data that is already in Google Drive keeps its own. */
+    private fun fresh() = StateRules.emptyState().let { s -> guessCurrency(context)?.let { s.copy(settings = s.settings.copy(currency = it.code)) } ?: s }
 
     private fun driveFor(email: String) = openDrive({ google.token(email) }, { google.forget(it) })
 
@@ -143,7 +154,7 @@ class Session(
         val s = _auth.value as? Auth.SignedIn ?: return
         finishMove(s.user) // the old account must not bring anything back
         files.clear()
-        s.store.erase(StateRules.emptyState())
+        s.store.erase(fresh())
     }
 
     // ---- the one-time move from the old Lifora account (OldAccount) ----
@@ -154,7 +165,7 @@ class Session(
     private fun moveFromAccount(was: User) {
         val u = User(was.id, "", was.name)
         val s = store(u, null)
-        old.localCopy(was)?.let { s.startFrom(it.data, it.lastShared, DriveCopy.hash(was.id)) } ?: StateRules.emptyState().toJson().let { s.startFrom(it, it, DriveCopy.hash(was.id)) }
+        old.localCopy(was)?.let { s.startFrom(it.data, it.lastShared, DriveCopy.hash(was.id)) } ?: fresh().toJson().let { s.startFrom(it, it, DriveCopy.hash(was.id)) }
         val waiting = old.waitingFiles()
         for (a in DriveFiles.all(s.state.value)) waiting[a.id]?.let { files.keep(a, it) }
         s.update(::withoutPending)

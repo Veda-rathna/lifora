@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.data.DesktopGoogle
 import com.lifora.app.data.GoogleAccess
 import com.lifora.app.notify.SystemNotes
+import com.sun.jna.platform.win32.Advapi32Util
+import com.sun.jna.platform.win32.WinReg
 import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
@@ -80,7 +82,16 @@ fun systemDark(): Boolean = SystemShade.dark
 @Composable
 fun uses24Hours(): Boolean = clock24
 
-fun countries(ctx: PlatformContext): List<String?> = listOf(Locale.getDefault(Locale.Category.FORMAT).country, Locale.getDefault().country)
+fun simCountry(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): String? = null
+
+/** The countries this computer is set to, as two letters. Windows asks for one when it is set up, and Linux has one for money; both say more than the language does. */
+fun countries(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): List<String?> = listOf(
+    if (IS_WINDOWS) runCatching { Advapi32Util.registryGetStringValue(WinReg.HKEY_CURRENT_USER, "Control Panel\\International\\Geo", "Name") }.getOrNull() else null,
+    if (IS_WINDOWS || IS_MAC) null else (System.getenv("LC_ALL")?.ifEmpty { null } ?: System.getenv("LC_MONETARY"))?.let(::localeCountry),
+    Locale.getDefault(Locale.Category.FORMAT).country, Locale.getDefault().country,
+)
+/** "en_IN.UTF-8" -> "IN" */
+internal fun localeCountry(l: String): String? = l.substringBefore('.').substringBefore('@').substringAfter('_', "").ifEmpty { null }
 
 /** "#4c78a8" as an ARGB number; throws when it is not a colour. */
 fun colorNumber(hex: String?): Int {

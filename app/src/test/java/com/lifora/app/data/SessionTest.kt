@@ -98,6 +98,30 @@ class SessionTest {
         assertEquals(listOf("Mine"), back.titles())
     }
 
+    private fun sim(country: String) = org.robolectric.Shadows.shadowOf(ctx.getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager).setSimCountryIso(country)
+    private fun Session.currency() = store().state.value.settings.currency
+
+    @Test fun `starts with the currency of the country, also after erasing`() {
+        sim("ae")
+        val s = session(); s.startOnPhone(); assertEquals("AED", s.currency())
+        s.store().update { it.copy(settings = it.settings.copy(currency = "EUR")) }
+        assertEquals("what the person chose stays", "EUR", session().currency())
+        s.erase(); assertEquals("AED", s.currency())
+    }
+
+    @Test fun `an empty Google Drive gets the currency of the country, and a second phone takes it over`() {
+        sim("in")
+        val a = session(); run { a.connect("t") }; assertEquals("INR", a.currency())
+        a.store().update { it.copy(settings = it.settings.copy(currency = "GBP")) }
+        assertTrue(run { a.signOut() })
+        sim("jp")
+        val b = session(); run { b.connect("t") }; assertEquals("GBP", b.currency())
+        assertTrue(run { b.signOut() })
+        // started without Google first: the data in Drive still wins
+        val c = session(); c.startOnPhone(); assertEquals("JPY", c.currency())
+        run { c.connect("t") }; assertEquals("GBP", c.currency())
+    }
+
     @Test fun `another Google account is refused while signed in`() {
         val s = session(); run { s.connect("t") }
         drive.email = "other@gmail.com"

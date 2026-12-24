@@ -201,6 +201,18 @@ ZWG|Zimbabwe Gold|ZiG
     fun ofCountry(country: String?): Currency? =
         if (country?.length != 2) null else runCatching { java.util.Currency.getInstance(Locale("", country.uppercase(Locale.ROOT)))?.currencyCode }.getOrNull()?.let { find(REPLACED[it] ?: it) }
 
+    /**
+     * The currency to start with, from what the device already knows, so without asking for a permission. [sim] is the country of the SIM card, [regions] what
+     * the device is set to, the main one first, [zone] its time zone. "United States" is what devices say when nobody chose a region, so there the time zone decides.
+     */
+    fun guess(sim: String?, regions: List<String?>, zone: String?): Currency? {
+        ofCountry(sim)?.let { return it }
+        val known = regions.filter { ofCountry(it) != null }
+        fun unsure(c: String?) = c.equals("US", ignoreCase = true)
+        known.firstOrNull()?.takeUnless(::unsure)?.let { return ofCountry(it) }
+        return ofCountry(Zones.country(zone)) ?: ofCountry(known.firstOrNull { !unsure(it) } ?: known.firstOrNull())
+    }
+
     /** Code -> the names of the countries using it, so that "Germany" finds the euro. */
     private val COUNTRIES: Map<String, String> by lazy {
         val out = HashMap<String, StringBuilder>()

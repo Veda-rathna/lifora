@@ -100,7 +100,10 @@ fun systemDark(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()
 @Composable
 fun uses24Hours(): Boolean = androidx.compose.runtime.remember { 'a' !in NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty() }
 
-/** The person's country as two letters, best guess first. */
+/** An iPhone tells no app about its SIM card. */
+fun simCountry(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): String? = null
+
+/** The region the iPhone is set to, as two letters. */
 fun countries(ctx: PlatformContext): List<String?> = listOf(Locale.getDefault().country)
 
 /** "#4c78a8" as an ARGB number; throws when it is not a colour. */

@@ -61,11 +61,11 @@ fun systemDark(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()
 @Composable
 fun uses24Hours(): Boolean = DateFormat.is24HourFormat(LocalContext.current)
 
-/** The person's country as two letters, best guess first. */
-fun countries(ctx: PlatformContext): List<String?> = listOf(
-    runCatching { (ctx.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.simCountryIso }.getOrNull(),
-    ctx.resources.configuration.locales[0]?.country,
-)
+/** The country of the SIM card as two letters. Android gives it without a permission; empty on a tablet without one. */
+fun simCountry(ctx: PlatformContext): String? = runCatching { (ctx.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.simCountryIso }.getOrNull()
+
+/** The countries the phone is set to, as two letters: the region of each of its languages, the main one first. */
+fun countries(ctx: PlatformContext): List<String?> = ctx.resources.configuration.locales.let { l -> List(l.size()) { l[it].country } }
 
 /** "#4c78a8" as an ARGB number; throws when it is not a colour. */
 fun colorNumber(hex: String?): Int = android.graphics.Color.parseColor(hex)
