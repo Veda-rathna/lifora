@@ -823,7 +823,7 @@ lib: `checkIn`, `countOn`, `doneOn`, `heatmap`, `plannedOn`, `streak` (habits.ts
   "Pick date" (DateButton / phones: menu → modal "Move to a new date"; toast "Moved to <date>"), ⋯ "Someday" (toast "Moved to Someday"), "Done" (toast "Marked done"). Empty "Nothing missed. Well done."
 - **Stuck** (src/pages/StuckSection.tsx; lib `stuckTasks`): "Stuck N"; rows title + label; "New date" (inline DateInput min today → `moveTask(...,'review')`, toast "Moved to <iso date>" / Undo);
   ⋯ "Keep" (`stuckOkUntil` = today+30; toast "Hidden from Stuck for 30 days" / Undo), "Someday" (toast "Moved to Someday" / Undo), "Drop" (archive; toast "Dropped" / Undo). Empty "Nothing stuck. Nice."
-- "Notes for this week" textarea placeholder "What went well? What will you change next week?" → `reviews` entry {id = week start Monday, notes} (removed when empty).
+- "Notes for this week" textarea placeholder "What went well? What will you change next week?" with "Save" → `reviews` entry {id = week start Monday, notes} (removed when empty, with Undo). Saved notes show as text with "Edit"; then "Cancel" and "Save". Text not saved yet stays when another week or page is opened.
 
 ### 6.4 Goals (life goals; src/pages/Goals.tsx `Goals`, `GoalForm`)
 Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts).
@@ -848,7 +848,7 @@ Collapsed "N area(s) with nothing yet".
 ### 6.6 Insights (src/pages/Insights.tsx; lib `insights`, `compare`, `periodRange`, `prevRange` (insights.ts), `areaBalance`; `buildPdf`, `saveBlob` (exportFiles.ts))
 - Period tabs "Week" (default) | "Month" | "Year"; prev/next ("Previous week" …; next disabled at current); label from lib.
 - Month/Year: "Download PDF" ("Making PDF" while busy) → insights PDF; error toast "Could not make the PDF. Try again."
-- Tiles with delta vs previous period ("+N vs before", "Same as before"; units " pts", " h"): "Tasks done", "On time" (% or "No data"), "Postponed" (lower is good), "Habit consistency", "Goals reached", "Focus time".
+- Tiles with the difference from the previous period in percent of what it was, and that number ("+33%, was 60%"; "Was 0" when it was nothing; "Same as before"), also in the PDF: "Tasks done", "On time" (% or "No data"), "Postponed" (lower is good), "Habit consistency", "Goals reached", "Focus time".
 - "Nothing recorded for this period yet." when quiet.
 - Cards: "Time by area" bars (empty "No focus time or timed tasks in this period."); "Trend" chart tasks done + habit rate, legend "Tasks done", "Habit rate" (empty "Nothing to chart in this period.");
   "Routines" ("Repeating tasks", "Habits": "N% (d of p)"; empty "No repeating tasks or habits in this period."); "Estimates" ("You take about <b>Nx</b> your estimate (from N tasks)." when ≥5,

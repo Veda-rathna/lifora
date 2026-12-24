@@ -105,10 +105,22 @@ class InsightsTest {
         assertEquals(listOf("A" to 3, "B" to 1), r.mostPostponed.map { it.title to it.count })
     }
 
-    @Test fun compareGivesDeltas() {
+    @Test fun changesArePercentagesOfTheNumberBefore() {
         val st = st0().copy(tasks = listOf(task(history = listOf(c("2026-12-14", "2026-12-14"), c("2026-12-07", "2026-12-07"), c("2026-12-08", "2026-12-10")))))
-        val d = Insights.compare(Insights.insights(st, "2026-12-14", "2026-12-20", REF), Insights.insights(st, "2026-12-07", "2026-12-13", REF))
-        assertEquals(-1, d.done)
-        assertEquals(50, d.onTimePct)
+        val d = Insights.changes(Insights.insights(st, "2026-12-14", "2026-12-20", REF), Insights.insights(st, "2026-12-07", "2026-12-13", REF)) { "$it min" }
+        assertEquals("-50%, was 2", d.done)
+        assertEquals("+100%, was 50%", d.onTime)
+        assertEquals("Same as before", d.postponed)
+        assertEquals("", d.habits)
+        assertEquals("", d.focus)
+    }
+
+    @Test fun aChangeSaysWhatTheNumberWas() {
+        assertEquals("+33%, was 60%", Insights.change(80, 60, "60%"))
+        assertEquals("-25%, was 1.3 h", Insights.change(60, 80, "1.3 h"))
+        assertEquals("Was 0", Insights.change(3, 0, "0")) // no percentage of nothing
+        assertEquals("-100%, was 3", Insights.change(0, 3, "3"))
+        assertEquals("Was 1000", Insights.change(1001, 1000, "1000")) // less than half a percent
+        assertEquals("Same as before", Insights.change(0, 0, "0"))
     }
 }

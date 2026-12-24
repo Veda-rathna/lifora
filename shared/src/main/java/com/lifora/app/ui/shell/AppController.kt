@@ -150,6 +150,9 @@ class AppController(
      */
     suspend fun awaitScreens() { nav?.currentBackStackEntryFlow?.first() }
 
+    /** Week notes being written, by the Monday of their week: kept when the person looks at another week or page before Save. */
+    val noteDrafts = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
     /** Tasks ticked a moment ago: their rows show the tick and leave (ListRow leaving) before the data changes. */
     val finishing = androidx.compose.runtime.mutableStateMapOf<String, Unit>()
 
