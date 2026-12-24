@@ -2,6 +2,11 @@
 name: iPhone app
 on:
   workflow_dispatch:
+    inputs:
+      island:
+        description: Only press the button in the Dynamic Island, this many times, and keep the iPhone's whole log of it
+        type: number
+        default: 0
   pull_request:
     paths: ['ios/**', 'phone/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/iphone.yml', '.github/iphone/**']
 permissions:
@@ -14,6 +19,7 @@ env:
 jobs:
   rules:
     name: Rules on an iPhone
+    if: ${{ !inputs.island }}
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -44,12 +50,14 @@ jobs:
           xcodebuild build-for-testing -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" LIFORA_GOOGLE_IOS_CLIENT_ID="$LIFORA_GOOGLE_IOS_CLIENT_ID" | grep -E "error:|warning: .*ios/xcode|BUILD|FAILED|^e:|Undefined|ld:"
           exit "${PIPESTATUS[0]}"
       - name: Walk through the app
+        env:
+          ISLAND: ${{ inputs.island && format('-only-testing:LiforaUITests/WalkTest/testFocusOutside -test-iterations {0}', inputs.island) || '' }}
         run: |
           xcrun simctl bootstatus "$ID" -b | tail -2
           cd ios/xcode
           set +e
           xcodebuild test-without-building -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 > "$RUNNER_TEMP/walk.log"
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 $ISLAND > "$RUNNER_TEMP/walk.log"
           code=$?
           grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/walk.log"
           [ $code = 0 ] || tail -80 "$RUNNER_TEMP/walk.log"
@@ -57,6 +65,9 @@ jobs:
           for what in 'eventMessage BEGINSWITH "Focus timer: "' 'process == "liveactivitiesd" AND category == "activityManager" AND eventMessage CONTAINS "pdat"'; do
             xcrun simctl spawn "$ID" log show --last 20m --style compact --predicate "$what" | cut -c1-300 | head -100
           done
+          if [ -n "$ISLAND" ]; then
+            xcrun simctl spawn "$ID" log show --last 60m --info --debug --style compact --predicate 'process IN {"SpringBoard", "chronod", "linkd", "Lifora", "LiforaWidgets", "liveactivitiesd", "runningboardd", "appintentsd"} AND (eventMessage CONTAINS[c] "lifora" OR eventMessage CONTAINS "FocusButton" OR eventMessage CONTAINS "Focus timer: " OR subsystem CONTAINS "appintents") AND NOT subsystem BEGINSWITH "com.apple.dt"' | gzip > "$RUNNER_TEMP/island.log.gz"
+          fi
           exit $code
       - name: Pictures
         if: always()
@@ -64,8 +75,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: pictures, path: pictures, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && inputs.island }}
+        with: { name: island-log, path: "${{ runner.temp }}/island.log.gz", if-no-files-found: ignore }
   file:
     name: File to install
+    if: ${{ !inputs.island }}
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
