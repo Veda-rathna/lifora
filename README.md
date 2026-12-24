@@ -7,8 +7,8 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 A native app for Android, Windows, Linux and Mac. No account, no server, no ads.
 
-[![Phone](https://img.shields.io/badge/Phone-3.4.0-f2f2f3?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
-[![Computer](https://img.shields.io/badge/Computer-1.2.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
+[![Phone](https://img.shields.io/badge/Phone-3.5.0-f2f2f3?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
+[![Computer](https://img.shields.io/badge/Computer-1.3.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Compose-Multiplatform-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](#architecture)
 [![Tests](https://img.shields.io/badge/Tests-850%2B-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=1e1e22)](#testing)
@@ -36,12 +36,12 @@ Everything is on the [**latest release**](https://github.com/Veda-rathna/lifora/
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | `Lifora-3.4.0.apk` | Android 8.0 or newer, phones and tablets |
-| **Windows** | `Lifora-1.2.0-Windows.exe` | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | `Lifora-1.2.0-Mac-Apple-chip.dmg` | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | `Lifora-1.2.0-Mac-Intel.dmg` | macOS 12 or newer |
-| **Ubuntu, Mint** | `Lifora-1.2.0-Linux.deb` | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | `Lifora-1.2.0-Linux.rpm` | 64-bit |
+| **Android** | `Lifora-3.5.0.apk` | Android 8.0 or newer, phones and tablets |
+| **Windows** | `Lifora-1.3.0-Windows.exe` | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | `Lifora-1.3.0-Mac-Apple-chip.dmg` | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | `Lifora-1.3.0-Mac-Intel.dmg` | macOS 12 or newer |
+| **Ubuntu, Mint** | `Lifora-1.3.0-Linux.deb` | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | `Lifora-1.3.0-Linux.rpm` | 64-bit |
 
 The release also has a `.msi` for people who install programs on many Windows computers, and an `.aab` for the Google Play Console.
 
@@ -290,6 +290,8 @@ The phone app and the computer app have their own version numbers.
 
 | Version | Highlights |
 | :-- | :-- |
+| [Computer 1.3.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.3.0) | Wide windows filled with useful cards, looks and colours, drag on the calendar to plan, a crash in the calendar filters fixed |
+| [3.5.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.5.0) | Six looks, dark or light, and your own main colour; drag on the calendar to plan; "+2 more" opens in place |
 | [Computer 1.2.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.2.0) | Smooth scrolling, the mouse wheel and keys on the Focus timer, a better task picker, a new Windows setup |
 | [Computer 1.1.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.1.0) | A Mac version, no title bar, pages that fill the window, opens in less than half the time, Google Drive |
 | [3.4.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.4.0) | First Lifora for Windows and Linux (1.0.0); the phone gets your data ready for it |
