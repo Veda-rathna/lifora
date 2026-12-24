@@ -91,6 +91,8 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
                 frame.pressed = null
                 return 0
             }
+            // Alt let go after Alt+wheel would open the hidden window menu, and the next key would go there (Alt+Space still opens it)
+            WM_SYSCOMMAND -> if (w and 0xFFF0L == SC_KEYMENU && l == 0L) return 0
             WM_SIZE -> { val back = pass(h, m, w, l); if (w != SIZE_MINIMIZED) frame.maximised = w == SIZE_MAXIMIZED; frame.over = null; return back }
             // a new canvas (after a change of the graphics card, for example) is listened to once it is ready
             WM_PARENTNOTIFY -> if (w.toInt() and 0xFFFF == WM_CREATE) U.PostMessageW(h, WM_NEW_CHILD, 0, 0)
@@ -156,7 +158,7 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
         private const val WM_NCMOUSEMOVE = 0xA0; private const val WM_NCLBUTTONDOWN = 0xA1; private const val WM_NCLBUTTONUP = 0xA2; private const val WM_NCLBUTTONDBLCLK = 0xA3
         private const val WM_NCMOUSELEAVE = 0x2A2; private const val WM_SYSCOMMAND = 0x112; private const val WM_PARENTNOTIFY = 0x210; private const val WM_NEW_CHILD = 0x8000 + 77
         private const val WM_NCRBUTTONUP = 0xA5; private const val WM_SHOWWINDOW = 0x18; private const val WM_DPICHANGED = 0x2E0
-        private const val SC_SIZE = 0xF000L; private const val SC_MOVE = 0xF010L; private const val TPM_RETURNCMD = 0x100
+        private const val SC_KEYMENU = 0xF100L; private const val SC_SIZE = 0xF000L; private const val SC_MOVE = 0xF010L; private const val TPM_RETURNCMD = 0x100
         private const val SC_MINIMIZE = 0xF020L; private const val SC_MAXIMIZE = 0xF030L; private const val SC_CLOSE = 0xF060L; private const val SC_RESTORE = 0xF120L
         private const val SIZE_MINIMIZED = 1L; private const val SIZE_MAXIMIZED = 2L
         private const val HTTRANSPARENT = -1L

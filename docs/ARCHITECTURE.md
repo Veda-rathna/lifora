@@ -45,7 +45,7 @@ separate product; the app began as a port of it, which is why names and rules be
 - Under its list a page of a wide window shows what comes next and what happened: `RoomCard`, `BarsCard` and `RoomLine` (`ui/components/RoomCards.kt`) in `RoomWall`, behind `hasRoom(columns)`.
   Their numbers come from `domain/Outlook.kt`. A card without anything to say is left out. What a menu (`DropdownMenu`) holds may not use `BoxWithConstraints`: that breaks the app.
 - "Size on the screen" (`Zoom`) scales the pages, not the window's buttons. On Linux it also carries the scale of the desktop that Java does not see.
-- Mouse and keyboard: `platform/Wheel.kt` smooths the wheel for the whole window (never animate the wheel in a page). `Modifier.onWheel` lets one element use the wheel itself, `Modifier.pageKeys` gives a
+- Mouse and keyboard: `platform/Wheel.kt` smooths the wheel for the whole window (never animate the wheel in a page). `Modifier.onWheel` lets one element use the wheel itself, `Modifier.onSideWheel` the sideways wheel and touchpad, `Modifier.pageKeys` gives a
   page Space and the arrow keys. What lights up under the mouse is `ClickLook`: a soft round light, so a row needs no `clip` for it.
 - A list to choose from is `OptionSheet`; on a computer it draws a `ChoiceBox` (search in long lists, arrow keys, groups).
 - The Windows setup is `desktop/installer/lifora.iss`. It asks a running copy to end with `Lifora.exe --quit` and takes the older .msi away. CI installs 1.1.0, updates it and removes it on a real Windows.
@@ -163,6 +163,9 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Nothing below a control may appear or go while a finger is dragging it; it follows once on release, with a short fade.
 - Picking a time by dragging is `Planner` (`ui/calendar/DragPlan.kt`). One gesture handler on the day's column does taps, new drags and changes, because only the column stands still while the
   picked time grows. Its tests: `DragPlanTest` (finger), `CalendarDragTest` (mouse).
+- The calendar moves to the side with one `Slide` (`ui/calendar/Slide.kt`), whatever asks for it: finger, touchpad, Alt or Shift with the wheel, the arrows, Today. The page of the cursor is
+  always the one mostly seen; neighbours exist only while something moves. Never set the cursor to go to another day from a button: call `slide.step` or `slide.travel`, so nothing jumps.
+  The hours at the left and the hour at the top stay still. A view that can scroll today out of sight reports it (`onSeen`), and the Today button comes back. Tests: `SlideTest` (finger), `CalendarSlideTest` (mouse).
 - Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).

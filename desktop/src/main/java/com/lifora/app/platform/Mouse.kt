@@ -50,8 +50,10 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -63,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaColors
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /*
@@ -117,6 +121,78 @@ fun Modifier.onWheel(enabled: Boolean, on: (steps: Int, fine: Boolean) -> Unit):
                 }
             }
         }
+    }
+}
+
+/**
+ * Sideways movement over this element, right counting as more: [onNotch] gets the notches of a wheel turned with Alt or Shift held (or pushed to the side),
+ * [onPan] the way two fingers went on a touchpad. A gesture that starts up or down stays with the page until it ends, and the other way round, so a
+ * slightly slanted swipe never does both.
+ */
+fun Modifier.onSideWheel(enabled: Boolean, onNotch: (Int) -> Unit, onPan: (Dp) -> Unit): Modifier = if (!enabled) this else composed {
+    val notch = rememberUpdatedState(onNotch)
+    val pan = rememberUpdatedState(onPan)
+    val over = remember { booleanArrayOf(false) }
+    fun hover(v: Boolean) { if (v != over[0]) { over[0] = v; Wheel.sides += if (v) 1 else -1 } }
+    DisposableEffect(Unit) { onDispose { hover(false) } }
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            val gesture = SideGesture()
+            while (true) {
+                // before the page under it gets the event
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                when (e.type) {
+                    PointerEventType.Enter, PointerEventType.Move -> hover(true)
+                    PointerEventType.Exit -> hover(false)
+                    PointerEventType.Scroll -> {
+                        val c = e.changes.first()
+                        val d = c.scrollDelta
+                        when (val m = gesture.next(c.uptimeMillis, d.x, d.y, e.keyboardModifiers.isAltPressed)) {
+                            is SideGesture.Move.Notch -> notch.value(m.steps)
+                            is SideGesture.Move.Pan -> pan.value(PAN * m.by)
+                            SideGesture.Move.Hold -> Unit
+                            null -> continue
+                        }
+                        e.changes.forEach { it.consume() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** How far one unit of a touchpad goes: a Mac counts ten points as one, the others a notch of a wheel. */
+private val PAN = if (IS_MAC) 10.dp else 100.dp
+
+/** Tells sideways gestures from those of the page, event by event. */
+internal class SideGesture {
+    sealed interface Move {
+        data class Notch(val steps: Int) : Move
+        data class Pan(val by: Float) : Move
+        /** Belongs to a sideways gesture, but goes nowhere. */
+        data object Hold : Move
+    }
+    private var last = Long.MIN_VALUE / 2
+    /** null while it cannot be told yet */
+    private var side: Boolean? = null
+    private var x = 0f
+    private var y = 0f
+
+    /** What an event at [time] (ms) means; null leaves it to the page. */
+    fun next(time: Long, dx: Float, dy: Float, alt: Boolean): Move? {
+        val fresh = time - last > 160
+        last = time
+        val turn = if (dx != 0f) dx else if (alt) dy else 0f
+        // a wheel sends whole notches, a touchpad small parts; a whole one in the middle of a swipe is part of it
+        if (turn != 0f && (alt || dy == 0f) && abs(turn - turn.roundToInt()) < .001f && (fresh || side == null)) { side = null; return Move.Notch(turn.roundToInt()) }
+        if (alt) { side = true; return Move.Pan(turn) }
+        if (fresh) { side = null; x = 0f; y = 0f }
+        if (side == null) {
+            x += dx; y += dy
+            if (abs(x) + abs(y) < .02f) return if (dy == 0f) Move.Hold else null
+            side = abs(x) > abs(y)
+        }
+        return if (side == true) { if (dx != 0f) Move.Pan(dx) else Move.Hold } else if (dx != 0f && dy == 0f) Move.Hold else null
     }
 }
 

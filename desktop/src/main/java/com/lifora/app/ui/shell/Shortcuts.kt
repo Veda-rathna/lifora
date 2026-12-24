@@ -81,7 +81,7 @@ private fun scrollKey(e: KeyEvent): Boolean {
 }
 
 /** What the mouse does, told below the keys. */
-private val MOUSE = listOf("Everything larger or smaller" to "Ctrl+Wheel", "Focus length, over the dial" to "Wheel", "Focus length by one minute" to "Shift+Wheel")
+private val MOUSE = listOf("Everything larger or smaller" to "Ctrl+Wheel", "Calendar: earlier or later" to "Alt+Wheel", "Focus length, over the dial" to "Wheel", "Focus length by one minute" to "Shift+Wheel")
 /** Keys of the Focus page and of every long page. */
 private val PAGE_KEYS = listOf("Focus page: start or pause" to "Space", "Focus page: longer or shorter" to "Up / Down", "Scroll the page" to "PgUp / PgDn", "Top or end of the page" to "Home / End")
 
