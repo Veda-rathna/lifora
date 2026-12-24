@@ -244,6 +244,8 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - Lengths in forms (`DurationField`) are never typed: "Custom" opens the same `LengthDialog`, 5 minutes to 24 hours.
 - The timer away from its page: `FocusPill` (`ui/shell/FocusBar.kt`), shown while `app.focusAway`. On phones `FocusFloat` lays it over the page, a finger moves it, and its place is
   kept as parts of the free room (`FloatSpot`). On a computer it is `FocusWindow`, a small window above every program, also while Lifora is minimised or in the tray.
+  All of them share one design: the filled round button (`FocusToggle`) in the main colour, a break in green; the computer window, the opened island and the lock screen show the task,
+  when it ends, a large clock and a bar that fills up.
   Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the iPhone a Live Activity
   (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic Island and lock screen). Both take their words from `FocusNotice`; their buttons go through `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same

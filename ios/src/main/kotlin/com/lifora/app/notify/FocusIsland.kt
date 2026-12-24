@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import androidx.compose.ui.graphics.toArgb
 import com.lifora.app.data.Session
 import com.lifora.app.domain.Focus
 import com.lifora.app.model.Settings
@@ -9,6 +10,8 @@ import com.lifora.app.ui.shell.FocusHand
 import com.lifora.app.ui.shell.FocusNotice
 import com.lifora.app.ui.shell.FocusStore
 import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.lookColors
 
 /**
  * The focus timer outside Lifora: in the Dynamic Island of iPhones that have one, and on the lock screen of all with iOS 16.2 or newer (a "Live Activity", drawn by
@@ -18,10 +21,16 @@ object FocusIsland {
     /** Shows [t], or takes it away when the timer is not in use. Call whenever the timer changes. */
     fun sync(ctx: PlatformContext, t: Focus.Timer, settings: Settings, task: Task?) {
         val n = FocusNotice.of(t, settings, task?.title)
-        ctx.swift?.focusTimer(n?.title, n?.detail, n?.start ?: 0, n?.end ?: 0, n?.countsUp == true, n?.paused)
+        ctx.swift?.focusTimer(n?.title, n?.detail, n?.start ?: 0, n?.end ?: 0, n?.countsUp == true, n?.paused, n?.part?.toDouble() ?: 0.0, tint(t))
     }
 
-    fun hide(ctx: PlatformContext) { ctx.swift?.focusTimer(null, null, 0, 0, false, null) }
+    fun hide(ctx: PlatformContext) { ctx.swift?.focusTimer(null, null, 0, 0, false, null, 0.0, "") }
+
+    /** The main colour as it is on a dark page, because the island is always black; a break is green. */
+    fun tint(t: Focus.Timer): String {
+        val c = lookColors(Appearance.look, light = false, Appearance.accent)
+        return "#" + ((if (t.mode == Focus.FOCUS) c.accent else c.ok).toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
+    }
 
     fun toggle(ctx: PlatformContext, s: Session) = change(ctx, s) { a, prefs -> FocusHand.toggle(prefs, a.user.id, a.store) }
     fun end(ctx: PlatformContext, s: Session) = change(ctx, s) { a, prefs -> FocusHand.end(prefs, a.user.id, a.store) }

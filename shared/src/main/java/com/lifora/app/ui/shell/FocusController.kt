@@ -11,6 +11,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * The global focus timer (src/focusTimer.tsx `FocusProvider`), held by [AppController] so it keeps running while the
@@ -48,6 +52,10 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
 
     /** [clock] for TalkBack. */
     val spoken: String get() = "$clock ${if (timer.countsUp) "so far" else "left"}"
+
+    /** When the running period ends ("2:35 PM"); null while paused and in Flowtime, which has no end. */
+    val until: String? get() = timer.endsAt?.takeIf { timer.running && !timer.countsUp }
+        ?.let { DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) }
 
     /** Lengths the person saved, in minutes, shortest first. Kept on this device. */
     var saved by mutableStateOf(prefs.get("$key.saved")?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty())

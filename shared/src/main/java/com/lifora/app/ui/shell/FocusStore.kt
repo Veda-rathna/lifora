@@ -91,6 +91,8 @@ data class FocusNotice(
     val start: Long, val end: Long, val countsUp: Boolean,
     /** The clock where it stands, while paused. */
     val paused: String?,
+    /** How much of the ring was full then, 0..1. */
+    val part: Float = 0f,
 ) {
     companion object {
         /** Null when the timer is not in use. */
@@ -104,6 +106,7 @@ data class FocusNotice(
             return FocusNotice(
                 if (t.running) name else "$name paused", task.takeIf { t.mode == Focus.FOCUS }, minOf(end - length, now), end, t.countsUp,
                 if (t.running) null else Focus.fmtClock(if (t.countsUp) (length - left) / 1000 * 1000 else left),
+                if (t.running) 0f else ((length - left).toFloat() / length.coerceAtLeast(1)).coerceIn(0f, 1f),
             )
         }
     }
