@@ -222,6 +222,17 @@ Cards that have no order of their own stand in a `MoveWall` (`ui/components/Move
 - What inside a tile consumes the pointer keeps it (the handle of the focus ring). A wall may stand in a tile of another wall; the inner one takes the touch.
 - Settings > Look and colours > Tiles says how it works and puts everything back.
 
+## Donut charts
+
+How a sum splits (spending by category, income by source, what is owned) is a `Donut` (`ui/components/Donut.kt`). The ones in Money are all in `ui/money/MoneyDonuts.kt`: one function each, null when there are not two parts to compare.
+
+- `domain/Shares.kt` cuts the sum: six slices at most, the smallest ones go together as "4 others" and unfold; the percentages add up to 100 (`SharesTest`).
+- The list beside the ring says everything the ring shows. A tap or the mouse on a slice only points it out; nothing may be told by colour or by the ring alone.
+- Categories and savings goals keep the colour the person gave them. Everything else takes `Lc.slices` in its order, which people who see colours differently can tell apart too. Do not add a seventh.
+- A list that is a diary of a period (Expenses, Received) has its chart on top; a page with things to do (Bills, Income, Savings) has it under the list; a wide window has it among the cards.
+- A limit that is being used up (a budget, a goal) is a bar, not a donut. Parts that can be negative, or that overlap, are no donut either.
+- Pictures of all of them: `./gradlew :app:recordRoborazziDebug --tests '*DonutShots*'`, and `DonutTest` for the computer.
+
 ## Looks and colours
 
 Settings > Look and colours: six looks (`Look`), each dark and light or following the device (`Shade`), and an optional main colour (`Accent`). `ui/theme/Looks.kt`.

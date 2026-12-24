@@ -77,7 +77,7 @@ private fun GoalsBody(state: State, goalId: String?, setGoalId: (String?) -> Uni
         if (stats.isNotEmpty()) StatPanel(stats)
         if (goals.isEmpty()) TipEmpty("money-savings", { setAdding(true) })
         else MoveWall("savings", goals.map { g -> g.id to { GoalCard(g, state, { setGoalId(g.id) }, { dep = g.id to false }, { dep = g.id to true }) } }, cols, lines = true)
-        if (hasRoom(cols)) SavingsRoom(state, cols)
+        if (hasRoom(cols)) SavingsRoom(state, cols) else savingsDonut(state)?.second?.invoke()
     }
     val editing = goals.find { it.id == goalId }
     if (adding || editing != null) GoalForm(editing, { setAdding(false); setGoalId(null) })
