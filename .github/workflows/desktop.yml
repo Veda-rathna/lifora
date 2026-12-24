@@ -56,6 +56,10 @@ jobs:
           build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }
           # on a Mac the tool that makes the .dmg sometimes finds its own disk busy
           build || { sleep 20; build; }
+      # Gradle only says where these are
+      - name: What the packaging tools said
+        if: failure()
+        run: tail -n 60 desktop/build/compose/logs/*/*.txt || true
       # the name says which kind of Mac it is for; both would be called the same
       - name: Name the Mac installer
         if: matrix.arch

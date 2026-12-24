@@ -212,5 +212,6 @@ val macRemover = tasks.register("macRemover") {
 }
 tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().matching { it.name == "packageDmg" }.configureEach {
     dependsOn(macRemover)
-    freeArgs.addAll("--mac-dmg-content", "\"${layout.buildDirectory.file("mac-remover/Remove Lifora.app").get().asFile.path}\"")
+    // quoted twice: jpackage takes this list apart at spaces once more
+    freeArgs.addAll("--mac-dmg-content", "\"'${layout.buildDirectory.file("mac-remover/Remove Lifora.app").get().asFile.path}'\"")
 }
