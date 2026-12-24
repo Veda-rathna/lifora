@@ -7,9 +7,13 @@ enum FocusShow {
     /// Changes happen one after the other, in the order they were asked for.
     @MainActor private static var last: Task<Void, Never>?
 
+    /// While a button of the timer is at work, what is to be shown waits here for it.
+    @MainActor private static var held: [FocusAttributes.ContentState?]?
+
     /// nil takes it away.
     static func show(_ state: FocusAttributes.ContentState?) {
         Task { @MainActor in
+            if held != nil { held?.append(state); return }
             let before = last
             last = Task { @MainActor in
                 await before?.value
@@ -18,11 +22,19 @@ enum FocusShow {
         }
     }
 
-    /// Returns when all that was asked for until now is on the screen.
-    @MainActor static func settled() async {
+    /// Does [act] for a button and shows what came of it. Lifora may be asleep behind other apps, where the iPhone only takes a change from the button's own
+    /// work, so the change is made here and not in a task of its own.
+    @MainActor static func press(_ act: @MainActor () async -> Void) async {
+        held = []
+        await act()
         // what [show] was just asked is taken up first
         await Task { @MainActor in }.value
+        let states = held ?? []
+        held = nil
         await last?.value
+        NSLog("Focus timer: button done, \(states.count) changes to show")
+        if let state = states.last { await change(state) }
+        NSLog("Focus timer: changes shown")
     }
 
     @MainActor private static func change(_ state: FocusAttributes.ContentState?) async {
