@@ -20,7 +20,7 @@ fun NotifyHooks(app: AppController) {
     LaunchedEffect(app) {
         // a new look goes to the Dynamic Island too
         snapshotFlow { app.focus.timer to FocusIsland.colors(app.focus.timer) }.collect { (t, _) ->
-            val task = app.state.tasks.find { it.id == t.taskId }
+            val task = app.seen.tasks.find { it.id == t.taskId }
             PhoneNotes.focus(t, app.state.settings, task)
             FocusIsland.sync(ctx, t, app.state.settings, task)
         }

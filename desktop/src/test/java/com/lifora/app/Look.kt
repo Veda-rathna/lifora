@@ -60,6 +60,13 @@ class Look(private val s: Shot) {
         at
     }
 
+    /** Writes [text] into the field that has the keyboard; false when none has. */
+    fun type(text: String): Boolean = s.onUi {
+        var done = false
+        for (o in owners()) walk(o.rootSemanticsNode) { n -> if (n.config.getOrNull(SemanticsProperties.Focused) == true) n.config.getOrNull(SemanticsActions.SetText)?.action?.let { done = it(androidx.compose.ui.text.AnnotatedString(text)) } }
+        done
+    }
+
     /** Every word on the screen, with what is chosen, ticked and open. */
     fun words(): List<String> = s.onUi {
         owners().flatMapIndexed { i, o ->

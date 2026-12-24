@@ -34,7 +34,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     // trying again cannot help while Google waits for the person to sign in
                     again = (!done || auth.store.status.value.failed) && auth.store.status.value != SyncStatus.SIGN_IN && runAttemptCount < TRIES
                 }
-                scheduler.reschedule(auth.store.state.value)
+                scheduler.reschedule(auth.store.seen.value)
             }
             Session.Auth.SignedOut -> scheduler.cancelAll()
         }

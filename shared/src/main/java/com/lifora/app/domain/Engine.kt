@@ -502,6 +502,7 @@ object Engine {
             val cost = c.cost
             if (cost != null && cost != 0.0) out += Expense(c.doneDate, cost, t.title, t.categoryId, "task")
         }
+        for (c in st.hiddenCosts) out += Expense(c.date, c.amount, Hidden.COST_NAME, c.categoryId, "task")
         val assetById = st.assets.associateBy { it.id }
         for (s in st.schedules) for (r in s.records) {
             val cost = r.cost

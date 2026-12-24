@@ -40,6 +40,7 @@ Actions, as `LIFORA_GOOGLE_IOS_CLIENT_ID`. It is no secret (every copy of the ap
 - **The focus timer** is a Live Activity (`FocusActivity.swift`, iOS 16.2): in the Dynamic Island from iPhone 14 Pro on, on the lock screen of the others. It is started by the app itself, not by
   a server, so it needs no right that Apple keeps for paid accounts. Its buttons need iOS 17. The iPhone does not let Lifora work when the time is up: it then says "Done" until Lifora is opened.
 - **The shared folder** of app and widgets (app group) gets another name when a free account signs the app; `AppGroup.swift` finds it.
+- **The lock** asks for Face ID, Touch ID or the passcode (`platform/Unlock.kt`, LocalAuthentication). `LockWatch` covers the app in the list of open apps.
 - **Back** is a swipe from the left edge. There is nothing that closes the app.
 - **Tamil by voice** depends on Apple's list of languages; when Tamil is not on it the app says so.
 - With `-Xallow-kotlin-package` some of `ios/src/java` stands in package `kotlin`, because the common code uses `Math`, `System` and `String.format` without an import.

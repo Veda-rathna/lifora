@@ -47,9 +47,9 @@ object FocusIsland {
         val a = s.auth.value as? Session.Auth.SignedIn ?: return hide(ctx)
         val prefs = UiPrefs(ctx)
         // the end that an earlier run of the app handed to the iPhone is only known again once it is told
-        if (FocusHand.live == null) PhoneNotes.focusWas(FocusStore.load(prefs, a.user.id, a.store.state.value.settings))
+        if (FocusHand.live == null) PhoneNotes.focusWas(FocusStore.load(prefs, a.user.id, a.store.seen.value.settings))
         val t = act(a, prefs) ?: FocusHand.live?.timer ?: return
-        val st = a.store.state.value
+        val st = a.store.seen.value
         val task = st.tasks.find { it.id == t.taskId }
         PhoneNotes.focus(t, st.settings, task)
         sync(ctx, t, st.settings, task)

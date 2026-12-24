@@ -129,7 +129,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             f == "plans" -> tab = Inbox.TAB_PLANS
             f == "inbox" -> tab = Inbox.TAB_INBOX
             f.startsWith("area:") -> { area = f.substring(5); areaOpen = false }
-            else -> app.state.tasks.find { it.id == f }?.let { editId = it.id }
+            else -> app.seen.tasks.find { it.id == f }?.let { editId = it.id }
         }
     }
 

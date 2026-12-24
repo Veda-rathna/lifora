@@ -8,12 +8,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.lifora.app.data.Session
 import com.lifora.app.ui.login.LoginScreen
+import com.lifora.app.platform.hidePreview
+import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.shell.LockGate
 import com.lifora.app.ui.theme.KeepDressed
 import com.lifora.app.ui.theme.dressNow
 import com.lifora.app.ui.theme.LiforaTheme
@@ -25,8 +29,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val session = session
         if (savedInstanceState == null) launchInbox?.postIntent(intent)
-        setContent { LiforaTheme { KeepDressed(); Root(session) } }
+        setContent { LiforaTheme { KeepDressed(); val private = AppLock.on || AppLock.hiddenOpen; LaunchedEffect(private) { hidePreview(private) }; Root(session) } }
     }
+
+    // turning the phone makes the page anew, which is not leaving it
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) AppLock.left() }
+    override fun onStart() { super.onStart(); AppLock.back() }
 
     /** A link, launcher shortcut or notification opened the running app. */
     override fun onNewIntent(intent: Intent) {
@@ -42,7 +50,7 @@ fun Root(session: Session) {
     val auth by session.auth.collectAsState()
     Box(Modifier.fillMaxSize().background(Lc.bg)) {
         when (val a = auth) {
-            is Session.Auth.SignedIn -> AppShell(session, a.user, a.store)
+            is Session.Auth.SignedIn -> LockGate(session) { AppShell(session, a.user, a.store) }
             Session.Auth.SignedOut -> LoginScreen(session)
         }
     }

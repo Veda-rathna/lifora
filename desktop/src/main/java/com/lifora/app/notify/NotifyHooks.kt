@@ -29,6 +29,6 @@ object DesktopReminders {
 
     fun showDue(ctx: PlatformContext, app: AppController, now: Long = System.currentTimeMillis(), show: (Reminders.Reminder) -> Boolean = { SystemNotes.show(it.title, it.body) }) {
         val log = ReminderLog(ctx)
-        for (r in due(app.state, log, now)) if (show(r)) log.markFired(r.alsoMark + r.key, now)
+        for (r in due(app.seen, log, now)) if (show(r)) log.markFired(r.alsoMark + r.key, now)
     }
 }

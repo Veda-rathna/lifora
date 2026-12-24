@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
@@ -107,6 +108,7 @@ internal enum class SPage(val key: String, val label: String, val icon: ImageVec
     TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
     LOOK("look", "Look and colours", Icons.Outlined.Palette, 2),
     CURRENCY("currency", "Currency", Icons.Outlined.Payments, 2),
+    LOCK("lock", "Lock and hidden", Icons.Outlined.Lock, 2),
     GENERAL("general", "General", Icons.Outlined.Tune, 2),
     BACKUP("backup", "Backup and export", Icons.Outlined.Backup, 2);
 
@@ -213,6 +215,7 @@ private fun SettingsPage(page: SPage) {
         SPage.TEMPLATES -> TemplateSettings()
         SPage.LOOK -> LookSettings()
         SPage.CURRENCY -> CurrencySettings()
+        SPage.LOCK -> LockSettings()
         SPage.GENERAL -> AppSettings()
         SPage.BACKUP -> {
             var exp by remember { mutableStateOf<String?>(null) }

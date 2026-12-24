@@ -24,6 +24,9 @@ import kotlinx.coroutines.launch
 
 private fun AppController.putTask(t: Task) = update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) t else it }) }
 
+/** What a message about [id] may name: hidden tasks only when it is hidden itself. */
+private fun AppController.around(id: String) = if (state.tasks.any { it.id == id && it.hidden == true }) state.tasks else seen.tasks
+
 private fun nextOn(date: String?) = if (date.isNullOrEmpty()) "" else ". Next on ${Dates.nice(date)}"
 
 /** Finishes a task. [key] is what its row looks for in finishing. [now] skips the wait where no row shows it (a pop-up that closed). */
@@ -42,7 +45,8 @@ internal fun AppController.finishTask(id: String, date: String = Dates.today(), 
 private fun AppController.told(before: List<Task>, old: Task, new: Task, msg: String) {
     val undo = { putTask(old) }
     toast(if (new.status == TaskStatus.ACTIVE) "Done${nextOn(new.dueDate)}" else msg, undo)
-    Blocking.notifyDone(before, old.id, { m, u -> toast(m, u) }, undo)
+    val named = around(old.id).mapTo(HashSet()) { it.id }
+    Blocking.notifyDone(before.filter { it.id in named || it.id == old.id }, old.id, { m, u -> toast(m, u) }, undo)
 }
 
 /** Finishes a task from a list, after asking when it still waits on another one. */
@@ -50,7 +54,7 @@ internal fun AppController.finishAsking(t: Task) = whenFree(t) { finishTask(t.id
 
 /** Runs [go] unless [t] waits on an open task and the person says no. */
 internal fun AppController.whenFree(t: Task, go: () -> Unit) {
-    val w = TaskFlow.openBlockers(t, state.tasks).firstOrNull()
+    val w = TaskFlow.openBlockers(t, around(t.id)).firstOrNull()
     if (w == null) go()
     else scope.launch { if (ask("Still waiting", "This task is still waiting on ${w.title}. Mark done anyway?", ok = "Mark done")) go() }
 }
@@ -94,6 +98,22 @@ internal fun AppController.archiveHabit(h: Habit) {
     fun set(v: Boolean) = update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(archived = v) else it }) }
     set(!was)
     toast(if (was) "${h.name} is back" else "${h.name} archived") { set(was) }
+}
+
+private fun hiddenToast(name: String, hide: Boolean) = if (hide) "Hidden. Find it in Settings, Lock and hidden" else "$name is back"
+
+/** Hides a task, or shows it again. */
+internal fun AppController.hideTask(t: Task, hide: Boolean = true) {
+    fun set(v: Boolean) = update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) it.copy(hidden = if (v) true else null) else it }) }
+    set(hide)
+    toast(hiddenToast(t.title, hide)) { set(!hide) }
+}
+
+/** Hides a habit, or shows it again. */
+internal fun AppController.hideHabit(h: Habit, hide: Boolean = true) {
+    fun set(v: Boolean) = update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(hidden = if (v) true else null) else it }) }
+    set(hide)
+    toast(hiddenToast(h.name, hide)) { set(!hide) }
 }
 
 /** One check-in of a habit (a second tap on a finished one takes it back). [leaves]: its row goes away once it is done. */

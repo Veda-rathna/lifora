@@ -15,12 +15,15 @@ import com.lifora.app.notify.FocusIsland
 import com.lifora.app.notify.OpenLinks
 import com.lifora.app.notify.PhoneNotes
 import com.lifora.app.platform.LocalPlatform
+import com.lifora.app.platform.LockWatch
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.SwiftParts
 import com.lifora.app.platform.window
 import com.lifora.app.ui.components.blurredByPopups
 import com.lifora.app.ui.login.LoginScreen
+import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.shell.LockGate
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.Lc
@@ -36,7 +39,10 @@ class LiforaMain(swift: SwiftParts?, private val ctx: PlatformContext = Platform
     private val session = Session(ctx)
 
     init {
-        Appearance.load(UiPrefs(ctx))
+        val prefs = UiPrefs(ctx)
+        Appearance.load(prefs)
+        AppLock.load(prefs)
+        LockWatch.start()
         PhoneNotes.start(ctx, session)
         PhoneWidgets.start(ctx, session)
     }
@@ -74,7 +80,7 @@ fun Root(session: Session) {
     val auth by session.auth.collectAsState()
     Box(Modifier.fillMaxSize().blurredByPopups().background(Lc.bg)) {
         when (val a = auth) {
-            is Session.Auth.SignedIn -> AppShell(session, a.user, a.store)
+            is Session.Auth.SignedIn -> LockGate(session) { AppShell(session, a.user, a.store) }
             Session.Auth.SignedOut -> LoginScreen(session)
         }
     }

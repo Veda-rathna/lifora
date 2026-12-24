@@ -144,6 +144,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val areaId: String? = null,
     val someday: Boolean? = null,
     val stuckOkUntil: String? = null,
+    /** kept out of every page, reminder and widget; only the page behind the lock shows it (domain/Hidden.kt) */
+    val hidden: Boolean? = null,
 )
 
 @Serializable data class Attachment(val id: String, val name: String, val type: String, val size: Long, val addedAt: String, val pending: Boolean? = null)
@@ -348,6 +350,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val areaId: String? = null,
     val archived: Boolean? = null,
     val createdAt: String = "",
+    /** as [Task.hidden] */
+    val hidden: Boolean? = null,
 )
 
 @Serializable data class FocusSession(
@@ -474,7 +478,11 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val lifeAreas: List<LifeArea> = emptyList(),
     val templates: List<TaskTemplate> = emptyList(),
     val settings: Settings = Settings(),
+    /** What hidden tasks cost, without their names, so totals stay right where the tasks are left out. Filled by domain/Hidden.kt, never saved. */
+    @kotlinx.serialization.Transient val hiddenCosts: List<HiddenCost> = emptyList(),
 )
+
+data class HiddenCost(val id: String, val date: String, val amount: Double, val categoryId: String?, val accountId: String?)
 
 /** Whose data this is: [id] names it on this phone only, [email] is the connected Google account (empty without one). */
 @Serializable data class User(val id: String, val email: String, val name: String = "")

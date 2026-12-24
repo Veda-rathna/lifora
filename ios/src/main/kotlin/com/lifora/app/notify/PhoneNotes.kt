@@ -85,7 +85,7 @@ object PhoneNotes {
         center.delegate = listener
         look()
         scope.launch {
-            s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.state.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { plan(it) }
+            s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.seen.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { plan(it) }
         }
     }
 

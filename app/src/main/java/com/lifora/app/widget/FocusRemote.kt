@@ -34,13 +34,13 @@ object FocusRemote {
         val a = signedIn(ctx) ?: return FocusLive.hide(ctx)
         val prefs = UiPrefs(ctx)
         if (live == null) {
-            val st = a.store.state.value
+            val st = a.store.seen.value
             val t = FocusStore.load(prefs, a.user.id, st.settings)
             // an alarm set by an earlier run of the app is only known again once it is set again
             if (t.running) FocusAlarm.sync(ctx, t, st.settings, st.tasks.find { it.id == t.taskId })
         }
         (act(a, prefs) ?: live?.timer)?.let { t ->
-            val st = a.store.state.value
+            val st = a.store.seen.value
             val task = st.tasks.find { it.id == t.taskId }
             FocusAlarm.sync(ctx, t, st.settings, task)
             FocusLive.sync(ctx, t, st.settings, task)

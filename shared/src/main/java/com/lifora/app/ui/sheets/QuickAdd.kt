@@ -154,7 +154,7 @@ internal fun quickPut(st: State, p: Parsed, id: String, day: String): State = wh
 
 /** "Open full form": hands [p] to the matching form. */
 internal fun openFull(app: AppController, p: Parsed) {
-    val state = app.state
+    val state = app.seen
     val day = Dates.today()
     when (p) {
         is Parsed.TaskItem -> { app.addPrefill = Task(id = "", title = p.title, dueDate = p.dueDate, dueTime = p.dueTime, recurrence = p.recurrence, categoryId = p.categoryId, priority = p.priority, goalId = p.goalId, amount = p.amount, areaId = p.areaId, steps = p.steps?.map { TaskStep(Ids.uid(), it, false) }, reminders = state.settings.taskReminders, createdAt = day); app.add = AddKind.TASK }
@@ -186,13 +186,13 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", compa
     LaunchedEffect(text, forced) {
         if (text.isBlank()) { parsed = null; return@LaunchedEffect }
         if (parsed != null) delay(150)
-        parsed = Quick.parseEntry(text, Dates.today(), app.state, forced); read = text
+        parsed = Quick.parseEntry(text, Dates.today(), app.seen, forced); read = text
     }
 
     fun save() {
         val typed = text.takeIf { it.isNotBlank() } ?: return
         // Save can come before the last letters were read
-        val p = (if (read == typed) parsed else Quick.parseEntry(typed, Dates.today(), app.state, forced)) ?: return
+        val p = (if (read == typed) parsed else Quick.parseEntry(typed, Dates.today(), app.seen, forced)) ?: return
         if (!quickValid(p)) return
         val id = Ids.uid()
         app.update { quickPut(it, p, id, Dates.today()) }

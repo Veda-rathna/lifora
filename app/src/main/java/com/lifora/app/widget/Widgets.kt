@@ -98,7 +98,7 @@ object Widgets {
         if (started) return
         started = true
         scope.launch {
-            session.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.state.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { refresh(app) }
+            session.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.seen.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { refresh(app) }
         }
     }
 
@@ -113,7 +113,7 @@ object Widgets {
     fun input(ctx: Context): WidgetInput? {
         val a = ctx.session.auth.value as? Session.Auth.SignedIn ?: return null
         if (!a.store.ready.value) return null
-        val st = a.store.state.value
+        val st = a.store.seen.value
         return WidgetInput(st, FocusStore.load(UiPrefs(ctx), a.user.id, st.settings))
     }
 

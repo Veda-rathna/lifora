@@ -40,10 +40,12 @@ object AppJobsRun {
         if (app.state.settings.timezone != zone) app.update { it.copy(settings = it.settings.copy(timezone = zone)) }
         val paid = Bills.processAutopay(app.state, ref)
         if (paid.paid.isNotEmpty()) {
+            // a hidden bill is paid without saying so
+            val said = Bills.processAutopay(app.seen, ref).paid
             app.update { it.copy(subscriptions = paid.state.subscriptions, tasks = paid.state.tasks, manualExpenses = paid.state.manualExpenses) }
-            app.toast(if (paid.paid.size == 1) "Recorded as paid: ${paid.paid[0].name}" else "Recorded as paid: ${paid.paid.size} payments")
+            if (said.isNotEmpty()) app.toast(if (said.size == 1) "Recorded as paid: ${said[0].name}" else "Recorded as paid: ${said.size} payments")
         }
-        val fresh = Engine.generateNotifications(app.state, ref)
+        val fresh = Engine.generateNotifications(app.seen, ref)
         if (fresh.isNotEmpty()) app.update { it.copy(notifications = (fresh + it.notifications).take(300)) }
     }
 

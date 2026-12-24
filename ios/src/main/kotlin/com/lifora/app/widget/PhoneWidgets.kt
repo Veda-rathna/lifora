@@ -86,7 +86,7 @@ object PhoneWidgets {
         val folder = ctx.swift?.widgetsFolder() ?: return
         var last = ""
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
-            s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.state.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { st ->
+            s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.seen.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { st ->
                 val t = withContext(Dispatchers.Default) { runCatching { text(st) }.getOrNull() } ?: return@collect
                 if (t == last) return@collect
                 if (withContext(Dispatchers.IO) { runCatching { val tmp = File(folder, "widgets.tmp"); tmp.writeText(t); tmp.renameTo(File(folder, "widgets.json")) }.getOrDefault(false) }) { last = t; ctx.swift.reloadWidgets() }

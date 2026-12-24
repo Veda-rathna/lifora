@@ -75,6 +75,19 @@ separate product; the app began as a port of it, which is why names and rules be
   from `LocalConfiguration`, never once from resources.
 - The phone's data is written by one `StateStore` at a time. A store that was closed (sign out, connect to Drive) never writes again.
 
+## Hidden things and the lock
+
+- **Hidden tasks and habits** (`Task.hidden`, `Habit.hidden`) are saved like all others. `domain/Hidden.without` makes the copy without them, `StateStore.seen`
+  holds it, and `appState()` gives it to every page. Rule: what is **shown or said** (pages, reminders, widgets, search, exports, messages) comes from
+  `appState()`, `app.seen` or `store.seen`; what is **found by id and saved** uses `app.state`, `store.state` and `app.update`. Never save `seen`. A new feature that
+  uses `appState()` is right without doing anything.
+- Costs of hidden tasks stay in the totals under the name "Hidden" (`State.hiddenCosts`, never saved). Time focused on them stays too, as "Focus".
+- Settings, **Lock and hidden** (`ui/settings/LockSettings.kt`) is the only page that shows them: inside it `LocalShowHidden` is true.
+- **The lock** is `ui/shell/AppLock.kt`, for each device by itself (`UiPrefs`, keys `lock.*`). `LockGate` lies around the app; links and notifications wait in
+  `awaitScreens()`. Whoever opens another page of the phone (files, Google) calls `AppLock.errand()` first, so that coming back does not lock.
+- `platform/Unlock.kt` of each app asks who is there: Android's BiometricPrompt, the iPhone's LocalAuthentication, and on a computer Windows Hello or Touch ID
+  (`SystemUnlock.kt`) and Lifora's own PIN (`Pin.kt`). The lock covers the pages; it does not encrypt the files.
+
 ## Home screen widgets
 
 Twenty-two widgets in `widget/`; `WidgetKind` in `Widgets.kt` lists them with their size, group and options. A launcher draws them, so they are

@@ -125,7 +125,11 @@ private val ICON = 19.dp
 private val LOGO_MORE = 1.5.dp
 
 /** What the window needs from the running app: its shortcuts and closing. */
-class ShellHandle { var app: AppController? by androidx.compose.runtime.mutableStateOf(null) }
+class ShellHandle {
+    var app: AppController? by androidx.compose.runtime.mutableStateOf(null)
+    /** [app] for what a person asks of it from outside its pages (keys, menus, the tray): nothing happens while it is locked. */
+    val open: AppController? get() = app.takeIf { !AppLock.locked }
+}
 
 /** The menu at the left. In a wide window the person's choice is kept; in a small one it opens over the page and closes again after a click. */
 object SideMenu {

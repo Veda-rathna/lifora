@@ -111,7 +111,11 @@ class AppController(
         if (r.view == "today") modal = ShellModal.Today
     }
 
+    /** All of the data, hidden tasks and habits too: for finding a thing by its id and for saving. What is shown or said comes from [seen]. */
     val state: State get() = store.state.value
+
+    /** The data without what the person hid. */
+    val seen: State get() = store.seen.value
 
     /** Changes the data; saved on this phone at once and in Google Drive shortly after. */
     fun update(fn: (State) -> State) = store.update(fn)
@@ -155,9 +159,9 @@ class AppController(
 
     /**
      * Waits until the screens exist. The NavHost is drawn inside the Scaffold, after the shell's own effects have started,
-     * so a link handled at start (app opened from a notification or shortcut) must wait for it before [go].
+     * so a link handled at start (app opened from a notification or shortcut) must wait for it before [go]. While Lifora is locked it waits until it is opened.
      */
-    suspend fun awaitScreens() { nav?.currentBackStackEntryFlow?.first() }
+    suspend fun awaitScreens() { AppLock.awaitOpen(); nav?.currentBackStackEntryFlow?.first() }
 
     /** Week notes being written, by the Monday of their week: kept when the person looks at another week or page before Save. */
     val noteDrafts = androidx.compose.runtime.mutableStateMapOf<String, String>()
@@ -197,9 +201,9 @@ class AppController(
 
     fun signOut() = scope.launch {
         if (!ask("Sign out?", "Lifora is removed from this $DEVICE. Everything stays in the Google Drive of ${user.email}; sign in again to get it back.", ok = "Sign out")) return@launch
-        if (!session.signOut()) {
+        if (session.signOut()) AppLock.clear(prefs) else {
             val ok = ask("Sign out and lose unsaved changes?", com.lifora.app.domain.Offline.lostChangesBody(store.pending.value), ok = "Sign out anyway", cancel = "Stay signed in", danger = true)
-            if (ok) session.signOut(force = true)
+            if (ok) { session.signOut(force = true); AppLock.clear(prefs) }
         }
     }
 }
@@ -234,10 +238,13 @@ fun Showing(place: Place?) {
     androidx.compose.runtime.LaunchedEffect(place) { app.showing = place }
 }
 
-/** The current data, refreshed on every change. */
+/** True on the page behind the lock, where hidden tasks and habits are shown as well. */
+val LocalShowHidden = staticCompositionLocalOf { false }
+
+/** The current data, refreshed on every change, without what the person hid (except on the page made for it). */
 @Composable
 fun appState(): State {
     val app = LocalApp.current
-    val s by app.store.state.collectAsState()
+    val s by (if (LocalShowHidden.current) app.store.state else app.store.seen).collectAsState()
     return s
 }
