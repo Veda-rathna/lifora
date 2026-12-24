@@ -2,10 +2,6 @@ package com.lifora.app
 
 import com.lifora.app.data.Session
 import com.lifora.app.domain.Sample
-import com.lifora.app.ui.shell.AddKind
-import com.lifora.app.ui.shell.SHORTCUT_PAGES
-import com.lifora.app.ui.shell.ShellModal
-import com.lifora.app.ui.shell.Tab
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,21 +18,7 @@ class EveryButtonTest {
 
     // these open a box of the system or the browser
     private val outside = Regex("(?i)download|export|restore from|attach|add file|photo|google|drive|browser|privacy|erase|choose file|choose a csv|import a file|minimi|maximi|restore|close window|^close$|quit|play sound|microphone|speak")
-    private val places: List<Pair<String, (com.lifora.app.ui.shell.AppController) -> Unit>> = buildList {
-        for ((name, go) in SHORTCUT_PAGES) add(name.lowercase() to go)
-        for (f in listOf("expenses", "report", "bills", "subs", "budgets", "income", "received", "accounts", "networth", "goals", "owed", "groups", "trading")) add("money-$f" to { it.go(Tab.MONEY, f) })
-        for (f in listOf("insights", "balance")) add("progress-$f" to { it.go(Tab.TRACK, f) })
-        add("notifications" to { it.go(Tab.NOTIFICATIONS) })
-        for (f in listOf("general", "notifications", "planning", "areas", "categories", "templates", "currency", "backup")) add("settings-$f" to { it.go(Tab.SETTINGS, f) })
-        // one asset, account and group opened from their lists
-        add("one-asset" to { it.go(Tab.ASSETS, it.state.assets.first().id) })
-        add("one-account" to { it.go(Tab.MONEY, it.state.accounts.first().id) })
-        add("one-group" to { it.go(Tab.MONEY, it.state.groups.first().id) })
-        // the bar at the side, the forms of the Add menu and the shell's own boxes
-        add("bar" to { it.go(Tab.HOME) })
-        for (k in AddKind.entries) add("add-" + k.name.lowercase() to { it.add = k })
-        add("box-search" to { it.modal = ShellModal.Search }); add("box-today" to { it.modal = ShellModal.Today }); add("box-autoplan" to { it.modal = ShellModal.AutoPlan() })
-    }
+    private val places = everyPlace()
 
     @Test fun everyButton() {
         val all = places.filter { (n, _) -> if (only == null) n in setOf("calendar", "money-bills") else only == "all" || n in only.split(',') }

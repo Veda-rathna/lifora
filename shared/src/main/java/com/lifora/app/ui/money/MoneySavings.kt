@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
@@ -147,7 +148,7 @@ internal fun GoalForm(goal: SavingsGoal?, onClose: () -> Unit) {
         ))
         if (goal != null && g.deposits.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Text("Money in and out", style = MaterialTheme.typography.titleSmall)
+                CardTitle("Money in and out")
                 for (p in g.deposits.sortedByDescending { it.date }) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Text(Dates.nice(p.date, true), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                     Text(if (p.amount >= 0) "Added" else "Taken out", style = MaterialTheme.typography.bodyMedium)

@@ -41,7 +41,6 @@ import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -164,11 +163,9 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (b in state.budgets.take(5)) {
                             val bi = Finance.budgetInfo(state, b)
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(b.name, Modifier.weight(BAR_NAME), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), Modifier.weight(BAR), height = 6.dp)
-                                Text("${Math.round(bi.pct * 100)}%", Modifier.width(columnWidth(state.budgets.take(5).map { x -> "${Math.round(Finance.budgetInfo(state, x).pct * 100)}%" }, MaterialTheme.typography.bodySmall)), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                            }
+                            NameBar(b.name, {
+                                Text("${Math.round(bi.pct * 100)}%", it.width(columnWidth(state.budgets.take(5).map { x -> "${Math.round(Finance.budgetInfo(state, x).pct * 100)}%" }, MaterialTheme.typography.bodySmall)), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            }) { ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), it, height = 6.dp) }
                         }
                     }
                 }
@@ -189,7 +186,7 @@ private fun LinkRow(label: String, value: String, bad: Boolean = false, onClick:
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (bad) Lc.bad else Lc.ink)
+        Text(value, maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (bad) Lc.bad else Lc.ink)
         Icon(Icons.Outlined.ChevronRight, null, Modifier.width(18.dp), tint = Lc.muted)
     }
 }

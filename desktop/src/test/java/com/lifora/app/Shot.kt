@@ -3,6 +3,8 @@ package com.lifora.app
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import com.lifora.app.data.Session
 import com.lifora.app.domain.Sample
 import com.lifora.app.model.State
@@ -107,6 +109,9 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
         val png = onUi { clock += 16_000_000; scene.render(clock).use { it.encodeToData(EncodedImageFormat.PNG)!!.bytes } }
         File("build/shots").apply { mkdirs() }.let { File(it, "$name.png").writeBytes(png) }
     }
+
+    /** What is on the screen now, for measuring colours. */
+    fun picture(): androidx.compose.ui.graphics.PixelMap = onUi { clock += 16_000_000; scene.render(clock).use { it.toComposeImageBitmap() } }.toPixelMap()
 
     override fun close() { onUi { scene.close() } }
 }

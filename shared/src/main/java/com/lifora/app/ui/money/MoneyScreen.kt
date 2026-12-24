@@ -1,18 +1,16 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.PeriodChoice
+import com.lifora.app.ui.components.PeriodBar
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.IS_COMPUTER
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,25 +19,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,13 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Finance
@@ -77,7 +61,6 @@ import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.Segmented
-import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.money.more.AccountsView
 import com.lifora.app.ui.money.more.GroupsView
 import com.lifora.app.ui.money.more.NetWorthView
@@ -87,7 +70,6 @@ import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.appState
-import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
 /**
@@ -305,26 +287,10 @@ internal fun PeriodPicker(period: String, setPeriod: (String) -> Unit, range: Ra
     var choosing by remember { mutableStateOf(false) }
     val name = PERIODS.first { it.first == period }.second
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.height(Space.tap).clip(CircleShape).liquidGlass().clickable(role = Role.DropdownList) { choosing = true }
-                    .semantics { contentDescription = "Period: $name" }.padding(start = 14.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
-                Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(18.dp), tint = Lc.muted)
-            }
-            if (period != "custom") {
-                IconButton({ setRange(Finance.shiftRange(period, range, -1)) }, Modifier.width(40.dp)) { Icon(Icons.Outlined.ChevronLeft, "Previous") }
-                Text(
-                    shortLabel(range.from, range.to, period), if (IS_COMPUTER) Modifier.widthIn(min = 96.dp) else Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                IconButton({ setRange(Finance.shiftRange(period, range, 1)) }, Modifier.width(40.dp)) { Icon(Icons.Outlined.ChevronRight, "Next") }
-                if (IS_COMPUTER) Spacer(Modifier.weight(1f))
-            } else Spacer(Modifier.weight(1f))
-            MoreMenu("More for this period", more)
-        }
+        PeriodBar(
+            if (period == "custom") null else shortLabel(range.from, range.to, period), { setRange(Finance.shiftRange(period, range, -1)) }, { setRange(Finance.shiftRange(period, range, 1)) },
+            choice = PeriodChoice(name) { choosing = true },
+        ) { MoreMenu("More for this period", more) }
         if (period == "custom") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
             DateField(range.from, { v -> if (v != null) setRange(range.copy(from = v)) }, Modifier.weight(1f), label = "From", max = range.to)
             DateField(range.to, { v -> if (v != null) setRange(range.copy(to = v)) }, Modifier.weight(1f), label = "To", min = range.from)

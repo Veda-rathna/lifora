@@ -72,7 +72,7 @@ internal fun EventChip(ev: CalEvent, onOpen: (CalEvent) -> Unit, compact: Boolea
     ) {
         if (compact) Box(Modifier.padding(start = 4.dp).size(6.dp).clip(CircleShape).background(c))
         Row(Modifier.weight(1f, fill = false).padding(start = if (compact) 0.dp else 6.dp, end = 6.dp).alpha(if (ev.done) .5f else 1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (timed) Text(if (compact) CalLayout.shortTime(ev.start!!) else CalendarRules.labelTime(ev.start!!).replace(":00", ""), style = small, color = Lc.muted, maxLines = 1)
+            if (timed) Text(if (compact) CalLayout.shortTime(ev.start!!) else CalendarRules.labelTime(ev.start!!).replace(":00", ""), style = small, color = Lc.quiet, maxLines = 1)
             if (ev.status == "overdue" && !ev.done) OverdueDot(5)
             Text(ev.title, style = small.copy(textDecoration = if (ev.done) TextDecoration.LineThrough else null), color = if (ev.done) Lc.muted else Lc.ink, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
@@ -105,7 +105,7 @@ internal fun CalField(
             modifier = Modifier.weight(1f).semantics { contentDescription = description },
             decorationBox = { inner ->
                 Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             },

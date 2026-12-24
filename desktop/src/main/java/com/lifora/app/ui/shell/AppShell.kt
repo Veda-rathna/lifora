@@ -295,7 +295,7 @@ private fun SideItem(icon: ImageVector, label: String, t: Float, start: Dp, on: 
             Box { Icon(icon, null, Modifier.size(ICON), tint = fg); if (t < 1f && count > 0) Box(Modifier.align(Alignment.TopEnd).alpha(1 - t).size(7.dp).background(c.ink, Corners.Pill)) }
             if (t > 0f) Row(Modifier.weight(1f).padding(start = 11.dp).alpha(t), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                 Text(label, Modifier.weight(1f), style = if (quiet) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false, overflow = if (t < 1f) TextOverflow.Clip else TextOverflow.Ellipsis)
-                if (keys != null) Text(keys, style = MaterialTheme.typography.labelSmall, color = c.faint, maxLines = 1, softWrap = false)
+                if (keys != null) Text(keys, style = MaterialTheme.typography.labelSmall, color = c.quiet, maxLines = 1, softWrap = false)
                 if (count > 0) Text(if (count > 99) "99+" else "$count", Modifier.background(c.pill, Corners.Pill).padding(horizontal = 7.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall, color = c.ink)
             }
         }

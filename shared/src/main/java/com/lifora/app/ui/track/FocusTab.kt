@@ -1,5 +1,7 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.tight
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
@@ -355,7 +357,7 @@ private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (
             Box(
                 Modifier.heightIn(min = 40.dp).then(if (settable) Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Choose the end time", onClick = onEndTime) else Modifier).padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(note, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, maxLines = 1) }
+            ) { Text(note, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.Center) }
         }
     }
 }
@@ -403,8 +405,8 @@ private fun QuickChip(text: String, icon: ImageVector, on: Boolean, description:
         contentAlignment = Alignment.Center,
     ) {
         Row(Modifier.heightIn(min = 38.dp).glass(Lc, CircleShape, if (on) Lc.pill else Lc.field).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, Modifier.size(16.dp), tint = if (on) Lc.ink else Lc.muted)
-            Text(text, Modifier.widthIn(max = 200.dp), style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(icon, null, Modifier.size(16.dp), tint = if (on) Lc.ink else Lc.quiet)
+            Text(text, Modifier.widthIn(max = 200.dp), style = MaterialTheme.typography.labelLarge, color = if (on) Lc.ink else Lc.quiet, maxLines = if (tight()) 3 else 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -499,9 +501,9 @@ internal fun FocusStats(state: State) {
         description = "Focus minutes, last 7 days: " + days.zip(mins).joinToString { (d, m) -> "${Dates.short(d)} $m" })
     val top = days.flatMap { byDay[it].orEmpty() }.groupBy { it.title }.map { (k, v) -> k to v.sumOf { it.minutes } }.sortedByDescending { it.second }.take(5)
     if (top.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Text("Most time in the last 7 days", style = MaterialTheme.typography.titleSmall)
+        CardTitle("Most time in the last 7 days")
         for ((title, m) in top) Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = if (tight()) 3 else 1, overflow = TextOverflow.Ellipsis)
             Text(Focus.fmtDuration(m), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         }
     }
@@ -542,7 +544,7 @@ private fun TimerLengths(state: State, app: AppController) {
     var pick by rememberSaveable { mutableStateOf("") }
     val rows = listOf(Triple(Focus.FOCUS, "Focus", s.focusMin ?: 25), Triple(Focus.SHORT, "Short break", s.shortBreakMin ?: 5), Triple(Focus.LONG, "Long break", s.longBreakMin ?: 15))
     LCard(Modifier.fillMaxWidth()) {
-        Text("Pomodoro lengths", style = MaterialTheme.typography.titleSmall)
+        CardTitle("Pomodoro lengths")
         for ((mode, name, min) in rows) Row(
             Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button) { pick = mode }.semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),

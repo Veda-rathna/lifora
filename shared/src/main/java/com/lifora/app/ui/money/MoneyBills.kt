@@ -1,9 +1,11 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.signedPercent
+import com.lifora.app.ui.components.Legend
+import com.lifora.app.ui.components.PeriodBar
+import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.hasRoom
-import androidx.compose.foundation.layout.widthIn
-import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.cardRows
 import com.lifora.app.ui.components.LegendDot
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -140,7 +138,7 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
     val i = months.indexOf(m)
     fun f(n: Double) = fm(Math.round(n).toDouble(), state)
     fun pct(a: Double, b: Double) = if (b != 0.0) Math.round((a - b) / b * 100).toInt() else 0
-    fun change(now: Double, prev: Double) = if (prev != 0.0) "${if (pct(now, prev) > 0) "+" else ""}${pct(now, prev)}%" else "new"
+    fun change(now: Double, prev: Double) = if (prev != 0.0) signedPercent(pct(now, prev)) else "new"
     val maxCat = maxOf(1.0, r.byCat.maxOfOrNull { maxOf(it.amount, it.prev) } ?: 0.0)
     val up = r.prevSpent != 0.0 && r.spent > r.prevSpent
     if (months.size == 1 && r.income == 0.0 && r.spent == 0.0) {
@@ -148,17 +146,13 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
         return
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ m = months[i + 1] }, enabled = i < months.size - 1) { Icon(Icons.Outlined.ChevronLeft, "Older month") }
-            Text(rangeLabel("$m-01", "$m-28", "month"), if (IS_COMPUTER) Modifier.widthIn(min = 120.dp) else Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
-            IconButton({ m = months[i - 1] }, enabled = i > 0) { Icon(Icons.Outlined.ChevronRight, "Newer month") }
-            if (IS_COMPUTER) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        PeriodBar(rangeLabel("$m-01", "$m-28", "month"), { m = months[i + 1] }, { m = months[i - 1] }, "Older month", "Newer month", canBack = i < months.size - 1, canNext = i > 0) {
             MoreMenu("More for the report", listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true })))
         }
         if (exporting) ExcelDialog("month") { exporting = false }
         val stats = listOfNotNull(
             if (r.income != 0.0) StatItem("Income", f(r.income)) else null,
-            if (r.spent != 0.0) StatItem("Spent", f(r.spent), if (r.prevSpent != 0.0) "${if (pct(r.spent, r.prevSpent) > 0) "+" else ""}${pct(r.spent, r.prevSpent)}% vs ${Dates.nice(Dates.addDays("$m-01", -1)).substringAfter(' ').substringBefore(' ')}" else "No data last month", if (up) Lc.bad else Color.Unspecified) else null,
+            if (r.spent != 0.0) StatItem("Spent", f(r.spent), if (r.prevSpent != 0.0) "${signedPercent(pct(r.spent, r.prevSpent))} vs ${Dates.nice(Dates.addDays("$m-01", -1)).substringAfter(' ').substringBefore(' ')}" else "No data last month", if (up) Lc.bad else Color.Unspecified) else null,
             if (r.saved != 0.0) StatItem(if (r.saved >= 0) "Saved" else "Overspent", f(Math.abs(r.saved)), "${Math.round(r.rate * 100)}% of income", if (r.saved < 0) Lc.bad else Color.Unspecified) else null,
             if (r.avg3 != 0.0) StatItem("3-month average", f(r.avg3), "${if (r.spent <= r.avg3) "Below" else "Above"} average") else null,
         )
@@ -173,26 +167,26 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("By category")
                     // the two bars of each row
-                    Row(Modifier.padding(bottom = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                    Legend(Modifier.padding(bottom = Space.sm)) {
                         LegendDot(barTone(), "This month"); LegendDot(Lc.faint.copy(alpha = 0.55f), "Last month")
                     }
                     if (r.byCat.isEmpty()) Text("No spending recorded this month.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val amountWidth = maxOf(columnWidth(r.byCat.map { f(it.amount) }, MaterialTheme.typography.bodyMedium), columnWidth(r.byCat.map { change(it.amount, it.prev) }, MaterialTheme.typography.bodySmall))
                         r.byCat.forEachIndexed { k, c ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                Text(c.name, Modifier.weight(BAR_NAME), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Column(Modifier.weight(BAR), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    ProgressBar((c.amount / maxCat).toFloat(), if (k == 0) Lc.accent else barTone(), height = 6.dp)
-                                    // last month: a lighter bar that still shows on the track
-                                    ProgressBar((c.prev / maxCat).toFloat(), Lc.faint.copy(alpha = 0.55f), height = 4.dp)
-                                }
-                                Column(Modifier.width(amountWidth), horizontalAlignment = Alignment.End) {
+                            NameBar(c.name, { side ->
+                                Column(side.width(amountWidth), horizontalAlignment = Alignment.End) {
                                     Text(f(c.amount), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium)
                                     Text(
                                         change(c.amount, c.prev), maxLines = 1, softWrap = false,
                                         style = MaterialTheme.typography.bodySmall, color = if (c.prev != 0.0 && c.amount > c.prev) Lc.bad else Lc.muted,
                                     )
+                                }
+                            }) { bars ->
+                                Column(bars, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    ProgressBar((c.amount / maxCat).toFloat(), if (k == 0) Lc.accent else barTone(), height = 6.dp)
+                                    // last month: a lighter bar that still shows on the track
+                                    ProgressBar((c.prev / maxCat).toFloat(), Lc.faint.copy(alpha = 0.55f), height = 4.dp)
                                 }
                             }
                         }
@@ -220,9 +214,11 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
 /** One line of a mini list: name, amount, share of the total. */
 @Composable
 private fun MiniLine(name: String, amount: String, share: String) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(amount, style = MaterialTheme.typography.bodyMedium)
+    val tight = tight()
+    if (tight) Text(name, Modifier.padding(top = Space.sm), style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.fillMaxWidth().heightIn(min = if (tight) 0.dp else 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        if (!tight) Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(amount, if (tight) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.bodyMedium)
         Text(share, Modifier.width(columnWidth(listOf("100%"), MaterialTheme.typography.bodySmall)), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End, maxLines = 1, softWrap = false)
     }
 }

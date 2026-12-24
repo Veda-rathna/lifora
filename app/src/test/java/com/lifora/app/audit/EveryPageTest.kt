@@ -1,0 +1,271 @@
+package com.lifora.app.audit
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Sample
+import com.lifora.app.shots.Harness
+import com.lifora.app.ui.calendar.nowMinOverride
+import com.lifora.app.ui.settings.SPage
+import com.lifora.app.ui.shell.AppShell
+import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.LiforaTheme
+import com.lifora.app.ui.theme.contrast
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * Opens every page of the phone app, every section, every side of a section and every form behind a "New..." or "Add..." button,
+ * and checks the rules of docs/ARCHITECTURE.md, "Every page is checked". It finds the pages by itself, from the tabs, the More
+ * sheet and the settings list, so a new page is checked from the day it is added, without a change here.
+ *
+ * Three phones: a usual one, a narrow one with large words, and one with the words twice as large.
+ * With recordRoborazziDebug it also takes a picture of each page and measures how well its words stand out;
+ * LIFORA_LOOK=glass-light does that in another look. Everything found is in app/build/audit.
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class EveryPageTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val found = LinkedHashSet<String>()
+    private val pages = LinkedHashSet<String>()
+    private var size = ""
+
+    @Before fun pin() { Harness.wearLook(); Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40 }
+    @After fun unpin() { Dates.clock = { LocalDate.now() }; nowMinOverride = null }
+
+    @Test @Config(sdk = [35], qualifiers = "w412dp-h2600dp-xhdpi") fun `a usual phone`() = check("usual")
+    @Test @Config(sdk = [35], qualifiers = "w320dp-h2600dp-xhdpi", fontScale = 1.3f) fun `a narrow phone with large words`() = check("narrow")
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h3600dp-xhdpi", fontScale = 2f) fun `words twice as large`() = check("huge")
+
+    private fun check(name: String) {
+        size = name + (Harness.LOOK?.let { "-$it" } ?: "")
+        try { walk() } finally {
+            File("build/audit").mkdirs()
+            File("build/audit/$size.tsv").writeText(found.joinToString("\n"))
+            File("build/audit/$size-pages.txt").writeText(pages.joinToString("\n"))
+        }
+        assertTrue("only ${pages.size} pages were opened: $pages", pages.size >= 70)
+        assertEquals("see docs/ARCHITECTURE.md, \"Every page is checked\"", "", found.joinToString("\n"))
+    }
+
+    // ---------- the walk ----------
+
+    private fun walk() {
+        val store = Harness.store(Sample.sampleState(), true)
+        val session = Harness.session()
+        Harness.online()
+        rule.setContent { LiforaTheme { AppShell(session, Harness.user, store) } }
+        rule.waitForIdle(); closeAll()
+        val bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        look("Home")
+        step("Add") {
+            tap(named("Add"))
+            look("Add")
+            val kinds = choices()
+            closeAll()
+            for (k in kinds) form("Add $k", named("Add"), inDialog(hasText(k) and hasClickAction()))
+        }
+        form("Search", named("Search everything"))
+        form("Voice", SemanticsMatcher("voice") { n -> names(n).any { "voice" in it.lowercase() } } and hasClickAction())
+        step("Notifications") { tap(SemanticsMatcher("bell") { n -> names(n).any { it.startsWith("Notifications,") } } and hasClickAction()); look("Notifications"); back() }
+        for (t in bar) if (t != "Home" && t != "More") step(t) { tap(isTab and hasContentDescription(t)); page(t) }
+        step("More") {
+            tap(isTab and hasContentDescription("More")); look("More")
+            val places = choices()
+            closeAll()
+            for (p in places) step(p) { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText(p) and hasClickAction())); if (p == "Settings") settings() else page(p) }
+        }
+        step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
+    }
+
+    /** One place: all its sections, the two sides some of them have, and what its add button opens. */
+    private fun page(name: String) {
+        val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && "More sections" !in names(it) }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
+        if (exists(named("More sections"))) { tap(named("More sections")); sections += choices(); closeAll() }
+        if (sections.isEmpty()) { look(name); adds(name) }
+        for (s in sections.distinct()) step("$name $s") {
+            val direct = isTab and hasText(s)
+            if (exists(direct)) tap(direct) else { tap(named("More sections")); tap(inDialog(hasText(s, substring = true) and hasClickAction())) }
+            look("$name $s")
+            adds("$name $s")
+            val sides = nodes(isRadio).filter { it.boundsInRoot.top < it.root().size.height * .12f }.map { names(it).first() to (it.config.getOrNull(SemanticsProperties.Selected) == true) }
+            for ((side, on) in sides) if (!on && !side.first().isDigit()) step("$name $s $side") { tap(isRadio and hasText(side)); look("$name $s $side"); adds("$name $s $side") }
+        }
+    }
+
+    private fun settings() {
+        look("Settings")
+        for (p in SPage.entries) step("Settings ${p.label}") { tap(hasText(p.label) and hasClickAction()); look("Settings ${p.label}"); back() }
+    }
+
+    private val opened = HashSet<String>()
+    private fun adds(page: String) {
+        val all = nodes(hasClickAction()).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        for (add in all) if ((add.startsWith("New ") || add.startsWith("Add ")) && "voice" !in add && opened.add(add)) form("$page, $add", named(add))
+    }
+
+    private fun form(page: String, vararg taps: SemanticsMatcher) = step(page) { taps.forEach(::tap); assertTrue("nothing opened", dialogs() > 0); look(page); closeAll() }
+
+    private fun step(what: String, run: () -> Unit) {
+        try { run() } catch (e: Throwable) { found += "COULD NOT OPEN\t$what\t${e.message?.lineSequence()?.firstOrNull()?.take(160)}"; closeAll() }
+    }
+
+    // ---------- the rules ----------
+
+    private fun look(page: String) {
+        pages += page
+        val roots = rule.onAllNodes(isRoot()).fetchSemanticsNodes()
+        val root = roots.last()
+        each(root) { control(page, it, root) }
+        val plain = rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().last()
+        var title = false
+        each(plain) { if (it.config.contains(SemanticsProperties.Heading)) title = true }
+        if (!title) found += "NO TITLE\t$page\tno words marked as heading()"
+        val picture = picture(page)
+        each(plain) { words(page, it, picture) }
+    }
+
+    /** What can be pressed: big enough, inside the screen, with a name and a role for TalkBack. */
+    private fun control(page: String, n: SemanticsNode, root: SemanticsNode) {
+        val c = n.config
+        val press = c.contains(SemanticsActions.OnClick)
+        val seen = n.boundsInRoot
+        if (!press && !c.contains(SemanticsActions.SetText) || seen.isEmpty) return
+        val d = rule.activity.resources.displayMetrics.density
+        val name = names(n).joinToString(" | ").replace('\n', ' ').take(80)
+        val touch = n.touchBoundsInRoot
+        val whole = seen.height >= n.size.height - 1 && seen.width >= n.size.width - 1
+        if (whole && (touch.width < 43.5f * d || touch.height < 43.5f * d)) found += "TOO SMALL\t$page\t$name\t${(touch.width / d).toInt()} x ${(touch.height / d).toInt()} dp"
+        if (name.isBlank()) found += "NO NAME\t$page\t${n.boundsInRoot}"
+        if (press && !c.contains(SemanticsActions.SetText) && c.getOrNull(SemanticsProperties.Role) == null && name !in SHEET) found += "NO ROLE\t$page\t$name"
+        if (seen.right > root.size.width + 1 || seen.left < -1) found += "OUTSIDE\t$page\t$name"
+    }
+
+    /** Words: never cut, never broken in the middle, never tiny, and easy to tell from what is behind them. */
+    private fun words(page: String, n: SemanticsNode, picture: Bitmap?) {
+        val r = ArrayList<TextLayoutResult>()
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(r)
+        val l = r.firstOrNull() ?: return
+        val b = n.boundsInRoot
+        if (b.width <= 1 || b.height <= 1 || generateSequence(n) { it.parent }.any { !it.layoutInfo.isPlaced }) return
+        val text = l.layoutInput.text.text
+        val short = text.replace('\n', ' ').take(80)
+        val sp = l.layoutInput.style.fontSize.value
+        val lines = 0 until l.lineCount
+        val whole = b.height >= n.size.height - 1 && b.width >= n.size.width - 1
+        val wide = lines.maxOf { l.getLineRight(it) - l.getLineLeft(it) }
+        // a block in the calendar's hours is as big as its time; it says its whole name to TalkBack and opens with a tap
+        val hours = page.startsWith("Calendar")
+        // "5 steps: Pay rent, Pay..." is a taste of what is in a template
+        val taste = Regex("""\d+ steps: """).containsMatchIn(text)
+        if (!hours && !taste) if (lines.any { l.isLineEllipsized(it) } || l.multiParagraph.didExceedMaxLines || whole && (wide > b.width + 3 || l.multiParagraph.height > b.height + 6)) found += "CUT\t$page\t$short"
+        if (sp * rule.activity.resources.configuration.fontScale < 10.9f) found += "TINY\t$page\t$short\t$sp sp"
+        if (!hours) for (i in lines) { val e = l.getLineEnd(i); if (i < l.lineCount - 1 && e in 1 until text.length && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit()) found += "BROKEN\t$page\t$short" }
+        // what cannot be used now may be faint
+        if (picture == null || short.isBlank() || generateSequence(n) { it.parent }.any { it.config.contains(SemanticsProperties.Disabled) }) return
+        // under the tab bar at the bottom
+        if (n.root().size.height - b.bottom < 110 * rule.activity.resources.displayMetrics.density) return
+        val best = standsOut(picture, n)
+        val bold = (l.layoutInput.style.fontWeight?.weight ?: 400) >= 600
+        // 3 and 4.5, less a little for thin letters whose edges are half drawn
+        val need = if (sp >= 18f || bold && sp >= 14f) 2.9f else 4.4f
+        if (best < need) found += "FAINT\t$page\t$short\t${"%.2f".format(best)}"
+    }
+
+    /** The contrast between the most common colour where [n] is and the words on it. */
+    private fun standsOut(picture: Bitmap, n: SemanticsNode): Float {
+        val b = n.boundsInRoot
+        val k = picture.width.toFloat() / n.root().size.width
+        val x0 = (b.left * k).toInt().coerceIn(0, picture.width - 1); val x1 = (b.right * k).toInt().coerceIn(x0 + 1, picture.width)
+        val y0 = (b.top * k).toInt().coerceIn(0, picture.height - 1); val y1 = (b.bottom * k).toInt().coerceIn(y0 + 1, picture.height)
+        val px = IntArray((x1 - x0) * (y1 - y0)); picture.getPixels(px, 0, x1 - x0, x0, y0, x1 - x0, y1 - y0)
+        val ground = Appearance.colors(true).bg
+        for (i in px.indices) if (px[i] ushr 24 != 255) px[i] = Color(px[i]).compositeOver(ground).toArgb()
+        val behind = Color(px.toList().groupingBy { it }.eachCount().maxBy { it.value }.key)
+        val all = px.map { contrast(Color(it), behind) }.sortedDescending()
+        return all[(all.size * .004).toInt()]
+    }
+
+    /** Only recordRoborazziDebug takes pictures. */
+    private fun picture(page: String): Bitmap? {
+        val file = File("build/outputs/roborazzi/audit/$size/${page.replace(Regex("[^A-Za-z0-9]+"), "-")}.png")
+        file.parentFile!!.mkdirs(); file.delete()
+        rule.onAllNodes(isRoot()).onLast().captureRoboImage(file.path)
+        return if (file.exists()) BitmapFactory.decodeFile(file.path) else null
+    }
+
+    // ---------- hands ----------
+
+    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+    private val isRadio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+    private fun named(name: String) = hasContentDescription(name) and hasClickAction()
+    private fun inDialog(m: SemanticsMatcher) = m and hasAnyAncestor(isDialog())
+    private fun nodes(m: SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes()
+    private fun exists(m: SemanticsMatcher) = nodes(m).isNotEmpty()
+    private fun dialogs() = nodes(isDialog()).size + nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsPopup)).size
+    private fun tap(m: SemanticsMatcher) { rule.onAllNodes(m).onFirst().performClick(); rule.mainClock.advanceTimeBy(2500); rule.waitForIdle() }
+    private fun closeAll() { var n = 0; while (nodes(isDialog()).isNotEmpty() && n++ < 5) back() }
+    private fun back() {
+        rule.runOnUiThread {
+            val d = ShadowDialog.getShownDialogs().lastOrNull { it.isShowing }
+            if (d is ComponentDialog) d.onBackPressedDispatcher.onBackPressed() else rule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        rule.waitForIdle()
+    }
+
+    /** The names of the choices in the open sheet or menu. */
+    private fun choices(): List<String> = nodes(inDialog(hasClickAction())).filter { !it.config.contains(SemanticsActions.SetText) }.mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text }
+
+    private fun names(n: SemanticsNode): List<String> = ArrayList<String>().also { l ->
+        each(n) { x ->
+            x.config.getOrNull(SemanticsProperties.ContentDescription)?.let { l += it }
+            x.config.getOrNull(SemanticsProperties.Text)?.forEach { l += it.text }
+            x.config.getOrNull(SemanticsProperties.EditableText)?.let { l += it.text }
+        }
+    }
+
+    private fun each(n: SemanticsNode, f: (SemanticsNode) -> Unit) { f(n); n.children.forEach { each(it, f) } }
+    private fun SemanticsNode.root(): SemanticsNode = generateSequence(this) { it.parent }.last()
+
+    private companion object {
+        /** The system's own dimmed area behind a sheet. */
+        val SHEET = setOf("Close sheet")
+    }
+}

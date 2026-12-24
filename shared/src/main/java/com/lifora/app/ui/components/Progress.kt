@@ -68,7 +68,12 @@ fun RingProgress(value: Float, label: String, modifier: Modifier = Modifier, siz
             drawArc(track, 0f, 360f, false, tl, Size(d, d), style = Stroke(s))
             if (v > 0f) drawArc(color, -90f, 360f * v, false, tl, Size(d, d), style = Stroke(s, cap = StrokeCap.Round))
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = stroke + 2.dp))
+        // large words get smaller to stay inside the ring
+        val small = MaterialTheme.typography.labelMedium
+        Text(
+            label, style = small, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(horizontal = stroke + 2.dp),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = small.fontSize * .4f, maxFontSize = small.fontSize),
+        )
     }
 }
 
@@ -105,7 +110,7 @@ fun BarChart(
 ) {
     val line = Lc.line; val line2 = Lc.line2
     val maxV = maxOf(values.maxOrNull() ?: 0f, second?.maxOrNull() ?: 0f, 1f)
-    Column(modifier.fillMaxWidth().semantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FixedWords { Column(modifier.fillMaxWidth().semantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.fillMaxWidth().height(height)) {
             val n = values.size.coerceAtLeast(1)
             val slot = size.width / n
@@ -137,8 +142,14 @@ fun BarChart(
                 Text(labels.last(), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
         }
-    }
+    } }
 }
+
+/** The legend of a chart: its dots stand in one line and go on in a second when the words are large. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun Legend(modifier: Modifier = Modifier, dots: @Composable () -> Unit) =
+    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(com.lifora.app.ui.theme.Space.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) { dots() }
 
 /** A legend dot with a word (Income / Spending under Cash flow). */
 @Composable
@@ -157,7 +168,7 @@ data class HeatCell(val date: String, val level: Int, val ratio: Float = 0f, val
  * a month name above the first column of every fourth week. Cell size follows the available width.
  */
 @Composable
-fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, description: String = "Habit heatmap") {
+fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, description: String = "Habit heatmap") = FixedWords(1.1f) {
     BoxWithConstraints(modifier.fillMaxWidth().semantics { contentDescription = description }) {
         val dayCol = 16.dp
         val gap = 3.dp

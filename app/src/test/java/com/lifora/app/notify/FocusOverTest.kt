@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.lifora.app.domain.Focus
 import com.lifora.app.model.Settings
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -34,6 +35,8 @@ class FocusOverTest {
         return (org.robolectric.shadow.api.Shadow.extract<ShadowWindowManagerImpl>(wm)).views.size
     }
 
+    /** A test before this one may have left the app in front. */
+    @Before fun away() { if (app.currentState.isAtLeast(Lifecycle.State.STARTED)) app.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
     @After fun gone() { FocusOver.set(ctx, false); FocusOver.sync(ctx, null, null, null) }
 
     @Test fun onlyWhenWantedAllowedAndLiforaIsNotInFront() {

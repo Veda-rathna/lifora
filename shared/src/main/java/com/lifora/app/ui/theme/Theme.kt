@@ -1,5 +1,7 @@
 package com.lifora.app.ui.theme
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
 import com.lifora.app.platform.ROW
 import com.lifora.app.platform.TEXT_STEP
 import com.lifora.app.platform.TOUCH
@@ -86,9 +88,22 @@ data class LiforaColors(
     /** Laid over the page under the computer's side bar. */
     val side: Color = Color(0x40000000),
 ) {
+    /**
+     * Quiet words on glass: placeholders, tabs that are not chosen, counts, times on a tint. As grey as it can be and still
+     * be read on the lightest piece of glass of this look, so a new look never has to think about it.
+     */
+    val quiet: Color by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val pages = listOf(bg, card.compositeOver(bg), glowA.compositeOver(bg), glowB.compositeOver(bg), sheet)
+        val grounds = pages.flatMap { p -> listOf(glass, field, glassClear).map { gloss.compositeOver(it.compositeOver(p)) } } + glassBar + gloss.compositeOver(glassBar) + lerp(panel2, base, .14f) // the last: a pale event in the calendar
+        (0..20).map { lerp(muted, ink, it / 20f) }.first { w -> w == ink || grounds.all { contrast(w, it) >= READABLE } }
+    }
+
     /** A soft tint over whatever is behind. */
     fun wash(alpha: Float): Color = base.copy(alpha = alpha)
 }
+
+/** How far words must stand out from what is behind them (WCAG AA asks 4.5; a little more, for the light a real screen adds). */
+const val READABLE = 4.6
 
 val LocalLiforaColors = staticCompositionLocalOf { LiforaColors() }
 

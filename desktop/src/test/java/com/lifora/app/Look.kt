@@ -47,6 +47,12 @@ class Look(private val s: Shot) {
         }
     }
 
+    /** Every piece of what is in front, each word on its own; [f] runs on the app's thread. */
+    fun pieces(f: (SemanticsNode) -> Unit) = s.onUi { walk(owners().last().unmergedRootSemanticsNode, f) }
+
+    /** Everything in front that can be pressed or typed in, as a screen reader groups it. */
+    fun controls(f: (SemanticsNode, String) -> Unit) = s.onUi { walk(owners().last().rootSemanticsNode) { n -> if (SemanticsActions.OnClick in n.config || SemanticsActions.SetText in n.config) f(n, nameOf(n)) } }
+
     /** Where [text] stands, the first time it is on the screen. */
     fun find(text: String): Rect? = s.onUi {
         var at: Rect? = null

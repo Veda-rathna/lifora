@@ -98,7 +98,7 @@ fun ChoiceBox(title: String?, choices: List<Choice>, value: String?, onDismiss: 
                 BasicTextField(
                     q, { q = it; at = 0 }, Modifier.weight(1f).semantics { contentDescription = "Search" }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
-                    decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search", style = MaterialTheme.typography.bodyMedium, color = Lc.faint); inner() } },
+                    decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (q.isEmpty()) Text("Search", style = MaterialTheme.typography.bodyMedium, color = Lc.quiet); inner() } },
                 )
             }
             Box(Modifier.weight(1f, fill = false)) {

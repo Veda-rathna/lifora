@@ -181,7 +181,7 @@ private fun PaymentList(title: String, list: List<Payment>, currency: MoneyStyle
 
 private val RECEIVED_LABEL = linkedMapOf("onetime" to "One-time", "gift" to "Gift", "refund" to "Refund", "cashback" to "Cashback", "reimbursed" to "Reimbursed")
 private val RECEIVED_FROM_HINT = mapOf(
-    "onetime" to "Anyone, e.g. Dad, a friend, a client", "gift" to "e.g. Uncle, friends", "refund" to "e.g. Amazon, IRCTC",
+    "onetime" to "e.g. Dad, a friend, a client", "gift" to "e.g. Uncle, friends", "refund" to "e.g. Amazon, IRCTC",
     "cashback" to "e.g. Credit card, Paytm", "reimbursed" to "e.g. Office",
 )
 

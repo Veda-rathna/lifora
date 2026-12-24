@@ -1,5 +1,7 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.ui.components.tight
+import com.lifora.app.ui.components.CardTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,17 +53,22 @@ fun StuckSection(modifier: Modifier = Modifier) {
     }
     LCard(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Stuck", style = MaterialTheme.typography.titleSmall)
+            CardTitle("Stuck")
             Text("  ${items.size}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
         if (items.isEmpty()) Text("Nothing stuck. Nice.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(top = Space.xs))
         else Column(Modifier.padding(top = Space.xs), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for ((task, _, label) in items) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Column(Modifier.weight(1f)) {
+                val words: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
                         Text(task.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(label, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                     }
+                }
+                val tight = tight()
+                if (tight) words(Modifier.padding(top = Space.sm))
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs, Alignment.End)) {
+                    if (!tight) words(Modifier.weight(1f))
                     GhostButton("New date", { dating = if (dating == task.id) null else task.id })
                     MoreMenu(
                         "More actions for ${task.title}",

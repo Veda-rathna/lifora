@@ -1,7 +1,6 @@
 package com.lifora.app.ui.settings
 
 import com.lifora.app.platform.DEVICE
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +12,6 @@ import com.lifora.app.model.Settings
 import com.lifora.app.notify.AlertState
 import com.lifora.app.notify.rememberNotifyAccess
 import com.lifora.app.ui.components.TimeField
-import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
@@ -37,32 +35,32 @@ fun NotifySettingsSection() {
     val morning = s.briefMorning ?: "07:30"
     val evening = s.briefEvening ?: ""
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        ToggleRow("Alerts on this device", access.state == AlertState.ON, { on -> if (on) access.turnOn() else access.turnOff() },
-            sub = if (access.state == AlertState.DENIED) "Blocked on this $DEVICE" else null)
+    Column(Modifier.fillMaxWidth()) {
+        SwitchRow("Alerts on this device", access.state == AlertState.ON, { on -> if (on) access.turnOn() else access.turnOff() },
+            desc = if (access.state == AlertState.DENIED) "Blocked on this $DEVICE" else null)
         when (access.state) {
-            AlertState.ON -> ActionRow("Send test", access::sendTest, line = false)
-            AlertState.DENIED -> ActionRow("How to allow", access::turnOn, line = false)
+            AlertState.ON -> ActionRow("Send test", access::sendTest)
+            AlertState.DENIED -> ActionRow("How to allow", access::turnOn)
             AlertState.OFF -> {}
         }
-        ToggleRow("Morning brief", morning.isNotEmpty(), { on -> set { it.copy(briefMorning = if (on) "07:30" else "") } })
-        if (morning.isNotEmpty()) SRow("Brief time", controlWidth = CONTROL_W, line = false) {
+        SwitchRow("Morning brief", morning.isNotEmpty(), { on -> set { it.copy(briefMorning = if (on) "07:30" else "") } })
+        if (morning.isNotEmpty()) SRow("Brief time", controlWidth = CONTROL_W) {
             TimeField(morning, { v -> if (v != null) set { it.copy(briefMorning = v) } })
         }
-        ToggleRow("Include money", s.briefMoney != false, { on -> set { it.copy(briefMoney = on) } })
-        ToggleRow("Evening nudge", evening.isNotEmpty(), { on -> set { it.copy(briefEvening = if (on) "20:30" else "") } })
-        if (evening.isNotEmpty()) SRow("Nudge time", controlWidth = CONTROL_W, line = false) {
+        SwitchRow("Include money", s.briefMoney != false, { on -> set { it.copy(briefMoney = on) } })
+        SwitchRow("Evening nudge", evening.isNotEmpty(), { on -> set { it.copy(briefEvening = if (on) "20:30" else "") } })
+        if (evening.isNotEmpty()) SRow("Nudge time", controlWidth = CONTROL_W) {
             TimeField(evening, { v -> if (v != null) set { it.copy(briefEvening = v) } })
         }
-        SRow("Finish early", desc = "Before deadlines", controlWidth = CONTROL_W, line = false) {
+        SRow("Finish early", desc = "Before deadlines", controlWidth = CONTROL_W) {
             SStepper(s.bufferDays ?: 2, { v -> set { it.copy(bufferDays = v) } }, min = 0, max = 30, unit = "days")
         }
-        SRow("Alert before timed tasks", controlWidth = CONTROL_W, line = false) {
+        SRow("Alert before timed tasks", controlWidth = CONTROL_W) {
             SStepper(s.leadMin ?: 15, { v -> set { it.copy(leadMin = v) } }, min = 0, max = 240, step = 5, unit = "min")
         }
         Text(
             "Quiet hours: no alerts from 10 PM to 7 AM (${s.timezone?.takeIf { it.isNotBlank() } ?: "your time zone"}).",
-            style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(vertical = Space.sm),
+            style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.fillMaxWidth().topLine().padding(vertical = Space.md),
         )
     }
     access.Host()

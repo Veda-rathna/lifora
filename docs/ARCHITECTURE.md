@@ -139,7 +139,7 @@ already listening. It lists what it understood, each row can be opened and corre
 4. **No emojis** anywhere in the UI. Use Material outlined icons (`Icons.Outlined.*`).
 5. **No browser-style pop-ups.** Questions use `app.ask(...)`; pickers are Compose dialogs/sheets.
 6. **Phone first.** Minimum touch target 48dp. Text never cut off; long labels wrap. Every screen must work from
-   320dp wide to tablets, sideways phones (height under 500dp), and font scale 1.3.
+   320dp wide to tablets, sideways phones (height under 500dp), and words twice as large (see "Large words and narrow screens").
 7. **Back button**: navigation uses the real back stack. Sheets and dialogs close on back (Compose does this). A
    section tab (`SubNav`) returns to the section the page opened on before leaving the page.
 8. **Keep files you own.** Each helper owns the packages it was given. Shared files (`ui/components`, `ui/shell`,
@@ -188,6 +188,27 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are
   `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
 - `TapThroughTest` opens every page, menu and add form; keep it passing.
+
+## Large words and narrow screens
+
+People set the words of their phone up to twice as large. Then a page gets longer; its words are never cut or broken. The parts are in `ui/components/Fit.kt`:
+
+- `tight()` says that a name and what stands beside it no longer fit on one line. The shared parts ask it (`ListRow`, `StatPanel`, `SectionHeader`, `NameBar`, `ProgressCard`, `PeriodBar`, `SRow`), so a page made of them needs nothing.
+  A row of your own puts the second thing under the first, or uses `EndOrBelow`. A computer is never tight.
+- `FixedWords` is for a calendar grid or a chart, whose places have a fixed size: its words grow only a little. Never for lists, forms or text to read.
+- One line that must stay one line (a page's title, a number in a ring or a panel) gets smaller with `TextAutoSize` before anything is cut.
+- Words on glass (placeholders, tabs, counts, times on a tint) are `Lc.quiet`. It is worked out from the look's own glass so that it can always be read; a new look gets it by itself.
+  `Lc.faint` is for lines and marks. Never fade a whole row; `ListRow(quiet = true)` makes its name grey.
+- One line that steps through time is `PeriodBar`, on every page that has one. A change in percent is `signedPercent`, with the real minus sign. A chart draws no line for days to come.
+
+## Every page is checked
+
+`EveryPageTest` (one in `app`, one in `desktop`) opens every page, section, settings page and form and looks for: cut or broken words, words too small or too faint, buttons too small, outside the screen, without a name
+or without a role, a page without a `heading()`, and pages that do not open. The phone's runs on a usual phone, a narrow one with large words, and with words twice as large; the computer's in a usual and a small window and on a light page.
+
+- It finds the pages itself: the tabs, the More sheet, `SPage`, `MONEY_VIEWS`, `PROGRESS`, `AddKind`, and every "New..." or "Add..." button. A new page belongs in these lists, then it is checked from its first day.
+- What it finds is in `app/build/audit/*.tsv` and `desktop/build/pages-*.txt`. Fix the shared part, not the check. The few exceptions are written in the test, each with its reason.
+- GitHub runs it on every pull request (workflows "Phone app" and "Computer app"). The skills `lifora-design` and `lifora-design-audit` in `.claude/skills` say how to add to the design and how to check it by eye.
 
 ## Tiles people can move
 

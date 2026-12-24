@@ -1,5 +1,7 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +47,12 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
     val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= com.lifora.app.domain.Dates.today()) }
     Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 12.dp else 20.dp, end = 13.dp, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (onBack != null) GlassIconButton(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack, Modifier.padding(end = 6.dp))
-        Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        val big = MaterialTheme.typography.headlineMedium
+        // a long name gets smaller beside the buttons, it is never cut
+        Text(
+            title, style = big, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = big.fontSize * .45f, maxFontSize = big.fontSize),
+        )
         // the data is always safe on this phone, so ordinary saving to Google Drive says nothing; only trouble does
         val chip = if (status == SyncStatus.ERROR || status == SyncStatus.SIGN_IN) "Not saved" else null
         // offline shows as a cloud instead of the chip

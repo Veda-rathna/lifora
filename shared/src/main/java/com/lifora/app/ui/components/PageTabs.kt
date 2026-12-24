@@ -96,7 +96,7 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
                 Tab(MORE, more + GAP, false, menu = true) { open = true }
                 DropdownMenu(open, { open = false }, containerColor = c.sheet, shape = Corners.Box, border = androidx.compose.foundation.BorderStroke(1.dp, c.line2)) {
                     for (i in hidden) DropdownMenuItem({ Text(items[i].second, style = MaterialTheme.typography.bodyMedium) }, { open = false; onChange(items[i].first) }, Modifier.height(36.dp).padding(horizontal = 6.dp).clip(Corners.Pill),
-                        trailingIcon = (counts[items[i].first] ?: 0).takeIf { it > 0 }?.let { n -> { Text("$n", style = small, color = c.faint) } })
+                        trailingIcon = (counts[items[i].first] ?: 0).takeIf { it > 0 }?.let { n -> { Text("$n", style = small, color = c.quiet) } })
                 }
             }
         }
@@ -119,7 +119,7 @@ private fun Tab(label: String, width: androidx.compose.ui.unit.Dp, on: Boolean, 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (menu) 2.dp else 6.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, softWrap = false)
-            if (count > 0) Text("$count", style = MaterialTheme.typography.labelSmall, color = c.faint, maxLines = 1, softWrap = false)
+            if (count > 0) Text("$count", style = MaterialTheme.typography.labelSmall, color = c.quiet, maxLines = 1, softWrap = false)
             if (menu) Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(18.dp), tint = ink)
         }
     }

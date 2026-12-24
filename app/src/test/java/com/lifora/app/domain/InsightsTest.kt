@@ -32,14 +32,14 @@ class InsightsTest {
     private fun st0(): State = StateRules.emptyState().copy(lifeAreas = listOf(LifeArea("health", "Health", "#f00"), LifeArea("home", "Home", "#0f0")))
 
     @Test fun weekIsMondayToSunday() {
-        assertEquals(Insights.Range("2026-12-14", "2026-12-20", "14 to 20 Dec"), Insights.periodRange("week", REF, 0))
+        assertEquals(Insights.Range("2026-12-14", "2026-12-20", "14\u201320 Dec"), Insights.periodRange("week", REF, 0))
         val p = Insights.periodRange("week", REF, -1)
-        assertEquals(Triple("2026-12-07", "2026-12-13", "7 to 13 Dec"), Triple(p.from, p.to, p.label))
+        assertEquals(Triple("2026-12-07", "2026-12-13", "7\u201313 Dec"), Triple(p.from, p.to, p.label))
     }
 
     @Test fun weekAcrossAYearBoundary() {
         val p = Insights.periodRange("week", REF, 2)
-        assertEquals(Triple("2026-12-28", "2027-01-03", "28 Dec 2026 to 3 Jan 2027"), Triple(p.from, p.to, p.label))
+        assertEquals(Triple("2026-12-28", "2027-01-03", "28 Dec 2026 \u2013 3 Jan 2027"), Triple(p.from, p.to, p.label))
     }
 
     @Test fun monthAndYearWithOffsetsOverTheYearBoundary() {
@@ -108,7 +108,7 @@ class InsightsTest {
     @Test fun changesArePercentagesOfTheNumberBefore() {
         val st = st0().copy(tasks = listOf(task(history = listOf(c("2026-12-14", "2026-12-14"), c("2026-12-07", "2026-12-07"), c("2026-12-08", "2026-12-10")))))
         val d = Insights.changes(Insights.insights(st, "2026-12-14", "2026-12-20", REF), Insights.insights(st, "2026-12-07", "2026-12-13", REF)) { "$it min" }
-        assertEquals("-50%, was 2", d.done)
+        assertEquals("\u221250%, was 2", d.done)
         assertEquals("+100%, was 50%", d.onTime)
         assertEquals("Same as before", d.postponed)
         assertEquals("", d.habits)
@@ -117,9 +117,9 @@ class InsightsTest {
 
     @Test fun aChangeSaysWhatTheNumberWas() {
         assertEquals("+33%, was 60%", Insights.change(80, 60, "60%"))
-        assertEquals("-25%, was 1.3 h", Insights.change(60, 80, "1.3 h"))
+        assertEquals("\u221225%, was 1.3 h", Insights.change(60, 80, "1.3 h"))
         assertEquals("Was 0", Insights.change(3, 0, "0")) // no percentage of nothing
-        assertEquals("-100%, was 3", Insights.change(0, 3, "3"))
+        assertEquals("\u2212100%, was 3", Insights.change(0, 3, "3"))
         assertEquals("Was 1000", Insights.change(1001, 1000, "1000")) // less than half a percent
         assertEquals("Same as before", Insights.change(0, 0, "0"))
     }

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.MoreMenu
@@ -128,7 +129,8 @@ internal fun SNote(text: String) {
 
 /**
  * One settings row: label and an optional description on the left, the control on the right. [controlWidth] fixes the control's
- * width; the control drops under the text only on tiny phones (below 340dp) or with large text (above 1.2x).
+ * width; on tiny phones (below 340dp) or with large text (above 1.2x) the control
+ * drops under the text and takes the whole line, so its words stay whole.
  */
 @Composable
 internal fun SRow(
@@ -145,7 +147,7 @@ internal fun SRow(
     }
     if (stacked) Column(base, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         text(Modifier.fillMaxWidth())
-        Box(if (controlWidth != null) Modifier.widthIn(max = controlWidth).fillMaxWidth() else Modifier) { control!!() }
+        Box(if (controlWidth != null) Modifier.widthIn(max = 420.dp).fillMaxWidth() else Modifier) { control!!() }
     } else Row(base, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         text(Modifier.weight(1f))
         if (control != null) Box(if (controlWidth != null) Modifier.width(controlWidth) else Modifier) { control() }
@@ -187,6 +189,8 @@ internal fun SStepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, u
             Modifier.weight(1f).semantics { contentDescription = "Number" }, singleLine = true, visualTransformation = suffix,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = Lc.ink, textAlign = TextAlign.Center), cursorBrush = SolidColor(Lc.ink),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            // as tall as the box, so a tap anywhere between the two buttons starts typing
+            decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min = Space.tap), contentAlignment = Alignment.Center) { inner() } },
         )
         IconButton({ onChange((value + step).coerceIn(min, max)) }, Modifier.size(Space.tap), enabled = value < max) {
             Icon(Icons.Outlined.Add, "Increase number", tint = if (value < max) Lc.ink else Lc.faint.copy(alpha = .5f))
@@ -219,7 +223,7 @@ internal fun ColorDialog(color: String, label: String, onPick: (String) -> Unit,
     com.lifora.app.ui.components.GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 360.dp)) {
         Box {
             Column(Modifier.padding(Space.lg).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                Text(label, style = MaterialTheme.typography.titleSmall)
+                CardTitle(label)
                 ColorField(color, { onPick(it); onClose() }, inline = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { GhostButton("Close", onClose) }
             }
@@ -234,7 +238,7 @@ internal fun NameDialog(title: String, initial: String, onSave: (String) -> Unit
     fun save() { if (name.isNotBlank()) { onSave(name.trim()); onClose() } }
     com.lifora.app.ui.components.GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 360.dp)) {
         Column(Modifier.padding(Space.lg).imePadding(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            CardTitle(title)
             LTextField(name, { name = it }, description = title, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
                 GhostButton("Cancel", onClose)

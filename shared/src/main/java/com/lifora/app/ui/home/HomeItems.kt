@@ -169,7 +169,7 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compos
     val leaving = (if (task != null && !isFollow) item.id else item.key) in app.finishing
     var recordId by rememberSaveable { mutableStateOf<String?>(null) }
     ListRow(
-        item.title, modifier, gapBelow = gapBelow, leaving = leaving, meta = meta.ifEmpty { null }, metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { openItem(app, item) },
+        item.title, modifier, gapBelow = gapBelow, leaving = leaving, meta = meta.ifEmpty { null }, metaColor = if (overdue) Lc.bad else Color.Unspecified, onClick = { openItem(app, item) }, metaLines = 2,
         leading = {
             if (task != null && !isFollow) GlassCheck(leaving, Modifier.rowCheck().semantics { contentDescription = "Mark ${item.title} done" }, onChange = { doneItem(app, item) })
             else Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { if (leaving) GlassCheck(true) else Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = Lc.muted) }
