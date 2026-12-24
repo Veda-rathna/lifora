@@ -51,9 +51,46 @@ object Templates {
         starter("new-month-money", "New month money check", "Check money for the new month", listOf("Update account balances", "Check budgets", "Pay credit card", "Move savings")),
     )
 
-    /** User templates, then the starters the user has not deleted. */
+    /** User templates, then the starters the user has not deleted. An edited starter is a user template with the starter's id. */
     fun allTemplates(st: State): List<TaskTemplate> {
-        val hidden = (st.settings.hiddenStarters ?: emptyList()).toSet()
-        return st.templates + STARTER_TEMPLATES.filter { it.id !in hidden }
+        val gone = (st.settings.hiddenStarters ?: emptyList()).toSet() + st.templates.map { it.id }
+        return st.templates + STARTER_TEMPLATES.filter { it.id !in gone }
     }
+
+    fun blank(): TaskTemplate = TaskTemplate(id = Ids.uid(), name = "", title = "", createdAt = Dates.today())
+
+    /** A template as it is kept: no blank steps, and the task is called like the template when it has no name of its own. */
+    fun tidy(t: TaskTemplate): TaskTemplate {
+        val name = t.name.trim().ifEmpty { t.title.trim() }
+        return t.copy(
+            name = name, title = t.title.trim().ifEmpty { name }, steps = t.steps.map { it.trim() }.filter { it.isNotEmpty() },
+            notes = t.notes?.takeIf { it.isNotBlank() }, starter = null,
+        )
+    }
+
+    /** Keeps a new or edited template. A starter becomes the person's own copy under the same id. */
+    fun save(st: State, tpl: TaskTemplate): State {
+        val i = st.templates.indexOfFirst { it.id == tpl.id }
+        if (i >= 0) return st.copy(templates = st.templates.toMutableList().also { it[i] = tpl })
+        return hide(st.copy(templates = st.templates + tpl), tpl.id)
+    }
+
+    fun remove(st: State, id: String): State = hide(st.copy(templates = st.templates.filter { it.id != id }), id)
+
+    /** Starters the person deleted (an edited one is not missing). */
+    fun missingStarters(st: State): List<TaskTemplate> = allTemplates(st).map { it.id }.toSet().let { shown -> STARTER_TEMPLATES.filter { it.id !in shown } }
+
+    fun restoreStarters(st: State): State {
+        val back = missingStarters(st).map { it.id }.toSet()
+        return st.copy(settings = st.settings.copy(hiddenStarters = st.settings.hiddenStarters.orEmpty().filter { it !in back }))
+    }
+
+    private fun hide(st: State, id: String): State {
+        val hidden = st.settings.hiddenStarters.orEmpty()
+        return if (id in hidden || STARTER_TEMPLATES.none { it.id == id }) st else st.copy(settings = st.settings.copy(hiddenStarters = hidden + id))
+    }
+
+    /** What a template holds, on one line: "5 steps: Pay rent, Pay phone bill...". */
+    fun summary(t: TaskTemplate): String =
+        if (t.steps.isEmpty()) "No steps" else "${t.steps.size} ${if (t.steps.size == 1) "step" else "steps"}: ${t.steps.joinToString(", ")}"
 }

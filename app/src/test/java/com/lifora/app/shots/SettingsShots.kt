@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.test.core.app.ApplicationProvider
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Templates
 import com.lifora.app.domain.Sample
 import com.lifora.app.domain.StateRules
 import com.lifora.app.model.AppNotification
@@ -36,7 +37,7 @@ import com.lifora.app.ui.settings.ExcelModal
 import com.lifora.app.ui.settings.PdfModal
 import com.lifora.app.ui.settings.AreaSettings
 import com.lifora.app.ui.settings.SettingsScreen
-import com.lifora.app.ui.settings.TemplateSettings
+import com.lifora.app.ui.tasks.TemplateForm
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Lc
@@ -132,7 +133,8 @@ class SettingsShots {
     }
 
     private val page: @Composable (@Composable () -> Unit) -> Unit = { c -> Box(Modifier.fillMaxSize().statusBarsPadding().padding(Space.lg)) { Column(Modifier.widthIn(max = 760.dp)) { c() } } }
-    @Test fun templateEditor() = shoot("settings_template_editor", data) { page { TemplateSettings(initialEditing = "month-end-bills") } }
+    @Test fun templateEditor() = shoot("settings_template_editor", data) { TemplateForm(Templates.STARTER_TEMPLATES[0], {}) }
+    @Test fun templateNew() = shoot("settings_template_new", data) { TemplateForm(null, {}) }
     @Test fun areaEditor() = shoot("settings_area_editor", data) { page { AreaSettings() } }
 
     @Test fun notificationsEmpty() = shoot("notifications_empty", empty) { NotificationsScreen(null) }
