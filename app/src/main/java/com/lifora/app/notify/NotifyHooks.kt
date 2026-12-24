@@ -1,5 +1,9 @@
 package com.lifora.app.notify
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -11,10 +15,12 @@ import com.lifora.app.ui.shell.AppController
 import com.lifora.app.widget.FocusRemote
 import com.lifora.app.widget.Widgets
 
+private const val ASKED = "lifora.focus.asked"
+
 /**
  * What the signed-in app does for notifications, in one call from AppShell:
  *  - opens the link of a tapped notification (`lifora.open`);
- *  - sets the focus timer's end alarm and shows its notification;
+ *  - sets the focus timer's end alarm and shows its notifications (the running time, the end);
  *  - runs the jobs the web app runs while it is open (see [AppJobs]).
  */
 @Composable
@@ -28,6 +34,9 @@ fun NotifyHooks(app: AppController) {
     }
 
     val st by rememberUpdatedState(app.state)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) { app.focus.timer.let { t -> FocusLive.sync(ctx, t, app.state.settings, app.state.tasks.find { it.id == t.taskId }) }; NotifyRuntime.rescheduleNow(ctx) }
+    }
     DisposableEffect(app) {
         FocusRemote.live = app.focus
         app.focus.onNotify = { title, body -> FocusAlarm.notifyFinished(ctx, FocusAlarm.armedKey, title, body) }
@@ -35,7 +44,13 @@ fun NotifyHooks(app: AppController) {
     }
     LaunchedEffect(app) {
         snapshotFlow { app.focus.timer }.collect { t ->
-            FocusAlarm.sync(ctx, t, st.settings, st.tasks.find { it.id == t.taskId })
+            val task = st.tasks.find { it.id == t.taskId }
+            FocusAlarm.sync(ctx, t, st.settings, task)
+            if (t.running && Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx) && app.prefs.get(ASKED) == null) {
+                // without it the timer cannot be seen outside Lifora; asked once, at the moment it is needed
+                app.prefs.set(ASKED, "1"); ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            FocusLive.sync(ctx, t, st.settings, task)
             Widgets.refreshSoon(ctx)
         }
     }

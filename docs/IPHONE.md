@@ -37,6 +37,8 @@ Actions, as `LIFORA_GOOGLE_IOS_CLIENT_ID`. It is no secret (every copy of the ap
 - **Building needs one:** the GitHub workflow "iPhone app" runs the tests of the rules on a simulator, walks through the app and takes pictures (artifact `pictures`), and makes the `.ipa`.
 - **Reminders** are handed to the iPhone in advance (`PhoneNotes`), two weeks and at most 60: an iPhone gives an app no sure time to work while it is closed.
 - **Widgets** read one file the app writes (`PhoneWidgets`, `Snapshot.swift`), seven days ahead. They only open the app, they do not tick.
+- **The focus timer** is a Live Activity (`FocusActivity.swift`, iOS 16.2): in the Dynamic Island from iPhone 14 Pro on, on the lock screen of the others. It is started by the app itself, not by
+  a server, so it needs no right that Apple keeps for paid accounts. Its buttons need iOS 17. The iPhone does not let Lifora work when the time is up: it then says "Done" until Lifora is opened.
 - **The shared folder** of app and widgets (app group) gets another name when a free account signs the app; `AppGroup.swift` finds it.
 - **Back** is a swipe from the left edge. There is nothing that closes the app.
 - **Tamil by voice** depends on Apple's list of languages; when Tamil is not on it the app says so.

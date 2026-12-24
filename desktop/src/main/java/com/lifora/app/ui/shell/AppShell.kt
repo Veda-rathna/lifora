@@ -62,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -124,7 +125,7 @@ private val ICON = 19.dp
 private val LOGO_MORE = 1.5.dp
 
 /** What the window needs from the running app: its shortcuts and closing. */
-class ShellHandle { var app: AppController? = null }
+class ShellHandle { var app: AppController? by androidx.compose.runtime.mutableStateOf(null) }
 
 /** The menu at the left. In a wide window the person's choice is kept; in a small one it opens over the page and closes again after a click. */
 object SideMenu {
@@ -154,6 +155,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     DisposableEffect(app) { handle.app = app; onDispose { if (handle.app === app) handle.app = null } }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
+    SideEffect { app.tab = tab }
 
     CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> MessagePill(d) } }) {
         BoxWithConstraints(Modifier.fillMaxSize().ambient(Lc)) {

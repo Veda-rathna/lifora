@@ -47,7 +47,7 @@ object NotifyRuntime {
                     Session.Auth.SignedOut -> flowOf(null)
                 }
             }
-            states.collect { runCatching { scheduler.reschedule(it) } }
+            states.collect { if (it == null) FocusLive.hide(app); runCatching { scheduler.reschedule(it) } }
         }
     }
 

@@ -61,7 +61,12 @@ object FocusAlarm {
 
 class FocusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != FocusAlarm.ACTION) return
+        when (intent.action) {
+            FocusLive.TOGGLE -> return com.lifora.app.widget.FocusRemote.toggle(context)
+            FocusLive.END -> return com.lifora.app.widget.FocusRemote.end(context)
+            FocusAlarm.ACTION -> Unit
+            else -> return
+        }
         FocusAlarm.notifyFinished(context, intent.getStringExtra("key"), intent.getStringExtra("title") ?: "Focus session done", intent.getStringExtra("body") ?: "")
         com.lifora.app.widget.FocusRemote.ended(context)
     }

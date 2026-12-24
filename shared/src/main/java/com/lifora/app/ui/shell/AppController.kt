@@ -138,6 +138,12 @@ class AppController(
     /** The place on screen, null when it is not at its start (a page of Settings, one asset). Kept by the screens behind More through [Showing]. */
     internal var showing by mutableStateOf<Place?>(null)
 
+    /** The tab on screen, told by the shell. */
+    var tab by mutableStateOf(Tab.HOME)
+
+    /** The focus timer is in use and the person is not on its page: the small bar shows it ([FocusFloat], on a computer a window of its own). */
+    val focusAway: Boolean get() = focus.active && !(tab == Tab.TRACK && showing == Place.FOCUS)
+
     /** Opens a place picked under More, always from its start: a page of the same tab that is open now is left first. Nothing happens when it is on screen already. */
     fun open(place: Place) {
         if (openTab == place.tab && showing == place) return

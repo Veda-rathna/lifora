@@ -109,6 +109,9 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
 
     fun skip() = finish(Focus.pause(timer), timer.mode != Focus.FOCUS)
 
+    /** Ends the period from the small bar or a notification: what ran is saved, a break is skipped. */
+    fun end() = if (timer.mode == Focus.FOCUS) stop() else skip()
+
     fun reset() = set(Focus.fresh(timer.copy(round = 0, breakMin = null), settings, Focus.FOCUS))
 
     /** Timer, Pomodoro or Flowtime. Not while a session is under way. */

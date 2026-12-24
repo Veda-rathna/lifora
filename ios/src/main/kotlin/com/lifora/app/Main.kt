@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.lifora.app.data.Session
+import com.lifora.app.notify.FocusIsland
 import com.lifora.app.notify.OpenLinks
 import com.lifora.app.notify.PhoneNotes
 import com.lifora.app.platform.LocalPlatform
@@ -44,6 +45,9 @@ class LiforaMain(swift: SwiftParts?, private val ctx: PlatformContext = Platform
     fun page(): UIViewController = ComposeUIViewController {
         CompositionLocalProvider(LocalPlatform provides ctx) { LiforaTheme { Dressed(); Root(session) } }
     }
+
+    /** A button in the Dynamic Island or on the lock screen: pause or go on, or end. */
+    fun focusButton(end: Boolean) = PhoneNotes.look { if (end) FocusIsland.end(ctx, session) else FocusIsland.toggle(ctx, session) }
 
     /** A widget was tapped: "lifora://open?tab=tasks". */
     fun open(url: String) = OpenLinks.offer("/?" + url.substringAfter('?', ""))

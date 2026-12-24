@@ -19,6 +19,7 @@ object Notifier {
     const val CH_REMINDERS = "reminders"
     const val CH_BRIEF = "brief"
     const val CH_FOCUS = "focus"
+    const val CH_FOCUS_LIVE = "focus.live"
 
     /** Intent extra holding the web-style link (`/?tab=tasks&focus=ID`) a tapped notification opens. */
     const val EXTRA_OPEN = "lifora.open"
@@ -34,6 +35,10 @@ object Notifier {
         })
         nm.createNotificationChannel(NotificationChannel(CH_FOCUS, "Focus timer", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "When a focus period or a break ends"
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_FOCUS_LIVE, "Running focus timer", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "The time while the focus timer runs, without a sound"
+            setShowBadge(false)
         })
     }
 
