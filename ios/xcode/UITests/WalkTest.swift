@@ -126,6 +126,15 @@ final class WalkTest: XCTestCase {
         picture("53-template-used")
     }
 
+    /// Right after Lifora is installed the iPhone draws all its widgets once, for a minute or more on GitHub's Mac, and the Dynamic Island is drawn by the same part of
+    /// Lifora. Waits until the Mac has little to do.
+    func settle() {
+        let from = Date()
+        var load = [0.0]
+        while getloadavg(&load, 1) == 1, load[0] > 10, Date().timeIntervalSince(from) < 300 { Thread.sleep(forTimeInterval: 10) }
+        print("Test note: waited \(Int(Date().timeIntervalSince(from))) s for the Mac to settle, load \(load[0])")
+    }
+
     /// The focus timer over another page, and in the Dynamic Island when Lifora is left.
     func testFocusOutside() {
         app.launch()
@@ -133,6 +142,7 @@ final class WalkTest: XCTestCase {
             tap("Use without Google"); tap("Try with sample data"); tap("Skip")
         }
         see("Home", wait: 40)
+        settle()
         app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
         tap("Start session", part: true)
         see("Pause")
@@ -155,11 +165,12 @@ final class WalkTest: XCTestCase {
         let pause = home.buttons["Pause"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "no timer in the Dynamic Island: \(home.debugDescription.prefix(3000))")
         if pause.exists { pause.tap() }
-        // Lifora has slept for a while by now, and has to change it without being opened. On GitHub's Mac that took 17 to more than 71 seconds; a wait
-        // this long tells a slow change from one that never comes
+        // Lifora has slept for a while by now, and has to change it without being opened. Asked only now and then: asking keeps this Mac busy, and the iPhone
+        // stops Lifora's widgets when they take too long to draw
         let pressed = Date()
         NSLog("Focus timer: test pressed Pause")
-        XCTAssertTrue(home.buttons["Resume"].firstMatch.waitForExistence(timeout: 180), "the Dynamic Island did not pause")
+        while !home.buttons["Resume"].firstMatch.exists, Date().timeIntervalSince(pressed) < 180 { Thread.sleep(forTimeInterval: 5) }
+        XCTAssertTrue(home.buttons["Resume"].firstMatch.exists, "the Dynamic Island did not pause")
         NSLog("Focus timer: test sees Resume")
         print("Test note: the Dynamic Island took \(Int(Date().timeIntervalSince(pressed))) s to pause")
         picture("63-focus-island-paused")

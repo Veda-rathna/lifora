@@ -70,6 +70,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lifora.app.widgets
+        # the iPhone gives them little time to draw, also in the build the tests use
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
         SKIP_INSTALL: "YES"
     entitlements:
       path: Widgets/Widgets.entitlements
