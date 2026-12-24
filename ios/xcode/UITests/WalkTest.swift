@@ -104,6 +104,28 @@ final class WalkTest: XCTestCase {
         }
     }
 
+    /// A template of one's own is made, changed and used.
+    func testTemplate() {
+        app.launch()
+        see("Home", wait: 40)
+        tap("Add")
+        tap("From template", part: true)
+        see("Tap one to add it to your tasks")
+        picture("50-templates")
+        tap("New template")
+        write("Monthly shopping", into: "Template name")
+        picture("51-new-template")
+        tap("Save")
+        see("Monthly shopping")
+        tap("Edit Monthly shopping")
+        see("Edit template")
+        picture("52-edit-template")
+        tap("Cancel")
+        tap("Monthly shopping", part: true)
+        see("Added to Inbox")
+        picture("53-template-used")
+    }
+
     /// The data is still there after the app was ended, and a widget's link opens its page.
     func testRestartAndLink() {
         app.launch()
