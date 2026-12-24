@@ -49,6 +49,7 @@ val SHORTCUTS: List<Shortcut> = listOf(
     Shortcut("Ctrl+F", "Search everything", Key.F, ctrl = true) { a, _ -> a.modal = ShellModal.Search },
     Shortcut("Ctrl+D", "Today at a glance", Key.D, ctrl = true) { a, _ -> a.modal = ShellModal.Today },
 ) + SHORTCUT_PAGES.mapIndexed { i, (name, go) -> Shortcut("Ctrl+${(i + 1) % 10}", name, DIGITS[i], ctrl = true) { a, _ -> go(a) } } + listOf(
+    Shortcut("Ctrl+B", "Open or close the menu", Key.B, ctrl = true) { a, _ -> SideMenu.toggle(a.prefs) },
     Shortcut("Ctrl+,", "Settings", Key.Comma, ctrl = true) { a, _ -> a.open(Place.SETTINGS) },
     Shortcut("Ctrl++", "Everything larger", Key.Equals, ctrl = true) { a, _ -> Zoom.step(a.prefs, 1) },
     Shortcut("Ctrl+-", "Everything smaller", Key.Minus, ctrl = true) { a, _ -> Zoom.step(a.prefs, -1) },

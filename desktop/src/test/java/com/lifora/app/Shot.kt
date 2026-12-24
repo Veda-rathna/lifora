@@ -19,8 +19,8 @@ import java.awt.EventQueue
 import java.io.File
 import java.nio.file.Files
 
-/** The whole app drawn without a window, so tests can click through it and take pictures (build/shots). */
-class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null, val frame: WindowFrame = WindowFrame(WindowFrame.Kind.WINDOWS)) : AutoCloseable {
+/** The whole app drawn without a window, so tests can click through it and take pictures (build/shots). The menu at the left is open unless [menu] is false; in the real app it starts closed. */
+class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, state: State? = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }, val ctx: PlatformContext = PlatformContext(Files.createTempDirectory("lifora").toFile()), session: Session? = null, val frame: WindowFrame = WindowFrame(WindowFrame.Kind.WINDOWS), menu: Boolean = true) : AutoCloseable {
     val session: Session = onUi { session ?: Session(ctx) }
     val handle = ShellHandle()
     val back = BackStack()
@@ -34,6 +34,7 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
     val scene: ImageComposeScene
 
     init {
+        if (menu) com.lifora.app.ui.shell.UiPrefs(ctx).set("desktop.menu", "open")
         if (state != null) onUi { this.session.startOnPhone(); (this.session.auth.value as Session.Auth.SignedIn).store.update { state } }
         scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale)) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides frame, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }
         settle()

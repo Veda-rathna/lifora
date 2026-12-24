@@ -37,6 +37,10 @@ separate product; the app began as a port of it, which is why names and rules be
 - Texts say `$DEVICE` where they would say "phone".
 - A computer page is not a stretched phone page: two columns (`pageColumns()`, `Columns`), a `ScrollBar`, Settings with its pages on the left. `ListRow` opens the menu of its three
   dots with a right click; other rows get that with `LocalRowMenu` and `Modifier.rowMenu`.
+- The menu at the left (`SideBar`, `SideMenu` in `AppShell.kt`) starts as a strip of icons. Lifora's sign at its top opens and closes it (Ctrl+B); under the mouse the sign turns into the usual three lines. A wide window
+  keeps the choice (`desktop.menu`); below 980dp the open menu lies over the page and closes after a click. The sign must stay below `WindowFrame.room`: the strip above it belongs to the window and takes every click.
+  Tests open it unless `Shot(menu = false)`.
+- Scroll bars (`ScrollBar` in `platform/Mouse.kt`) show while something moves or the mouse is on them, and fade away after that.
 - The window has no title bar of its own; the app starts at its very top and `WindowBar` draws the three buttons there. How that is done differs (`WindowFrame.Kind`):
   Windows keeps its real window and only the bar goes (`WindowsFrame`: `WM_NCCALCSIZE`, `WM_NCHITTEST`), so window layouts, shadows and snapping stay; Linux opens without a frame and hands
   dragging to the window manager (`LinuxFrame`); a Mac lets the page reach under its own three buttons. Every box over the page calls `BlurBehind()`, which also keeps the top of the window in reach.

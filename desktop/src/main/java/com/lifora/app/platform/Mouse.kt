@@ -1,6 +1,7 @@
 package com.lifora.app.platform
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
@@ -11,11 +12,15 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,8 +34,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -41,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -63,6 +73,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /*
@@ -174,7 +186,7 @@ private fun bar(c: LiforaColors) = ScrollbarStyle(minimalHeight = 32.dp, thickne
 
 /**
  * The scroll bar of the page or box this stands in, at its right edge. The mouse wheel also works in the empty space beside a column that is narrower
- * than the window.
+ * than the window. The bar shows while the page moves and while the mouse is on it, and fades away after that.
  */
 @Composable
 fun BoxScope.ScrollBar(state: ScrollableState) {
@@ -185,9 +197,22 @@ fun BoxScope.ScrollBar(state: ScrollableState) {
         is ScrollState -> rememberScrollbarAdapter(state)
         else -> return
     }
+    val mouse = remember { MutableInteractionSource() }
+    val over by mouse.collectIsHoveredAsState()
+    val held by mouse.collectIsDraggedAsState()
+    var moved by remember { mutableStateOf(false) }
+    // also when a page opens: a short look at how much more there is
+    LaunchedEffect(adapter) { snapshotFlow { adapter.scrollOffset }.collectLatest { moved = true; delay(BAR_STAYS); moved = false } }
+    val shown = over || held || moved
+    val light = animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 120 else 450), label = "scroll bar")
     // in a box of the parent's size, so the bar never makes a short form tall
-    Box(Modifier.matchParentSize().zIndex(1f)) { VerticalScrollbar(adapter, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 3.dp), style = bar(Lc)) }
+    Box(Modifier.matchParentSize().zIndex(1f)) {
+        // the mouse finds it up to the very edge of the window, also while it cannot be seen
+        VerticalScrollbar(adapter, Modifier.align(Alignment.CenterEnd).fillMaxHeight().graphicsLayer { alpha = light.value }.hoverable(mouse).padding(top = 4.dp, bottom = 4.dp, end = 3.dp), style = bar(Lc), interactionSource = mouse)
+    }
 }
+/** How long the bar stays after the last movement, in milliseconds. */
+private const val BAR_STAYS = 900L
 
 /** The most a page's column takes: no limit of its own, [pageEdge] keeps every page of the window to the same two lines. */
 fun pageWidth(@Suppress("UNUSED_PARAMETER") phone: Dp): Dp = Dp.Infinity
