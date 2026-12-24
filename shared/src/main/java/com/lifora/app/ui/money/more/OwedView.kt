@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.OwedRoom
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.wideButton
@@ -100,8 +101,8 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
                 if (totals.iOwe != 0.0) StatItem("You owe", fmtMoney(totals.iOwe, cur), peopleText(active.count { it.b < 0 }), Lc.bad) else null,
             )
             if (stats.isNotEmpty()) StatPanel(stats)
-            CardRows(active, pageColumns(), { it.p.id }) { (p, b, last) ->
-                run {
+            MoveWall("owed", active.map { (p, b, last) ->
+                p.id to {
                     val late = b > 0 && !p.dueDate.isNullOrEmpty() && p.dueDate < ref
                     val time = when {
                         late -> "Was due ${Dates.nice(p.dueDate)}"
@@ -112,7 +113,7 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
                     ListRow(p.name, meta = listOfNotNull(time, if (b > 0) "Owes you" else "You owe").joinToString(" \u00B7 "), metaColor = if (late) Lc.bad else Lc.muted,
                         onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) }, amount = fmtMoney(Math.abs(b), cur), amountColor = if (b > 0) Lc.ok else Lc.bad)
                 }
-            }
+            }, pageColumns(), gap = Space.sm, lines = true)
             if (active.isEmpty()) Text("Everyone is settled up.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             if (settled.isNotEmpty()) SecondaryButton("${if (showSettled) "Hide" else "Show"} settled (${settled.size})", { showSettled = !showSettled }, Modifier.wideButton())
             if (showSettled) CardRows(settled, pageColumns(), { it.p.id }) { (p, _, last) ->

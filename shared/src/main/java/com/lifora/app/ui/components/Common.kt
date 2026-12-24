@@ -249,27 +249,6 @@ fun ListRow(title: String, modifier: Modifier = Modifier, meta: String? = null, 
 @Composable
 fun pageColumns(): Int = if (!IS_COMPUTER) 1 else screen().screenWidthDp.let { if (it >= 1280) 3 else if (it >= 780) 2 else 1 }
 
-/**
- * Cards of different heights in [columns], each put where the wall is lowest, so no holes are left between them. The order still reads from the left:
- * the first cards stand on top.
- */
-@Composable
-fun CardWall(items: List<@Composable () -> Unit>, columns: Int, modifier: Modifier = Modifier) {
-    androidx.compose.ui.layout.Layout({ for (i in items) Box { i() } }, modifier.fillMaxWidth()) { cards, room ->
-        val gap = Space.md.roundToPx()
-        val n = columns.coerceIn(1, items.size.coerceAtLeast(1))
-        val w = ((room.maxWidth - gap * (n - 1)) / n).coerceAtLeast(0)
-        val low = IntArray(n)
-        val at = cards.map { c ->
-            val p = c.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w))
-            // a few pixels lower is not worth a jump to another column
-            val col = low.indices.first { low[it] <= low.min() + gap }
-            Triple(p, col * (w + gap), low[col]).also { if (p.height > 0) low[col] += p.height + gap }
-        }
-        layout(room.maxWidth, (low.max() - gap).coerceAtLeast(0)) { for ((p, x, y) in at) p.place(x, y) }
-    }
-}
-
 /** One line of [columns] cards; a short line keeps its cards as wide as the others. */
 @Composable
 fun <T> Columns(items: List<T>, columns: Int, card: @Composable (T) -> Unit) {

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.background
@@ -48,7 +49,6 @@ import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.Habit
 import com.lifora.app.model.State
 import com.lifora.app.platform.screen
-import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.HeatCell
@@ -99,8 +99,7 @@ internal fun LazyListScope.habitsItems(
             else TipEmpty("track-habits", { onEdit(NEW) })
         }
     } else {
-        val rows = habits.chunked(columns)
-        items(rows.size, key = { rows[it][0].id }) { k -> Columns(rows[k], columns) { androidx.compose.runtime.key(it.id) { HabitRow(it, ref, week, onEdit) } } }
+        item("habits-wall") { MoveWall("habits", habits.map { h -> h.id to { HabitRow(h, ref, week, onEdit) } }, columns, gap = Space.sm, lines = true) }
         item("habits-heat") { HeatCard(habits, ref, pick, setPick) }
         if (hasRoom(room)) item("habits-room") { HabitsRoom(habits, ref, room) }
     }

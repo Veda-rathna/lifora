@@ -1,8 +1,9 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.WallTile
+import com.lifora.app.ui.components.MoveWall
 import androidx.compose.foundation.layout.Spacer
 import com.lifora.app.platform.IS_COMPUTER
-import com.lifora.app.ui.components.CardWall
 import com.lifora.app.ui.components.pageColumns
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -154,38 +155,38 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
             ))
         }
 
-        val cards = buildList<@Composable () -> Unit> {
-            if (cur.timeByArea.isNotEmpty()) add { InsCard("Time by area") {
+        val cards = buildList<WallTile> {
+            if (cur.timeByArea.isNotEmpty()) add("time-by-area" to { InsCard("Time by area") {
                 val maxArea = maxOf(1, cur.timeByArea.maxOf { it.minutes })
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (r in cur.timeByArea) BarRow(r.name, hoursText(r.minutes), r.minutes.toFloat() / maxArea, parseHexColor(r.color))
                 }
-            } }
-            if (hasTrend) add { InsCard("Trend") {
+            } })
+            if (hasTrend) add("trend" to { InsCard("Trend") {
                 TrendChart(cur.trend)
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     LegendLine(Lc.accent, 2.dp, "Tasks done")
                     LegendLine(Lc.faint, 1.5.dp, "Habit rate")
                 }
-            } }
-            if (cur.routines.planned > 0 || cur.habits.planned > 0) add { InsCard("Routines") {
+            } })
+            if (cur.routines.planned > 0 || cur.habits.planned > 0) add("routines" to { InsCard("Routines") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for ((name, v) in listOf("Repeating tasks" to cur.routines, "Habits" to cur.habits)) if (v.planned > 0) BarRow(name, "${pc(v.rate)} (${v.done} of ${v.planned})", v.rate.toFloat(), Lc.accent)
                 }
-            } }
-            if (est.count > 0) add { InsCard("Estimates") {
+            } })
+            if (est.count > 0) add("estimates" to { InsCard("Estimates") {
                 if (est.count >= 5) Text(
                     androidx.compose.ui.text.buildAnnotatedString {
                         append("You take about "); pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append("${JsNumber.toString(est.ratio)}x"); pop()
                         append(" your estimate (from ${est.count} tasks).")
                     }, style = MaterialTheme.typography.bodyMedium,
                 ) else Muted("Not enough timed tasks yet to compare estimates (${est.count} so far, 5 needed).")
-            } }
-            if (cur.mostPostponed.isNotEmpty()) add { Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            } })
+            if (cur.mostPostponed.isNotEmpty()) add("most-postponed" to { Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 SectionHeader("Most postponed")
                 for (m in cur.mostPostponed) ListRow(m.title, amount = "${m.count}x", onClick = { if (state.tasks.any { it.id == m.taskId }) editId = m.taskId })
-            } }
-            if (bal.isNotEmpty()) add { InsCard("Life balance") {
+            } })
+            if (bal.isNotEmpty()) add("life-balance" to { InsCard("Life balance") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     for (b in bal) Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -197,9 +198,9 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
                     }
                 }
                 GhostButton("Open Balance", onBalance)
-            } }
+            } })
         }
-        if (IS_COMPUTER) CardWall(cards, pageColumns()) else for (card in cards) card()
+        if (cards.isNotEmpty()) MoveWall("insights", cards, pageColumns())
     }
     state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }
 }

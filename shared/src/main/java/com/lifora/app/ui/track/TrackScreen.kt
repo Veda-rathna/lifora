@@ -86,7 +86,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
         val list = rememberLazyListState()
         val columns = pageColumns()
         if (at == "goals") OnFocus(focus) { f ->
-            val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true, columns)
+            val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true)
             if (i >= 0) list.animateScrollToItem(i)
         }
         ScrollBar(list)

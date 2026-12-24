@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.ui.components.CardRows
@@ -105,8 +106,7 @@ fun TradingView() {
                         }
                     }
                 }
-                if (MoreWide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) { bars(Modifier.weight(1f)); insights(Modifier.weight(1f)) }
-                else { bars(Modifier.fillMaxWidth()); insights(Modifier.fillMaxWidth()) }
+                MoveWall("trading", listOf("bars" to { bars(Modifier.fillMaxWidth()) }, "insights" to { insights(Modifier.fillMaxWidth()) }), if (MoreWide) 2 else 1, lines = true)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.MoveWall
+import com.lifora.app.ui.components.WallTile
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +37,6 @@ import com.lifora.app.model.Goal
 import com.lifora.app.model.Habit
 import com.lifora.app.model.State
 import com.lifora.app.ui.components.BarsCard
-import com.lifora.app.ui.components.CardWall
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
@@ -109,7 +110,7 @@ internal fun FocusLatestCard(state: State, app: AppController, onAll: () -> Unit
 /** The goals as a wall of open cards: what each one is made of, and its next steps. The one named by [focus] is scrolled into view. */
 @Composable
 internal fun GoalWall(list: List<Goal>, state: State, focus: String?, columns: Int, onEdit: (String?) -> Unit) =
-    CardWall(list.map { g -> { key(g.id) { OpenGoalCard(g, state, focus == g.id) { onEdit(g.id) } } } }, columns)
+    MoveWall("goals", list.map { g -> g.id to { OpenGoalCard(g, state, focus == g.id) { onEdit(g.id) } } }, columns)
 
 @Composable
 private fun OpenGoalCard(goal: Goal, state: State, on: Boolean, onOpen: () -> Unit) {
@@ -161,15 +162,15 @@ internal fun GoalsRoom(state: State, columns: Int) {
         val from = Dates.addDays(ref, -29)
         state.focusSessions.filter { goalOf[it.taskId] != null && LocalDay.of(it.start) >= from }.groupBy { goalOf[it.taskId] }.map { (g, l) -> names.getValue(g!!) to l.sumOf { it.minutes } }.sortedByDescending { it.second }
     }
-    RoomWall(columns, buildList {
-        if (done.isNotEmpty()) add {
+    RoomWall("goals-room", columns, buildList<WallTile> {
+        if (done.isNotEmpty()) add("steps-done-lately" to {
             RoomCard("Steps done lately") { for ((t, day) in done) RoomLine(t.title, names[t.goalId]?.name, if (day == ref) "Today" else Dates.nice(day)) }
-        }
-        if (time.isNotEmpty()) add {
+        })
+        if (time.isNotEmpty()) add("focus-time" to {
             RoomCard("Focus time", "Last 30 days") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { for ((g, m) in time.take(6)) Measure(g.name, Focus.fmtDuration(m), m.toDouble() / time[0].second.coerceAtLeast(1), parseHexColor(g.color)) }
             }
-        }
+        })
     })
 }
 
@@ -190,20 +191,20 @@ internal fun HabitsRoom(habits: List<Habit>, ref: String, columns: Int) {
     }
     val pct = week.map { (_, r) -> if (r.planned > 0) r.done * 100.0 / r.planned else 0.0 }
     val best = week.zip(pct).filter { it.first.second.planned > 0 }.maxByOrNull { it.second }
-    RoomWall(columns, buildList {
-        if (rates.isNotEmpty()) add {
+    RoomWall("habits-room", columns, buildList<WallTile> {
+        if (rates.isNotEmpty()) add("kept-in-the-last-30-days" to {
             RoomCard("Kept in the last 30 days") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { for ((h, r) in rates.take(8)) Measure(h.name, "${r.done} of ${r.planned} days", r.done.toDouble() / r.planned, parseHexColor(h.color)) }
             }
-        }
-        if (best != null && best.second > 0) add {
+        })
+        if (best != null && best.second > 0) add("by-weekday" to {
             BarsCard("By weekday", "Best on ${LONG_DAYS[best.first.first]}", pct, week.map { DAY_NAMES_SHORT[it.first] }, week.zip(pct) { (d, r), n -> "${LONG_DAYS[d]}, ${Math.round(n)}% (${r.done} of ${r.planned})" })
-        }
-        add {
+        })
+        add("streaks" to {
             RoomCard("Streaks", "Now and best") {
                 for ((h, s) in habits.map { it to Habits.streak(it, ref) }.sortedByDescending { it.second.current }.take(8)) RoomLine(h.name, "Best ${s.best} day${if (s.best == 1) "" else "s"}", "${s.current}")
             }
-        }
+        })
     })
 }
 

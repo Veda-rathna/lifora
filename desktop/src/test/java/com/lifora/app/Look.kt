@@ -47,6 +47,13 @@ class Look(private val s: Shot) {
         }
     }
 
+    /** Where [text] stands, the first time it is on the screen. */
+    fun find(text: String): Rect? = s.onUi {
+        var at: Rect? = null
+        for (o in owners()) walk(o.rootSemanticsNode) { n -> if (at == null && n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }) at = n.boundsInWindow.let { Rect(it.left / s.scale, it.top / s.scale, it.right / s.scale, it.bottom / s.scale) } }
+        at
+    }
+
     /** Every word on the screen, with what is chosen, ticked and open. */
     fun words(): List<String> = s.onUi {
         owners().flatMapIndexed { i, o ->

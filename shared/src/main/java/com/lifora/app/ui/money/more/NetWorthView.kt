@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.WallTile
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.ui.theme.Inter
@@ -110,7 +111,7 @@ fun NetWorthView() {
 
             @Composable fun account(r: NetWorth.NetRow) { state.accounts.firstOrNull { it.id == r.key }?.let { a -> AccountRow(a, r.amount, r.stale == true, cur, { edit = a }, { upd = a }) } }
             val rest = listOf("savings" to "Goals not kept in an account", "trading" to "Open trades at the last price", "owedToYou" to null, "youOwe" to null).mapNotNull { (k, meta) -> other(k)?.let { it to meta } }
-            CardGroups(buildList {
+            CardGroups("networth", buildList<WallTile> {
                 add("Accounts" to { if (accountRows.isNotEmpty()) accountRows.forEach { account(it) } else Hint("No accounts yet.") })
                 if (loanRows.isNotEmpty()) add("Loans and cards" to { loanRows.forEach { account(it) } })
                 if (rest.isNotEmpty()) add("From the rest of Lifora" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = f(r.amount)) })

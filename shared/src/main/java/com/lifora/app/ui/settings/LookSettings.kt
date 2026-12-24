@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.components.SecondaryButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,7 +72,22 @@ internal fun LookSettings() {
     }
     SHead("Main colour")
     SCard { SBlock { Accents(prefs) } }
+    SHead("Tiles")
+    SCard { TilesRow() }
     SNote("Kept on this $DEVICE only, so each of your devices can have its own look. Home screen widgets have their own setting.".let { if (com.lifora.app.platform.IS_COMPUTER) it.substringBefore(" Home screen") else it })
+}
+
+/** How tiles are moved, and the way back to the usual order. */
+@Composable
+private fun TilesRow() {
+    val app = LocalApp.current
+    SRow("Move tiles", desc = if (com.lifora.app.platform.IS_COMPUTER) "Drag a tile to another place on its page." else "Hold a tile, then drag it to another place on its page.", line = false,
+        control = if (!app.tiles.changed) null else ({
+            SecondaryButton("Usual order", {
+                val was = app.tiles.clear()
+                app.toast("All tiles are back in their usual order") { app.tiles.restore(was) }
+            })
+        }))
 }
 
 @Composable

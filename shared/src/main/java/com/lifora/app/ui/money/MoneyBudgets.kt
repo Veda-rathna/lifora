@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
@@ -54,12 +55,7 @@ internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, 
     item("bud-suggest-host") { SuggestHost(state.budgets.isEmpty()) }
     if (state.budgets.isEmpty()) return
     val sorted = state.budgets.sortedByDescending { Finance.budgetInfo(state, it).pct }
-    items(sorted.chunked(cols), key = { row -> row.first().id }) { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            for (b in row) Box(Modifier.weight(1f)) { BudgetCard(b, state, onEdit) }
-            if (row.size < cols) Box(Modifier.weight(cols - row.size.toFloat())) {}
-        }
-    }
+    item("bud-wall") { MoveWall("budgets", sorted.map { b -> b.id to { BudgetCard(b, state, onEdit) } }, cols, gap = Space.sm, across = Space.md, lines = true) }
     if (hasRoom(cols)) item("bud-room") { BudgetsRoom(state, cols) }
 }
 
