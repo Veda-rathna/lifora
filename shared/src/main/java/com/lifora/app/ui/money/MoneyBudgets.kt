@@ -56,6 +56,7 @@ internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, 
     val sorted = state.budgets.sortedByDescending { Finance.budgetInfo(state, it).pct }
     item("bud-wall") { MoveWall("budgets", sorted.map { b -> b.id to { BudgetCard(b, state, onEdit) } }, cols, gap = Space.sm, across = Space.md, lines = true) }
     if (hasRoom(cols)) item("bud-room") { BudgetsRoom(state, cols) }
+    else unbudgetedDonut(state, Dates.today())?.let { (_, chart) -> item("bud-donut") { chart() } }
 }
 
 /** The empty state or the "Budgets" heading with its menu; owns the suggest sheet. */

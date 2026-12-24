@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.ownedDonut
 import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.domain.money
@@ -109,6 +110,8 @@ fun NetWorthView() {
                     else Text("Your history starts this month. Lifora saves your net worth at the start of each month.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 }
             }
+
+            ownedDonut(nw, state)?.second?.invoke()
 
             @Composable fun account(r: NetWorth.NetRow) { state.accounts.firstOrNull { it.id == r.key }?.let { a -> AccountRow(a, r.amount, r.stale == true, cur, { edit = a }, { upd = a }) } }
             val rest = listOf("savings" to "Goals not kept in an account", "trading" to "Open trades at the last price", "owedToYou" to null, "youOwe" to null).mapNotNull { (k, meta) -> other(k)?.let { it to meta } }
