@@ -151,7 +151,8 @@ final class WalkTest: XCTestCase {
         let pause = home.buttons["Pause"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "no timer in the Dynamic Island: \(home.debugDescription.prefix(3000))")
         if pause.exists { pause.tap() }
-        Thread.sleep(forTimeInterval: 4)
+        // Lifora has slept for a while by now, and has to change it without being opened
+        XCTAssertTrue(home.buttons["Resume"].firstMatch.waitForExistence(timeout: 20), "the Dynamic Island did not pause")
         picture("63-focus-island-paused")
         app.activate()
         see("Resume")

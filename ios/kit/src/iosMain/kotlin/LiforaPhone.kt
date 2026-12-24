@@ -24,8 +24,8 @@ class LiforaPhone(parts: LiforaParts) {
     /** The page that is the whole app. */
     fun page(): UIViewController = app.page()
 
-    /** A button of the focus timer in the Dynamic Island or on the lock screen. */
-    fun focusButton(end: Boolean) { app.focusButton(end) }
+    /** A button of the focus timer in the Dynamic Island or on the lock screen; [done] when the timer has changed. */
+    fun focusButton(end: Boolean, done: () -> Unit) { app.focusButton(end, done) }
 
     /** A widget was tapped: "lifora://open?tab=tasks". */
     fun open(url: String) = app.open(url)
