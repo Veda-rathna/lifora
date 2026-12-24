@@ -139,6 +139,10 @@ final class WalkTest: XCTestCase {
         tap("Tasks")
         see("Focus timer")
         picture("60-focus-bar")
+        tap("Focus timer", part: true)
+        see("End and save")
+        picture("60-focus-bar-open")
+        tap("Close")
         XCUIDevice.shared.press(.home)
         // GitHub's Mac is slow: the island needs a while to settle
         Thread.sleep(forTimeInterval: 10)
@@ -157,12 +161,37 @@ final class WalkTest: XCTestCase {
         print("Test note: the Dynamic Island took \(Int(Date().timeIntervalSince(pressed))) s to pause")
         picture("63-focus-island-paused")
         app.activate()
+        tap("Focus timer", part: true)
         see("Resume")
         picture("64-focus-back")
         tap("End and save")
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 2)
         picture("65-focus-ended")
+    }
+
+    /// The Dynamic Island takes the colours of the look picked in Settings.
+    func testFocusXLook() {
+        app.launch()
+        see("Home", wait: 40)
+        func look(_ name: String) { tap("More"); tap("Settings"); tap("Look and colours", part: true); tap(name, part: true) }
+        look("Paper")
+        app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
+        tap("Start session", part: true)
+        see("Pause")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 10)
+        picture("66-focus-look")
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 32)).press(forDuration: 1.2)
+        Thread.sleep(forTimeInterval: 3)
+        picture("67-focus-look-open")
+        XCTAssertTrue(home.buttons["Pause"].firstMatch.waitForExistence(timeout: 10), "no timer in the Dynamic Island")
+        app.activate()
+        tap("Tasks")
+        tap("Focus timer", part: true)
+        tap("End and save")
+        look("Glass")
     }
 
     /// The data is still there after the app was ended, and a widget's link opens its page.

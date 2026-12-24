@@ -15,8 +15,8 @@ struct FocusAttributes: ActivityAttributes {
         var paused: String?
         /// how full the bar was then, 0...1; nil in a timer that an older Lifora started
         var part: Double?
-        /// the main colour, "#8ab8ff"
-        var tint: String?
+        /// the look picked in Lifora (FocusIsland.colors)
+        var colors: [String]?
     }
 }
 

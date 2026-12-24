@@ -242,12 +242,14 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
 - Lengths in forms (`DurationField`) are never typed: "Custom" opens the same `LengthDialog`, 5 minutes to 24 hours.
-- The timer away from its page: `FocusPill` (`ui/shell/FocusBar.kt`), shown while `app.focusAway`. On phones `FocusFloat` lays it over the page, a finger moves it, and its place is
-  kept as parts of the free room (`FloatSpot`). On a computer it is `FocusWindow`, a small window above every program, also while Lifora is minimised or in the tray.
-  All of them share one design: the filled round button (`FocusToggle`) in the main colour, a break in green; the computer window, the opened island and the lock screen show the task,
-  when it ends, a large clock and a bar that fills up.
-  Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the iPhone a Live Activity
-  (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic Island and lock screen). Both take their words from `FocusNotice`; their buttons go through `FocusHand`, which also works while the app is closed.
+- The timer away from its page (`app.focusAway`): `ui/shell/FocusBar.kt`, made like a Dynamic Island. `FocusPill` is a ring and the clock, a tap opens it into `FocusCard` (task, end time,
+  large clock, End, Pause, a bar that fills up). Both draw a `FocusFace` and know nothing of where they are. On phones `FocusFloat` lays the pill over the page: at the top in the middle the
+  pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the card in a small window above every program,
+  also while Lifora is minimised or in the tray.
+  Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and, for those who turn it on in
+  Settings > General, the same pill over other apps (`notify/FocusOver`, needs "Display over other apps"). The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
+  Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through
+  `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
 - Accounts and Google Calendar: the web's sign-in, server and Google Calendar sync do not exist here since 3.0.0. Tasks that once came from Google Calendar stay as ordinary tasks.

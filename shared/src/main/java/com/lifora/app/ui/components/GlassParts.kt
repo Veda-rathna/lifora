@@ -53,6 +53,9 @@ import com.lifora.app.ui.theme.glassRim
 /** Height the floating tab bar covers at the bottom; pages keep this much free under their last row. */
 val LocalBottomBar = compositionLocalOf { 0.dp }
 
+/** Room at the top of a page for the focus timer that stands there (phones only). */
+val LocalTopRoom = compositionLocalOf { 0.dp }
+
 /** The page colour with two very soft lights near the top, so clear glass has something to catch. */
 fun Modifier.ambient(c: LiforaColors): Modifier = drawBehind {
     drawRect(c.bg)

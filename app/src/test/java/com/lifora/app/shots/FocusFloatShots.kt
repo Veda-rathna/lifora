@@ -33,9 +33,14 @@ class FocusFloatShots {
         rule.mainClock.autoAdvance = false
         fun shoot(name: String) { rule.mainClock.advanceTimeBy(1200); captureScreenRoboImage("build/outputs/roborazzi/focus-bar/$name.png") }
         shoot("running")
+        val pill = rule.onNode(hasContentDescription("Focus timer:", substring = true))
+        pill.performTouchInput { down(center); up() }
+        shoot("open")
         rule.runOnUiThread { FocusRemote.live!!.pause() }
         shoot("paused")
-        rule.onNode(hasContentDescription("Focus timer:", substring = true)).performTouchInput { down(center); repeat(20) { moveBy(Offset(-14f, -60f)) }; up() }
+        rule.onNode(hasContentDescription("Close")).performTouchInput { down(center); up() }
+        rule.mainClock.advanceTimeBy(1200)
+        pill.performTouchInput { down(center); repeat(20) { moveBy(Offset(14f, 60f)) }; up() }
         shoot("moved")
     }
 }

@@ -80,6 +80,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.components.LocalBottomBar
+import com.lifora.app.ui.components.LocalTopRoom
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OverflowTabs
@@ -224,7 +225,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
 
     Column(Modifier.fillMaxSize()) {
     if (IS_COMPUTER) PageHeader("Calendar")
-    Column(Modifier.fillMaxSize().pageLight().statusBarsPadding().padding(horizontal = if (phone && !IS_COMPUTER) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
+    Column(Modifier.fillMaxSize().pageLight().statusBarsPadding().padding(top = LocalTopRoom.current).padding(horizontal = if (phone && !IS_COMPUTER) Space.lg else Space.pageX).padding(bottom = LocalBottomBar.current)) {
         if (!IS_COMPUTER && !phone && !short) Box(Modifier.padding(horizontal = 0.dp)) { PageHeader("Calendar") }
         if (!IS_COMPUTER && (phone || short)) Spacer(Modifier.size(Space.sm))
 
