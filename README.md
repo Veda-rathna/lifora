@@ -292,23 +292,18 @@ with sample data; [docs/BUILD.md](docs/BUILD.md#readme-pictures) shows how to dr
 
 ## Versions
 
-The phone app and the computer app have their own version numbers.
+Each app has its own version numbers. Press a device to see all of its versions.
 
 <details>
-<summary><b>What changed in each version</b></summary>
+<summary><b>Android</b>, 24 versions</summary>
 <br>
 
 | Version | Highlights |
 | :-- | :-- |
-| [Computer 1.5.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.5.0) | Tiles you can move, a floating focus timer above every program, a menu behind the Lifora sign, sideways scrolling in the calendar, Remove Lifora in every installer |
 | [3.7.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.7.0) | Tiles you can move, a floating focus timer and a live notification, a calendar that follows the finger, week notes with Save, Insights in percent, your country's currency from the start |
-| [Computer 1.4.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.4.0) | Make your own task templates and edit every one of them |
 | [3.6.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.6.0) | Make your own task templates and edit every one of them |
-| [Computer 1.3.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.3.0) | Wide windows filled with useful cards, looks and colours, drag on the calendar to plan, a crash in the calendar filters fixed |
 | [3.5.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.5.0) | Six looks, dark or light, and your own main colour; drag on the calendar to plan; "+2 more" opens in place |
-| [Computer 1.2.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.2.0) | Smooth scrolling, the mouse wheel and keys on the Focus timer, a better task picker, a new Windows setup |
-| [Computer 1.1.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.1.0) | A Mac version, no title bar, pages that fill the window, opens in less than half the time, Google Drive |
-| [3.4.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.4.0) | First Lifora for Windows and Linux (1.0.0); the phone gets your data ready for it |
+| [3.4.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.4.0) | Gets your phone's data ready for the computer app |
 | [3.3.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.3.0) | Add by voice: say several money entries at once, in English or Tamil, check the list, save; lengths picked on a clock; "Summary" button on Home |
 | [3.2.2](https://github.com/Veda-rathna/lifora/releases/tag/v3.2.2) | Bug fixes from a full check of every page: safer sync, Undo in more places, forms that keep what you type |
 | [3.2.1](https://github.com/Veda-rathna/lifora/releases/tag/v3.2.1) | Every page fades in, Settings too; tapping the open tab no longer makes the page blink |
@@ -329,6 +324,33 @@ The phone app and the computer app have their own version numbers.
 | [2.1.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.1.0) | Inter font, glass buttons, floating tab bar |
 | [2.0.0](https://github.com/Veda-rathna/lifora/releases/tag/v2.0.0) | First fully native app |
 | [1.0.0](https://github.com/Veda-rathna/lifora/releases/tag/v1.0.0) | First build, a thin wrapper around the web app |
+
+</details>
+
+<details>
+<summary><b>Windows, Mac and Linux</b>, 6 versions</summary>
+<br>
+
+| Version | Highlights |
+| :-- | :-- |
+| [1.5.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.5.0) | Tiles you can move, a floating focus timer above every program, a menu behind the Lifora sign, sideways scrolling in the calendar, Remove Lifora in every installer |
+| [1.4.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.4.0) | Make your own task templates and edit every one of them |
+| [1.3.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.3.0) | Wide windows filled with useful cards, looks and colours, drag on the calendar to plan, a crash in the calendar filters fixed |
+| [1.2.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.2.0) | Smooth scrolling, the mouse wheel and keys on the Focus timer, a better task picker, a new Windows setup |
+| [1.1.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.1.0) | A Mac version, no title bar, pages that fill the window, opens in less than half the time, Google Drive |
+| [1.0.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.4.0) | First version, for Windows and Linux. It shares a page with Android 3.4.0 |
+
+</details>
+
+<details>
+<summary><b>iPhone</b>, 3 versions</summary>
+<br>
+
+| Version | Highlights |
+| :-- | :-- |
+| [1.2.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.2.0) | Tiles you can move, the focus timer in the Dynamic Island, a calendar that follows the finger |
+| [1.1.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.1.0) | Make your own task templates and edit every one of them |
+| [1.0.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.0.0) | First version, with every page of the Android app |
 
 </details>
 
