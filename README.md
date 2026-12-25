@@ -102,7 +102,7 @@ or on the Lock Screen of a model without one.
 
 <img src="docs/screenshots/ai-assistants-readme.webp" alt="The AI assistants page in the settings of the computer app" width="100%">
 
-On a computer you can let Claude, the ChatGPT app, or Gemini through Google Antigravity use Lifora. Ask one to plan your week, and the tasks are in Lifora.
+On a computer you can let Claude, the ChatGPT app, Gemini through Google Antigravity, or Grok Bot use Lifora. Ask one to plan your week, and the tasks are in Lifora.
 This is new and has been tested with a stand-in, not yet with the real assistants.
 
 - **Off until you turn it on**, in Settings, AI assistants
