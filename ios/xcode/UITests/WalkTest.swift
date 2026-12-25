@@ -226,6 +226,28 @@ final class WalkTest: XCTestCase {
         look("Glass")
     }
 
+    /// With "Reduce Motion", which the workflow turns on for this one: pages, tabs and sheets open at once and still work.
+    func testLessMotion() {
+        XCTAssertTrue(UIAccessibility.isReduceMotionEnabled, "Reduce Motion is not on")
+        app.launch()
+        if app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 10) {
+            tap("Use without Google"); tap("Try with sample data"); tap("Skip")
+        }
+        see("Home", wait: 40)
+        for t in ["Calendar", "Tasks", "Money"] { openTab(t) }
+        tap("Bills"); tap("Repeating")
+        app.swipeUp()
+        openTab("Home")
+        tap("More"); tap("Habits")
+        see("New habit")
+        openTab("Home")
+        tap("Add"); tap("From template", part: true)
+        see("Tap one to add it to your tasks")
+        tap("New template")
+        see("Template name")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     /// The data is still there after the app was ended, and a widget's link opens its page.
     func testRestartAndLink() {
         app.launch()

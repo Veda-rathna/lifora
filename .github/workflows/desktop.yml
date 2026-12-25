@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: corretto
           java-version: 21
           cache: gradle
       # the Intel Mac machine needs more than half an hour for them; the other Mac runs the same ones
@@ -56,6 +56,9 @@ jobs:
           build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }
           # on a Mac the tool that makes the .dmg sometimes finds its own disk busy
           build || { sleep 20; build; }
+      # the program carries a copy of Java with it: the one of this build (createDistributable asks that copy itself)
+      - name: The Java inside the program
+        run: cat desktop/build/java-inside.txt && grep -q Corretto desktop/build/java-inside.txt
       # Gradle only says where these are
       - name: What the packaging tools said
         if: failure()

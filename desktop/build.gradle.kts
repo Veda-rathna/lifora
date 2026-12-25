@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.compose.desktop)
 }
 
-val appVersion = "1.6.0"
+val appVersion = "1.7.0"
 // the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (JarTimes.kt)
 val jarTime = 1_767_225_600_000L
 
@@ -116,10 +116,11 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
     inputs.dir("installer/linux")
     doLast {
         val app = root.get().asFile
-        fun run(vararg command: String) {
+        fun run(vararg command: String): String {
             val p = ProcessBuilder(*command).redirectErrorStream(true).apply { environment().keys.removeAll(setOf("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS")) }.start()
             val said = p.inputStream.bufferedReader().readText()
             check(p.waitFor() == 0) { "${command[0]} failed: ${said.takeLast(2000)}" }
+            return said
         }
         val jars = app.resolve(if (mac) "Contents/app" else if (os.isWindows) "app" else "lib/app")
         val runtime = app.resolve(if (mac) "Contents/runtime/Contents/Home" else if (os.isWindows) "runtime" else "lib/runtime")
@@ -136,6 +137,8 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         if (os.isLinux) project.file("installer/linux/remove.sh").copyTo(jars.resolve("remove.sh"), overwrite = true).setExecutable(true, false)
         val ready = jars.resolve("lifora.jsa")
         run(java.path, "-XX:SharedClassListFile=$classes", "-XX:SharedArchiveFile=$ready", "-cp", path, "-Xshare:dump")
+        // which Java the program carries, for the workflow
+        layout.buildDirectory.file("java-inside.txt").get().asFile.writeText(run(java.path, "-Xshare:off", "-version"))
         java.delete(); if (!hadBin) bin.delete()
         ready.setWritable(true)
         logger.lifecycle("classes made ready: ${ready.length() / 1_000_000} MB")

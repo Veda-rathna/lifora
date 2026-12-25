@@ -1,5 +1,6 @@
 package com.lifora.app.domain
 
+import com.lifora.app.platform.DEVICE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,7 +15,7 @@ class OfflineTest {
 
     @Test fun offlineTextsMentionTheCountOnlyWhenThereIsOne() {
         assertEquals("Offline. You can keep working; changes sync when you're back online.", Offline.offlineText(0))
-        assertEquals("Offline. 1 change saved on this phone, they will sync when you're back online.", Offline.offlineText(1))
+        assertEquals("Offline. 1 change saved on this $DEVICE, they will sync when you're back online.", Offline.offlineText(1))
         assertTrue(Offline.offlineText(3).contains("3 changes"))
         assertTrue(Offline.offlineShort(2).contains("2 changes"))
         assertEquals("Offline. Changes will sync later.", Offline.offlineShort(0))
