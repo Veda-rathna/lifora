@@ -140,6 +140,13 @@ def running(workflow, names, codes):
     return out
 
 
+def newer(workflow):
+    if os.environ["GITHUB_EVENT_NAME"] != "pull_request":
+        return False
+    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&branch={os.environ['GITHUB_HEAD_REF']}&per_page=10", ".workflow_runs[].id")
+    return any(r > int(os.environ["GITHUB_RUN_ID"]) for r in runs)
+
+
 def look(workflow):
     event = os.environ["GITHUB_EVENT_NAME"]
     draft = os.environ.get("DRAFT") == "true"
@@ -190,6 +197,9 @@ def result(workflow):
             break
         print("waiting for the run before:", ", ".join(busy), flush=True)
         time.sleep(60)
+    if missing and newer(workflow):
+        # its parts were stopped for the new files; the newer run has the answer
+        return print("replaced by a newer run of this pull request")
     lines = [f"{'FAILED ' if n in missing else 'passed '} {n:22} {'' if n in missing else 'in this run' if done[n] == me else link(done[n])}" for n in names]
     print("\n".join(lines) or "this change needs none of these tests")
     if missing:
