@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -153,7 +153,7 @@ private fun SettingsBeside(page: SPage?, open: (SPage?) -> Unit) = GlassPage(hea
                 Icon(icon, null, Modifier.size(19.dp), tint = if (p == page) Lc.ink else Lc.muted)
                 Text(label, style = MaterialTheme.typography.labelLarge, color = if (p == page) Lc.ink else Lc.muted)
             }
-            name(null, "Google Drive", Icons.Outlined.Cloud)
+            name(null, "Account", Icons.Outlined.AccountCircle)
             for (p in SPage.entries) name(p, p.label, p.icon)
         }
         PageFade(page, Modifier.weight(1f)) { at ->
@@ -227,18 +227,31 @@ private fun SettingsPage(page: SPage) {
     }
 }
 
-/** Where the data is: only on this phone (with the button to connect Google Drive), or in Google Drive (state, Sync now, Sign out). */
+/** The person's name, which they can change, and where the data is: only on this phone (with the button to connect Google Drive), or in Google Drive (state, Sync now, Sign out). */
 @Composable
 private fun AccountCard() {
     val app = LocalApp.current
     val status by app.store.status.collectAsState()
     val problem by app.store.problem.collectAsState()
     val lastSynced by app.store.lastSynced.collectAsState()
+    val pending by app.store.pending.collectAsState()
+    val name = appState().settings.myName?.trim() ?: app.myName
+    var naming by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
     var syncing by remember { mutableStateOf(false) }
     val connecting = if (app.connecting) "Please wait" else null
     SCard {
+        Row(
+            Modifier.fillMaxWidth().topLine().clickable(role = Role.Button, onClickLabel = "Change your name") { naming = true }.heightIn(min = Space.row).padding(vertical = Space.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name.ifEmpty { "Add your name" }, style = MaterialTheme.typography.titleMedium, color = Lc.ink)
+                Text(if (name.isEmpty()) "Lifora greets you with it on Home." else "Your name in Lifora", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
+            Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp), tint = Lc.muted)
+        }
         SBlock {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (status == SyncStatus.PHONE) {
@@ -250,10 +263,11 @@ private fun AccountCard() {
                     val ago = "last saved ${Offline.agoText(lastSynced, now)}"
                     val text = when (status) {
                         SyncStatus.SAVING -> "Saving\u2026"; SyncStatus.LOADING -> "Checking\u2026"
+                        SyncStatus.SAVED -> if (pending > 0) "Saving\u2026" else "Saved ${Offline.agoText(lastSynced, now)}"
                         SyncStatus.OFFLINE -> "Offline, changes wait on this $DEVICE \u00b7 $ago"
                         SyncStatus.SIGN_IN -> "Google needs you to sign in again. Your changes are safe on this $DEVICE."
                         SyncStatus.ERROR -> problem ?: "Could not save, trying again soon"
-                        else -> "Saved ${Offline.agoText(lastSynced, now)}"
+                        SyncStatus.PHONE -> ""
                     }
                     Text(text, style = MaterialTheme.typography.bodySmall, color = if (status == SyncStatus.ERROR || status == SyncStatus.SIGN_IN) Lc.warn else Lc.muted)
                 }
@@ -271,6 +285,7 @@ private fun AccountCard() {
             }
         }
     }
+    if (naming) NameDialog("Your name", name, { n -> app.update { it.copy(settings = it.settings.copy(myName = n)) } }, { naming = false })
 }
 
 /** Settings > Categories: one row each; rename, colour and delete are in "...". */

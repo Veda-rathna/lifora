@@ -148,6 +148,9 @@ class AppController(
     /** The data without what the person hid. */
     val seen: State get() = store.seen.value
 
+    /** The person's name: the one they typed in Settings, else the one of their Google account; empty when there is none. */
+    val myName: String get() = (state.settings.myName ?: user.name).trim()
+
     /** Changes the data; saved on this phone at once and in Google Drive shortly after. */
     fun update(fn: (State) -> State) = store.update(fn)
 

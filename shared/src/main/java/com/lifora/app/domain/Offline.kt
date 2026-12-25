@@ -27,10 +27,11 @@ object Offline {
     fun offlineShort(pending: Int): String =
         if (pending > 0) "Offline. ${plural(pending, "change")} will sync later." else "Offline. Changes will sync later."
 
-    /** What the floating sync note says: nothing, the offline text, or "All changes saved". */
-    enum class Bar { NONE, OFFLINE, SAVED }
+    /** What the floating sync note says: nothing, the offline text, that it is saving, or that all is saved. */
+    enum class Bar { NONE, OFFLINE, SAVING, SAVED }
 
-    const val SAVED_TEXT = "All changes saved"
+    const val SAVING_TEXT = "Saving to Google Drive\u2026"
+    const val SAVED_TEXT = "All changes saved in Google Drive"
 
     /** Date.parse for the ISO shapes the app stores; null when it does not parse (NaN). */
     private fun parseMillis(s: String): Long? {
