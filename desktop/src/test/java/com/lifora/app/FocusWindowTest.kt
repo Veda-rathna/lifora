@@ -1,6 +1,8 @@
 package com.lifora.app
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import com.lifora.app.domain.Focus
@@ -40,19 +42,47 @@ class FocusWindowTest {
         val k = 3f; val prefs = UiPrefs(s.ctx)
         val task = s.app.state.tasks.first { it.title.startsWith("Site visit") }.id
         // a timer that has run for [ran] of its [of] minutes
-        fun shoot(name: String, ran: Int, of: Int = 25, paused: Boolean = false, on: String? = task, mode: String = Focus.FOCUS) = s.onUi {
+        fun shoot(name: String, ran: Int, of: Int = 25, paused: Boolean = false, on: String? = task, mode: String = Focus.FOCUS, open: Boolean = true) = s.onUi {
             val now = System.currentTimeMillis(); val left = (of - ran) * 60_000L - 28_000
             FocusStore.save(prefs, s.app.user.id, Focus.Timer(mode, !paused, if (paused) null else now + left, left, ran * 60_000L, now - ran * 60_000L, 0, on, Focus.TIMER, timerMin = of))
             val f = FocusController(s.app, prefs)
-            val scene = ImageComposeScene((FOCUS_BAR_WIDTH.value * k).toInt(), (FOCUS_BAR_HEIGHT.value * k).toInt(), Density(k)) {
-                CompositionLocalProvider(LocalPlatform provides s.ctx) { LiforaTheme(true) { FocusWidget(s.app, true, {}, {}, {}, f) {} } }
+            val scene = ImageComposeScene(((if (open) FOCUS_BAR_WIDTH else pillWidth(f.clock)).value * k).toInt(), ((if (open) FOCUS_BAR_HEIGHT else FOCUS_PILL_HEIGHT).value * k).toInt(), Density(k)) {
+                CompositionLocalProvider(LocalPlatform provides s.ctx) { LiforaTheme(true) { FocusWidget(s.app, true, open, {}, {}, {}, {}, f) {} } }
             }
             scene.render(0).close(); File("build/shots").mkdirs(); File("build/shots/$name.png").writeBytes(scene.render(500_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes); scene.close()
             f.reset()
         }
+        shoot("focus-pill", 9, open = false); shoot("focus-pill-long", 2, 90, on = null, open = false); shoot("focus-pill-paused", 9, paused = true, open = false)
         shoot("focus-window", 9); shoot("focus-window-long", 40, 90, on = null); shoot("focus-window-paused", 9, paused = true)
         s.onUi { Appearance.setAccent(prefs, Accent.BLUE) }; shoot("focus-window-colour", 9); s.onUi { Appearance.setAccent(prefs, null) }
         s.onUi { Appearance.set(prefs, Shade.LIGHT) }; shoot("focus-window-light", 9); s.onUi { Appearance.set(prefs, Shade.DARK) }
+    }
+
+    /** A click on the pill opens the card, whose small button closes it again; the timer runs on. */
+    @Test fun opensAndCloses() = Shot().use { s ->
+        s.onUi { s.app.focus.start() }; s.settle()
+        var open by androidx.compose.runtime.mutableStateOf(false); var page = 0; var hidden = 0
+        val scene = s.onUi { ImageComposeScene(320, 140, Density(1f)) { CompositionLocalProvider(LocalPlatform provides s.ctx) { LiforaTheme(true) { FocusWidget(s.app, true, open, { open = it }, {}, {}, { hidden++ }) { page++ } } } } }
+        fun click(x: Float, y: Float) = s.onUi {
+            val at = androidx.compose.ui.geometry.Offset(x, y)
+            scene.render(0).close()
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+            scene.render(500_000_000).close()
+        }
+        click(100f, 24f); assertTrue("the card", open)
+        click(260f, 26f); assertFalse("the pill again", open); assertEquals("not hidden", 0, hidden)
+        click(100f, 24f); click(100f, 70f); assertEquals("the Focus page", 1, page)
+        click(292f, 26f); assertEquals("the cross hides it", 1, hidden)
+        assertTrue(s.onUi { s.app.focus.active }); s.onUi { scene.close() }
+    }
+
+    @Test fun grows() {
+        val all = listOf(Rectangle(0, 0, 1920, 1080), Rectangle(1920, 0, 1280, 1024)); val card = java.awt.Dimension(320, 140)
+        assertEquals("low on the right, up and to the left", Rectangle(1580, 880, 320, 140), FocusWindowPlace.grown(Rectangle(1764, 972, 136, 48), card, all))
+        assertEquals("top left, down and to the right", Rectangle(10, 10, 320, 140), FocusWindowPlace.grown(Rectangle(10, 10, 136, 48), card, all))
+        assertEquals("on the second screen", Rectangle(2860, 10, 320, 140), FocusWindowPlace.grown(Rectangle(3044, 10, 136, 48), card, all))
+        assertEquals("the card back to the pill", Rectangle(1764, 972, 136, 48), FocusWindowPlace.grown(Rectangle(1580, 880, 320, 140), java.awt.Dimension(136, 48), all))
     }
 
     @Test fun places() {

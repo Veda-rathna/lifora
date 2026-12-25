@@ -313,10 +313,10 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - Lengths in forms (`DurationField`) are never typed: "Custom" opens the same `LengthDialog`, 5 minutes to 24 hours.
 - The timer away from its page (`app.focusAway`): `ui/shell/FocusBar.kt`, made like a Dynamic Island. `FocusPill` is a ring and the clock, a tap opens it into `FocusCard` (task, end time,
   large clock, End, Pause, a bar that fills up). Both draw a `FocusFace` and know nothing of where they are. On phones `FocusFloat` lays the pill over the page: at the top in the middle the
-  pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the card in a small window above every program,
-  also while Lifora is minimised or in the tray.
-  Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and, for those who turn it on in
-  Settings > General, the same pill over other apps (`notify/FocusOver`, needs "Display over other apps"). The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
+  pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the same pill in a small window above every program,
+  also while Lifora is minimised or in the tray; a click makes the window as large as the card, which has a button to make it small again.
+  Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the same pill over
+  other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > General has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
   Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through
   `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same

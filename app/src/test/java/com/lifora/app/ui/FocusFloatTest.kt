@@ -2,6 +2,7 @@ package com.lifora.app.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Sample
+import com.lifora.app.notify.FocusOver
 import com.lifora.app.shots.Harness
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.FloatSpot
@@ -81,6 +83,30 @@ class FocusFloatTest {
         assertTrue("never off the screen: $end", end.left >= 14.dp && end.top >= 0.dp)
         rule.onNode(bar).performTouchInput { down(center); repeat(10) { moveBy(Offset(12f, 1f)) }; up() }
         rule.runOnIdle { assertEquals("near its place it goes there", FloatSpot.START, FloatSpot.of(UiPrefs(rule.activity).get(FloatSpot.KEY))) }
+    }
+
+    /** Starting a timer offers it over other apps, once. */
+    @Test fun itIsOfferedOverOtherAppsOnce() {
+        val app = org.robolectric.Shadows.shadowOf(rule.activity.application)
+        app.grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        UiPrefs(rule.activity).set("lifora.focus.over", null); UiPrefs(rule.activity).set("lifora.focus.over.asked", null)
+        val st = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
+        rule.setContent { LiforaTheme { AppShell(Harness.session(), Harness.user, Harness.store(st)) } }
+        rule.waitForIdle()
+        val offer = { rule.onAllNodesWithText("Keep the timer in sight?") }
+        offer().assertCountEquals(0)
+        rule.mainClock.autoAdvance = false
+        fun start() { rule.runOnUiThread { focus.start() }; rule.mainClock.advanceTimeBy(1000) }
+        start(); offer().assertCountEquals(1)
+        rule.onAllNodesWithText("Not now")[0].performClick(); rule.mainClock.advanceTimeBy(1000); offer().assertCountEquals(0)
+        rule.runOnUiThread { focus.end() }; start(); offer().assertCountEquals(0)
+        assertTrue("nothing turned on", !FocusOver.wanted(rule.activity))
+        // and with a yes Android's own page opens
+        rule.runOnUiThread { focus.end(); UiPrefs(rule.activity).set("lifora.focus.over.asked", null) }; start()
+        rule.onAllNodesWithText("Continue")[0].performClick(); rule.mainClock.advanceTimeBy(1000)
+        assertTrue(FocusOver.wanted(rule.activity))
+        assertEquals(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, generateSequence { app.nextStartedActivity }.last().action)
+        rule.runOnUiThread { focus.end() }
     }
 
     @Test fun places() {
