@@ -1,4 +1,4 @@
-// Connects to the built program as an AI assistant does: starts Lifora with a key that is known here, then "Lifora --assistant <key>", and talks to it over its
+// Connects to the built program as an AI assistant does: starts Lifora with a key that is known here, then "Lifora --assistant=<key>", and talks to it over its
 // input and output. Uses a data folder of its own; on a Mac, where the folder cannot be chosen, the one that is there is put aside for the time.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
@@ -25,7 +25,7 @@ const check = (what, ok, more = '') => { console.log(`${ok ? 'ok    ' : 'FAILED'
 const wait = ms => new Promise(r => setTimeout(r, ms))
 
 function assistant() {
-  const p = spawn(exe, ['--assistant', key], { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+  const p = spawn(exe, [`--assistant=${key}`], { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
   const open = new Map(); let id = 0, noise = '', errors = ''
   p.on('error', e => { errors += e })
   p.stderr.on('data', d => { errors += d })

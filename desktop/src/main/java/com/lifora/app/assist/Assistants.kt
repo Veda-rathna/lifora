@@ -40,11 +40,12 @@ import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.Semaphore
 
-/** The assistants that can be connected. [key] is kept on this computer: never rename it. */
-enum class Assistant(val key: String, val label: String, val about: String) {
-    CLAUDE("claude", "Claude", "The Claude app for computers"),
-    CHATGPT("chatgpt", "ChatGPT", "The ChatGPT app for computers, and Codex"),
-    GEMINI("gemini", "Gemini", "Through Google Antigravity, Google's app for computers"),
+/** The assistants that can be connected. [key] is kept on this computer: never rename it. [app] is what the person has to have, [site] where they get it. */
+enum class Assistant(val key: String, val label: String, val app: String, val about: String, val site: String) {
+    CLAUDE("claude", "Claude", "Claude", "The Claude app for computers", "https://claude.ai/download"),
+    CHATGPT("chatgpt", "ChatGPT", "ChatGPT", "The ChatGPT app for computers", "https://chatgpt.com/download"),
+    GEMINI("gemini", "Gemini", "Google Antigravity", "Through Google Antigravity, Google's app for computers", "https://antigravity.google/download"),
+    GROK("grok", "Grok", "Grok Bot", "The Grok Bot app for computers, with a paid plan", "https://grok.com/product/download"),
 }
 
 /** One thing in the data that an assistant changed: what it was ([before], null when it was added) and what it became. [list] is its name in the data. */
@@ -66,7 +67,8 @@ object Assistants {
         private set
     var allowed by mutableStateOf(Allowed())
         private set
-    class Link(val hash: String, val since: Long, val used: Long?)
+    /** [met]: the assistant has started its side of the connection once, so it works. */
+    class Link(val hash: String, val since: Long, val used: Long?, val met: Boolean = false)
     val links = mutableStateMapOf<Assistant, Link>()
     /** Newest first. */
     val log = mutableStateListOf<Did>()
@@ -102,7 +104,8 @@ object Assistants {
         on = p.get(ON) == "1"
         allowed = Allowed(tasks = p.get(TASKS) != "0", addMoney = p.get(ADD) == "1", seeMoney = p.get(SEE) == "1")
         links.clear()
-        for (a in Assistant.entries) p.get(link(a))?.split(' ')?.takeIf { it.size >= 2 }?.let { links[a] = Link(it[0], it[1].toLongOrNull() ?: 0, it.getOrNull(2)?.toLongOrNull()) }
+        for (a in Assistant.entries) p.get(link(a))?.split(' ')?.takeIf { it.size >= 2 }?.let { links[a] = Link(it[0], it[1].toLongOrNull() ?: 0, it.getOrNull(2)?.toLongOrNull()?.takeIf { n -> n > 0 }, it.size > 2) }
+        runCatching { apps(dir).tidy() }
         recent.clear(); asked.clear(); okUntil.clear(); noUntil.clear()
         log.clear(); log.addAll(read()); prune()
         app.session.onGone = { out -> if (out) forget() else clearLog() }
@@ -125,7 +128,7 @@ object Assistants {
         return key
     }
     fun drop(a: Assistant) { links.remove(a); okUntil.remove(a); noUntil.remove(a); app?.prefs?.set(link(a), null); door() }
-    private fun keep(a: Assistant, l: Link) { links[a] = l; app?.prefs?.set(link(a), listOfNotNull(l.hash, l.since, l.used).joinToString(" ")) }
+    private fun keep(a: Assistant, l: Link) { links[a] = l; app?.prefs?.set(link(a), listOfNotNull(l.hash, l.since, (l.used ?: 0L).takeIf { l.met }).joinToString(" ")) }
     private fun hash(key: String) = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** Signed out: the next person starts with nothing connected. */
@@ -171,9 +174,16 @@ object Assistants {
     /** Does one action for the assistant with this [key]; from any thread but the main one. */
     fun answer(key: String, tool: String, args: JsonObject): Pair<String, Boolean> = runBlocking {
         withContext(Dispatchers.Main) {
-            try { act(key, tool, args) to false } catch (e: AssistError) { e.message.orEmpty() to true } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { "Lifora could not do this. Nothing was changed." to true }
+            if (tool == HELLO) meet(key).let { "" to false }
+            else try { act(key, tool, args) to false } catch (e: AssistError) { e.message.orEmpty() to true } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { "Lifora could not do this. Nothing was changed." to true }
         }
     }
+
+    /** An assistant started its side: the page can say that it is connected. It is told nothing, so this may also happen while Lifora is locked. */
+    private fun meet(key: String) { val (a, l) = linkOf(key) ?: return; if (!l.met) keep(a, Link(l.hash, l.since, l.used, true)) }
+    const val HELLO = "hello"
+
+    private fun linkOf(key: String): Map.Entry<Assistant, Link>? { val h = hash(key).toByteArray(); return links.entries.find { MessageDigest.isEqual(it.value.hash.toByteArray(), h) } }
 
     /* ---------- one action ---------- */
 
@@ -185,8 +195,7 @@ object Assistants {
 
     /** Who is calling and whether it may do this now. */
     private fun check(key: String, tool: AssistTool): Pair<Assistant, AppController> {
-        val h = hash(key).toByteArray()
-        val who = links.entries.find { MessageDigest.isEqual(it.value.hash.toByteArray(), h) }?.key ?: throw AssistError("This connection was removed in Lifora. The person can connect again in Lifora: Settings, AI assistants.")
+        val who = linkOf(key)?.key ?: throw AssistError("This connection was removed in Lifora. The person can connect again in Lifora: Settings, AI assistants.")
         if (AppLock.locked) throw AssistError("Lifora is locked. Ask the person to unlock it.")
         if (!on) throw AssistError("AI assistants are off in Lifora. The person can turn them on in Settings, AI assistants.")
         val app = app?.takeIf { it.store.ready.value && it.store.readable } ?: throw AssistError("Lifora is not ready yet. Try again in a moment.")
@@ -204,9 +213,7 @@ object Assistants {
             app = again; out = tool.run(AssistTools.Call(app.state, args, allowed))
         }
         val now = clock()
-        // Claude keeps its own copy of the file, which has the key in it
-        if (who == Assistant.CLAUDE && links.getValue(who).used == null) dir?.let { apps(it).tidy() }
-        keep(who, Link(links.getValue(who).hash, links.getValue(who).since, now))
+        keep(who, Link(links.getValue(who).hash, links.getValue(who).since, now, true))
         val before = app.state
         if (out.state !== before) {
             app.update { out.state }

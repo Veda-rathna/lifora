@@ -182,7 +182,7 @@ fun showFile(ctx: PlatformContext, file: File, type: String): Boolean = openOuts
 
 /** Opens a web page or a file with the system's own command. */
 fun openOutside(target: String): Boolean = try {
-    if (IS_WINDOWS) { if (target.startsWith("http")) Desktop.getDesktop().browse(java.net.URI(target)) else Desktop.getDesktop().open(File(target)); true }
+    if (IS_WINDOWS) { if ("://" in target) Desktop.getDesktop().browse(java.net.URI(target)) else Desktop.getDesktop().open(File(target)); true }
     else ProcessBuilder(if (IS_MAC) "open" else "xdg-open", target).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().let { p -> !p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() == 0 }
 } catch (_: Exception) { false }
 

@@ -2,8 +2,13 @@ package com.lifora.app.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,8 +17,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.lifora.app.assist.AssistApps
 import com.lifora.app.assist.AssistError
 import com.lifora.app.assist.Assistant
 import com.lifora.app.assist.Assistants
@@ -30,7 +39,9 @@ import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
@@ -40,31 +51,50 @@ internal fun AssistantSettings() {
     val app = LocalApp.current
     val dir = platformContext.filesDir
     val apps = remember(dir) { Assistants.apps(dir) }
-    var last by remember { mutableStateOf<Assistant?>(null) }
+    var step by remember { mutableStateOf<Step?>(null) }
+    var busy by remember { mutableStateOf<Assistant?>(null) }
 
     fun connect(a: Assistant) {
+        if (busy != null) return
         if (!apps.possible) { app.toast("Install Lifora first. This copy runs without being installed."); return }
-        try { apps.connect(a, Assistants.newKey(a)); last = a } catch (e: AssistError) { Assistants.drop(a); app.toast(e.message.orEmpty()) }
-        if (last == Assistant.CLAUDE) openOutside(apps.claudeFile.absolutePath)
+        app.scope.launch {
+            if (apps.found(a) == false) {
+                if (app.ask("${a.app} is not on this computer", "Lifora did not find it. Install it and open it once, then press Connect again.", ok = "Get ${a.app}", cancel = "Not now")) openOutside(a.site)
+                return@launch
+            }
+            if (a == Assistant.CLAUDE && !app.ask("Connect Claude?", "Lifora closes Claude and opens it again, connected. If Claude is working on something, let it finish first.", ok = "Connect")) return@launch
+            busy = a
+            try {
+                val key = Assistants.newKey(a)
+                step = Step(a, key, withContext(Dispatchers.IO) { apps.connect(a, key) })
+            } catch (e: AssistError) { Assistants.drop(a); app.toast(e.message.orEmpty()) } finally { busy = null }
+        }
     }
     fun remove(a: Assistant) = app.scope.launch {
         if (!app.ask("Remove ${a.label}?", "It can no longer use Lifora. What it did stays, and you can still undo it.", ok = "Remove")) return@launch
         Assistants.drop(a)
+        if (a == Assistant.GROK) app.toast("Removed. You can also delete Lifora under Connect apps in Grok Bot.")
         try { apps.remove(a) } catch (e: Exception) { app.toast("${a.label} cannot use Lifora any more. Its own settings still name Lifora; you can delete that there.") }
     }
 
-    SCard { SwitchRow("Let AI assistants use Lifora", Assistants.on, { Assistants.turn(it) }, desc = if (Assistants.on) "Off stops all of them at once" else "Off. No assistant can see or change anything.") }
-    SNote("What an assistant reads here goes to the company that makes it, through your own account there. Lifora must be running on this computer, its window may be closed.")
-
-    SHead("Connect")
+    val linked = Assistants.links.isNotEmpty()
+    if (linked || Assistants.on) {
+        SCard { SwitchRow("Let AI assistants use Lifora", Assistants.on, { Assistants.turn(it) }, desc = if (Assistants.on) "Off stops all of them at once" else "Off. No assistant can see or change anything.") }
+        SHead("Your assistants")
+    } else SCard { SBlock {
+        CardTitle("Ask an assistant about your day")
+        Text("Connect an AI app you already use on this computer. Then you can write there: \"What is on my list today?\" or \"Add a dentist visit on Friday at 4.\"", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    } }.also { SHead("Choose your assistant") }
     SCard {
         for (a in Assistant.entries) {
             val link = Assistants.links[a]
-            SRow(a.label, desc = if (link == null) a.about else "Connected " + Dates.nice(Assistants.day(link.since).toString()) + if (link.used == null) ", not used yet" else ", last used ${time(link.used)}") {
-                if (link == null) PrimaryButton("Connect", { connect(a) }) else SecondaryButton("Remove", { remove(a) })
+            SRow(a.label, desc = when { link == null -> a.about; link.used != null -> "Connected, last used ${time(link.used)}"; link.met -> "Connected"; else -> "One step left in ${a.app}" }) {
+                if (link == null) PrimaryButton(if (busy == a) "Please wait" else "Connect", { connect(a) }, enabled = busy == null)
+                else BtnRow { if (!link.met) SecondaryButton(if (busy == a) "Please wait" else "Continue", { connect(a) }, enabled = busy == null); SecondaryButton("Remove", { remove(a) }) }
             }
         }
     }
+    SNote("What an assistant reads here goes to the company that makes it, through your own account there. Lifora must be running, but its window may be closed.")
 
     val may = Assistants.allowed
     SHead("What they may use")
@@ -75,6 +105,14 @@ internal fun AssistantSettings() {
     }
     SNote("They can never delete anything, or see hidden items, files, document numbers and settings. While Lifora is locked they see nothing.")
 
+    if (linked || Assistants.log.isNotEmpty()) History()
+    step?.let { s -> LastStep(s, apps.program.orEmpty()) { step = null } }
+}
+
+/** Everything they looked at and changed, with a way back. */
+@Composable
+private fun History() {
+    val app = LocalApp.current
     SHead("What they did")
     var all by remember { mutableStateOf(false) }
     val today = Assistants.day(System.currentTimeMillis())
@@ -85,7 +123,6 @@ internal fun AssistantSettings() {
         for (d in if (all) Assistants.log.toList() else Assistants.log.take(FEW)) key(d.id) { Line(d) }
         if (Assistants.log.size > FEW) SBlock { BtnRow { SecondaryButton(if (all) "Show fewer" else "Show all ${Assistants.log.size}", { all = !all }) } }
     }
-    last?.let { a -> LastStep(a, { last = null }, showFile = { openOutside(apps.claudeFile.parentFile.absolutePath) }) }
 }
 
 @Composable
@@ -97,19 +134,44 @@ private fun Line(d: Did) {
         control = if (d.canUndo) ({ GhostButton("Undo", { Assistants.undo(d.id) }) }) else null)
 }
 
-/** What is left to do in the other app. */
+/** What is left to do in the other app. Lifora does not keep the [key]. [opened]: Lifora has opened the app already. */
+private class Step(val who: Assistant, val key: String, val opened: Boolean)
+
+/** The last step, one line for each thing to do, and a sign that changes by itself once the assistant is there. */
 @Composable
-private fun LastStep(a: Assistant, onClose: () -> Unit, showFile: () -> Unit) = GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 440.dp)) {
-    Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        CardTitle("One last step in ${if (a == Assistant.GEMINI) "Antigravity" else a.label}")
-        for (t in when (a) {
-            Assistant.CLAUDE -> listOf("Claude opens now and asks whether to install Lifora. Press Install.", "Nothing opened? In Claude, go to Settings, then Extensions, and drag the file Lifora.mcpb into it.")
-            Assistant.CHATGPT -> listOf("Close the ChatGPT app and open it again. Lifora is then in its Settings, under MCP servers.", "ChatGPT asks you before it changes something.")
-            Assistant.GEMINI -> listOf("Open Google Antigravity. If it is open already, close it and open it again. Lifora is then in its list of MCP servers.", "The Gemini app itself cannot use programs on a computer yet.")
-        }) Text(t, style = MaterialTheme.typography.bodyMedium)
-        Text("Then try: \"What is on my list in Lifora today?\"", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-        BtnRow { PrimaryButton("Done", onClose); if (a == Assistant.CLAUDE) SecondaryButton("Show the file", showFile) }
+private fun LastStep(s: Step, program: String, onClose: () -> Unit) = GlassDialog(onClose, Modifier.padding(Space.lg).widthIn(max = 460.dp)) {
+    val met = Assistants.links[s.who]?.met == true
+    Column(Modifier.padding(Space.lg).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        CardTitle(if (met) "${s.who.label} is connected" else if (s.opened) "Opening ${s.who.app}" else "One last step in ${s.who.app}")
+        if (!met) when (s.who) {
+            Assistant.CLAUDE -> Steps(if (s.opened) listOf("Wait until Claude is open. This can take a minute.") else listOf("Close Claude completely. On Windows, also right-click its icon beside the clock and choose Quit.", "Open Claude again."))
+            Assistant.CHATGPT -> Steps(listOf("Close ChatGPT completely. On Windows, also right-click its icon beside the clock and choose Quit.", "Open ChatGPT again and start a new chat."))
+            Assistant.GEMINI -> Steps(listOf("Close Google Antigravity if it is open.", "Open it again. The Gemini app itself cannot do this yet, so ask in Antigravity."))
+            Assistant.GROK -> {
+                Steps(listOf("In Grok Bot, open Connect apps and choose Add a custom connector at the bottom.", "Name it Lifora and choose Command as the type. If it asks where to run, choose this computer.", "Copy these two lines into it and save:"))
+                Copy("Command", program); Copy("Arguments", AssistApps.argument(s.key))
+            }
+        }
+        if (met) Text("Try it. Write there: \"What is on my list in Lifora today?\"", style = MaterialTheme.typography.bodyMedium)
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            CircularProgressIndicator(Modifier.size(16.dp), color = Lc.muted, strokeWidth = 2.dp)
+            Text("Waiting for ${s.who.app}. This changes by itself.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+        BtnRow { if (met) PrimaryButton("Done", onClose) else SecondaryButton("Close", onClose) }
     }
+}
+
+@Composable
+private fun Steps(all: List<String>) = all.forEachIndexed { i, t ->
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) { if (all.size > 1) Text("${i + 1}.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted); Text(t, style = MaterialTheme.typography.bodyMedium) }
+}
+
+/** A line to take over into the other app. */
+@Composable
+private fun Copy(name: String, text: String) {
+    val clipboard = LocalClipboardManager.current
+    var done by remember { mutableStateOf(false) }
+    SRow(name, desc = if (text.length > 44) text.take(44) + "\u2026" else text, line = false) { SecondaryButton(if (done) "Copied" else "Copy", { clipboard.setText(AnnotatedString(text)); done = true }) }
 }
 
 private fun time(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { t ->
