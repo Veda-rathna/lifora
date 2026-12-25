@@ -9,6 +9,7 @@ on:
     paths: ['desktop/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/what.sh', '.github/workflows/desktop.yml', '.github/desktop/**']
 permissions:
   contents: read
+  pull-requests: read
 concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
@@ -26,8 +27,13 @@ jobs:
       - id: what
         env:
           EVENT: ${{ github.event_name }}
-          DRAFT: ${{ github.event.pull_request.draft }}
-        run: .github/what.sh desktop | tee -a "$GITHUB_OUTPUT"
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        # asked now: a push just before "Ready for review" would still say draft, and end the run that tests
+        run: |
+          [ -z "$PR" ] || DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
+          export DRAFT
+          .github/what.sh desktop | tee -a "$GITHUB_OUTPUT"
   # the Linux packages are made on an older Ubuntu, so they install on it and on everything newer
   installers:
     needs: what
