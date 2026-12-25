@@ -167,6 +167,10 @@ data class HeatCell(val date: String, val level: Int, val ratio: Float = 0f, val
  * Habit heatmap: [columns] are weeks (Monday first, 7 cells each). Day letters M . W . F . S on the left,
  * a month name above the first column of every fourth week. Cell size follows the available width.
  */
+/** How much was done on a day, 0 to 4, in the main colour. */
+@Composable
+internal fun heatColor(level: Int): Color = when (level) { 0 -> Lc.panel3; 1 -> Lc.accent.copy(alpha = .28f); 2 -> Lc.accent.copy(alpha = .5f); 3 -> Lc.accent.copy(alpha = .75f); else -> Lc.accent }
+
 @Composable
 fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, description: String = "Habit heatmap") = FixedWords(1.1f) {
     BoxWithConstraints(modifier.fillMaxWidth().semantics { contentDescription = description }) {
@@ -182,7 +186,7 @@ fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, de
                 Column(Modifier.width(cell), verticalArrangement = Arrangement.spacedBy(gap)) {
                     Box(Modifier.height(15.dp)) { if (w % 4 == 0 && columns.size - w >= 3 && col.isNotEmpty()) Text(Dates.nice(col[0].date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) }
                     for (c in col) {
-                        val base = when (c.level) { 0 -> Lc.panel3; 1 -> Lc.ink.copy(alpha = .28f); 2 -> Lc.ink.copy(alpha = .5f); 3 -> Lc.ink.copy(alpha = .75f); else -> Lc.ink }
+                        val base = heatColor(c.level)
                         Box(
                             Modifier.size(cell).clip(RoundedCornerShape(3.dp)).background(if (c.future) Lc.panel2.copy(alpha = .5f) else if (!c.planned) Lc.panel2 else base)
                                 .then(if (c.today) Modifier.border(1.5.dp, Lc.ink, RoundedCornerShape(3.dp)) else Modifier)

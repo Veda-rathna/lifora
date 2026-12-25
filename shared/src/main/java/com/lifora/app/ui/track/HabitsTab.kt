@@ -57,6 +57,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.HeatCell
 import com.lifora.app.ui.components.HeatmapGrid
 import com.lifora.app.ui.components.LCard
+import com.lifora.app.ui.components.heatColor
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
@@ -188,9 +189,6 @@ private fun WeekStrip(h: Habit, week: List<String>, onTap: (String) -> Unit) {
         }
     }
 }
-
-@Composable
-private fun heatColor(level: Int): Color = when (level) { 0 -> Lc.panel3; 1 -> Lc.ink.copy(alpha = .28f); 2 -> Lc.ink.copy(alpha = .5f); 3 -> Lc.ink.copy(alpha = .75f); else -> Lc.ink }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

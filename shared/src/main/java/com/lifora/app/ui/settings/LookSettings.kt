@@ -48,6 +48,7 @@ import com.lifora.app.ui.components.ColourDialog
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.rainbow
+import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Accent
 import com.lifora.app.ui.theme.Appearance
@@ -85,10 +86,12 @@ internal fun LookSettings() {
     }
     SHead("Look")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val n = if (maxWidth < 520.dp) 2 else 3
+        val small = maxWidth < 520.dp // three small ones beside each other, without the line that says what they are like
+        val n = if (small && (tight() || maxWidth < 320.dp)) 2 else 3
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             for (row in Look.entries.chunked(n)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                for (l in row) LookCard(l, Appearance.look == l, Modifier.weight(1f)) { Appearance.set(prefs, l) }
+                for (l in row) LookCard(l, Appearance.look == l, Modifier.weight(1f), about = !small || n == 2) { Appearance.set(prefs, l) }
+                repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -115,7 +118,7 @@ private fun TilesRow() {
 }
 
 @Composable
-private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun LookCard(look: Look, on: Boolean, modifier: Modifier, about: Boolean, onClick: () -> Unit) {
     val shape = Corners.Box
     Column(
         modifier.clip(shape).cardFace(Lc, shape).then(if (on) Modifier.border(2.dp, Lc.accent, shape) else Modifier)
@@ -125,7 +128,7 @@ private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onClick: () ->
         Row(Modifier.fillMaxWidth().padding(start = Space.xs, end = Space.xs, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(look.label, style = MaterialTheme.typography.titleSmall)
-                Text(look.about, style = MaterialTheme.typography.bodySmall, color = Lc.muted, minLines = 2)
+                if (about) Text(look.about, style = MaterialTheme.typography.bodySmall, color = Lc.muted, minLines = 2)
             }
             Box(Modifier.size(20.dp)) { if (on) Icon(Icons.Outlined.Check, null, tint = Lc.accent) }
         }
