@@ -2,6 +2,10 @@ package com.lifora.app.notify
 
 import android.content.Context
 import android.view.WindowManager
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -10,6 +14,7 @@ import com.lifora.app.domain.Focus
 import com.lifora.app.model.Settings
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -24,6 +29,7 @@ import org.robolectric.shadows.ShadowWindowManagerImpl
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FocusOverTest {
+    @get:Rule val rule = createEmptyComposeRule()
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
     private val settings = Settings()
     private val running = Focus.start(Focus.fresh(Focus.newTimer(settings), settings))
@@ -53,6 +59,25 @@ class FocusOverTest {
         FocusOver.sync(ctx, Focus.fresh(running, settings), settings, null); assertEquals("ended", 0, pills())
         ShadowSettings.setCanDrawOverlays(false)
         FocusOver.sync(ctx, running, settings, null); assertEquals("Android does not allow it", 0, pills())
+    }
+
+    /** Tapped, the window is as large as the card and all of it on the screen; made small, the pill is back in its place. */
+    @Test fun growsAndShrinksInItsPlace() {
+        ShadowSettings.setCanDrawOverlays(true)
+        com.lifora.app.ui.shell.UiPrefs(ctx).set("lifora.focus.over.at", "60,100")
+        FocusOver.sync(ctx, Focus.pause(running), settings, null); FocusOver.set(ctx, true)
+        rule.waitForIdle()
+        val wm = ctx.getSystemService(WindowManager::class.java)
+        fun at() = org.robolectric.shadow.api.Shadow.extract<ShadowWindowManagerImpl>(wm).views.single().layoutParams as WindowManager.LayoutParams
+        val wrap = WindowManager.LayoutParams.WRAP_CONTENT
+        assertEquals(listOf(60, 100, wrap, wrap), at().let { listOf(it.x, it.y, it.width, it.height) })
+        rule.onNode(hasContentDescription("Focus timer:", substring = true)).performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("End and save").assertExists()
+        // a screen 320 wide has no room beside the card
+        assertEquals(listOf(0, 100, 320, 140), at().let { listOf(it.x, it.y, it.width, it.height) })
+        rule.onNodeWithContentDescription("Make the timer small").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("End and save").assertDoesNotExist()
+        assertEquals(listOf(60, 100, wrap, wrap), at().let { listOf(it.x, it.y, it.width, it.height) })
     }
 
     @Test fun offeredOnce() {

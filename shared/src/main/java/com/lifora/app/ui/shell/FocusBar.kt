@@ -3,10 +3,13 @@ package com.lifora.app.ui.shell
 import com.lifora.app.ui.components.move
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -48,6 +51,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +71,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.Focus
@@ -139,12 +144,37 @@ fun FocusFloat(app: AppController, spot: FocusSpot, room: PaddingValues, message
         }.pointerInput(Unit) {
             detectDragGestures(onDragEnd = spot::leave, onDragCancel = spot::leave) { change, by -> change.consume(); spot.move(spot.at.moved(by.x, by.y, free[0], free[1])) }
         }.then(look())) {
-            AnimatedContent(spot.open, transitionSpec = { fadeIn(tween(180, 90)) togetherWith fadeOut(tween(90)) using SizeTransform(clip = false) { _, _ -> move(spring(.82f, 420f)) } }, contentAlignment = Alignment.TopCenter, label = "island") { open ->
-                val f = app.focus; val face = f.face()
-                if (open) FocusCard(face, FocusDo(f::press, f::end, { app.open(Place.FOCUS) }, { spot.open = false }), Modifier.widthIn(max = 340.dp).height(FOCUS_CARD), "Close")
-                else FocusPill(face) { spot.open = true }
-            }
+            val f = app.focus
+            FocusIsland(spot.open, f.face(), FocusDo(f::press, f::end, { app.open(Place.FOCUS) }, { spot.open = false }), "Close", Modifier.widthIn(max = 340.dp).height(FOCUS_CARD)) { spot.open = true }
         }
+    }
+}
+
+/**
+ * The pill that grows into the card and shrinks back, the same on every device. What is around it, such as the glass, grows with it. Where a small window holds it, the
+ * window must be as large as the card before [open] turns true, and may be small again at [onSmall]; [grows] keeps the pill in its place meanwhile.
+ * [still]: at once, for a window that cannot be see-through.
+ */
+@Composable
+fun FocusIsland(open: Boolean, face: FocusFace, does: FocusDo, close: String, card: Modifier, pill: Modifier = Modifier, still: Boolean = false, onSmall: () -> Unit = {}, onOpen: () -> Unit) {
+    val at = updateTransition(open, "island")
+    val small by rememberUpdatedState(onSmall)
+    LaunchedEffect(at.currentState, at.targetState) { if (!at.currentState && !at.targetState) small() }
+    at.AnimatedContent(
+        transitionSpec = {
+            if (still) (EnterTransition.None togetherWith ExitTransition.None).using(null)
+            else (fadeIn(tween(200, 50)) + scaleIn(move(tween(300)), .85f) togetherWith fadeOut(tween(110)) + scaleOut(move(tween(300)), .85f)) using SizeTransform(clip = false) { _, _ -> move(spring(.9f, 320f)) }
+        },
+        contentAlignment = Alignment.Center,
+    ) { if (it) FocusCard(face, does, card, close) else FocusPill(face, pill, onOpen) }
+}
+
+/** For the island in a window as large as the card: the pill, [small] pixels wide, stands at [from], and all of it slides to the window's corner as it grows. */
+fun Modifier.grows(from: () -> IntOffset, small: () -> Int): Modifier = layout { it, c ->
+    val p = it.measure(c.copy(minWidth = 0, minHeight = 0))
+    val left = 1f - ((p.width - small()).toFloat() / (c.maxWidth - small()).coerceAtLeast(1)).coerceIn(0f, 1f)
+    layout(c.maxWidth, c.maxHeight) {
+        p.place((from().x * left).roundToInt().coerceIn(0, c.maxWidth - p.width), (from().y * left).roundToInt().coerceIn(0, c.maxHeight - p.height))
     }
 }
 
