@@ -35,7 +35,7 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     for ((id, _) in MONEY_VIEWS) if (id != "overview") add("money-$id" to { it.go(Tab.MONEY, id) })
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
-    for (p in SPage.entries) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
+    for (p in SPage.shown) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
     add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenOpen = true })
     add("locked" to { AppLock.lock() })
     // one asset, account and group opened from their lists

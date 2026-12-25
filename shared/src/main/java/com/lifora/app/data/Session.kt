@@ -78,6 +78,9 @@ class Session(
     /** Lifora has a calendar in Google: signing in again must ask for that permission as well. */
     val usesCalendar: Boolean get() = (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
 
+    /** Told when the person signed out (true) or erased everything (false), for what a device keeps beside the data. */
+    var onGone: (signedOut: Boolean) -> Unit = {}
+
     /** True once after an update from the old, account-based Lifora: the app then says where the data is now. */
     var justMoved: Boolean
         get() = prefs.getBoolean("moved", false)
@@ -175,6 +178,7 @@ class Session(
         drive = null
         old.forget(s.user)
         google.leave()
+        onGone(true)
         prefs.edit().clear().apply()
         deviceFile.delete()
         _auth.value = Auth.SignedOut
@@ -188,6 +192,7 @@ class Session(
         files.clear()
         s.store.update(CalendarSync::removeAll)
         s.store.erase(fresh())
+        onGone(false)
         calendar?.let { c -> scope.launch { c.run() } }
     }
 

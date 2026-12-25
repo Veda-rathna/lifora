@@ -29,6 +29,7 @@ import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
+import com.lifora.app.assist.Bridge
 import com.lifora.app.data.Session
 import com.lifora.app.notify.SystemNotes
 import com.lifora.app.platform.BackStack
@@ -82,6 +83,15 @@ fun quitLifora() = onQuit()
 
 fun main(args: Array<String>) {
     val ctx = PlatformContext.ofSystem()
+    // an assistant started this: no window, only its questions and the answers (docs/ASSISTANTS.md)
+    args.indexOf(Bridge.FLAG).takeIf { it >= 0 }?.let { i ->
+        System.setProperty("java.awt.headless", "true")
+        val out = java.io.FileOutputStream(java.io.FileDescriptor.out)
+        // nothing else may write between the answers
+        System.setOut(System.err)
+        Bridge(ctx.filesDir, args.getOrNull(i + 1).orEmpty(), out).run(java.io.FileInputStream(java.io.FileDescriptor.`in`))
+        kotlin.system.exitProcess(0)
+    }
     // two copies writing the same data would undo each other: a second start only shows the window of the first
     if (QUIT in args) return OneCopy.quit(ctx.filesDir)
     val only = OneCopy.claim(ctx.filesDir, onQuit = { java.awt.EventQueue.invokeLater { onQuit() } }) { java.awt.EventQueue.invokeLater { showWindow() } } ?: return

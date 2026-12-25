@@ -1,0 +1,262 @@
+package com.lifora.app
+
+import com.lifora.app.assist.Allowed
+import com.lifora.app.assist.AssistApps
+import com.lifora.app.assist.AssistError
+import com.lifora.app.assist.AssistTools
+import com.lifora.app.assist.Assistant
+import com.lifora.app.assist.Assistants
+import com.lifora.app.assist.Bridge
+import com.lifora.app.assist.Door
+import com.lifora.app.assist.canUndo
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Sample
+import com.lifora.app.model.State
+import com.lifora.app.model.TaskStatus
+import com.lifora.app.ui.shell.AppLock
+import com.lifora.app.ui.shell.Tab
+import com.lifora.app.ui.shell.UiPrefs
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Before
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.file.Files
+import java.time.LocalDate
+
+/** AI assistants: what the tools do, what they never say, and the whole way from a message of an assistant to the data and back. */
+class AssistTest {
+    private val sample = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
+    private val all = Allowed(true, true, true)
+
+    private val home = Files.createTempDirectory("home").toFile()
+    @Before fun ownHome() { Assistants.apps = { AssistApps(it, home, "/opt/lifora/bin/Lifora", null) } }
+    @After fun back() { Assistants.apps = { AssistApps(it) }; AppLock.clear(UiPrefs(null)); Assistants.clock = System::currentTimeMillis; Assistants.wait = Assistants.WAIT_MS; Dates.clock = { LocalDate.now() } }
+
+    private fun args(s: String) = Json.parseToJsonElement(s) as JsonObject
+    private fun run(st: State, tool: String, s: String = "{}", may: Allowed = all) = AssistTools.find(tool)!!.run(AssistTools.Call(st, args(s), may))
+    private fun wrong(st: State, tool: String, s: String, may: Allowed = all): String = try { run(st, tool, s, may); fail("$tool $s should not work"); "" } catch (e: AssistError) { e.message!! }
+
+    /* ---------- the tools ---------- */
+
+    @Test fun tasksAreAddedAsInTheForm() {
+        val t = Dates.today()
+        val st = run(sample, "add_tasks", """{"tasks":[{"title":"Call the bank"},{"title":"Water plants","repeat":{"unit":"week","every":2},"due_date":"$t","due_time":"09:30","steps":["a","b"],"tags":["Home"]}]}""").state
+        val (bank, water) = listOf("Call the bank", "Water plants").map { n -> st.tasks.first { it.title == n } }
+        assertEquals("without a date it waits in the inbox", true, bank.inbox); assertEquals(sample.settings.taskReminders, bank.reminders)
+        assertEquals(2, water.recurrence!!.every); assertNotNull(water.recurrence!!.anchorDay); assertEquals(listOf("a", "b"), water.steps!!.map { it.title }); assertNull(water.inbox)
+        val plan = run(sample, "add_tasks", """{"plan_name":"Trip","tasks":[{"title":"Tickets","due_date":"$t"},{"title":"Pack","due_date":"${Dates.addDays(t, 3)}"}]}""").state
+        val p = plan.plans.first { it.name == "Trip" }
+        assertEquals(listOf(0, 1), plan.tasks.filter { it.planId == p.id }.map { it.planOrder })
+    }
+
+    @Test fun aWrongCallChangesNothing() {
+        val id = sample.tasks.first { it.status == TaskStatus.ACTIVE }.id
+        for (s in listOf("""{"tasks":[]}""", """{"tasks":[{"title":""}]}""", """{"tasks":[{"title":"x","due_date":"2026-02-30"}]}""", """{"tasks":[{"title":"x","due_time":"25:00"}]}""", """{"tasks":[{"title":"x","colour":"red"}]}""",
+            """{"tasks":[{"title":"x","area":"No such area"}]}""", """{"plan_name":"P","tasks":[{"title":"x"}]}""", """{"tasks":["x"]}""", """{"tasks":[${List(51) { """{"title":"x"}""" }.joinToString(",")}]}""")) wrong(sample, "add_tasks", s)
+        wrong(sample, "change_tasks", """{"changes":[{"id":"$id","title":"y"},{"id":"nobody","title":"y"}]}""")
+        wrong(sample, "finish_tasks", """{"ids":["$id"],"date":"${Dates.addDays(Dates.today(), 1)}"}""")
+        for (a in listOf("0", "-5", "\"abc\"", "1e400")) wrong(sample, "add_money_entries", """{"entries":[{"amount":$a}]}""")
+        wrong(sample, "add_money_entries", """{"entries":[{"amount":5,"date":"${Dates.addDays(Dates.today(), 1)}"}]}""")
+    }
+
+    @Test fun aTaskIsChangedAndFinished() {
+        val t = sample.tasks.first { it.status == TaskStatus.ACTIVE && it.recurrence == null && it.dueDate != null && com.lifora.app.domain.TaskFlow.openBlockers(it, sample.tasks).isEmpty() }
+        val later = Dates.addDays(t.dueDate!!, 5)
+        val st = run(sample, "change_tasks", """{"changes":[{"id":"${t.id}","due_date":"$later","notes":"Take the papers","add_steps":["one"]}]}""").state.tasks.first { it.id == t.id }
+        assertEquals(later, st.dueDate); assertEquals("Take the papers", st.notes); assertEquals("one", st.steps!!.last().title); assertEquals(t.title, st.title)
+        assertNull(run(sample, "change_tasks", """{"changes":[{"id":"${t.id}","due_date":""}]}""").state.tasks.first { it.id == t.id }.dueDate)
+        val done = run(sample, "finish_tasks", """{"ids":["${t.id}"]}""").state
+        assertEquals(TaskStatus.DONE, done.tasks.first { it.id == t.id }.status)
+        assertTrue("done already" in wrong(done, "finish_tasks", """{"ids":["${t.id}"]}"""))
+    }
+
+    @Test fun hiddenThingsDoNotExist() {
+        val t = sample.tasks.first { it.status == TaskStatus.ACTIVE }; val h = sample.habits.first { it.archived != true }
+        val c = com.lifora.app.model.Completion("c1", Dates.today(), Dates.today(), cost = 4711.0)
+        val st = sample.copy(tasks = sample.tasks.map { if (it.id == t.id) it.copy(title = "Secret thing", hidden = true, history = listOf(c)) else it }, habits = sample.habits.map { if (it.id == h.id) it.copy(name = "Secret habit", hidden = true) else it })
+        for (tool in AssistTools.ALL.filter { !it.changes }) run(st, tool.name).text.let { a ->
+            for (w in listOf("Secret", t.id, h.id, "idden", "4711")) assertFalse("${tool.name} says $w", w in a)
+        }
+        for (l in listOf("open", "today", "late", "inbox", "waiting", "someday", "done")) assertFalse("Secret" in run(st, "list_tasks", """{"list":"$l","search":"secret"}""").text)
+        // the same words as for something that never was
+        assertEquals(wrong(st, "finish_tasks", """{"ids":["nobody"]}""").replace("nobody", t.id), wrong(st, "finish_tasks", """{"ids":["${t.id}"]}"""))
+        wrong(st, "change_tasks", """{"changes":[{"id":"${t.id}","title":"x"}]}"""); wrong(st, "check_habits", """{"checks":[{"id":"${h.id}"}]}"""); wrong(st, "save_habit", """{"id":"${h.id}","name":"x"}""")
+    }
+
+    @Test fun moneyIsOnlySaidWhenAllowed() {
+        val st = sample.copy(renewals = listOf(com.lifora.app.model.Renewal("r", "Car insurance", expires = "2027-01-01", number = "POL-998877")))
+        val no = Allowed(tasks = true)
+        for (tool in AssistTools.ALL.filter { !it.changes && it.need.ok(no) }) run(st, tool.name, may = no).text.let { a -> for (w in listOf("amount", "balance", "\"cost", "saved\":", "\"kind\":\"subscription", "\"kind\":\"renewal")) assertFalse("${tool.name} says $w", w in a) }
+        assertEquals(setOf("get_money", "list_money_entries", "list_renewals", "add_money_entries"), AssistTools.ALL.filter { !it.need.ok(no) }.map { it.name }.toSet())
+        for (tool in AssistTools.ALL.filter { !it.changes }) assertFalse("the number of a policy is never said", "998877" in run(st, tool.name).text)
+        val acc = st.accounts.first().name
+        assertFalse("no names of accounts either", acc in wrong(st, "add_money_entries", """{"entries":[{"amount":5,"account":"Nope"}]}""", Allowed(true, true, false)))
+    }
+
+    @Test fun moneyIsAdded() {
+        val st = run(sample, "add_money_entries", """{"entries":[{"amount":120.5,"note":"Tea"},{"kind":"received","amount":500,"from":"Ravi"},{"kind":"income","amount":900,"note":"Extra work"}]}""").state
+        assertEquals(sample.manualExpenses.size + 1, st.manualExpenses.size); assertEquals(sample.received.size + 1, st.received.size)
+        assertEquals(120.5, st.manualExpenses.first { e -> sample.manualExpenses.none { it.id == e.id } }.amount, 0.0)
+    }
+
+    /* ---------- taking back ---------- */
+
+    @Test fun undoKeepsWhatThePersonChanged() {
+        val t = sample.tasks.first { it.status == TaskStatus.ACTIVE && it.dueDate != null }
+        val later = Dates.addDays(t.dueDate!!, 5)
+        val after = run(sample, "change_tasks", """{"changes":[{"id":"${t.id}","due_date":"$later","title":"New name"}]}""").state
+        val parts = Assistants.changed(sample.json(), after.json())
+        assertEquals(1, parts.size)
+        assertEquals(sample to 0, Assistants.without(after, parts))
+        val mine = after.copy(tasks = after.tasks.map { if (it.id == t.id) it.copy(title = "My name") else it })
+        val (st, kept) = Assistants.without(mine, parts)
+        assertEquals(1, kept); assertEquals("My name", st.tasks.first { it.id == t.id }.title); assertEquals(t.dueDate, st.tasks.first { it.id == t.id }.dueDate)
+        val added = run(sample, "add_tasks", """{"plan_name":"Trip","tasks":[{"title":"A","due_date":"$later"},{"title":"B","due_date":"$later"}]}""").state
+        val ps = Assistants.changed(sample.json(), added.json())
+        assertEquals(sample to 0, Assistants.without(added, ps))
+        val edited = added.copy(tasks = added.tasks.map { if (it.title == "A") it.copy(notes = "mine") else it })
+        Assistants.without(edited, ps).let { (s, k) -> assertEquals("A and its plan stay", 2, k); assertTrue(s.tasks.any { it.title == "A" }); assertTrue(s.tasks.none { it.title == "B" }); assertTrue(s.plans.any { it.name == "Trip" }) }
+    }
+    private fun State.json() = com.lifora.app.core.LiforaJson.encodeToJsonElement(State.serializer(), this) as JsonObject
+
+    /* ---------- the whole way ---------- */
+
+    /** Talks to Lifora as an assistant does. */
+    private fun talk(dir: File, key: String, vararg lines: String): List<JsonObject> {
+        val out = ByteArrayOutputStream()
+        val t = Thread { Bridge(dir, key, out).run(lines.joinToString("\n").byteInputStream()) }.apply { start() }
+        t.join(20_000)
+        return out.toString(Charsets.UTF_8).lines().filter { it.isNotBlank() }.map { Json.parseToJsonElement(it).jsonObject }
+    }
+    private fun call(tool: String, a: String = "{}") = """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"$tool","arguments":$a}}"""
+    private fun JsonObject.said() = this["result"]!!.jsonObject.let { it["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content to it["isError"]!!.jsonPrimitive.boolean }
+
+    @Test fun bothWaysOfTheProtocol() {
+        val nowhere = Files.createTempDirectory("nolifora").toFile()
+        val old = talk(nowhere, "k", """{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}""", """{"jsonrpc":"2.0","method":"notifications/initialized"}""", """{"jsonrpc":"2.0","id":"a","method":"tools/list"}""", """{"jsonrpc":"2.0","id":2,"method":"nope"}""", "not json", call("get_overview"), call("rm"))
+        assertEquals("2025-06-18", old[0]["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
+        assertEquals(AssistTools.ALL.size, old[1]["result"]!!.jsonObject["tools"]!!.jsonArray.size); assertFalse("resultType" in old[1]["result"]!!.jsonObject)
+        assertEquals("-32601", old[2]["error"]!!.jsonObject["code"]!!.jsonPrimitive.content); assertEquals("-32700", old[3]["error"]!!.jsonObject["code"]!!.jsonPrimitive.content)
+        assertTrue(old.any { "result" in it && it["id"]!!.jsonPrimitive.content == "7" && "not open" in it.said().first })
+        val meta = """"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}"""
+        val new = talk(nowhere, "k", """{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{$meta}}""", """{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{$meta}}""", """{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2099-01-01"}}}""")
+        assertEquals("complete", new[0]["result"]!!.jsonObject["resultType"]!!.jsonPrimitive.content); assertTrue("ttlMs" in new[1]["result"]!!.jsonObject)
+        assertEquals("-32022", new[2]["error"]!!.jsonObject["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun fromTheAssistantToTheDataAndBack() = Shot(state = sample).use { s ->
+        val dir = s.ctx.filesDir
+        assertFalse("nothing listens before the person wants it", Door.note(dir).exists())
+        val key = s.onUi { Assistants.newKey(Assistant.CLAUDE) }
+        assertTrue(Door.note(dir).exists()); assertFalse("the key is not kept", File(dir, "settings").walk().filter { it.isFile }.any { key in it.readText() })
+        fun ask(tool: String, a: String = "{}", k: String = key) = talk(dir, k, call(tool, a)).single().said()
+
+        assertTrue("removed" in ask("get_overview", k = "wrong").first)
+        assertFalse(ask("get_overview").second)
+        assertTrue("money is off at first", ask("get_money").second && ask("add_money_entries", """{"entries":[{"amount":5}]}""").second)
+        assertFalse(ask("add_tasks", """{"tasks":[{"title":"From Claude"}]}""").second)
+        assertTrue(s.onUi { s.app.state.tasks.any { it.title == "From Claude" } })
+        s.onUi { s.app.go(Tab.SETTINGS, "assistants") }; s.settle(); s.save("assistants")
+        assertNotNull(Look(s).find("Claude added 1 task"))
+
+        // locked: not even the wrong names of tools are looked at
+        s.onUi { AppLock.lock() }
+        assertEquals("Lifora is locked. Ask the person to unlock it." to true, ask("get_overview"))
+        s.onUi { AppLock.open() }
+
+        // hidden later: the list does not name it
+        val d = s.onUi { Assistants.log.first { it.canUndo } }
+        assertEquals("From Claude", Assistants.words(d, s.app.state))
+        s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.map { if (it.title == "From Claude") it.copy(hidden = true) else it }) } }
+        assertEquals("A hidden item", Assistants.words(d, s.app.state))
+        s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.map { if (it.title == "From Claude") it.copy(hidden = null) else it }) } }
+        s.onUi { Assistants.undo(d.id) }
+        assertTrue(s.onUi { s.app.state.tasks.none { it.title == "From Claude" } }); assertEquals("Undone", s.onUi { Assistants.log.first { it.id == d.id }.undone })
+
+        s.onUi { Assistants.turn(false) }
+        assertTrue("not open" in ask("get_overview").first); assertFalse(Door.note(dir).exists())
+        s.onUi { Assistants.turn(true); Assistants.drop(Assistant.CLAUDE); Assistants.newKey(Assistant.CHATGPT) }
+        assertTrue("removed" in ask("get_overview").first)
+    }
+
+    @Test fun manyChangesWaitForThePerson() = Shot(state = sample).use { s ->
+        val key = s.onUi { Assistants.newKey(Assistant.CHATGPT) }
+        val many = """{"tasks":[${(1..11).joinToString(",") { """{"title":"Number $it"}""" }}]}"""
+        fun there() = s.onUi { s.app.state.tasks.count { it.title.startsWith("Number") } }
+        fun later(): Pair<Thread, Array<Pair<String, Boolean>?>> { val r = arrayOfNulls<Pair<String, Boolean>>(1); return Thread { r[0] = Assistants.answer(key, "add_tasks", args(many)) }.apply { start() } to r }
+        fun asking() { val end = System.currentTimeMillis() + 5000; while (s.onUi { s.app.asking } == null && System.currentTimeMillis() < end) { s.settle(2); Thread.sleep(10) }; assertNotNull(s.onUi { s.app.asking }) }
+        var now = 1_800_000_000_000L; Assistants.clock = { now }
+
+        val (a, ra) = later(); asking(); s.settle(); s.save("assistants-many"); assertEquals(0, there())
+        s.onUi { s.app.asking!!.answer.complete(false) }; a.join(5000)
+        assertTrue(ra[0]!!.second); assertEquals(0, there())
+        assertTrue("and is not asked again at once", Assistants.answer(key, "add_tasks", args(many)).second); assertNull(s.onUi { s.app.asking })
+
+        now += 61_000
+        val (b, rb) = later(); asking()
+        s.onUi { s.app.asking!!.answer.complete(true) }; b.join(5000)
+        assertFalse(rb[0]!!.first, rb[0]!!.second); assertEquals(11, there())
+        assertFalse(Assistants.answer(key, "add_tasks", args(many)).second); assertEquals(22, there())
+
+        // no answer in time: the question stays, and a yes counts for the next try
+        now += 11 * 60_000; Assistants.wait = 200
+        assertTrue("press Allow" in Assistants.answer(key, "add_tasks", args(many)).first); assertEquals(22, there())
+        s.onUi { s.app.asking!!.answer.complete(true) }; s.settle()
+        assertFalse(Assistants.answer(key, "add_tasks", args(many)).second); assertEquals(33, there())
+
+        s.onUi { Assistants.undoToday() }
+        assertEquals(0, there())
+        // signed out: nothing of it stays
+        kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { s.app.session.signOut(force = true) } }
+        assertTrue(Assistants.links.isEmpty() && !Assistants.on && Assistants.log.isEmpty()); assertFalse(File(s.ctx.filesDir, "assistants.json").exists()); assertFalse(Door.note(s.ctx.filesDir).exists())
+    }
+
+    @Test fun connectingAndRemovingInSettings() = Shot(state = sample).use { s ->
+        val look = Look(s); val file = File(home, ".codex/config.toml")
+        fun press(name: String, n: Int = 0) { val r = look.buttons().filter { it.name == name && it.layer == look.layers }[n].box; s.click(r.center.x.toInt(), r.center.y.toInt()) }
+        s.onUi { com.lifora.app.ui.theme.Appearance.set(s.app.prefs, com.lifora.app.ui.theme.Shade.LIGHT); s.app.go(Tab.SETTINGS, "assistants") }; s.settle()
+        press("Connect", 1); s.save("assistants-last-step")
+        assertTrue(s.onUi { Assistants.on && Assistant.CHATGPT in Assistants.links }); assertTrue("lifora" in file.readText())
+        press("Done"); press("Remove"); s.save("assistants-remove"); press("Remove")
+        assertTrue(s.onUi { Assistants.links.isEmpty() }); assertFalse("lifora" in file.readText()); assertFalse(Door.note(s.ctx.filesDir).exists())
+        s.onUi { com.lifora.app.ui.theme.Appearance.load(UiPrefs(null)) }
+    }
+
+    /* ---------- the other apps' settings ---------- */
+
+    @Test fun onlyLiforasPartOfTheOtherAppsIsTouched() {
+        val exe = """C:\Users\A "B"\Lifora.exe"""
+        val apps = AssistApps(File(home, "data"), home, exe, null)
+        val toml = File(home, ".codex/config.toml").apply { parentFile.mkdirs(); writeText("model = \"x\"\n\n[mcp_servers.other]\ncommand = \"o\"\n") }; val was = toml.readText()
+        apps.connect(Assistant.CHATGPT, "k1"); apps.connect(Assistant.CHATGPT, "k2")
+        toml.readText().let { t -> assertTrue(t.startsWith(was)); assertFalse("k1" in t); assertTrue("\"k2\"" in t); assertTrue("""command = "C:\\Users\\A \"B\"\\Lifora.exe"""" in t); assertEquals(1, Regex("mcp_servers.lifora").findAll(t).count()) }
+        apps.remove(Assistant.CHATGPT); assertEquals(was, toml.readText())
+        toml.writeText("[mcp_servers.lifora.env]\nA = \"b\"\n[mcp_servers.other]\ncommand = \"o\"\n"); apps.remove(Assistant.CHATGPT); assertEquals("[mcp_servers.other]\ncommand = \"o\"\n", toml.readText())
+        toml.writeText("mcp_servers = { a = 1 }\n"); try { apps.connect(Assistant.CHATGPT, "k"); fail() } catch (e: AssistError) { assertEquals("mcp_servers = { a = 1 }\n", toml.readText()) }
+
+        val json = File(home, ".gemini/config/mcp_config.json").apply { parentFile.mkdirs(); writeText("""{"x":1,"mcpServers":{"other":{"command":"o"}}}""") }
+        apps.connect(Assistant.GEMINI, "k3")
+        args(json.readText()).let { o -> assertEquals("1", o["x"]!!.jsonPrimitive.content); assertEquals(setOf("other", "lifora"), o["mcpServers"]!!.jsonObject.keys); assertEquals(exe, o["mcpServers"]!!.jsonObject["lifora"]!!.jsonObject["command"]!!.jsonPrimitive.content) }
+        apps.remove(Assistant.GEMINI); assertEquals(setOf("other"), args(json.readText())["mcpServers"]!!.jsonObject.keys)
+        json.writeText("{ broken"); try { apps.connect(Assistant.GEMINI, "k"); fail() } catch (e: AssistError) { assertEquals("{ broken", json.readText()) }
+
+        apps.connect(Assistant.CLAUDE, "k4")
+        val names = java.util.zip.ZipFile(apps.claudeFile).use { z -> z.entries().asSequence().map { it.name }.toList() }
+        assertEquals(listOf("manifest.json", "about.txt", "icon.png"), names)
+        File("build/assist").apply { mkdirs() }.let { apps.claudeFile.copyTo(File(it, "Lifora.mcpb"), true) }
+        apps.tidy(); assertFalse(apps.claudeFile.exists())
+    }
+}

@@ -126,4 +126,5 @@ Check 'the minimise button works' ([W]::IsIconic($h))
 $r = Rect; Click ($r.Right - 26) ($r.T + 16); Start-Sleep 6
 Check 'the close button works' ((Get-Process Lifora -ErrorAction SilentlyContinue).Count -eq 0 -or -not [W]::IsWindowVisible($h))
 Get-Process Lifora -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 2; node "$PSScriptRoot/assistant.mjs" $exe; Check 'an AI assistant can connect' ($LASTEXITCODE -eq 0)
 if ($failed) { throw "$($failed.Count) checks failed" }
