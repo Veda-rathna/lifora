@@ -56,6 +56,9 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
 }
 
+// another choice of pages is another run (EveryPageTest, tools/quick-check)
+tasks.test { inputs.property("pages", System.getenv("LIFORA_PAGES").orEmpty()) }
+
 compose.desktop {
     application {
         mainClass = "com.lifora.app.MainKt"

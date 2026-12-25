@@ -73,6 +73,7 @@ android {
                 it.maxHeapSize = "3g"
                 // another look is another run (EveryPageTest, ReadmeShots)
                 it.inputs.property("look", System.getenv("LIFORA_LOOK").orEmpty())
+                it.inputs.property("pages", System.getenv("LIFORA_PAGES").orEmpty())
                 // Robolectric fetches its Android jars at test time: use the same Maven Central mirror as the build
                 it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
                 it.systemProperty("robolectric.dependency.repo.id", "central-mirror")
