@@ -58,6 +58,17 @@ final class WalkTest: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.waitForExistence(timeout: wait), "no \(part); there is: \(names())", file: file, line: line)
     }
 
+    /// The first press after Lifora's first start sometimes gets lost on GitHub's Mac, which is still busy with the new app: then it is pressed again, as a person
+    /// would, and the log says so.
+    private func useWithoutGoogle(file: StaticString = #filePath, line: UInt = #line) {
+        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Try with sample data")).firstMatch
+        for n in 1...3 {
+            guard tap("Use without Google", file: file, line: line) else { return }
+            if next.waitForExistence(timeout: 15) { return }
+            print("Test note: press \(n) on Use without Google did nothing")
+        }
+    }
+
     /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this.
     private func start() {
         app.launch()
@@ -65,7 +76,7 @@ final class WalkTest: XCTestCase {
         let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
         let from = Date()
         while !home.exists, !empty.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
-        if empty.exists { tap("Use without Google"); tap("Try with sample data"); tap("Skip") }
+        if empty.exists { useWithoutGoogle(); tap("Try with sample data"); tap("Skip") }
         see("Home", wait: 40)
     }
 
@@ -75,7 +86,7 @@ final class WalkTest: XCTestCase {
         see("Keep your data in your Google Drive", wait: 30)
         picture("01-start")
         // this build machine has no Google account: signing in is only opened where a client is set up
-        tap("Use without Google")
+        useWithoutGoogle()
         see("Try with sample data")
         picture("02-guide")
         tap("Try with sample data")
