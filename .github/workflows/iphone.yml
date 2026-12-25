@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
+      draft: ${{ steps.what.outputs.draft }}
       parts: ${{ steps.what.outputs.parts }}
       walks: ${{ steps.what.outputs.walks }}
     steps:
@@ -40,6 +41,7 @@ jobs:
         # asked now: a push just before "Ready for review" would still say draft
         run: |
           [ -z "$PR" ] || export DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
+          echo "draft=${DRAFT:-false}" >> "$GITHUB_OUTPUT"
           python3 .github/what.py plan iphone >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
@@ -191,5 +193,5 @@ jobs:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - run: |
-          [ -z "$PR" ] || export DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
+          export DRAFT=${{ needs.what.outputs.draft }}
           python3 .github/what.py result iphone
