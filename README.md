@@ -7,7 +7,7 @@
 **One calm place for your day, your money, your habits and the things you own.**<br>
 A native app for Android, Windows, Linux and Mac. No account, no server, no ads.
 
-[![Phone](https://img.shields.io/badge/Phone-3.8.0-f2f2f3?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
+[![Android](https://img.shields.io/badge/Android-3.9.0-f2f2f3?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/tag/v3.9.0)
 [![Computer](https://img.shields.io/badge/Computer-1.6.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Compose-Multiplatform-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](#architecture)
@@ -32,11 +32,11 @@ month, which habits are on track, and when the bike needs its next service.
 
 ## Download
 
-Everything is on the [**latest release**](https://github.com/Veda-rathna/lifora/releases/latest) page.
+The computer files are on the [**latest release**](https://github.com/Veda-rathna/lifora/releases/latest) page, and Android has a [**page of its own**](https://github.com/Veda-rathna/lifora/releases/tag/v3.9.0).
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | `Lifora-3.8.0.apk` | Android 8.0 or newer, phones and tablets |
+| **Android** | [`Lifora-3.9.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.9.0/Lifora-3.9.0.apk) | Android 8.0 or newer, phones and tablets |
 | **Windows** | `Lifora-1.6.0-Windows.exe` | Windows 10 or 11, 64-bit |
 | **Mac, Apple chip** | `Lifora-1.6.0-Mac-Apple-chip.dmg` | M1 or newer, macOS 12 or newer |
 | **Mac, Intel** | `Lifora-1.6.0-Mac-Intel.dmg` | macOS 12 or newer |
@@ -300,6 +300,7 @@ The phone app and the computer app have their own version numbers.
 
 | Version | Highlights |
 | :-- | :-- |
+| [3.9.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.9.0) | Fingerprint or face lock, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
 | [Computer 1.6.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.6.0) | A larger, clearer focus timer window above every program, with pause, stop and the time it ends |
 | [3.8.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.8.0) | The focus timer as a pill at the top that opens into a card, also over other apps if you like |
 | [Computer 1.5.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.5.0) | Tiles you can move, a floating focus timer above every program, a menu behind the Lifora sign, sideways scrolling in the calendar, Remove Lifora in every installer |
