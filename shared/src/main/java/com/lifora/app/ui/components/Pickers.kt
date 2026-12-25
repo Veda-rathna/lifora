@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -264,7 +266,7 @@ fun DurationField(
 @Composable
 fun AmountField(
     value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, label: String? = null, hint: String? = null, error: String? = null,
-    currency: MoneyStyle, placeholder: String = "0",
+    currency: MoneyStyle, placeholder: String = "0", onDone: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(currency.raw(value)) }
@@ -284,7 +286,8 @@ fun AmountField(
                     onChange(currency.read(clean))
                 },
                 placeholder = placeholder, prefix = currency.sign.takeIf { it.isNotEmpty() && !currency.after }, suffix = currency.sign.takeIf { it.isNotEmpty() && currency.after }, description = label ?: "Amount", error = null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Unspecified),
+                keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
             )
         }
     }

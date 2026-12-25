@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.material.icons.outlined.Add
 import com.lifora.app.domain.money
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -105,7 +106,7 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
         LTextField(g.name, { g = g.copy(name = it) }, label = "Group name", placeholder = if (solo) "e.g. Wedding shopping, house repair, Goa trip" else "e.g. Ooty trip, flat expenses")
         if (solo) Hint("A solo group keeps your own spending for one thing together, like a trip or a project. You can add people later.")
         else {
-            Field("People", hint = "Press Enter or use commas") {
+            Field("People") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         for (m in g.members) {
@@ -116,8 +117,11 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
                             }
                         }
                     }
-                    LTextField(who, { t -> if (t.contains(',') || t.contains('\n')) addMember(t) else who = t }, placeholder = if (g.members.size < 2) "Add a friend" else "Add more", description = "Add a person",
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addMember(who) }))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LTextField(who, { t -> if (t.contains(',') || t.contains('\n')) addMember(t) else who = t }, Modifier.weight(1f), placeholder = if (g.members.size < 2) "Add a friend" else "Add more", description = "Add a person",
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addMember(who) }))
+                        IconButton({ addMember(who) }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Add, "Add this person") }
+                    }
                 }
             }
             if (suggestions.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

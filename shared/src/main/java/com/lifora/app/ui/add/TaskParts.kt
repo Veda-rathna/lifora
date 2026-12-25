@@ -84,11 +84,14 @@ internal fun TagField(value: List<String>, onChange: (List<String>) -> Unit, kno
                     }
                 }
             }
-            LTextField(
-                text, { v -> if (v.isNotEmpty() && (v.last() == ',' || v.last().isWhitespace())) add(v) else text = v },
-                placeholder = if (value.isNotEmpty()) "Add tag" else "e.g. home, office, urgent", description = "Add tag",
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add(text) }),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LTextField(
+                    text, { v -> if (v.isNotEmpty() && (v.last() == ',' || v.last().isWhitespace())) add(v) else text = v }, Modifier.weight(1f),
+                    placeholder = if (value.isNotEmpty()) "Add tag" else "e.g. office", description = "Add tag",
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add(text) }),
+                )
+                IconButton({ add(text) }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Add, contentDescription = "Add this tag") }
+            }
             val sugg = known.filter { it !in value && (text.isEmpty() || it.startsWith(normTag(text))) }.take(6)
             if (sugg.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 for (t in sugg) Box(Modifier.heightIn(min = Space.tap).clickable(role = Role.Button) { add(t) }, contentAlignment = Alignment.Center) {

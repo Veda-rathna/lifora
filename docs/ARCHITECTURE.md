@@ -301,6 +301,8 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
 - Lengths in forms (`DurationField`) are never typed: "Custom" opens the same `LengthDialog`, 5 minutes to 24 hours.
+- Nothing has to be typed in a special way. Reminder days are switched on and off (`DaysBeforeField`, `domain/DaysBefore.kt`; saved as whole numbers like before, so `[7, 1]` stays `[7, 1]`), and the cells of an
+  imported schedule have the input that fits their column (`PlanInput`), which reads and writes the text of the file. What is typed is a name, a note, an amount or a plain number. Quick add takes whole sentences on purpose.
 - The timer away from its page (`app.focusAway`): `ui/shell/FocusBar.kt`, made like a Dynamic Island. `FocusPill` is a ring and the clock, a tap opens it into `FocusCard` (task, end time,
   large clock, End, Pause, a bar that fills up). Both draw a `FocusFace` and know nothing of where they are. On phones `FocusFloat` lays the pill over the page: at the top in the middle the
   pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the card in a small window above every program,

@@ -97,7 +97,6 @@ import kotlinx.coroutines.withContext
 
 private val FENCES = JsRegex.re("^```[a-z]*\\n?|```\\s*$", "im")
 private val FILE_EXT = Regex("\\.(csv|xlsx|xlsm|txt)$", RegexOption.IGNORE_CASE)
-private val REPEATS = listOf("" to "none", "daily" to "daily", "weekly" to "weekly", "weekdays" to "weekdays", "weekends" to "weekends")
 
 private data class Switches(val loop: Boolean, val repeatsOn: Boolean, val cycleDays: Int)
 
@@ -142,7 +141,8 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
     var bulkCol by remember { mutableStateOf(Col.TIME) }
     var bulkVal by remember { mutableStateOf("") }
     var shiftD by remember { mutableStateOf(1) }
-    var shiftH by remember { mutableStateOf("0") }
+    var shiftH by remember { mutableStateOf(0) }
+    var shiftM by remember { mutableStateOf(0) }
     var frCol by remember { mutableStateOf<Col?>(null) }
     var find by remember { mutableStateOf("") }
     var repl by remember { mutableStateOf("") }
@@ -331,15 +331,15 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
                 Text(if (sel.isNotEmpty()) "${sel.size} selected" else "Actions apply to all rows", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
             BulkGroup("Set") {
-                SelectField(PlanImport.COLS.map { it.key.key to it.label }, bulkCol.key, { k -> bulkCol = Col.entries.first { it.key == k } }, Modifier.width(140.dp), sheetTitle = "Column")
-                LTextField(bulkVal, { bulkVal = it }, Modifier.width(180.dp), placeholder = PlanImport.COLS.first { it.key == bulkCol }.hint ?: "value", description = "Value")
+                SelectField(PlanImport.COLS.map { it.key.key to it.label }, bulkCol.key, { k -> bulkCol = Col.entries.first { it.key == k }; bulkVal = "" }, Modifier.width(140.dp), sheetTitle = "Column")
+                PlanInput(bulkCol, bulkVal, { bulkVal = it }, o, Modifier.width(if (bulkCol == Col.DURATION) 300.dp else 210.dp))
                 GhostButton("Apply", { setRows(rows.map { if (it.id in target) it.with(bulkCol, bulkVal) else it }) })
             }
             BulkGroup("Shift") {
                 NumberField(shiftD, { shiftD = it ?: 0 }, Modifier.width(210.dp), label = "Days", min = -365, max = 365, unit = "days")
-                LTextField(shiftH, { shiftH = it.filter { c -> c.isDigit() || c == '.' || c == '-' } }, Modifier.width(120.dp), suffix = "hours", description = "Hours",
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
-                GhostButton("Shift", { setRows(PlanImport.shiftRows(rows, target, shiftD, shiftH.toDoubleOrNull() ?: 0.0, o)) })
+                NumberField(shiftH, { shiftH = it ?: 0 }, Modifier.width(210.dp), label = "Hours", min = -23, max = 23, unit = "hours")
+                NumberField(shiftM, { shiftM = it ?: 0 }, Modifier.width(210.dp), label = "Minutes", min = -55, max = 55, step = 5, unit = "min")
+                GhostButton("Shift", { setRows(PlanImport.shiftRows(rows, target, shiftD, shiftH + shiftM / 60.0, o)) })
             }
             BulkGroup("Find") {
                 SelectField(listOf("all" to "All columns") + PlanImport.COLS.map { it.key.key to it.label }, frCol?.key ?: "all", { k -> frCol = Col.entries.firstOrNull { it.key == k } }, Modifier.width(160.dp), sheetTitle = "Column")
@@ -427,16 +427,8 @@ private fun ImportRowCard(
             }
         }
         if (open) Column(Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, bottom = Space.md), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            val cols = PlanImport.COLS
             fun field(c: Col): @Composable () -> Unit = {
-                val spec = cols.first { it.key == c }
-                if (c == Col.REPEAT) {
-                    val opts = if (r.repeat !in REPEATS.map { it.first }) listOf(r.repeat to r.repeat) + REPEATS else REPEATS
-                    SelectField(opts, r.repeat, { onEdit(c, it) }, label = spec.label, error = if (!r.skip) res.errors[c] else null, placeholder = "none")
-                } else LTextField(
-                    r[c], { onEdit(c, it) }, label = spec.label, hint = spec.hint, error = if (!r.skip) res.errors[c] else null,
-                    placeholder = if (c == Col.DATE && res.date != null && r.date.isEmpty()) res.date else if (c == Col.TIME && o.defaultTime.isNotEmpty()) o.defaultTime else "",
-                )
+                PlanInput(c, r[c], { onEdit(c, it) }, o, label = PlanImport.COLS.first { it.key == c }.label, error = if (!r.skip) res.errors[c] else null, date = res.date)
             }
             field(Col.TITLE)()
             Grid2List(listOf(Col.DAY, Col.DATE, Col.TIME, Col.DURATION, Col.DEADLINE, Col.REPEAT, Col.CATEGORY, Col.NOTES).map { field(it) })

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -77,9 +76,8 @@ import com.lifora.app.platform.Picked
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.rememberFilePicker
 import com.lifora.app.platform.screen
-import com.lifora.app.ui.add.parseOffsets
+import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.ui.components.GlassPage
-import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.PageFade
 import com.lifora.app.ui.components.PageHeader
@@ -206,8 +204,8 @@ private fun SettingsPage(page: SPage) {
             SCard { Column(Modifier.padding(vertical = Space.xs)) { NotifySettings() } }
             SHead("Remind me before")
             SCard {
-                SRow("Tasks", desc = "Days before", controlWidth = CONTROL_W) { OffsetsBox(s.taskReminders, "Task reminder days") { v -> set { it.copy(taskReminders = v) } } }
-                SRow("Bills", desc = "Days before", controlWidth = CONTROL_W) { OffsetsBox(s.subReminders, "Subscription reminder days") { v -> set { it.copy(subReminders = v) } } }
+                SRow("Tasks", controlWidth = CONTROL_W) { DaysBeforeField(s.taskReminders, { v -> set { it.copy(taskReminders = v) } }, description = "Remind me before tasks") }
+                SRow("Bills", controlWidth = CONTROL_W) { DaysBeforeField(s.subReminders, { v -> set { it.copy(subReminders = v) } }, description = "Remind me before bills") }
             }
         }
         SPage.PLANNING -> PlanSettings()
@@ -270,16 +268,6 @@ private fun AccountCard() {
             }
         }
     }
-}
-
-/** Comma separated day offsets in a plain text box (ui.tsx OffsetsInput). */
-@Composable
-private fun OffsetsBox(value: List<Int>, description: String, onChange: (List<Int>) -> Unit) {
-    var text by remember { mutableStateOf(value.joinToString(", ")) }
-    LTextField(
-        text, { t -> text = t; onChange(parseOffsets(t)) }, description = description, placeholder = "e.g. 7, 1, 0",
-        keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-    )
 }
 
 /** Settings > Categories: one row each; rename, colour and delete are in "...". */
