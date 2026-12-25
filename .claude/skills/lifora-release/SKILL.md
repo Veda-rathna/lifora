@@ -15,10 +15,12 @@ Publish only when the owner has said so for this version. Merging is not publish
 | iPhone | `MARKETING_VERSION` and the build number in `ios/xcode/project.yml` | `iphone-1.4.0` | iPhone 1.4.0 |
 
 New things: the middle number. Only repairs: the last number. Release only the apps that changed for the person.
-Several finished pull requests: join them on one branch and open one, so the few Macs of GitHub build once.
+Several finished pull requests: keep each a draft (a draft uses no Mac), join them on one branch and make only that one ready, so the few Macs of GitHub build once.
 
 ## 2. Checks before building
 1. All three workflows are green on the commit that will be released: "Phone app", "Computer app", "iPhone app".
+   Smaller changes were tested on fewer systems (docs/BUILD.md, "Tests on GitHub"). A new version number in the pull request makes its app's workflow run everything: look that Windows, Linux, both Macs,
+   both iPhone walks, the rules and "File to install" really ran, and were not skipped. An app that is released without a new number: start its workflow by hand.
 2. The skill `lifora-design-audit`, for what changed since the last release.
 3. If the manifest changed: the skill `android-permissions-security`.
 4. Data of the version before opens in the new one, and data written by the new one does not break the old one on another device (docs/GOOGLE_DRIVE.md).
