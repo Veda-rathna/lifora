@@ -94,6 +94,20 @@ class GoogleTest {
         assertEquals(403, error { google().signIn(null) }); assertNull(store.key)
     }
 
+    @Test fun theCalendarIsAskedForOnlyWhenWantedAndMayBeRefused() = runBlocking {
+        val g = google()
+        g.signIn(null); g.keep()
+        assertFalse(page.queryParameter("scope")!!.contains("calendar")); assertEquals(ApiError.SIGN_IN, error { g.calendarToken("x") })
+        // the box for the calendar was left empty: Drive works, the calendar does not
+        g.signIn("x", calendar = true); g.keep()
+        assertEquals("${DesktopGoogle.SCOPE} ${DesktopGoogle.CALENDAR}", page.queryParameter("scope"))
+        assertEquals(ApiError.SIGN_IN, error { g.calendarToken("x") }); g.token("x")
+        answer = { 200 to """{"access_token":"c","expires_in":3600,"refresh_token":"r2","scope":"${DesktopGoogle.CALENDAR} ${DesktopGoogle.SCOPE}"}""" }
+        g.signIn("x", calendar = true); g.keep(); assertEquals("c", g.calendarToken("x"))
+        // and after a restart, from the key alone
+        eventually { store.key == "r2" }; assertEquals("c", google().calendarToken("x"))
+    }
+
     @Test fun aNewTokenComesFromTheKey() = runBlocking {
         store.key = "k"
         answer = { 200 to """{"access_token":"new${asked.size}","expires_in":3600}""" }

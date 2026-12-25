@@ -41,8 +41,8 @@ fun ShellHooks() {
         LaunchedEffect(pending) { pending?.let { app.awaitScreens(); app.handleLaunch(it); inbox.clearPending() } }
     }
 
-    val google = rememberGoogleConnect(app.session) { e -> app.toast(e?.message ?: "Google Drive connected") }
-    app.connectDrive = { google.start(app.user.email.ifEmpty { null }) }
+    val google = rememberGoogleConnect(app.session) { e -> app.connected(e) }
+    app.connectGoogle = { calendar -> google.start(app.user.email.ifEmpty { null }, calendar) }
     LaunchedEffect(google.busy) { app.connecting = google.busy }
 
     // the first start after the update from the old, account-based Lifora

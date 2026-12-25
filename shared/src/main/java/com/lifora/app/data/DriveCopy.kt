@@ -97,7 +97,7 @@ class DriveCopy(private val drive: Drive, private val device: String) : Remote {
     private suspend fun join(all: List<Node>, a: Node, b: Node): Node {
         val shared = ancestors(all, a).intersect(ancestors(all, b)).maxByOrNull { it.gen }
         val base = shared?.let { load(it) } ?: JsonObject(emptyMap())
-        val data = StateMerge.merge(base, load(b), load(a)) // where both changed the same thing, the later save wins
+        val data = StateMerge.copies(base, load(b), load(a)) // where both changed the same thing, the later save wins
         val parents = listOf(a.key, b.key).sorted()
         return add(data, "m" + hash(parents.joinToString(",")), maxOf(a.gen, b.gen) + 1, parents, a.origin ?: b.origin)
     }

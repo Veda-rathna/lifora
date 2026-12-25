@@ -12,12 +12,12 @@ import com.lifora.app.data.Session
 import kotlinx.coroutines.launch
 
 /** Connecting Google Drive: [start] it; [busy] from the tap until it worked or not. */
-class GoogleConnect internal constructor(private val onStart: (String?) -> Unit) {
+class GoogleConnect internal constructor(private val onStart: (String?, Boolean) -> Unit) {
     var busy by mutableStateOf(false)
         internal set
 
-    /** [email]: the account to sign in to again; null lets the person pick one. */
-    fun start(email: String? = null) { if (!busy) onStart(email) }
+    /** [email]: the account to sign in to again; null lets the person pick one. [calendar]: also ask for the permission to make a Lifora calendar. */
+    fun start(email: String? = null, calendar: Boolean = false) { if (!busy) onStart(email, calendar) }
 }
 
 /** Google's own page asks for the account and the permission; [onDone] gets null when Drive is connected, else what went wrong. */
@@ -27,10 +27,10 @@ fun rememberGoogleConnect(session: Session, onDone: (ApiError?) -> Unit): Google
     val done by rememberUpdatedState(onDone)
     return remember(session) {
         lateinit var me: GoogleConnect
-        me = GoogleConnect { email ->
+        me = GoogleConnect { email, calendar ->
             me.busy = true
             scope.launch {
-                val problem = try { session.connect(session.google.signIn(email)); session.google.keep(); null }
+                val problem = try { session.connect(session.google.signIn(email, calendar)); session.google.keep(); null }
                 catch (e: ApiError) { session.google.drop(); e }
                 finally { me.busy = false }
                 done(problem)

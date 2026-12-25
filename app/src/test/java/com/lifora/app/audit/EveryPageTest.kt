@@ -151,6 +151,7 @@ class EveryPageTest {
     private fun settings() {
         look("Settings")
         for (p in SPage.entries) step("Settings ${p.label}") { tap(hasText(p.label) and hasClickAction()); look("Settings ${p.label}"); back() }
+        step("Settings colour wheel") { tap(hasText(SPage.LOOK.label) and hasClickAction()); form("Settings colour wheel", named("Add a colour of your own")); back() }
         step("Settings hidden things") { tap(hasText(SPage.LOCK.label) and hasClickAction()); tap(hasText("Show them") and hasClickAction()); look("Settings hidden things"); back() }
         step("Locked") {
             try { rule.runOnUiThread { AppLock.lock() }; rule.waitForIdle(); look("Locked") } finally { rule.runOnUiThread { AppLock.open() }; rule.waitForIdle() }

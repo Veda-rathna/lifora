@@ -2,8 +2,6 @@ package com.lifora.app.data
 
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -20,8 +18,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /**
  * One file in Lifora's hidden folder. [props] are the small labels Lifora puts on it. They are written twice: as Drive's appProperties, all that
@@ -35,10 +31,10 @@ data class DriveFile(val id: String, val createdTime: String, val props: Map<Str
  * see any of their other files. [token] gives an access token; [expired] is told when Google refuses one.
  */
 class Drive(
-    private val token: suspend () -> String,
-    private val expired: suspend (String) -> Unit = {},
+    token: suspend () -> String,
+    expired: suspend (String) -> Unit = {},
     base: String = "https://www.googleapis.com",
-    client: OkHttpClient = HTTP,
+    client: OkHttpClient = GoogleCalls.HTTP,
 ) {
     private val http = client
     /** Adding a file must not be repeated behind our back: it could be there twice. */
@@ -46,22 +42,8 @@ class Drive(
     private val api = base.trimEnd('/') + "/drive/v3"
     private val upload = base.trimEnd('/') + "/upload/drive/v3/files"
 
-    /** Runs a request with a token. A refused token is thrown away and tried once more with a new one. */
-    private suspend fun send(by: OkHttpClient = http, build: Request.Builder.() -> Request.Builder): ByteArray {
-        var again = true
-        while (true) {
-            val t = token()
-            val (code, body) = withContext(Dispatchers.IO) {
-                try { by.newCall(build(Request.Builder()).header("Authorization", "Bearer $t").build()).execute().use { it.code to (it.body?.bytes() ?: ByteArray(0)) } }
-                catch (_: IOException) { throw ApiError.offline() }
-            }
-            if (code in 200..299) return body
-            val e = error(code, body.toString(Charsets.UTF_8))
-            if (e.status != ApiError.SIGN_IN || !again) throw e
-            again = false
-            expired(t)
-        }
-    }
+    private val calls = GoogleCalls(token, expired, ::error)
+    private suspend fun send(by: OkHttpClient = http, build: Request.Builder.() -> Request.Builder): ByteArray = calls.send(by, build)
 
     private fun json(b: ByteArray): JsonObject =
         runCatching { LiforaJson.parseToJsonElement(b.toString(Charsets.UTF_8)).jsonObject }.getOrNull() ?: throw ApiError.offline() // not Google: a Wi-Fi sign-in page, a proxy
@@ -136,10 +118,6 @@ class Drive(
         const val STATE = "state"
         const val FILE = "file"
         const val STATE_NAME = "lifora.json.gz"
-
-        private val HTTP by lazy {
-            OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()
-        }
 
         private fun JsonObject.text(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
         private fun String.toMediaTypeSafe() = runCatching { toMediaType() }.getOrElse { "application/octet-stream".toMediaType() }

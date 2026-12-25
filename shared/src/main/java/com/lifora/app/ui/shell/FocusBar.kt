@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -182,8 +183,8 @@ data class FocusFace(
     }
 }
 
-/** What the card's buttons do: pause or go on, end, open the Focus page, and the cross. */
-class FocusDo(val press: () -> Unit, val end: () -> Unit, val open: () -> Unit, val close: () -> Unit)
+/** What the card's buttons do: pause or go on, end, open the Focus page, the cross, and [shrink] back into the pill where the cross takes the timer away instead. */
+class FocusDo(val press: () -> Unit, val end: () -> Unit, val open: () -> Unit, val close: () -> Unit, val shrink: (() -> Unit)? = null)
 
 /** A timer that has just ended keeps its last words while it fades away. */
 private class LastFace { var face: FocusFace? = null }
@@ -193,11 +194,11 @@ private fun kept(now: FocusFace): FocusFace { val last = remember { LastFace() }
 
 /** The small pill: a ring that fills up and the clock. */
 @Composable
-fun FocusPill(now: FocusFace, onOpen: () -> Unit) {
+fun FocusPill(now: FocusFace, modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val f = kept(now); val c = Lc; val tone = f.tone(c)
     val words = "${if (!f.running) "Paused" else if (f.focus) "Focus" else "Break"}, ${f.spoken}"
     Row(
-        Modifier.clip(Corners.Pill).clickable(role = Role.Button, onClickLabel = "Open the timer", onClick = onOpen).height(TOUCH).widthIn(min = 132.dp).padding(start = 9.dp, end = 16.dp)
+        modifier.clip(Corners.Pill).clickable(role = Role.Button, onClickLabel = "Open the timer", onClick = onOpen).height(TOUCH).widthIn(min = 132.dp).padding(start = 9.dp, end = 16.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Focus timer: $words" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -214,7 +215,7 @@ fun FocusPill(now: FocusFace, onOpen: () -> Unit) {
 }
 
 /**
- * The timer as a card, on the phone the opened pill and on a computer the whole small window: what the time is for and when it ends, the clock, the buttons, and a bar that
+ * The timer as a card, the opened pill: what the time is for and when it ends, the clock, the buttons, and a bar that
  * fills up. A click beside the buttons opens the Focus page. [close] is the name of the cross.
  */
 @Composable
@@ -228,6 +229,7 @@ fun FocusCard(now: FocusFace, does: FocusDo, modifier: Modifier, close: String) 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(f.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (f.state != null) Text(f.state, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, softWrap = false)
+            does.shrink?.let { PillButton(Icons.Outlined.CloseFullscreen, "Make the timer small", 32.dp, onClick = it) }
             PillButton(Icons.Outlined.Close, close, 32.dp, onClick = does.close)
         }
         Row(Modifier.weight(1f).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -251,7 +253,7 @@ private fun FocusFace.tone(c: LiforaColors): Color = if (focus) c.accent else c.
 @Composable
 private fun FocusToggle(f: FocusFace, press: () -> Unit) =
     Box(Modifier.size(52.dp).clip(Corners.Pill).background(f.tone(Lc)).clickable(role = Role.Button, onClick = press).semantics { contentDescription = if (f.running) "Pause focus timer" else "Resume focus timer" }, contentAlignment = Alignment.Center) {
-        Icon(if (f.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(28.dp), tint = Lc.onAccent)
+        Icon(if (f.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(28.dp), tint = if (f.focus) Lc.onAccent else Lc.bg)
     }
 
 /** A round quiet button beside it. */

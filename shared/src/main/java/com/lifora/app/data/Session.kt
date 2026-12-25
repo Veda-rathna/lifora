@@ -18,10 +18,15 @@ import com.lifora.app.model.State
 import com.lifora.app.model.User
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -42,6 +47,7 @@ class Session(
     private val context: PlatformContext,
     val google: GoogleAccess = googleAccess(context),
     private val old: OldAccount = OldAccount(context),
+    private val openCalendar: (token: suspend () -> String, expired: suspend (String) -> Unit) -> GoogleCalendarApi = { t, e -> GoogleCalendarApi(t, e) },
     private val openDrive: (token: suspend () -> String, expired: suspend (String) -> Unit) -> Drive = { t, e -> Drive(t, e) },
 ) {
     sealed interface Auth {
@@ -62,6 +68,13 @@ class Session(
     var drive: Drive? = null
         private set
 
+    /** What Lifora writes to Google Calendar, or null while no Google account is connected. */
+    var calendar: CalendarSync? = null
+        private set
+
+    /** Lifora has a calendar in Google: signing in again must ask for that permission as well. */
+    val usesCalendar: Boolean get() = (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
+
     /** True once after an update from the old, account-based Lifora: the app then says where the data is now. */
     var justMoved: Boolean
         get() = prefs.getBoolean("moved", false)
@@ -79,10 +92,21 @@ class Session(
 
     private fun driveFor(email: String) = openDrive({ google.token(email) }, { google.forget(it) })
 
+    /** Changes reach Google Calendar a few seconds after the last edit, once they are saved in Drive; [sync] looks after the rest. */
+    @OptIn(FlowPreview::class)
+    private fun watchCalendar(s: StateStore, email: String) {
+        val c = CalendarSync(s, openCalendar({ google.calendarToken(email) }, { google.forget(it) }))
+        calendar = c
+        calendarWatch?.cancel()
+        calendarWatch = scope.launch { s.state.drop(1).debounce(CALENDAR_DELAY_MS).collect { c.run() } }
+    }
+    private var calendarWatch: Job? = null
+
     private fun open(u: User) {
         if (u.email.isNotEmpty()) drive = driveFor(u.email)
         val s = store(u, drive?.let { DriveCopy(it, device()) })
         s.startEmpty()
+        if (u.email.isNotEmpty()) watchCalendar(s, u.email)
         _auth.value = Auth.SignedIn(u, s)
     }
 
@@ -107,6 +131,7 @@ class Session(
         val s = now?.store ?: store(u, null)
         try { s.connect(DriveCopy(d, device()), oldAccountWaits = prefs.contains("moving") && !prefs.getBoolean("movedData", false)) } catch (e: ApiError) { if (now == null) s.clearCache(); throw e }
         drive = d
+        watchCalendar(s, email)
         save(u)
         _auth.value = Auth.SignedIn(u, s)
         files.sync(d, s.state.value)
@@ -121,7 +146,10 @@ class Session(
         a.store.load()
         val saved = a.store.pending.value == 0
         // files only go up once the data that names them could be saved
-        saved && a.store.readable && files.sync(d, a.store.state.value)
+        val done = saved && a.store.readable && files.sync(d, a.store.state.value)
+        // the calendar follows the data that is in Drive, never the other way round; it has its own messages (Settings, Google Calendar)
+        calendar?.run()
+        done
     }
 
     /** The drive whose older files were made readable for every device; once per start is enough. */
@@ -138,6 +166,7 @@ class Session(
     suspend fun signOut(force: Boolean = false): Boolean {
         val s = _auth.value as? Auth.SignedIn ?: return true
         if (!force && (s.user.email.isEmpty() || !sync())) return false
+        calendarWatch?.cancel(); calendar = null
         s.store.clearCache()
         files.clear()
         drive = null
@@ -149,12 +178,14 @@ class Session(
         return true
     }
 
-    /** "Erase all data": here, and in Google Drive when it is connected. */
+    /** "Erase all data": here, and in Google Drive and the Lifora calendar when they are connected. */
     fun erase() {
         val s = _auth.value as? Auth.SignedIn ?: return
         finishMove(s.user) // the old account must not bring anything back
         files.clear()
+        s.store.update(CalendarSync::removeAll)
         s.store.erase(fresh())
+        calendar?.let { c -> scope.launch { c.run() } }
     }
 
     // ---- the one-time move from the old Lifora account (OldAccount) ----
@@ -220,4 +251,6 @@ class Session(
 
     /** Keeps a picked file with the data. */
     fun attach(name: String, type: String, bytes: ByteArray): Attachment = files.add(name, type, bytes, Dates.today())
+
+    private companion object { const val CALENDAR_DELAY_MS = 6_000L }
 }

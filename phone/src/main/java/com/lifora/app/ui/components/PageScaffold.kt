@@ -65,7 +65,7 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
         // a page opened from another one keeps to Back, its name and its own action
         if (onBack == null) GlassIconButton(Icons.Outlined.Search, "Search everything", { app.modal = ShellModal.Search })
         if (showBell && onBack == null) GlassIconButton(Icons.Outlined.Notifications, "Notifications, $unread unread", { app.go(Tab.NOTIFICATIONS) }, badge = if (unread > 0) { {
-            Badge(containerColor = Lc.ink, contentColor = Lc.onAccent) {
+            Badge(containerColor = Lc.ink, contentColor = Lc.bg) {
                 // the badge is a fixed 16dp pill, so its number does not grow with the font size (it spilled out at 1.3x)
                 val fsz = with(androidx.compose.ui.platform.LocalDensity.current) { 11.dp.toSp() }
                 Text(if (unread > 99) "99+" else "$unread", fontSize = fsz, lineHeight = fsz)

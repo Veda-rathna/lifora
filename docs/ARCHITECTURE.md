@@ -10,7 +10,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | --- | --- |
 | `model/` | `State` and every data class. |
 | `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-phone merge). |
-| `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `Session` (start, connect, sign out, sync). |
+| `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `CalendarSync` (plans shown in Google Calendar, [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)), `Session` (start, connect, sign out, sync). |
 | `domain/` | The app's rules, ported one-to-one from `src/lib/*.ts` (dates, engine, bills, finance, calendar, quick add...). Pure Kotlin, no Android imports, fully unit-tested. |
 | `ui/theme`, `ui/components` | Colours (six looks, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
@@ -72,7 +72,7 @@ flowchart LR
 ## How data flows
 
 - A screen reads `appState()` and changes data with `LocalApp.current.update { state -> state.copy(...) }`.
-  Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that.
+  Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that. For Google Calendar a screen uses `app.withCalendar { }`, which asks for the permission when it is missing.
 - `update` is immediate on screen and on the phone; Google Drive follows a moment later. Offline edits are kept and sent later.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).
@@ -84,6 +84,8 @@ flowchart LR
 - Turning or folding the phone does not start the activity again (`configChanges` in the manifest), so an open form keeps its text. Read sizes
   from `LocalConfiguration`, never once from resources.
 - The phone's data is written by one `StateStore` at a time. A store that was closed (sign out, connect to Drive) never writes again.
+- A choice that is needed before the data is open, or belongs to the screen, is in `UiPrefs`. When it should also reach the person's other devices, add its key to `SharedChoices`
+  ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md), "How saving works"). Do not rename a key: an update would forget the choice.
 
 ## Hidden things and the lock
 
@@ -251,8 +253,8 @@ or without a role, a page without a `heading()`, and pages that do not open. The
 
 Cards that have no order of their own stand in a `MoveWall` (`ui/components/MoveWall.kt`): the mouse drags one at once, a finger holds first, so a swipe still scrolls and a tap still opens.
 
-- Give each wall a `place` and each tile a name that never changes (the id of a goal, `"cash-flow"`), never its number in the list. `AppController.tiles` (`TileOrder`) remembers the order by them, on this
-  device only (`UiPrefs`: `tiles`). Renaming one loses its place.
+- Give each wall a `place` and each tile a name that never changes (the id of a goal, `"cash-flow"`), never its number in the list. `AppController.tiles` (`TileOrder`) remembers the order by them
+  (`UiPrefs`: `tiles`, shared with the person's other devices). Renaming one loses its place.
 - Lists with an order that means something stay as they are: tasks, bills, expenses, renewals, notifications (by date), Balance (by score).
 - Budgets and people who owe money start in the order of their numbers and keep the person's order once one was moved.
 - Where a tile stands is worked out in `domain/Arrange.kt`, without any drawing (`ArrangeTest`). `MoveTilesTest` moves them: with a finger in `app`, with the mouse in `desktop`.
@@ -281,7 +283,9 @@ Settings > Look and colours: six looks (`Look`), each dark and light or followin
 - `Lc.flat`: nothing bends or blurs the page behind it, `liquidGlass` is then a plain shape.
 - Colours people give to habits, areas and categories come through `parseHexColor` (or `hex` in the calendar), which makes pale ones darker on a light page. Widgets are always on their own
   background and use `hexColor`.
-- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`), not in the data that goes to Google Drive. It is loaded before the first page is drawn.
+- The main colour is one of the ready ones (`Accent.entries`) or one the person made on the colour wheel (`ColourDialog`, up to eight, `Appearance.own`). Any colour can be made there, so `lookColors` moves one that
+  could not be seen towards white (dark pages) or black (light ones) and picks the words on it. That is why `Lc.onAccent` belongs only on `Lc.accent`; on `Lc.ink` and `Lc.ok` the words are `Lc.bg`.
+- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`, `look.custom`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
 - Around the page: `dress` (`PhoneWindow.kt`) gives the phone's status bar its dark or light signs and the start picture its colour; on a computer `Main.kt` colours the window and
   `WindowsFrame.paint` its border. `SystemShade` asks the computer whether it is dark.
 - A new look: an entry in `Look`, its dark and its light colours. `LooksTest` measures whether everything can be read. Then look at the pages:
@@ -311,12 +315,14 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
 - Lengths in forms (`DurationField`) are never typed: "Custom" opens the same `LengthDialog`, 5 minutes to 24 hours.
+- Nothing has to be typed in a special way. Reminder days are switched on and off (`DaysBeforeField`, `domain/DaysBefore.kt`; saved as whole numbers like before, so `[7, 1]` stays `[7, 1]`), and the cells of an
+  imported schedule have the input that fits their column (`PlanInput`), which reads and writes the text of the file. What is typed is a name, a note, an amount or a plain number. Quick add takes whole sentences on purpose.
 - The timer away from its page (`app.focusAway`): `ui/shell/FocusBar.kt`, made like a Dynamic Island. `FocusPill` is a ring and the clock, a tap opens it into `FocusCard` (task, end time,
   large clock, End, Pause, a bar that fills up). Both draw a `FocusFace` and know nothing of where they are. On phones `FocusFloat` lays the pill over the page: at the top in the middle the
-  pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the card in a small window above every program,
-  also while Lifora is minimised or in the tray.
-  Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and, for those who turn it on in
-  Settings > General, the same pill over other apps (`notify/FocusOver`, needs "Display over other apps"). The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
+  pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the same pill in a small window above every program,
+  also while Lifora is minimised or in the tray; a click makes the window as large as the card, which has a button to make it small again.
+  Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the same pill over
+  other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > General has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
   Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through
   `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same

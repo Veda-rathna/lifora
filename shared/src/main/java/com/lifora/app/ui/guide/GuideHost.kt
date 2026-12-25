@@ -98,7 +98,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
     fun trySample() {
         val sample = Sample.sampleState()
         val s = state.settings
-        app.update { sample.copy(settings = sample.settings.copy(currency = s.currency, moneySign = s.moneySign, moneyPlace = s.moneyPlace, moneyNumbers = s.moneyNumbers, moneyDecimals = s.moneyDecimals, guideDone = false, guideStep = 1)) }
+        app.update { sample.copy(googleCalendars = it.googleCalendars, settings = sample.settings.copy(currency = s.currency, moneySign = s.moneySign, moneyPlace = s.moneyPlace, moneyNumbers = s.moneyNumbers, moneyDecimals = s.moneyDecimals, guideDone = false, guideStep = 1)) }
     }
     val ctx = platformContext
     var alertsOn by remember { mutableStateOf(remindersAllowed(ctx)) }

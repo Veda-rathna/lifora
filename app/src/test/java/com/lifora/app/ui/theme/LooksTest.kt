@@ -12,7 +12,10 @@ import org.junit.Test
 
 /** Every look must be easy to read, dark and light, with every main colour. Where less than 4.5 is asked, it is what the first look (Glass, dark) has. */
 class LooksTest {
-    private val all = Look.entries.flatMap { l -> listOf(false, true).flatMap { light -> (listOf<Accent?>(null) + Accent.entries).map { a -> "${l.id} ${if (light) "light" else "dark"} ${a?.id ?: "own"}" to lookColors(l, light, a) } } }
+    private val all = Look.entries.flatMap { l -> listOf(false, true).flatMap { light -> (listOf<Accent?>(null) + Accent.entries + anyColour).map { a -> "${l.id} ${if (light) "light" else "dark"} ${a?.id ?: "own"}" to lookColors(l, light, a) } } }
+
+    /** Colours of the wheel: all round it, pale and strong, light and dark. */
+    private val anyColour get() = (0 until 360 step 30).flatMap { h -> listOf(.15f, .6f, 1f).flatMap { s -> listOf(.15f, .5f, .75f, 1f).map { v -> Accent.of(Hsv(h.toFloat(), s, v).color) } } } + Accent.of(Color.Black) + Accent.of(Color.White)
 
     @After fun back() = Appearance.load(UiPrefs(null))
 
@@ -56,6 +59,38 @@ class LooksTest {
     @Test fun theUsualLookIsUnchanged() {
         assertEquals(LiforaColors(), lookColors(Look.GLASS, false))
         assertEquals(Color(0xFF151517).toArgb(), Appearance.colors(systemDark = false).bg.toArgb())
+    }
+
+    @Test fun aColourOfOnesOwnStaysAsItIsWhereItIsSeen() {
+        val orange = Color(0xFFFF8800)
+        assertEquals(orange, lookColors(Look.GLASS, false, Accent.of(orange)).accent)
+        val navy = Color(0xFF0B1F66)
+        assertEquals(navy, lookColors(Look.GLASS, true, Accent.of(navy)).accent)
+        assertTrue(lookColors(Look.GLASS, false, Accent.of(navy)).accent != navy)
+    }
+
+    @Test fun theWheelReadsAColourBack() {
+        for (a in anyColour) { val back = Accent.of(Hsv.of(a.dark).color); assertEquals(a.id, back.id) }
+        assertEquals(listOf("Blue", "Dark blue", "Light pink", "Brown", "Grey", "White", "Red"), listOf(0xFF1F6FE0, 0xFF0B1F66, 0xFFFFB0D8, 0xFF8C5A2B, 0xFF7F7F7F, 0xFFFFFFFF, 0xFFE01020).map { Accent.of(Color(it)).label })
+    }
+
+    @Test fun ownColoursAreKeptChangedAndRemoved() {
+        val prefs = UiPrefs(null)
+        Appearance.load(prefs)
+        Appearance.keep(prefs, Color(0xFF3A7BD5)); Appearance.keep(prefs, Color(0xFFFF8800)); Appearance.keep(prefs, Color(0xFF3A7BD5))
+        fun now() = Appearance.own.map { it.id } to Appearance.accent?.id
+        assertEquals(listOf("#3a7bd5", "#ff8800") to "#3a7bd5", now())
+        Appearance.load(UiPrefs(null)); assertEquals(emptyList<String>() to null, now())
+        Appearance.load(prefs); assertEquals(listOf("#3a7bd5", "#ff8800") to "#3a7bd5", now())
+        Appearance.keep(prefs, Color(0xFF00AA88), Appearance.own[0]); assertEquals(listOf("#00aa88", "#ff8800") to "#00aa88", now())
+        val back = Appearance.remove(prefs, Appearance.own[0]); assertEquals(listOf("#ff8800") to null, now())
+        back(); assertEquals(listOf("#00aa88", "#ff8800") to "#00aa88", now())
+        // the ready colours do not touch one's own
+        Appearance.setAccent(prefs, Accent.TEAL); Appearance.load(prefs); assertEquals(listOf("#00aa88", "#ff8800") to "teal", now())
+        // what cannot be read is left out, and a chosen colour that is not in the list joins it
+        prefs.set("look.custom", "#00aa88,rubbish,,#12"); prefs.set("look.accent", "#ff8800"); Appearance.load(prefs); assertEquals(listOf("#00aa88", "#ff8800") to "#ff8800", now())
+        prefs.set("look.accent", "#nonsense"); Appearance.load(prefs); assertEquals(listOf("#00aa88") to null, now())
+        for (i in 0..11) Appearance.keep(prefs, Color(0xFF101010 + i)); assertEquals(Appearance.ROOM, Appearance.own.size)
     }
 
     @Test fun theChoiceIsKept() {
