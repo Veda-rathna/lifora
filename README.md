@@ -7,8 +7,8 @@
 **Your day, your money and your habits, in one calm app.**<br>
 Native on Android, iPhone, Windows, Mac and Linux. No account, no ads, and your data stays yours.
 
-<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.9.0/Lifora-3.9.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
-<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.7.0/Lifora-1.7.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.10.0/Lifora-3.10.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Mac-1e1e22?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Linux-1e1e22?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
 <a href="#iphone"><img src="https://img.shields.io/badge/iPhone-1e1e22?style=for-the-badge&logo=ios&logoColor=white" alt="Download for iPhone"></a>
@@ -39,8 +39,16 @@ Home shows what matters today: what is due, what is late, and how full the week 
 
 - **Tasks** with steps, repeats, an inbox for later sorting, and templates you can make yourself
 - **Calendar** by day, three days, week, month or year. Drag over an empty time to plan something there
-- **Reminders** in time, and a short brief in the morning
+- **Reminders** in time, on the days before that you pick, and a short brief in the morning
 - **Undo** for everything you tick
+
+#### In Google Calendar too
+
+<img src="docs/screenshots/google-calendar-readme.webp" alt="Settings for Google Calendar, before and after adding the events" width="100%">
+
+If you like, Lifora shows your plans in Google Calendar. They go into a calendar of their own, named Lifora, and you see the
+list before anything is sent. One button removes everything again, and your tasks in Lifora stay. Changes go one way, from Lifora to Google.
+It works once Google Drive is connected.
 
 ### Know where your money goes
 
@@ -59,9 +67,14 @@ You enter your own numbers. Lifora never connects to your bank.
 <img src="docs/screenshots/habits.webp" alt="Habits, the focus timer, Goals and Insights" width="100%">
 
 - **Habits** with streaks and a map of the last 12 weeks
-- **Focus timer** as a plain timer, Pomodoro or Flowtime, set to the minute
+- **Focus timer** as a plain timer, Pomodoro or Flowtime, set to the minute. It stays in sight while you use other apps
 - **Goals** that add up their steps, habits and savings by themselves
 - **Insights** and a guided review of your week
+
+<img src="docs/screenshots/timer.webp" alt="The running focus timer above the calendar on a computer and above the tasks on a phone" width="100%">
+
+On a computer the timer floats above every program, and on Android above your other apps if you allow it. On iPhone it is in the Dynamic Island,
+or on the Lock Screen of a model without one.
 
 ### Look after what you own
 
@@ -75,8 +88,12 @@ You enter your own numbers. Lifora never connects to your bank.
 <img src="docs/screenshots/looks-readme.webp" alt="Home in different looks: Glass, Paper, Ocean and Aurora, dark and light" width="100%">
 
 - **Nine looks**, each dark, light or following your device. In Glass, Flat and Lines your main colour fills the whole app
+- **Your own colours** from a colour wheel, beside the ready ones
+- **The same look on every device**, carried by your own Google Drive if you connect it. You can switch this off
 - **Tiles you can move** into your own order on every page
 - **A lock** with fingerprint, face or PIN, and **hidden** tasks and habits that only you can bring back
+
+<img src="docs/screenshots/colours.webp" alt="Ready and own colours in Settings, and the colour wheel" width="100%">
 
 ## Made for each device
 
@@ -104,6 +121,7 @@ On iPhone, widgets show your day and open the app.
 | :-- | :-- |
 | **Your device** | Everything you enter. Lifora works fully without Google |
 | **Your own Google Drive**, if you connect it | A copy in a hidden folder that only Lifora can open. Lifora cannot see your other files |
+| **Your own Google Calendar**, if you switch it on | Your plans, in a calendar named Lifora. Lifora cannot see or change your other calendars, and never sends amounts |
 | **A Lifora server** | There is none |
 
 You can back up, restore, export or erase everything in Settings at any time. Read the
@@ -113,13 +131,13 @@ You can back up, restore, export or erase everything in Settings at any time. Re
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | [`Lifora-3.9.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.9.0/Lifora-3.9.0.apk) | Android 8 or newer, phones and tablets |
-| **Windows** | [`Lifora-1.7.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.7.0/Lifora-1.7.0-Windows.exe) | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | [`Lifora-1.7.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.7.0/Lifora-1.7.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | [`Lifora-1.7.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.7.0/Lifora-1.7.0-Mac-Intel.dmg) | macOS 12 or newer |
-| **Ubuntu, Mint** | [`Lifora-1.7.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.7.0/Lifora-1.7.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | [`Lifora-1.7.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.7.0/Lifora-1.7.0-Linux.rpm) | 64-bit |
-| **iPhone** | [`Lifora-1.4.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.4.0/Lifora-1.4.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
+| **Android** | [`Lifora-3.10.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.10.0/Lifora-3.10.0.apk) | Android 8 or newer, phones and tablets |
+| **Windows** | [`Lifora-1.8.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Windows.exe) | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | [`Lifora-1.8.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | [`Lifora-1.8.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Mac-Intel.dmg) | macOS 12 or newer |
+| **Ubuntu, Mint** | [`Lifora-1.8.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | [`Lifora-1.8.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Linux.rpm) | 64-bit |
+| **iPhone** | [`Lifora-1.5.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.5.0/Lifora-1.5.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
 
 Everything else, with older versions, is on the [releases page](https://github.com/Veda-rathna/lifora/releases).
 
@@ -168,6 +186,14 @@ Your data stays when you install the new version over the old one. Do not remove
 <br>
 
 No. You enter the amounts yourself, and in Google Drive Lifora can open only its own hidden folder.
+
+</details>
+
+<details>
+<summary><b>How do I take my plans out of Google Calendar?</b></summary>
+<br>
+
+Open Settings, Google Calendar and press **Remove everything from Google Calendar**. Only what Lifora added goes. Your tasks in Lifora stay.
 
 </details>
 
