@@ -7,4 +7,5 @@ Read docs/ARCHITECTURE.md before changing anything; docs/inventory.md is the fea
 - No emojis in the UI. No WebView.
 - Before changing anything a person sees, read the skill `lifora-design` (.claude/skills); to check the design, `lifora-design-audit`. A new page goes into the app's own lists, then EveryPageTest checks it.
 - Persisted names on the phone and in the data keep the old name "remember" (preference keys such as remember.focus). Never rename them.
+- Open pull requests as drafts: a draft uses none of GitHub's few Macs. Make it ready when it is to be merged by itself; several changes are joined first (docs/BUILD.md, "Tests on GitHub").
 - Build and run tests before committing: ./gradlew testDebugUnitTest assembleDebug :desktop:test :ios:compileTestKotlinIosArm64

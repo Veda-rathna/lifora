@@ -7,6 +7,7 @@ final class WalkTest: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
         XCUIDevice.shared.orientation = .portrait
+        _ = Self.began
     }
 
     private func picture(_ name: String) {
@@ -57,8 +58,18 @@ final class WalkTest: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.waitForExistence(timeout: wait), "no \(part); there is: \(names())", file: file, line: line)
     }
 
+    /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this.
+    private func start() {
+        app.launch()
+        let home = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Home")).firstMatch
+        let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
+        let from = Date()
+        while !home.exists, !empty.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
+        if empty.exists { tap("Use without Google"); tap("Try with sample data"); tap("Skip") }
+        see("Home", wait: 40)
+    }
+
     func testPages() {
-        // whichever test comes first finds an empty phone
         app.launch()
         guard app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 40) else { return walk() }
         see("Keep your data in your Google Drive", wait: 30)
@@ -105,8 +116,7 @@ final class WalkTest: XCTestCase {
 
     /// The buttons and forms the app draws itself: a task is written, saved and found.
     func testTask() {
-        app.launch()
-        see("Home", wait: 40)
+        start()
         app.open(URL(string: "lifora://open?tab=tasks")!)
         Thread.sleep(forTimeInterval: 1)
         tap("New task", part: true)
@@ -124,8 +134,7 @@ final class WalkTest: XCTestCase {
 
     /// A template of one's own is made, changed and used.
     func testTemplate() {
-        app.launch()
-        see("Home", wait: 40)
+        start()
         tap("Add")
         tap("From template", part: true)
         see("Tap one to add it to your tasks")
@@ -144,22 +153,20 @@ final class WalkTest: XCTestCase {
         picture("53-template-used")
     }
 
-    /// Right after Lifora is installed the iPhone draws all its widgets once, for a minute or more on GitHub's Mac, and the Dynamic Island is drawn by the same part of
-    /// Lifora. Waits until the Mac has little to do.
-    func settle() {
-        let from = Date()
-        var load = [0.0]
-        while getloadavg(&load, 1) == 1, load[0] > 10, Date().timeIntervalSince(from) < 300 { Thread.sleep(forTimeInterval: 10) }
-        print("Test note: waited \(Int(Date().timeIntervalSince(from))) s for the Mac to settle, load \(load[0])")
+    /// When the first test on this Mac began, which is just after Lifora was installed.
+    private static let began = Date()
+
+    /// Right after Lifora is installed the iPhone draws all its widgets once, for some minutes on GitHub's Mac, and the Dynamic Island is drawn by the same part of
+    /// Lifora. Waits until that is over. The tests before this one use the time (Xcode runs them by name, so the timer's come last).
+    private func settle() {
+        let left = 300 - Date().timeIntervalSince(Self.began)
+        if left > 0 { Thread.sleep(forTimeInterval: left) }
+        print("Test note: waited \(Int(max(left, 0))) s for the widgets to settle")
     }
 
     /// The focus timer over another page, and in the Dynamic Island when Lifora is left.
-    func testFocusOutside() {
-        app.launch()
-        if app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 10) {
-            tap("Use without Google"); tap("Try with sample data"); tap("Skip")
-        }
-        see("Home", wait: 40)
+    func testTimerOutside() {
+        start()
         settle()
         app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
         tap("Start session", part: true)
@@ -203,9 +210,8 @@ final class WalkTest: XCTestCase {
     }
 
     /// The Dynamic Island takes the colours of the look picked in Settings.
-    func testFocusXLook() {
-        app.launch()
-        see("Home", wait: 40)
+    func testTimerXLook() {
+        start()
         func look(_ name: String) { tap("More"); tap("Settings"); tap("Look and colours", part: true); tap(name, part: true) }
         look("Paper")
         app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
@@ -229,11 +235,7 @@ final class WalkTest: XCTestCase {
     /// With "Reduce Motion", which the workflow turns on for this one: pages, tabs and sheets open at once and still work.
     func testLessMotion() {
         XCTAssertTrue(UIAccessibility.isReduceMotionEnabled, "Reduce Motion is not on")
-        app.launch()
-        if app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 10) {
-            tap("Use without Google"); tap("Try with sample data"); tap("Skip")
-        }
-        see("Home", wait: 40)
+        start()
         for t in ["Calendar", "Tasks", "Money"] { openTab(t) }
         tap("Bills"); tap("Repeating")
         app.swipeUp()
@@ -250,11 +252,8 @@ final class WalkTest: XCTestCase {
 
     /// The data is still there after the app was ended, and a widget's link opens its page.
     func testRestartAndLink() {
-        app.launch()
-        if app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch.waitForExistence(timeout: 10) {
-            tap("Use without Google"); tap("Try with sample data"); tap("Skip")
-            Thread.sleep(forTimeInterval: 3)
-        }
+        start()
+        Thread.sleep(forTimeInterval: 3)
         app.terminate()
         app.launch()
         see("Home", wait: 20)

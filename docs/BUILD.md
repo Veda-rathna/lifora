@@ -48,6 +48,22 @@ The Windows installers are not signed, so Windows shows "Windows protected your 
 ## iPhone
 `./gradlew :ios:compileTestKotlinIosArm64` checks all of its Kotlin, on any computer. The app itself, its tests on a simulator and the file to install come from the GitHub workflow "iPhone app": [IPHONE.md](IPHONE.md).
 
+## Tests on GitHub
+GitHub lends at most five Macs at a time, for all pull requests together. `.github/what.sh` says what a change needs:
+
+| Pull request | Linux | Macs and Windows |
+| --- | --- | --- |
+| Draft | Android's tests, the iPhone's code (compiled only), the computer app's tests and Linux packages | none |
+| Ready, common code (`shared/`, `phone/`) | the same | the iPhone's rules and pages |
+| Ready, the computer app's own code or its build | the same | also Windows and both Macs, with their installers |
+| Ready, the iPhone's Swift or its build | the same | the iPhone's rules and pages, and the file to install |
+| New version number of an app, also in a draft; or the workflow started by hand | the same | **everything of that app** |
+
+Text only (`docs/`, `README.md`) starts none of them. When the same code has already passed the iPhone's rules and pages in this pull request, they are not run again.
+
+- **Several changes at once:** leave each pull request a draft, join them on one branch, and make only the joined pull request ready. So the Macs run once and not once for each change.
+- **Before a release** every page and rule is tested on every system: raise the version numbers in the joined pull request, or start the workflows by hand.
+
 ## Trying something out next to the real app
 `./gradlew assembleLab` makes `app/build/outputs/apk/lab/app-lab.apk`: the release build under its own name ("Lifora Test", `com.lifora.app.lab`), so it
 installs beside the real app. It has its own data on the phone, and needs its own Android client to connect Google Drive.

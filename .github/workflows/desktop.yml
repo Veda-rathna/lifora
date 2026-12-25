@@ -1,26 +1,40 @@
 # Installers for the computer app. An installer can only be made on the system it is for, so this runs on Windows, on Linux and on both kinds of Mac.
-# Every one of them also starts the program it made and tries its window (.github/desktop).
+# Every one of them also starts the program it made and tries its window (.github/desktop). A change that is only in the common code is tested on Linux alone, until the
+# release: .github/what.sh decides (docs/BUILD.md, "Tests on GitHub").
 name: Computer app
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['desktop/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/desktop.yml', '.github/desktop/**']
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['desktop/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/what.sh', '.github/workflows/desktop.yml', '.github/desktop/**']
 permissions:
   contents: read
 concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  what:
+    name: What to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      systems: ${{ steps.what.outputs.systems }}
+    steps:
+      # the change and what it is compared with
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - id: what
+        env:
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: .github/what.sh desktop | tee -a "$GITHUB_OUTPUT"
   # the Linux packages are made on an older Ubuntu, so they install on it and on everything newer
   installers:
+    needs: what
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows-latest, name: windows, tasks: 'packageMsi packageSetup' }
-          - { os: ubuntu-22.04, name: linux, tasks: 'packageDeb packageRpm' }
-          - { os: macos-latest, name: mac-apple, tasks: 'packageDmg', arch: arm64 }
-          - { os: macos-26-intel, name: mac-intel, tasks: 'packageDmg', arch: x86_64 }
+        include: ${{ fromJSON(needs.what.outputs.systems) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
