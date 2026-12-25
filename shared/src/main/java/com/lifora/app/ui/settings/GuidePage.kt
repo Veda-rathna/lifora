@@ -38,5 +38,6 @@ internal fun GuidePage() {
         if (!IS_COMPUTER) ActionRow("Add by speaking", { app.modal = ShellModal.Voice() }, desc = "Say it in English or Tamil")
         ActionRow("Search everything", { app.modal = ShellModal.Search }, desc = "Tasks, money, habits and settings in one place")
         ActionRow("Plan my tasks for me", { app.modal = ShellModal.AutoPlan() }, desc = "Lifora finds a free time for each task")
+        if (IS_COMPUTER) ActionRow("Ask an AI assistant", { app.go(Tab.SETTINGS, SPage.ASSISTANTS.key) }, desc = "Connect Claude, ChatGPT, Gemini or Grok Bot and ask about your day")
     }
 }

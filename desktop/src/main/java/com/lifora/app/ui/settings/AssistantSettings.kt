@@ -97,7 +97,7 @@ internal fun AssistantSettings() {
     SNote("What an assistant reads here goes to the company that makes it, through your own account there. Lifora must be running, but its window may be closed.")
 
     val may = Assistants.allowed
-    SHead("What they may use")
+    SHead("What assistants may use")
     SCard {
         SwitchRow("Tasks and habits", may.tasks, { Assistants.allow(may.copy(tasks = it)) }, desc = "See, add, change and tick off, with your calendar and goals")
         SwitchRow("Add money entries", may.addMoney, { Assistants.allow(may.copy(addMoney = it)) }, desc = "Expenses, income and money received")
