@@ -34,8 +34,8 @@ class KeptTest {
     }
 
     @Test fun settingsStay() {
-        UiPrefs(PlatformContext(dir)).apply { set("look", "ocean"); set("look", "paper"); set("look.shade", "light"); set("look.shade", null) }
+        UiPrefs(PlatformContext(dir)).apply { set("look", "lines"); set("look", "flat"); set("look.shade", "light"); set("look.shade", null) }
         val again = PlatformContext(dir)
-        assertEquals("paper", UiPrefs(again).get("look")); assertFalse(again.prefs("lifora.ui").contains("look.shade"))
+        assertEquals("flat", UiPrefs(again).get("look")); assertFalse(again.prefs("lifora.ui").contains("look.shade"))
     }
 }

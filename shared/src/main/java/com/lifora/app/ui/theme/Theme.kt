@@ -72,7 +72,7 @@ data class LiforaColors(
     val pill: Color = Color(0x2EFFFFFF),
     val sheet: Color = Color(0xFF222226),
     val sheetClear: Color = Color(0xD1222227),
-    /** Two very soft lights behind the page (Modifier.ambient). */
+    /** Two very soft lights behind the page (Modifier.ambient), or nothing on a plain one. */
     val glowA: Color = Color(0x3D5B6E9C),
     val glowB: Color = Color(0x297A6A9E),
     /** A light page with dark words. */
@@ -137,7 +137,7 @@ private val type = Typography(
 @Composable
 fun LiforaTheme(clear: Boolean = false, content: @Composable () -> Unit) {
     val light = lightNow()
-    val c = remember(Appearance.look, light, Appearance.accent) { lookColors(Appearance.look, light, Appearance.accent) }
+    val c = remember(Appearance.look, light, Appearance.accent, Appearance.gradient) { Appearance.colorsOn(light) }
     val scheme = remember(c) { scheme(c) }
     androidx.compose.runtime.CompositionLocalProvider(LocalLiforaColors provides c) {
         MaterialTheme(colorScheme = scheme, typography = type, shapes = LiforaShapes) {

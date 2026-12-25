@@ -79,14 +79,15 @@ object Harness {
 
     fun session(): Session = Session(ctx)
 
-    /** Draw the README pages in another look: LIFORA_LOOK=ocean-light (or ocean-dark-pink with a main colour), into the folder looks/ocean-light. */
+    /** Draw the README pages in another look: LIFORA_LOOK=flat-light, flat-dark-pink with a main colour, glass-dark-pink-plain or -gradient with that background, into the folder looks/<name>. */
     val LOOK: String? = System.getenv("LIFORA_LOOK")?.lowercase()?.takeIf { it.isNotBlank() }
     fun wearLook() {
-        val (look, shade, accent) = (LOOK ?: "glass-dark").split("-") + listOf("", "")
+        val (look, shade, accent, page) = (LOOK ?: "glass-dark").split("-") + listOf("", "")
         val prefs = com.lifora.app.ui.shell.UiPrefs(ctx)
         Appearance.set(prefs, Look.entries.first { it.id == look })
         Appearance.set(prefs, Shade.entries.first { it.id == shade })
         Appearance.setAccent(prefs, Accent.entries.find { it.id == accent })
+        if (page.isNotEmpty()) Appearance.setGradient(prefs, page == "gradient")
     }
 
     /** Draw only some sizes: LIFORA_SHOT_DEVICES=galaxy_360,tablet_800 (all of them when not set). */

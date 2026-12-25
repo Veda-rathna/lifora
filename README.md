@@ -86,16 +86,15 @@ or on the Lock Screen of a model without one.
 
 ### Make it yours
 
-<img src="docs/screenshots/looks-readme.webp" alt="Home in all nine looks, some dark and some light" width="100%">
+<img src="docs/screenshots/looks-readme.webp" alt="Home in the three themes Glass, Flat and Lines, each in two colours, plain and as a gradient" width="100%">
 
-- **Nine looks**, each dark, light or following your device: Glass, Flat, Lines, Paper, Ocean, Aurora, Forest, Sunset and Royal
-- **Your colour in the whole app**: in Glass, Flat and Lines it fills pages, cards and bars, not only the buttons
+- **Three themes**, each dark, light or following your device: Glass, Flat and Lines
+- **Your colour in the whole app**: pages, cards and bars, not only the buttons
+- **Plain or gradient**: one even colour behind your pages, or one that runs softly into the next
 - **Your own colours** from a colour wheel, beside the ready ones
-- **The same look on every device**, carried by your own Google Drive if you connect it. You can switch this off
+- **The same theme on every device**, carried by your own Google Drive if you connect it. You can switch this off
 - **Tiles you can move** into your own order on every page
 - **A lock** with fingerprint, face or PIN, and **hidden** tasks and habits that only you can bring back
-
-<img src="docs/screenshots/whole-app-readme.webp" alt="Home in Glass, Flat and Lines, each filled with a main colour" width="100%">
 
 <img src="docs/screenshots/colours.webp" alt="Ready and own colours in Settings, and the colour wheel" width="100%">
 

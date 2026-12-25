@@ -108,7 +108,7 @@ internal enum class SPage(val key: String, val label: String, val icon: ImageVec
     AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
     CATEGORIES("categories", "Categories", Icons.Outlined.Sell, 1),
     TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
-    LOOK("look", "Look and colours", Icons.Outlined.Palette, 2),
+    LOOK("look", "Themes and colours", Icons.Outlined.Palette, 2),
     CURRENCY("currency", "Currency", Icons.Outlined.Payments, 2),
     LOCK("lock", "Lock and hidden", Icons.Outlined.Lock, 2),
     ASSISTANTS("assistants", "AI assistants", Icons.Outlined.AutoAwesome, 2, computer = true),

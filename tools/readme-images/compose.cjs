@@ -21,9 +21,7 @@ const panels = {
 }
 
 /** Home side by side in these looks, from left to right. */
-const LOOKS = ['glass-dark', 'paper-light', 'ocean-dark', 'sunset-light', 'forest-dark', 'aurora-light', 'flat-dark', 'ocean-light', 'royal-dark', 'lines-light', 'sunset-dark', 'forest-light']
-/** The same with a main colour that fills the whole app. */
-const FILLED = ['glass-dark-blue', 'flat-light-pink', 'lines-dark-teal', 'glass-light-green', 'flat-dark-orange', 'glass-light-purple']
+const LOOKS = ['glass-dark-teal-gradient', 'flat-light-pink-plain', 'lines-dark-green-plain', 'glass-light-purple-gradient', 'flat-dark-orange-plain', 'lines-dark-blue-gradient']
 
 // the status bar carries on the colours of the first line of pixels under it
 const statusBar = img => `<div class="status" style="background:url(${img}) 0 0 / 100% 30000%"><span>10:40</span><svg viewBox="0 0 62 18" width="62" height="18" fill="#fff">
@@ -80,8 +78,7 @@ async function main() {
       <div style="position:absolute;left:70px;top:80px">${desk('calendar', 1090)}</div>${float('focus-window', 470, 820, 560)}<div style="position:absolute;left:1380px;top:60px">${phone('timer-away', 350)}</div></div>`,
     colours: talk('#12a594', 'Any colour<br>you like', 'Pick a ready one, or make<br>your own on the colour wheel.', ['colours', 'colour-wheel']),
     'google-calendar-readme': talk('#3b6fdb', 'In Google<br>Calendar too', 'In a calendar of its own.<br>One button takes it all out.', ['../galaxy_360/google_calendar_off', '../galaxy_360/google_calendar_on']),
-    'looks-readme': `<div class="panel" style="--glow:#6b5bdb;flex-wrap:wrap;gap:36px 22px;padding:64px 0 70px">${LOOKS.map(look).join('')}</div>`,
-    'whole-app-readme': `<div class="panel" style="--glow:#c2477f;gap:22px;padding:64px 0 70px">${FILLED.map(look).join('')}</div>`,
+    'looks-readme': `<div class="panel" style="--glow:#6b5bdb;gap:22px;padding:64px 0 70px">${LOOKS.map(look).join('')}</div>`,
     'ai-assistants-readme': `<div class="panel" style="--glow:#b0603f;height:900px"><div class="side"><h2>Your AI<br>assistant,<br>your rules</h2><p>It plans in Lifora.<br>You choose what it sees,<br>and can undo its changes.</p></div>
       <div class="desk" style="position:absolute;left:660px;top:90px;width:1090px"><img src="${data(path.join(out, 'ai-assistants.webp'), 'image/webp')}"></div></div>`,
     update: `<div class="panel" style="--glow:#2f8f6b;height:860px"><div class="side small"><h2>A new version<br>in one press</h2><p>Lifora downloads it, checks it<br>and installs it.</p></div>

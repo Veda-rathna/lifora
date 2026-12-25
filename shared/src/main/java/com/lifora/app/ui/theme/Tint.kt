@@ -4,12 +4,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /*
- * A main colour in the looks Glass, Flat and Lines colours the whole app, the way Paper, Ocean and Aurora do: page, cards, bars, boxes, lines and words.
- * Each keeps its own way of doing it: Glass has two coloured lights behind the page, Flat is solid colour, Lines draws its edges in it.
+ * A main colour colours the whole app: page, cards, bars, boxes, lines and words. Each look keeps its own way of doing it: Flat is solid colour, Lines draws
+ * its edges in it. On a gradient two lights stand behind the page, one in the colour itself and one in the colour beside it on the wheel.
  */
 
-/** This look in the hue of [color]. A grey, black or white has no hue, so it leaves the page as it is. */
-internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
+/** This look in the hue of [color]. A plain page has only its own colour to show it, so it takes more of it than one with lights behind it. A grey, black or white has no hue, so it leaves the page as it is. */
+internal fun LiforaColors.tinted(look: Look, color: Color, gradient: Boolean): LiforaColors {
     val of = Hsv.of(color)
     // pale colours make a paler page; from a third of full strength on, all colours count the same
     val t = ((of.strength - .04f) / .3f).coerceIn(0f, 1f)
@@ -18,7 +18,7 @@ internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
     fun light(turn: Float, strength: Float, light: Float, alpha: Float) = Hsv(of.hue + turn, strength * t, light).color.copy(alpha = alpha)
 
     val c = if (light) copy(
-        // the darker green, amber and red of Ocean and Aurora: a coloured page is a little darker than a white one
+        // darker green, amber and red: a coloured page is a little darker than a white one
         ok = Color(0xFF0D5F34), warn = Color(0xFF714700), bad = Color(0xFFA61A24),
     ) else copy(bad = Color(0xFFFF8C8F), muted = Color(0xFFA8A8AF), faint = Color(0xFF909098))
     val page = when {
@@ -29,10 +29,13 @@ internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
         light && look == Look.LINES -> c.copy(bg = Color(0xFFF6F6F8), panel = Color(0xFFF6F6F8), glassClear = Color(0xFFF6F6F8), glassBar = Color(0xFFF6F6F8), glassMessage = Color(0xFFF6F6F8), sheet = Color(0xFFF6F6F8), sheetClear = Color(0xFFF6F6F8))
         // white cannot take a colour, and neither can black
         light -> c.copy(card = Color(0xF2FAFAFC))
+        !gradient && look == Look.FLAT -> c.copy(bg = Color(0xFF17171A), panel = Color(0xFF252529), card = Color(0xFF252529), panel2 = Color(0xFF28282D), panel3 = Color(0xFF333339), sheet = Color(0xFF1B1B1F), sheetClear = Color(0xFF1B1B1F))
+        !gradient && look == Look.LINES -> c.copy(bg = Color(0xFF151518), panel = Color(0xFF151518), glassClear = Color(0xFF151518), glassBar = Color(0xFF151518), glassMessage = Color(0xFF151518), sheet = Color(0xFF18181B), sheetClear = Color(0xFF18181B))
+        !gradient -> c.copy(bg = Color(0xFF1A1A1D), card = Color(0xE6212125))
         look == Look.FLAT -> c.copy(bg = Color(0xFF121214), panel = Color(0xFF1F1F22), card = Color(0xFF1F1F22), panel2 = Color(0xFF242428), panel3 = Color(0xFF303035), sheet = Color(0xFF17171A), sheetClear = Color(0xFF17171A))
         else -> c
     }
-    val s = if (light) .13f else when (look) { Look.FLAT -> .44f; Look.LINES -> .4f; else -> .4f }
+    val s = if (light) .13f else if (!gradient) .6f else if (look == Look.FLAT) .44f else .4f
     return with(page) {
         copy(
             bg = bg.to(s), panel = panel.to(s), panel2 = panel2.to(s), panel3 = panel3.to(s), card = card.to(s), sheet = sheet.to(s), sheetClear = sheetClear.to(s), bar = bar.to(s),
@@ -47,16 +50,21 @@ internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
                     it.copy(cardLine = edge.copy(alpha = .5f * by), line = edge.copy(alpha = .22f * by), line2 = edge.copy(alpha = .5f * by), rimHi = edge.copy(alpha = .62f * by), rimLo = edge.copy(alpha = .62f * by), pill = edge.copy(alpha = .26f * by), base = edge)
                 }
                 Look.FLAT -> it.copy(base = light(0f, if (light) .8f else .1f, if (light) .25f else 1f, 1f))
-                else -> it.copy(
-                    base = light(0f, if (light) .8f else .2f, if (light) .25f else 1f, 1f),
-                    // two greys, so the lights are as strong in yellow as in blue
-                    glowA = (if (light) Color(0x6BC2C2C2) else Color(0x4D565656)).to(if (light) .42f else .52f, -8f),
-                    glowB = (if (light) Color(0x5CCCCCCC) else Color(0x42525252)).to(if (light) .36f else .48f, 30f),
-                )
+                else -> it.copy(base = light(0f, if (light) .8f else .2f, if (light) .25f else 1f, 1f))
             }
-        }.let { if (look == Look.LINES) it else it.copy(line = it.base.copy(alpha = line.alpha), line2 = it.base.copy(alpha = line2.alpha)) }
+        }.let { if (look == Look.LINES) it else it.copy(line = it.base.copy(alpha = line.alpha), line2 = it.base.copy(alpha = line2.alpha)) }.let {
+            val (near, far) = beside(of.hue)
+            // greys, so the lights are as strong in yellow as in blue
+            it.copy(
+                glowA = (if (light) Color(0x6BC2C2C2) else Color(0x6B5C5C5C)).to(if (light) .5f else .8f, near),
+                glowB = (if (light) Color(0x5CC8C8C8) else Color(0x60585858)).to(if (light) .45f else .72f, far),
+            )
+        }
     }
 }
+
+/** How far the two lights of a gradient stand from [hue] on the wheel: teal goes to blue, purple to pink, orange to red, green to lime. */
+private fun beside(hue: Float): Pair<Float, Float> = when (hue) { in 10f..150f -> 6f to -34f; in 150f..200f -> 10f to 40f; in 240f..320f -> -6f to 48f; else -> -4f to 32f }
 
 /** [this] in another hue but exactly as light as before, so words stay as easy to read on it. Very light colours take less [strength] than asked. */
 private fun Color.dyed(hue: Float, strength: Float): Color {
