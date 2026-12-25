@@ -251,7 +251,7 @@ private fun FocusFace.tone(c: LiforaColors): Color = if (focus) c.accent else c.
 @Composable
 private fun FocusToggle(f: FocusFace, press: () -> Unit) =
     Box(Modifier.size(52.dp).clip(Corners.Pill).background(f.tone(Lc)).clickable(role = Role.Button, onClick = press).semantics { contentDescription = if (f.running) "Pause focus timer" else "Resume focus timer" }, contentAlignment = Alignment.Center) {
-        Icon(if (f.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(28.dp), tint = Lc.onAccent)
+        Icon(if (f.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(28.dp), tint = if (f.focus) Lc.onAccent else Lc.bg)
     }
 
 /** A round quiet button beside it. */

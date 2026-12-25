@@ -45,8 +45,8 @@ class LooksTest {
 
     /** A colour written in a page is right in one look and wrong in eleven others. */
     @Test fun noPageHasColoursOfItsOwn() {
-        // dark layers behind pop-ups, the shadow under a tile in the hand, colours given by the person, the red of Windows' close button
-        val fine = setOf("ExplainDialog.kt", "GuideHost.kt", "GlassParts.kt", "MoveWall.kt", "CalUi.kt", "Pickers.kt", "WindowBar.kt", "Glass.kt", "WidgetOptionsActivity.kt")
+        // dark layers behind pop-ups, the colour wheel, the shadow under a tile in the hand, colours given by the person, the red of Windows' close button
+        val fine = setOf("ExplainDialog.kt", "GuideHost.kt", "GlassParts.kt", "MoveWall.kt", "CalUi.kt", "Pickers.kt", "ColourWheel.kt", "WindowBar.kt", "Glass.kt", "WidgetOptionsActivity.kt")
         val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "settings.gradle.kts").exists() }
         val files = listOf("app/src/main/java", "shared/src/main/java", "phone/src/main/java", "ios/src/main/kotlin", "desktop/src/main/java").flatMap { java.io.File(root, it).walkTopDown().filter { f -> f.extension == "kt" && f.parentFile.name != "theme" } }
         assertTrue("looked in the wrong folder", files.size > 100)

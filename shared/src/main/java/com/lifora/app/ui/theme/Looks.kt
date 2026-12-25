@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.systemDark
 import com.lifora.app.ui.shell.UiPrefs
@@ -32,15 +33,60 @@ enum class Look(val id: String, val label: String, val about: String) {
 
 enum class Shade(val id: String, val label: String) { DARK("dark", "Dark"), LIGHT("light", "Light"), AUTO("auto", "Automatic") }
 
-/** A main colour of the person's own: the main button, ticks, bars. [dark] is drawn on dark pages, [light] on light ones. */
-enum class Accent(val id: String, val label: String, val dark: Color, val light: Color) {
-    BLUE("blue", "Blue", Color(0xFF8AB8FF), Color(0xFF1F5FC4)),
-    TEAL("teal", "Teal", Color(0xFF5ED6C8), Color(0xFF0B6F66)),
-    GREEN("green", "Green", Color(0xFF7FD694), Color(0xFF23703A)),
-    YELLOW("yellow", "Yellow", Color(0xFFF0C75E), Color(0xFF7D5700)),
-    ORANGE("orange", "Orange", Color(0xFFFFA76B), Color(0xFFA6440F)),
-    PINK("pink", "Pink", Color(0xFFFF9EC2), Color(0xFFB02A64)),
-    PURPLE("purple", "Purple", Color(0xFFC0A6FF), Color(0xFF6A3FC0)),
+/**
+ * A main colour: the main button, ticks, bars. [dark] is drawn on dark pages, [light] on light ones. The ready ones are [entries]; one the person made ([of] with
+ * "#3a7bd5") is the same on both, and [lookColors] makes it lighter or darker only where it could not be seen.
+ */
+data class Accent(val id: String, val label: String, val dark: Color, val light: Color = dark) {
+    /** Made by the person on the colour wheel. */
+    val own: Boolean get() = id.startsWith("#")
+
+    companion object {
+        val BLUE = Accent("blue", "Blue", Color(0xFF8AB8FF), Color(0xFF1F5FC4))
+        val TEAL = Accent("teal", "Teal", Color(0xFF5ED6C8), Color(0xFF0B6F66))
+        val GREEN = Accent("green", "Green", Color(0xFF7FD694), Color(0xFF23703A))
+        val YELLOW = Accent("yellow", "Yellow", Color(0xFFF0C75E), Color(0xFF7D5700))
+        val ORANGE = Accent("orange", "Orange", Color(0xFFFFA76B), Color(0xFFA6440F))
+        val PINK = Accent("pink", "Pink", Color(0xFFFF9EC2), Color(0xFFB02A64))
+        val PURPLE = Accent("purple", "Purple", Color(0xFFC0A6FF), Color(0xFF6A3FC0))
+        val entries = listOf(BLUE, TEAL, GREEN, YELLOW, ORANGE, PINK, PURPLE)
+
+        /** The main colour kept under [id]: a ready one, or one of the person's own. Null when it cannot be read. */
+        fun of(id: String?): Accent? = entries.find { it.id == id } ?: id?.lowercase()?.takeIf { HEX.matches(it) }?.let { hex ->
+            Color(0xFF000000 or hex.drop(1).toLong(16)).let { Accent(hex, Hsv.of(it).words(), it) }
+        }
+        fun of(color: Color): Accent = of("#" + (color.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0'))!!
+        private val HEX = Regex("#[0-9a-f]{6}")
+    }
+}
+
+/** A colour as the wheel sees it: [hue] 0..360 round it, [strength] 0..1 from the middle to the edge, [light] 0..1 on the slider. */
+data class Hsv(val hue: Float, val strength: Float, val light: Float) {
+    val color: Color get() = Color.hsv(((hue % 360f) + 360f) % 360f, strength.coerceIn(0f, 1f), light.coerceIn(0f, 1f))
+
+    /** What a person would call it. */
+    fun words(): String {
+        if (light < .12f) return "Black"
+        if (strength < .1f) return if (light > .93f) "White" else if (light > .7f) "Light grey" else if (light > .4f) "Grey" else "Dark grey"
+        val name = NAMES.last { hue >= it.first }.second
+        if (name == "orange" && light < .65f) return if (light < .4f) "Dark brown" else "Brown"
+        return (if (light < .6f) "Dark $name" else if (strength < .5f) "Light $name" else name).replaceFirstChar { it.uppercase() }
+    }
+
+    companion object {
+        private val NAMES = listOf(0f to "red", 10f to "orange", 43f to "yellow", 68f to "lime", 90f to "green", 160f to "teal", 185f to "sky blue", 208f to "blue", 250f to "purple", 290f to "pink", 345f to "red")
+
+        fun of(c: Color): Hsv {
+            val most = maxOf(c.red, c.green, c.blue); val span = most - minOf(c.red, c.green, c.blue)
+            val hue = when {
+                span < .0001f -> 0f
+                most == c.red -> 60 * ((c.green - c.blue) / span)
+                most == c.green -> 60 * ((c.blue - c.red) / span + 2)
+                else -> 60 * ((c.red - c.green) / span + 4)
+            }
+            return Hsv(if (hue < 0) hue + 360 else hue, if (most == 0f) 0f else span / most, most)
+        }
+    }
 }
 
 /** What the person chose. Kept on this device only, so the phone can be dark and the computer light. [load] runs before the first page is drawn. */
@@ -48,20 +94,42 @@ object Appearance {
     private const val LOOK = "look"
     private const val SHADE = "look.shade"
     private const val ACCENT = "look.accent"
+    private const val OWN = "look.custom"
+    /** So many colours of one's own fit in their row. */
+    const val ROOM = 8
 
     var look by mutableStateOf(Look.GLASS); private set
     var shade by mutableStateOf(Shade.DARK); private set
     /** Null: the look's own. */
     var accent by mutableStateOf<Accent?>(null); private set
+    /** The colours the person made on the wheel, in the order they were made. */
+    var own by mutableStateOf<List<Accent>>(emptyList()); private set
 
     fun load(prefs: UiPrefs) {
         look = Look.entries.find { it.id == prefs.get(LOOK) } ?: Look.GLASS
         shade = Shade.entries.find { it.id == prefs.get(SHADE) } ?: Shade.DARK
-        accent = Accent.entries.find { it.id == prefs.get(ACCENT) }
+        accent = Accent.of(prefs.get(ACCENT))
+        val kept = prefs.get(OWN).orEmpty().split(",").mapNotNull { Accent.of(it.trim()) }
+        own = (kept + listOfNotNull(accent)).filter { it.own }.distinct().take(ROOM)
     }
     fun set(prefs: UiPrefs, to: Look) { look = to; prefs.set(LOOK, to.id.takeIf { to != Look.GLASS }) }
     fun set(prefs: UiPrefs, to: Shade) { shade = to; prefs.set(SHADE, to.id.takeIf { to != Shade.DARK }) }
     fun setAccent(prefs: UiPrefs, to: Accent?) { accent = to; prefs.set(ACCENT, to?.id) }
+
+    /** Keeps [color] as one of the person's own and wears it: in the place of [old], or as a new one at the end. */
+    fun keep(prefs: UiPrefs, color: Color, old: Accent? = null) {
+        val new = Accent.of(color)
+        setOwn(prefs, if (old in own) own.map { if (it == old) new else it } else own + new)
+        setAccent(prefs, new)
+    }
+    /** Takes [gone] away; the look's own colour comes back if it was worn. Returns the way back. */
+    fun remove(prefs: UiPrefs, gone: Accent): () -> Unit {
+        val before = own; val worn = accent
+        setOwn(prefs, own - gone)
+        if (worn == gone) setAccent(prefs, null)
+        return { setOwn(prefs, before); setAccent(prefs, worn) }
+    }
+    private fun setOwn(prefs: UiPrefs, to: List<Accent>) { own = to.distinct().take(ROOM); prefs.set(OWN, own.joinToString(",") { it.id }.ifEmpty { null }) }
 
     fun isLight(systemDark: Boolean) = when (shade) { Shade.DARK -> false; Shade.LIGHT -> true; Shade.AUTO -> !systemDark }
     fun colors(systemDark: Boolean): LiforaColors = lookColors(look, isLight(systemDark), accent)
@@ -75,7 +143,16 @@ fun lightNow(): Boolean = Appearance.isLight(systemDark())
 fun lookColors(look: Look, light: Boolean, accent: Accent? = null): LiforaColors {
     val c = if (light) lightLook(look) else darkLook(look)
     if (accent == null) return c
+    if (accent.own) return c.wearing(accent.dark)
     return c.copy(accent = if (light) accent.light else accent.dark, onAccent = if (light) Color.White else Color(0xFF111113))
+}
+
+/** The look with any colour at all as its main colour: moved towards white on a dark page, or black on a light one, until it is seen everywhere; the words on it are the ones that can be read. */
+private fun LiforaColors.wearing(color: Color): LiforaColors {
+    val pages = listOf(bg, glowA.over(bg), glowB.over(bg))
+    val grounds = pages + pages.map { card.over(it) } + listOf(panel, sheet, glassBar, field.over(sheet), glass.over(card.over(bg)))
+    val seen = (0..50).map { lerp(color, if (light) Color.Black else Color.White, it / 50f) }.first { w -> grounds.all { contrast(w, it) >= 3.05f } }
+    return copy(accent = seen, onAccent = listOf(Color.White, Color(0xFF111113), Color.Black).first { contrast(it, seen) >= 4.5f })
 }
 
 private fun darkLook(look: Look): LiforaColors = when (look) {
