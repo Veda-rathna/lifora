@@ -16,6 +16,7 @@ const panels = {
   plan: { glow: '#3b5bdb', phones: ['home', 'tasks', 'calendar-3-days', 'calendar-month'] },
   money: { glow: '#1f9d63', phones: ['money', 'bills', 'budgets', 'net-worth'] },
   habits: { glow: '#7c4dff', phones: ['habits', 'focus', 'goals', 'insights'] },
+  'lock-repeat-donuts': { glow: '#4a55c9', phones: ['lock', 'repeating', 'expenses'] },
   assets: { glow: '#d9822b', phones: ['asset', 'renewals', 'add-menu'] },
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -119,6 +120,15 @@ class ReadmeShots {
     @Test fun bills() = page("bills", "money", "Bills")
     @Test fun budgets() = page("budgets", "money", "Budgets")
     @Test fun netWorth() { open("money", "Accounts"); tap(hasText("Net worth") and hasClickAction()); save("net-worth") }
+
+    @Test fun expenses() = page("expenses", "money", "Expenses")
+    @Test fun repeating() { open("money", "Bills"); tap(hasText("Repeating") and hasClickAction()); save("repeating") }
+    @Test fun lock() {
+        place("settings-top", "Settings")
+        rule.onAllNodes(hasText("Lock and hidden") and hasClickAction()).onFirst().performScrollTo().performClick()
+        rule.mainClock.advanceTimeBy(3000); rule.waitForIdle()
+        save("lock")
+    }
 
     @Test fun habits() = place("habits", "Habits")
     @Test fun goals() = place("goals", "Goals")
