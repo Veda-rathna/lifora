@@ -7,10 +7,10 @@ in the Keychain and draws the widgets.
 
 Apple lets everybody put a few apps of their own on their own iPhone. An app installed so works for **7 days**, then it has to be refreshed; the data stays. At most 3 such apps fit on an iPhone.
 
-1. Get `Lifora.ipa`: open the newest green run of [iPhone app](https://github.com/Veda-rathna/lifora/actions/workflows/iphone.yml), and under Artifacts download **Lifora-iPhone**. Unpack the zip.
+1. Download the `.ipa` file from the newest iPhone version on the [releases page](https://github.com/Veda-rathna/lifora/releases).
 2. On the PC install iTunes from [Apple's site](https://support.apple.com/en-us/106372) (not from the Microsoft Store) and [Sideloadly](https://sideloadly.io).
 3. Connect the iPhone by cable, unlock it and press Trust.
-4. Open Sideloadly, drag `Lifora.ipa` into it, type your Apple account and press Start.
+4. Open Sideloadly, drag the file into it, type your Apple account and press Start.
 5. On the iPhone: Settings, General, VPN & Device Management, your Apple account, Trust.
 6. On iOS 16 and newer also: Settings, Privacy & Security, Developer Mode, on. The iPhone starts again.
 
