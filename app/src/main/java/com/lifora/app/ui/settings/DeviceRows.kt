@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.platform.DEVICE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +45,8 @@ internal fun DeviceLastRows() {
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
     if (ask) ExplainDialog(
-        "Remove Lifora", "Android's page for Lifora opens next. Press Uninstall there. What is only on this phone goes with it; what is in your Google Drive stays.",
+        "Remove Lifora", "Android's page for Lifora opens next. Press Uninstall there. What is only on this $DEVICE goes with it; what is in your Google Drive stays.",
         "Continue", "Cancel", { ask = false; openAppSettings(ctx) }, { ask = false },
     )
-    ActionRow("Remove Lifora", { ask = true }, desc = "Uninstall it from this phone", danger = true)
+    ActionRow("Remove Lifora", { ask = true }, desc = "Uninstall it from this $DEVICE", danger = true)
 }

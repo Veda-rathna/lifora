@@ -178,7 +178,7 @@ private fun LinkRow(label: String, value: String, bad: Boolean = false, onClick:
         Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 34.dp else 48.dp).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        Text(label, Modifier.weight(1f).padding(vertical = Space.xs), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         Text(value, maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (bad) Lc.bad else Lc.ink)
         Icon(Icons.Outlined.ChevronRight, null, Modifier.width(18.dp), tint = Lc.muted)
     }

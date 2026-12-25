@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.goTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,19 +76,19 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     val shownView = kept(onPlace == place, view)
     GlassPage(shownView, header = {
         when {
-            onPlace == Place.HABITS && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW })
-            onPlace == Place.GOALS -> PageHeader("Goals", "New goal", { editGoal = NEW })
-            onPlace == Place.HABITS -> PageHeader("Habits")
-            onPlace == Place.FOCUS -> PageHeader("Focus")
-            else -> PageHeader("Progress")
+            onPlace == Place.HABITS && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW }, width = TrackMaxWidth)
+            onPlace == Place.GOALS -> PageHeader("Goals", "New goal", { editGoal = NEW }, width = TrackMaxWidth)
+            onPlace == Place.HABITS -> PageHeader("Habits", width = TrackMaxWidth)
+            onPlace == Place.FOCUS -> PageHeader("Focus", width = TrackMaxWidth)
+            else -> PageHeader("Progress", width = TrackMaxWidth)
         }
-        if (onPlace == Place.PROGRESS) Box(Modifier.widthIn(max = pageWidth(760.dp)).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(PROGRESS, shownView, { view = it }) }
+        if (onPlace == Place.PROGRESS) Box(Modifier.widthIn(max = TrackMaxWidth).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(PROGRESS, shownView, { view = it }) }
     }) { at, pad ->
         val list = rememberLazyListState()
         val columns = pageColumns()
         if (at == "goals") OnFocus(focus) { f ->
             val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true)
-            if (i >= 0) list.animateScrollToItem(i)
+            if (i >= 0) list.goTo(i)
         }
         ScrollBar(list)
         LazyColumn(

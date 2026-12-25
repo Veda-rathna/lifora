@@ -170,7 +170,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             if (inArea) state.lifeAreas.find { it.id == atArea }?.name ?: "Tasks" else "Tasks",
             if (tab == Inbox.TAB_PLANS && !inArea) "Import schedule" else "New task",
             { app.add = if (tab == Inbox.TAB_PLANS && !inArea) AddKind.IMPORT else AddKind.TASK },
-            onBack = if (inArea) ({ areaOpen = false }) else null,
+            onBack = if (inArea) ({ areaOpen = false }) else null, width = PageMaxWidth,
         )
         if (!inArea) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             OverflowTabs(

@@ -2,6 +2,7 @@
 
 package com.lifora.app.platform
 
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -25,6 +26,8 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.currentLocale
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
+import platform.UIKit.UIDevice
+import platform.UIKit.UIUserInterfaceIdiomPad
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
@@ -38,7 +41,9 @@ import java.util.Locale
 
 const val IS_COMPUTER = false
 /** What texts call this device. */
-const val DEVICE = "phone"
+val DEVICE: String get() = if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) "iPad" else "iPhone"
+/** Whether the person asked the iPhone ("Reduce Motion") for less movement: then what slides, grows or bounces is there at once, and fades stay. */
+fun lessMotion(): Boolean = UIAccessibilityIsReduceMotionEnabled()
 val APP_VERSION: String get() = info("CFBundleShortVersionString")
 
 /** A value of the app's Info.plist. */

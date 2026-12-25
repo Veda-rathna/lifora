@@ -1,6 +1,8 @@
 package com.lifora.app.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,14 +10,22 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.lifora.app.platform.lessMotion
 
 /** How long one page takes to fade into the next. The same everywhere: tabs, sections inside a page, and pages opened from a page. */
 const val PAGE_FADE_MS = 400
 val pageEnter = fadeIn(tween(PAGE_FADE_MS))
 val pageExit = fadeOut(tween(PAGE_FADE_MS))
+
+/** [spec] for something that slides, grows or bounces. With "Reduce Motion" on it is there at once; fades and colours do not need this. */
+fun <T> move(spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if (lessMotion()) snap() else spec
+
+/** Brings line [i] into view. */
+suspend fun LazyListState.goTo(i: Int) = if (lessMotion()) scrollToItem(i) else animateScrollToItem(i)
 
 /**
  * Fades from one [page] to the next inside a screen, as the tabs do; nothing moves while [page] stays the same.

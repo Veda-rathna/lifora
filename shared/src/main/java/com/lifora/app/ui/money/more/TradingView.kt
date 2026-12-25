@@ -110,7 +110,7 @@ fun TradingView() {
                         }
                     }
                 }
-                MoveWall("trading", listOfNotNull(holds, "bars" to { bars(Modifier.fillMaxWidth()) }, "insights" to { insights(Modifier.fillMaxWidth()) }), if (MoreWide) 2 else 1, lines = true)
+                MoveWall("trading", listOfNotNull(holds, "bars" to { bars(Modifier.fillMaxWidth()) }, "insights" to { insights(Modifier.fillMaxWidth()) }), if (MoreWide) 2 else 1)
             }
         }
     }

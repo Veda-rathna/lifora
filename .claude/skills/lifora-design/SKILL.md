@@ -60,6 +60,7 @@ Where one of the outside guides below says something else, Lifora's rule wins. T
 **Movement** (improve-animations)
 - A movement shows where something came from or that a tap was heard. What is seen a hundred times a day moves little or not at all.
 - Use the ones in `Motion.kt`. Every page fades; the page that is already open never moves. Something can be pressed while it still moves.
+- What slides, grows or bounces goes through `move(...)`, so it follows the iPhone's "Reduce Motion".
 - It ends quickly, and changes place, size or see-through, not the layout of the page around it.
 
 **Compose** (Jetpack Compose audit)

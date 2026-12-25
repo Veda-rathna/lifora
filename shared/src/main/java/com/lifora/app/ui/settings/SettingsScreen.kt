@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import androidx.compose.ui.unit.Dp
 import com.lifora.app.ui.components.CardTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -130,7 +131,7 @@ fun SettingsScreen(focus: String?) {
     Showing(if (page == null) Place.SETTINGS else null)
 
     if (IS_COMPUTER && screen().screenWidthDp >= 760) return SettingsBeside(page) { page = it }
-    PageFade(page) { at -> GlassPage(header = { PageHeader(at?.label ?: "Settings", onBack = if (at != null) ({ page = null }) else null) }) { pad ->
+    PageFade(page) { at -> GlassPage(header = { PageHeader(at?.label ?: "Settings", onBack = if (at != null) ({ page = null }) else null, width = if (IS_COMPUTER) Dp.Infinity else 760.dp) }) { pad ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
                 if (at == null) SettingsHome { page = it } else SettingsPage(at)
@@ -189,7 +190,7 @@ private fun VersionLine() {
     if (!IS_COMPUTER) {
         val web = androidx.compose.ui.platform.LocalUriHandler.current
         // openUri throws where there is no browser
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GhostButton("Privacy policy", { runCatching { web.openUri(PRIVACY) } }) }
+        Box(Modifier.fillMaxWidth().padding(top = Space.xs), contentAlignment = Alignment.Center) { GhostButton("Privacy policy", { runCatching { web.openUri(PRIVACY) } }) }
     }
 }
 

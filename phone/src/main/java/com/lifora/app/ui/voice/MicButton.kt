@@ -1,5 +1,6 @@
 package com.lifora.app.ui.voice
 
+import com.lifora.app.platform.DEVICE
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,13 +46,13 @@ import com.lifora.app.ui.theme.Lc
 /** Wording of the mic (src/MicButton.tsx, src/voice.tsx); what names the phone's own things comes from each app's SpeechSession.kt. */
 object MicTexts {
     const val EXPLAIN_TITLE = "Use the microphone?"
-    const val EXPLAIN_BODY = MIC_EXPLAIN
+    val EXPLAIN_BODY get() = MIC_EXPLAIN
     const val NO_SUPPORT = "Use the mic key on your keyboard to speak"
     const val QUIET = "Didn't catch that, try again"
     const val OTHER = "Could not listen. Check your connection and try again, or type it."
-    const val LANGUAGE = MIC_LANGUAGE
+    val LANGUAGE get() = MIC_LANGUAGE
     const val BLOCKED_TITLE = "Microphone is blocked"
-    const val BLOCKED_BODY = "To use your voice, allow the microphone for Lifora: open the app's settings on your phone, set Microphone to Allow, then try again."
+    val BLOCKED_BODY get() = "To use your voice, allow the microphone for Lifora: open the app's settings on your $DEVICE, set Microphone to Allow, then try again."
     /** Same name the web keeps in localStorage ("mic explained once"). */
     const val EXPLAINED_KEY = "remember.micExplained"
 }

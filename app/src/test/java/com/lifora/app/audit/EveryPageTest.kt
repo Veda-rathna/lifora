@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.lifora.app.platform.DEVICE
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
 import com.lifora.app.shots.Harness
@@ -138,6 +139,12 @@ class EveryPageTest {
             rows("$name $s") { open(); go() }
             val sides = nodes(isRadio).filter { it.boundsInRoot.top < it.root().size.height * (if (rule.activity.resources.configuration.screenHeightDp < 500) .5f else .12f) }.map { names(it).first() to (it.config.getOrNull(SemanticsProperties.Selected) == true) }
             for ((side, on) in sides) if (!on && !side.first().isDigit()) step("$name $s $side") { tap(isRadio and hasText(side)); look("$name $s $side"); adds("$name $s $side") }
+            // where the sides do not fit beside each other they are a list to choose from, with the open one's name on it
+            val list = SemanticsMatcher("sides as a list") { n -> names(n).any { it == "Choose: $s" } } and hasClickAction()
+            if (exists(list)) {
+                tap(list); val all = choices(); closeAll()
+                for (side in all) if (side != s) step("$name $s $side") { open(); go(); tap(list); tap(inDialog(hasText(side) and hasClickAction())); look("$name $s $side"); adds("$name $s $side") }
+            }
         }
     }
 
@@ -189,8 +196,18 @@ class EveryPageTest {
         var title = false
         each(plain) { if (it.config.contains(SemanticsProperties.Heading)) title = true }
         if (!title && !page.endsWith(", menu")) found += "NO TITLE\t$page\tno words marked as heading()"
+        // the calendar's title is the date between its arrows
+        if (dialogs() == 0 && !page.startsWith("Calendar")) level(page)
         val picture = picture(page)
         each(plain) { words(page, it, picture) }
+    }
+
+    /** The title of a page stands over the left edge of what is below it, also on a wide screen. */
+    private fun level(page: String) {
+        val title = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).firstOrNull { !it.boundsInRoot.isEmpty } ?: return
+        val first = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && names(it).none { n -> n in bar } }.minOfOrNull { it.boundsInRoot.left } ?: return
+        val apart = ((title.boundsInRoot.left - first) / rule.activity.resources.displayMetrics.density).toInt()
+        if (kotlin.math.abs(apart) > 24) found += "TITLE ASIDE\t$page\t$apart dp from the left edge of the tabs"
     }
 
     /** What can be pressed: big enough, inside the screen, with a name and a role for TalkBack. */
@@ -218,6 +235,7 @@ class EveryPageTest {
         if (b.width <= 1 || b.height <= 1 || generateSequence(n) { it.parent }.any { !it.layoutInfo.isPlaced }) return
         val text = l.layoutInput.text.text
         val short = text.replace('\n', ' ').take(80)
+        if (DEVICE != "phone" && Regex("""\b(this|your|the) phone\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) found += "WRONG DEVICE\t$page\t$short"
         val sp = l.layoutInput.style.fontSize.value
         val lines = 0 until l.lineCount
         val whole = b.height >= n.size.height - 1 && b.width >= n.size.width - 1

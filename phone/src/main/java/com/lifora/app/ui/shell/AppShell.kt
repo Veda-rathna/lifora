@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.ui.components.move
 import androidx.compose.runtime.mutableIntStateOf
 import com.lifora.app.ui.components.pageExit
 import com.lifora.app.ui.components.pageEnter
@@ -131,7 +132,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
     val wide = config.screenWidthDp >= 600
     val short = config.screenHeightDp < 500
     val spot = remember(app) { FocusSpot(app) }
-    val topRoom by animateDpAsState(if (spot.docked) ISLAND else 0.dp, tween(220), label = "room for the timer")
+    val topRoom by animateDpAsState(if (spot.docked) ISLAND else 0.dp, move(tween(220)), label = "room for the timer")
     var moreOpen by remember { mutableStateOf(false) }
 
     LeaveOnBack(app, atStart = tab == Tab.HOME && nav.previousBackStackEntry == null)
@@ -266,8 +267,8 @@ private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
         if (first) { first = false; return@LaunchedEffect }
         saying = true; kotlinx.coroutines.delay(1700); saying = false
     }
-    val pos = animateFloatAsState(current.toFloat(), spring(dampingRatio = .9f, stiffness = 380f), label = "pos")
-    val open = animateFloatAsState(if (saying) 1f else 0f, spring(dampingRatio = 1f, stiffness = 300f), label = "open")
+    val pos = animateFloatAsState(current.toFloat(), move(spring(dampingRatio = .9f, stiffness = 380f)), label = "pos")
+    val open = animateFloatAsState(if (saying) 1f else 0f, move(spring(dampingRatio = 1f, stiffness = 300f)), label = "open")
     fun near(i: Int) = (1f - kotlin.math.abs(i - pos.value)).coerceIn(0f, 1f)
     fun edges(width: Float) = tabEdges(n, width, pos.value.coerceIn(0f, n - 1f), open.value.coerceIn(0f, 1f))
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {

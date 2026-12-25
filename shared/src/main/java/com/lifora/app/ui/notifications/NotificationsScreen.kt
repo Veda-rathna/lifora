@@ -97,7 +97,7 @@ fun NotificationsScreen(focus: String?) {
         app.go(when (kind) { "backup" -> Tab.SETTINGS; "task" -> Tab.TASKS; "subscription", "income", "budget" -> Tab.MONEY; else -> Tab.ASSETS }, focusId)
     }
 
-    GlassPage(header = { PageHeader("Notifications", showBell = false) }) { pad ->
+    GlassPage(header = { PageHeader("Notifications", showBell = false, width = pageWidth(720.dp)) }) { pad ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val rows = rememberLazyListState()
             ScrollBar(rows)
