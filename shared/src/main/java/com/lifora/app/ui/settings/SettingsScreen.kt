@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
@@ -102,6 +103,7 @@ import kotlinx.coroutines.withContext
 internal enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int) {
     NOTIFY("notifications", "Notifications", Icons.Outlined.Notifications, 0),
     PLANNING("planning", "Planning", Icons.Outlined.Schedule, 0),
+    GOOGLE_CALENDAR("google-calendar", "Google Calendar", Icons.Outlined.Event, 0),
     AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
     CATEGORIES("categories", "Categories", Icons.Outlined.Sell, 1),
     TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
@@ -209,6 +211,7 @@ private fun SettingsPage(page: SPage) {
             }
         }
         SPage.PLANNING -> PlanSettings()
+        SPage.GOOGLE_CALENDAR -> GoogleCalendarSettings()
         SPage.AREAS -> AreaSettings()
         SPage.CATEGORIES -> CategorySettings()
         SPage.TEMPLATES -> TemplateSettings()
@@ -326,7 +329,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
         }
         ActionRow("Erase all data", {
             app.scope.launch {
-                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in Lifora is erased from this $DEVICE." else "Everything in Lifora is erased, here, in your Google Drive and on your other devices.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
+                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in Lifora is erased from this $DEVICE." else "Everything in Lifora is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The Lifora calendar in Google Calendar goes too.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
                     app.session.erase()
                     app.toast("All data erased")
                 }

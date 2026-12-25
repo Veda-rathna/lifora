@@ -26,12 +26,14 @@ interface GoogleAccess {
         data class Ask(val page: PendingIntent) : Step
     }
 
-    /** Starts connecting. [email]: the account to use again; null lets the person pick one. */
-    suspend fun begin(email: String?): Step
+    /** Starts connecting. [email]: the account to use again; null lets the person pick one. [calendar]: ask for Google Calendar as well. */
+    suspend fun begin(email: String?, calendar: Boolean): Step
     /** The answer of the page from [begin]. */
     fun finish(answer: Intent?): String
     /** A token for [email] without showing anything. Throws [ApiError.SIGN_IN] when the person has to agree again. */
     suspend fun token(email: String): String
+    /** As [token], and it may be used for Lifora's calendar. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
+    suspend fun calendarToken(email: String): String
     /** Google refused [token]: the next one must be new. */
     suspend fun forget(token: String)
     /** Signed out. Google Play services keeps the permission, there is nothing to forget here. */
@@ -42,14 +44,14 @@ interface GoogleAccess {
 class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     private val client by lazy { Identity.getAuthorizationClient(context) }
 
-    private fun request(email: String?) = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE))).apply {
+    private fun request(email: String?, calendar: Boolean) = AuthorizationRequest.builder().setRequestedScopes(listOfNotNull(Scope(SCOPE), if (calendar) Scope(CALENDAR) else null)).apply {
         if (email != null) setAccount(Account(email, "com.google")) else setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT)
     }.build()
 
-    private suspend fun authorize(email: String?) = try { client.authorize(request(email)).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
+    private suspend fun authorize(email: String?, calendar: Boolean = false) = try { client.authorize(request(email, calendar)).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
 
-    override suspend fun begin(email: String?): GoogleAccess.Step {
-        val r = authorize(email)
+    override suspend fun begin(email: String?, calendar: Boolean): GoogleAccess.Step {
+        val r = authorize(email, calendar)
         val page = r.pendingIntent
         return if (r.hasResolution() && page != null) GoogleAccess.Step.Ask(page) else GoogleAccess.Step.Token(checked(r))
     }
@@ -60,6 +62,12 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     override suspend fun token(email: String): String {
         val r = authorize(email)
         if (r.hasResolution()) throw ApiError.signIn()
+        return r.accessToken ?: throw ApiError.signIn()
+    }
+
+    override suspend fun calendarToken(email: String): String {
+        val r = authorize(email, calendar = true)
+        if (r.hasResolution() || CALENDAR !in r.grantedScopes) throw ApiError.signIn()
         return r.accessToken ?: throw ApiError.signIn()
     }
 
@@ -74,6 +82,8 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     companion object {
         /** Only Lifora's own hidden folder, none of the person's files. */
         const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        /** Making calendars of its own and filling them. It does not open any other calendar of the person, not even for reading. */
+        const val CALENDAR = "https://www.googleapis.com/auth/calendar.app.created"
 
         /** Anything Play services throws that is not one of its own errors (it is being updated, was stopped...): the app must go on without Drive. */
         private fun unknown() = ApiError(500, "Google did not answer as expected. Please try again.")

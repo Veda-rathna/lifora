@@ -17,8 +17,8 @@ fun ShellHooks() {
     val app = LocalApp.current
     DisposableEffect(app) { app.net.start(); onDispose { app.net.stop() } }
 
-    val google = rememberGoogleConnect(app.session) { e -> app.toast(e?.message ?: "Google Drive connected") }
-    app.connectDrive = { google.start(app.user.email.ifEmpty { null }) }
+    val google = rememberGoogleConnect(app.session) { e -> app.connected(e) }
+    app.connectGoogle = { calendar -> google.start(app.user.email.ifEmpty { null }, calendar) }
     LaunchedEffect(google.busy) { app.connecting = google.busy }
 
     LaunchedEffect(app) { app.net.backOnline.collect { app.session.sync() } }

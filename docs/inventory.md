@@ -1,7 +1,7 @@
 # Lifora — native Android port: feature inventory (definition of done)
 
 > **Since 3.0.0** the app is separate from the web app. Sign-in and accounts (0.4 to 0.6), the cloud store, attachments on the server and Google Calendar (8.8, 13.4)
-> as described here are the web's; the app has [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md) instead.
+> as described here are the web's; the app has [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md) and [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md) instead.
 
 Source of truth: the web app in `src/` (React/Preact + TypeScript). This document lists every screen, sheet,
 dialog, form, action, user-facing string and lib call that the Kotlin + Jetpack Compose app must reproduce.

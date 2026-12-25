@@ -450,6 +450,24 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 @Serializable data class NetWorthSnap(val id: String, val date: String, val total: Double, val assets: Double, val liabilities: Double, val parts: Map<String, Double> = emptyMap(), val manual: Boolean? = null)
 @Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "")
 
+/**
+ * A calendar Lifora made in the person's Google Calendar ([com.lifora.app.data.CalendarSync]). It is a list with ids, not a setting, so that two devices never lose sight of one:
+ * without its id Lifora could not take it away again.
+ */
+@Serializable data class GoogleCalendar(
+    val id: String,
+    /** false = paused: what is there stays, nothing is changed */
+    val on: Boolean = true,
+    /** everything in it is to be deleted; stays true until Google has done it */
+    val remove: Boolean? = null,
+    /** tasks with a date but no time, too */
+    val days: Boolean = true,
+    /** bills, renewals, services and warranties, too */
+    val bills: Boolean = false,
+    /** the time zone of the times in it. Fixed, so that two devices in different zones do not keep moving everything. */
+    val zone: String,
+)
+
 @Serializable data class State(
     val version: JInt = 1,
     val categories: List<Category> = emptyList(),
@@ -477,6 +495,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val goals: List<Goal> = emptyList(),
     val lifeAreas: List<LifeArea> = emptyList(),
     val templates: List<TaskTemplate> = emptyList(),
+    val googleCalendars: List<GoogleCalendar> = emptyList(),
     val settings: Settings = Settings(),
     /** Choices each device keeps for itself but passes on to the others (ui/shell/SharedChoices.kt). */
     val choices: List<Choice> = emptyList(),
