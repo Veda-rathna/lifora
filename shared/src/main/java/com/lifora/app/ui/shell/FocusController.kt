@@ -55,9 +55,11 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
     /** Pause or go on. */
     fun press() { if (timer.running) pause() else start() }
 
-    /** Lengths the person saved, in minutes, shortest first. Kept on this device. */
-    var saved by mutableStateOf(prefs.get("$key.saved")?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty())
+    /** Lengths the person saved, in minutes, shortest first. The person's other devices get them too ([SharedChoices]). */
+    var saved by mutableStateOf(readSaved())
         private set
+    private fun readSaved() = prefs.get("$key.saved")?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty()
+    fun loadSaved() { saved = readSaved() }
 
     fun saveLength(min: Int) = keep((saved + min).distinct().sorted())
     fun forgetLength(min: Int) = keep(saved - min)

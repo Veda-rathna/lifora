@@ -11,8 +11,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 /** Small settings kept in one JSON file, with the calls of Android's SharedPreferences that the shared code uses. */
 class Prefs(private val file: File) {
@@ -50,6 +48,6 @@ class Prefs(private val file: File) {
         file.parentFile.mkdirs()
         val tmp = File(file.path + ".tmp")
         tmp.writeText(Json.encodeToString(JsonObject.serializer(), JsonObject(map)))
-        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
-    }.isSuccess
+        moveOver(tmp, file)
+    }.getOrDefault(false)
 }
