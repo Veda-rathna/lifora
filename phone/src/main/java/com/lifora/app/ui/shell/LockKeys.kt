@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.platform.DEVICE
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,7 @@ internal fun LockKeys(session: Session) {
     if (unlock.ready) PrimaryButton("Unlock", { scope.launch { ask() } }, Modifier.fillMaxWidth())
     else {
         // only who knows the screen lock can take it off, so nobody is kept out for it
-        Text("This phone has no screen lock any more, so there is nothing to ask for.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.Center)
+        Text("This $DEVICE has no screen lock any more, so there is nothing to ask for.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.Center)
         PrimaryButton("Open Lifora", { AppLock.open() }, Modifier.fillMaxWidth())
     }
 }

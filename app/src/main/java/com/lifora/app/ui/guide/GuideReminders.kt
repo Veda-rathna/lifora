@@ -1,5 +1,6 @@
 package com.lifora.app.ui.guide
 
+import com.lifora.app.platform.DEVICE
 import android.content.Context
 import android.Manifest
 import android.content.Intent
@@ -55,7 +56,7 @@ internal fun ColumnScope.GuideReminders(on: Boolean, onChange: (Boolean) -> Unit
         PrimaryButton("Turn on reminders", {
             if (Build.VERSION.SDK_INT >= 33 && !blocked) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else openSettings()
         }, icon = Icons.Outlined.Notifications)
-        if (blocked) Text("Blocked on this device. Allow notifications for Lifora in the phone settings.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        if (blocked) Text("Blocked on this device. Allow notifications for Lifora in the $DEVICE settings.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     }
 }
 

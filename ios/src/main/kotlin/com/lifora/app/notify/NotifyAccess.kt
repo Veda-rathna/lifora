@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import com.lifora.app.platform.DEVICE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -34,11 +35,11 @@ class NotifyAccess internal constructor(context: PlatformContext, private val to
     @Composable
     fun Host() {
         if (explaining) ExplainDialog(
-            "Turn on alerts for this device?", "Reminders, the morning brief and bill alerts, even when Lifora is closed. Your phone asks once next: choose Allow.", "Continue", "Not now",
-            { explaining = false; PhoneNotes.ask { ok -> if (ok) enable() else toast("Notifications are blocked. Allow them for Lifora in your phone's settings.") } }, { explaining = false },
+            "Turn on alerts for this device?", "Reminders, the morning brief and bill alerts, even when Lifora is closed. Your $DEVICE asks once next: choose Allow.", "Continue", "Not now",
+            { explaining = false; PhoneNotes.ask { ok -> if (ok) enable() else toast("Notifications are blocked. Allow them for Lifora in your $DEVICE's settings.") } }, { explaining = false },
         )
         if (howToAllow) ExplainDialog(
-            "Allow notifications", "Open Lifora's page in your phone's settings, turn notifications on, then come back and turn alerts on.", "Open settings", "Not now",
+            "Allow notifications", "Open Lifora's page in your $DEVICE's settings, turn notifications on, then come back and turn alerts on.", "Open settings", "Not now",
             { howToAllow = false; openSettings() }, { howToAllow = false },
         )
     }

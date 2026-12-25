@@ -92,7 +92,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
     val lr = Engine.latestReading(asset)
     val unit = asset.meterUnit?.takeIf { it.isNotEmpty() }
 
-    GlassPage(header = { PageHeader(asset.name, "New schedule", { modal = DetailModal.NewSchedule }, onBack = onBack) }) { pad ->
+    GlassPage(header = { PageHeader(asset.name, "New schedule", { modal = DetailModal.NewSchedule }, onBack = onBack, width = PageMaxWidth) }) { pad ->
         val list = rememberLazyListState()
         ScrollBar(list)
         androidx.compose.foundation.lazy.LazyColumn(

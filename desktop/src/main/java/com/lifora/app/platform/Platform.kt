@@ -30,6 +30,8 @@ const val DEVICE = "computer"
 
 /** Written by the build: the version and the Google client (desktop/build.gradle.kts). */
 internal val BUILD = Properties().apply { Prefs::class.java.getResourceAsStream("/lifora.properties")?.use { load(it) } }
+/** Always false: only the iPhone tells its apps to move less. */
+fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BUILD.getProperty("version", "")
 
 /** A mouse is exact, so rows are lower than on a phone and more fits in the window. */

@@ -1,5 +1,6 @@
 package com.lifora.app.widget
 
+import com.lifora.app.platform.DEVICE
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -182,7 +183,7 @@ private fun Setting(opt: Opt, kind: WidgetKind, o: WidgetOptions, st: State?, se
         Opt.WEEK_DOTS -> ToggleRow("Show the last 7 days", o.weekDots, { set(o.copy(weekDots = it)) })
         Opt.HIDE_DONE -> ToggleRow("Hide habits that are done", o.hideDone, { set(o.copy(hideDone = it)) })
         Opt.CAL_HABITS -> ToggleRow("Show habits", o.calHabits, { set(o.copy(calHabits = it)) })
-        Opt.HIDE_MONEY -> ToggleRow("Hide amounts", o.hideMoney, { set(o.copy(hideMoney = it)) }, sub = "Anyone who sees your phone can read a widget")
+        Opt.HIDE_MONEY -> ToggleRow("Hide amounts", o.hideMoney, { set(o.copy(hideMoney = it)) }, sub = "Anyone who sees your $DEVICE can read a widget")
         Opt.TILES -> Field("Numbers") {
             Choices(WidgetOptions.TILES, o.tiles.toSet(), WidgetOptions.TILES.size, 1) { on -> set(o.copy(tiles = WidgetOptions.TILES.map { it.first }.filter { it in on })) }
         }

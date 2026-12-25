@@ -19,7 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
@@ -38,14 +40,15 @@ import androidx.compose.runtime.getValue
  * The header every page shares (App.tsx app-head): title, sync chip, search, bell with unread
  * count, and the page's own add button (a round "+" with [addLabel] as its accessible name).
  * [voice]: a mic for money entries beside it.
+ * [width]: how wide the page below is at most, so that on a tablet the title and the buttons stand over its two edges.
  */
 @Composable
-fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, showBell: Boolean = true, onBack: (() -> Unit)? = null, voice: Boolean = false) {
+fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, showBell: Boolean = true, onBack: (() -> Unit)? = null, voice: Boolean = false, width: Dp = Dp.Infinity) {
     val app = LocalApp.current
     val state = appState()
     val status by app.store.status.collectAsState()
     val unread = state.notifications.count { !it.read && (it.snoozedUntil == null || it.snoozedUntil <= com.lifora.app.domain.Dates.today()) }
-    Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 12.dp else 20.dp, end = 13.dp, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.widthIn(max = width).fillMaxWidth().padding(start = if (onBack != null) 12.dp else 20.dp, end = 13.dp, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (onBack != null) GlassIconButton(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack, Modifier.padding(end = 6.dp))
         val big = MaterialTheme.typography.headlineMedium
         // a long name gets smaller beside the buttons, it is never cut

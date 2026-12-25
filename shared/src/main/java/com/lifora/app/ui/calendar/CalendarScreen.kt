@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.components.move
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import com.lifora.app.ui.components.FixedWords
@@ -377,10 +378,10 @@ private fun firstPick(cursor: String, ref: String) = if (ref.take(7) == cursor.t
 /** Comes in and goes with a soft growth, making room for itself. */
 @Composable
 private fun RowScope.Appear(on: Boolean, content: @Composable () -> Unit) {
-    val grow = spring<androidx.compose.ui.unit.IntSize>(Spring.DampingRatioNoBouncy, 500f)
+    val grow = move(spring<androidx.compose.ui.unit.IntSize>(Spring.DampingRatioNoBouncy, 500f))
     AnimatedVisibility(
-        on, enter = expandHorizontally(grow, Alignment.Start, clip = false) + fadeIn(tween(220, 60)) + scaleIn(spring(.62f, 420f), .5f),
-        exit = shrinkHorizontally(grow, Alignment.Start, clip = false) + fadeOut(tween(120)) + scaleOut(tween(160), .6f), label = "today",
+        on, enter = expandHorizontally(grow, Alignment.Start, clip = false) + fadeIn(tween(220, 60)) + scaleIn(move(spring(.62f, 420f)), .5f),
+        exit = shrinkHorizontally(grow, Alignment.Start, clip = false) + fadeOut(tween(120)) + scaleOut(move(tween(160)), .6f), label = "today",
     ) { content() }
 }
 

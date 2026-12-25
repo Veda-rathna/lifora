@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.components.move
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -83,7 +84,7 @@ internal class Slide(private val scope: CoroutineScope, private val onStep: (Int
         job = scope.launch {
             val from = pos
             var done = 0f
-            animate(from, to, speed, spring(Spring.DampingRatioNoBouncy, stiffness, .0005f)) { v, s -> by(v - from - done); done = v - from; speed = s }
+            animate(from, to, speed, move(spring(Spring.DampingRatioNoBouncy, stiffness, .0005f))) { v, s -> by(v - from - done); done = v - from; speed = s }
             rest()
         }
     }

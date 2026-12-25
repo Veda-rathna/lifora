@@ -2,6 +2,7 @@
 
 package com.lifora.app.data
 
+import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.platform.SwiftParts
 import com.lifora.app.platform.info
@@ -74,7 +75,7 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     private val anchor = Anchor()
 
     override suspend fun signIn(email: String?): String {
-        if (!clientId.endsWith(CLIENT_END)) throw ApiError(501, "Google sign-in is not set up for this version of Lifora yet. You can use Lifora on this phone meanwhile.")
+        if (!clientId.endsWith(CLIENT_END)) throw ApiError(501, "Google sign-in is not set up for this version of Lifora yet. You can use Lifora on this $DEVICE meanwhile.")
         val scheme = "com.googleusercontent.apps." + clientId.removeSuffix(CLIENT_END)
         val back = "$scheme:/signin"
         val verifier = random(); val state = random()
@@ -130,7 +131,7 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
             code in 200..299 -> o ?: JsonObject(emptyMap())
             // the permission was taken back, or ended (after 7 days while the Google project is in "Testing")
             o?.text("error") == "invalid_grant" -> throw ApiError.signIn()
-            o?.text("error") in listOf("invalid_client", "unauthorized_client") -> throw ApiError(501, "Google does not know this version of Lifora. Your data on this phone is safe.")
+            o?.text("error") in listOf("invalid_client", "unauthorized_client") -> throw ApiError(501, "Google does not know this version of Lifora. Your data on this $DEVICE is safe.")
             o == null -> throw ApiError.offline() // not Google: a Wi-Fi sign-in page, a proxy
             else -> throw ApiError(code, "Google did not answer as expected ($code). Please try again.")
         }

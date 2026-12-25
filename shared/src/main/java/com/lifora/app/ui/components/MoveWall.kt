@@ -218,7 +218,7 @@ private class Mover(private val scope: CoroutineScope) {
         way = 0f
         glide?.cancel()
         glide = scope.launch {
-            animate(0f, 1f, animationSpec = tween(260, easing = FastOutSlowInEasing)) { v, _ -> way = v }
+            animate(0f, 1f, animationSpec = move(tween(260, easing = FastOutSlowInEasing))) { v, _ -> way = v }
             if (held == null) top = null
         }
     }

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.ui.components.move
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -125,11 +126,11 @@ class FocusSpot(private val app: AppController) {
 fun FocusFloat(app: AppController, spot: FocusSpot, room: PaddingValues, message: Boolean, look: @Composable () -> Modifier) {
     // pixels it can move, known once it is measured
     val free = remember { intArrayOf(1, 1) }
-    val up by animateDpAsState(if (message && spot.at.y > .85f) 64.dp else 0.dp, tween(220), label = "make room")
+    val up by animateDpAsState(if (message && spot.at.y > .85f) 64.dp else 0.dp, move(tween(220)), label = "make room")
     LaunchedEffect(app.focusAway, app.tab) { spot.open = false }
     BackHandler(spot.open && app.focusAway) { spot.open = false }
     if (spot.open && app.focusAway) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { spot.open = false } })
-    AnimatedVisibility(app.focusAway, Modifier.fillMaxSize().padding(room), enter = fadeIn(tween(200)) + scaleIn(tween(200), .9f), exit = fadeOut(tween(150)) + scaleOut(tween(150), .9f)) {
+    AnimatedVisibility(app.focusAway, Modifier.fillMaxSize().padding(room), enter = fadeIn(tween(200)) + scaleIn(move(tween(200)), .9f), exit = fadeOut(tween(150)) + scaleOut(move(tween(150)), .9f)) {
         Box(Modifier.layout { bar, c ->
             val p = bar.measure(c.copy(minWidth = 0, minHeight = 0))
             free[0] = c.maxWidth - p.width; free[1] = c.maxHeight - p.height
@@ -137,7 +138,7 @@ fun FocusFloat(app: AppController, spot: FocusSpot, room: PaddingValues, message
         }.pointerInput(Unit) {
             detectDragGestures(onDragEnd = spot::leave, onDragCancel = spot::leave) { change, by -> change.consume(); spot.move(spot.at.moved(by.x, by.y, free[0], free[1])) }
         }.then(look())) {
-            AnimatedContent(spot.open, transitionSpec = { fadeIn(tween(180, 90)) togetherWith fadeOut(tween(90)) using SizeTransform(clip = false) { _, _ -> spring(.82f, 420f) } }, contentAlignment = Alignment.TopCenter, label = "island") { open ->
+            AnimatedContent(spot.open, transitionSpec = { fadeIn(tween(180, 90)) togetherWith fadeOut(tween(90)) using SizeTransform(clip = false) { _, _ -> move(spring(.82f, 420f)) } }, contentAlignment = Alignment.TopCenter, label = "island") { open ->
                 val f = app.focus; val face = f.face()
                 if (open) FocusCard(face, FocusDo(f::press, f::end, { app.open(Place.FOCUS) }, { spot.open = false }), Modifier.widthIn(max = 340.dp).height(FOCUS_CARD), "Close")
                 else FocusPill(face) { spot.open = true }

@@ -69,7 +69,7 @@ import com.lifora.app.ui.theme.Corners
 @Composable
 fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val c = Lc
-    val at by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = .7f, stiffness = 480f), label = "switch")
+    val at by animateFloatAsState(if (checked) 1f else 0f, move(spring(dampingRatio = .7f, stiffness = 480f)), label = "switch")
     val mid = 1f - kotlin.math.abs(at.coerceIn(0f, 1f) * 2f - 1f)
     Box(
         modifier.size(width = 50.dp, height = 28.dp).alpha(if (enabled) 1f else .4f).glass(c, CircleShape, lerp(c.pill, c.accent, at.coerceIn(0f, 1f))),
@@ -87,11 +87,11 @@ fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolea
 @Composable
 fun GlassCheck(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: ((Boolean) -> Unit)? = null) {
     val c = Lc
-    val on by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = .55f, stiffness = 520f), label = "check")
+    val on by animateFloatAsState(if (checked) 1f else 0f, move(spring(dampingRatio = .55f, stiffness = 520f)), label = "check")
     // a ring runs out from the tick the moment it is set
     val ring = remember { androidx.compose.animation.core.Animatable(1f) }
     var was by remember { androidx.compose.runtime.mutableStateOf(checked) }
-    LaunchedEffect(checked) { if (checked && !was) { was = true; ring.snapTo(0f); ring.animateTo(1f, androidx.compose.animation.core.tween(420)) } else was = checked }
+    LaunchedEffect(checked) { if (checked && !was) { was = true; ring.snapTo(0f); ring.animateTo(1f, move(androidx.compose.animation.core.tween(420))) } else was = checked }
     val touch = androidx.compose.ui.platform.LocalHapticFeedback.current
     val cap: @Composable (Modifier) -> Unit = { m ->
         Box(m.size(24.dp).drawBehind {

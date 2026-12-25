@@ -2,6 +2,7 @@
 
 package com.lifora.app.ui.voice
 
+import com.lifora.app.platform.DEVICE
 import androidx.compose.runtime.Composable
 import com.lifora.app.domain.Voice
 import com.lifora.app.notify.PhoneNotes.main
@@ -158,5 +159,5 @@ internal fun rememberMicPermission(onResult: (Boolean) -> Unit): () -> Unit = {
 internal fun openAppSettings(@Suppress("UNUSED_PARAMETER") context: PlatformContext) = com.lifora.app.platform.openSettings()
 
 /** The parts of the mic's texts that name the iPhone's own things. */
-internal const val MIC_EXPLAIN = "Your phone will ask to use speech recognition and the microphone. Lifora turns your words into text; Apple's speech service does this."
+internal val MIC_EXPLAIN get() = "Your $DEVICE will ask to use speech recognition and the microphone. Lifora turns your words into text; Apple's speech service does this."
 internal const val MIC_LANGUAGE = "iPhones cannot listen in this language yet. Pick the other one, or use the mic key on a keyboard for it."

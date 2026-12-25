@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.platform.DEVICE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,8 +24,8 @@ internal fun DeviceRows() {
 internal fun DeviceLastRows() {
     var ask by remember { mutableStateOf(false) }
     if (ask) ExplainDialog(
-        "Remove Lifora", "Hold Lifora's icon on your home screen, tap Remove App, then Delete App. What is only on this iPhone goes with it; what is in your Google Drive stays.",
+        "Remove Lifora", "Hold Lifora's icon on your home screen, tap Remove App, then Delete App. What is only on this $DEVICE goes with it; what is in your Google Drive stays.",
         "Done", null, { ask = false }, { ask = false },
     )
-    ActionRow("Remove Lifora", { ask = true }, desc = "How to delete it from this iPhone", danger = true)
+    ActionRow("Remove Lifora", { ask = true }, desc = "How to delete it from this $DEVICE", danger = true)
 }

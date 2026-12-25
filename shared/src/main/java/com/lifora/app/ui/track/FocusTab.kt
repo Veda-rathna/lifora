@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.WallTile
@@ -380,12 +381,12 @@ private fun Lengths(mode: String, value: Int, dragging: Boolean, f: FocusControl
         // what the last chip said, so its words do not change while it fades away
         val isSaved = remember { booleanArrayOf(false) }
         if (canSave) isSaved[0] = value in saved
-        AnimatedVisibility(saved.isNotEmpty() || canSave, enter = fadeIn(tween(220, 60)) + expandVertically(tween(260)), exit = fadeOut(tween(140)) + shrinkVertically(tween(240))) {
+        AnimatedVisibility(saved.isNotEmpty() || canSave, enter = fadeIn(tween(220, 60)) + expandVertically(move(tween(260))), exit = fadeOut(tween(140)) + shrinkVertically(move(tween(240)))) {
             FlowRow(Modifier.fillMaxWidth().padding(top = Space.xs), horizontalArrangement = Arrangement.Center) {
                 for (m in saved) Box(Modifier.padding(horizontal = 4.dp)) {
                     QuickChip(Focus.fmtDuration(m), Icons.Outlined.Bookmark, m == value && !dragging, "Saved timer, ${Focus.fmtDuration(m)}") { f.setLength(m) }
                 }
-                AnimatedVisibility(canSave, enter = fadeIn(tween(220, 60)) + expandHorizontally(tween(260)), exit = fadeOut(tween(140)) + shrinkHorizontally(tween(240))) {
+                AnimatedVisibility(canSave, enter = fadeIn(tween(220, 60)) + expandHorizontally(move(tween(260))), exit = fadeOut(tween(140)) + shrinkHorizontally(move(tween(240)))) {
                     Crossfade(isSaved[0], Modifier.padding(horizontal = 4.dp), tween(180), label = "save") { kept ->
                         if (kept) QuickChip("Remove", Icons.Outlined.BookmarkRemove, false, "Remove saved timer, ${Focus.fmtDuration(value)}") { f.forgetLength(value) }
                         else QuickChip("Save timer", Icons.Outlined.BookmarkAdd, false, "Save ${Focus.fmtDuration(value)} timer") { f.saveLength(value) }

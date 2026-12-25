@@ -198,7 +198,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     val columns = pageColumns()
     val budCols = if (IS_COMPUTER) columns else if (screenWidthDp() >= 700) 2 else 1
     GlassPage(page, header = {
-        PageHeader("Money", addLabel, onAdd, voice = true)
+        PageHeader("Money", addLabel, onAdd, voice = true, width = if (page.wide) WIDE else NARROW)
         // the tabs share the list's width and left edge on a tablet
         Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_TABS.map { it.views.first() to it.label }, tab.views.first(), onChange = show, icons = MONEY_TABS.associate { it.views.first() to it.icon }) }
     }) { at, pad ->

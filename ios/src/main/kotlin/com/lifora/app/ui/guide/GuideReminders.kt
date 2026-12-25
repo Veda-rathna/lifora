@@ -2,6 +2,7 @@
 
 package com.lifora.app.ui.guide
 
+import com.lifora.app.platform.DEVICE
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +36,7 @@ internal fun ColumnScope.GuideReminders(on: Boolean, onChange: (Boolean) -> Unit
     Text("A nudge on this device before a bill, renewal or task is due.", style = MaterialTheme.typography.bodyLarge)
     if (on) Text("Reminders are on for this device.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     else PrimaryButton("Turn on reminders", { if (PhoneNotes.denied) openSettings() else PhoneNotes.ask { } }, icon = Icons.Outlined.Notifications)
-    if (!on && PhoneNotes.denied) Text("Blocked on this device. Allow notifications for Lifora in the phone settings.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    if (!on && PhoneNotes.denied) Text("Blocked on this device. Allow notifications for Lifora in the $DEVICE settings.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
 }
 
 /** The window the guide sits in: at the bottom on phones, centred on wide screens. */

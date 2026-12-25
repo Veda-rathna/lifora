@@ -86,7 +86,7 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
         if (hidden.isEmpty() && open) androidx.compose.runtime.SideEffect { open = false }
 
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(c.line))
-        val spring = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .9f, stiffness = 520f)
+        val spring = move(spring<androidx.compose.ui.unit.Dp>(dampingRatio = .9f, stiffness = 520f))
         val x = animateDpAsState(shown.takeWhile { it != at }.fold(0.dp) { a, i -> a + widths[i] + GAP }, spring, label = "tab place")
         val w = animateDpAsState(widths[at], spring, label = "tab width")
         // each tab reaches half a gap to both sides; the first word still stands on the page's left line
