@@ -8,3 +8,4 @@ Read docs/ARCHITECTURE.md before changing anything; docs/inventory.md is the fea
 - Before changing anything a person sees, read the skill `lifora-design` (.claude/skills); to check the design, `lifora-design-audit`. A new page goes into the app's own lists, then EveryPageTest checks it.
 - Persisted names on the phone and in the data keep the old name "remember" (preference keys such as remember.focus). Never rename them.
 - Build and run tests before committing: ./gradlew testDebugUnitTest assembleDebug :desktop:test :ios:compileTestKotlinIosArm64
+- To look code up, first use `tools/codegraph/run.sh query <part of a name>`, `node <Name>` (one function's code and callers) or `callers <Name> --limit 200`, instead of reading whole files. It misses a few uses: before renaming or removing something, check with grep.
