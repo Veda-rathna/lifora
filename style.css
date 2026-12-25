@@ -65,6 +65,8 @@ header .button{min-height:44px;padding-inline:20px}
 .strip:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:40px}
 .windows+p{margin-top:32px}
+.single{display:block;height:auto;max-width:1000px;margin-block:40px}
+.download .single{margin-block:28px}
 
 .files{list-style:none;margin-top:32px;padding:0}
 .files li{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;padding-block:20px;border-top:1px solid var(--line)}
