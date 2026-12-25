@@ -61,6 +61,19 @@ class LooksTest {
         assertEquals(Color(0xFF151517).toArgb(), Appearance.colors(systemDark = false).bg.toArgb())
     }
 
+    /** A main colour is the colour of the whole app in the plain looks. The looks with colours of their own keep them, and grey has none to give. */
+    @Test fun aMainColourColoursTheWholeApp() {
+        for (l in Look.entries) for (light in listOf(false, true)) {
+            val before = lookColors(l, light)
+            fun parts(c: LiforaColors) = mapOf("page" to c.bg, "sheet" to c.sheet, "bar" to c.glassBar, "words" to c.ink, "cards" to if (c.card.alpha > 0f) c.card else c.cardLine)
+            for (a in Accent.entries) {
+                val changed = parts(lookColors(l, light, a)).filter { (k, v) -> v != parts(before)[k] }.keys
+                assertEquals("${l.id} $light ${a.id}", if (l.plain) parts(before).keys else emptySet<String>(), changed)
+            }
+            for (grey in listOf(Color.White, Color.Black, Color(0xFF808080))) assertEquals(parts(before), parts(lookColors(l, light, Accent.of(grey))))
+        }
+    }
+
     @Test fun aColourOfOnesOwnStaysAsItIsWhereItIsSeen() {
         val orange = Color(0xFFFF8800)
         assertEquals(orange, lookColors(Look.GLASS, false, Accent.of(orange)).accent)

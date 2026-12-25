@@ -12,7 +12,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-phone merge). |
 | `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `CalendarSync` (plans shown in Google Calendar, [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)), `Session` (start, connect, sign out, sync). |
 | `domain/` | The app's rules, ported one-to-one from `src/lib/*.ts` (dates, engine, bills, finance, calendar, quick add...). Pure Kotlin, no Android imports, fully unit-tested. |
-| `ui/theme`, `ui/components` | Colours (six looks, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
+| `ui/theme`, `ui/components` | Colours (nine looks, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
 | `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
 | `widget/` | Home screen widgets (see below). |
@@ -274,9 +274,11 @@ How a sum splits (spending by category, income by source, what is owned) is a `D
 
 ## Looks and colours
 
-Settings > Look and colours: six looks (`Look`), each dark and light or following the device (`Shade`), and an optional main colour (`Accent`). `ui/theme/Looks.kt`.
+Settings > Look and colours: nine looks (`Look`), each dark and light or following the device (`Shade`), and an optional main colour (`Accent`). `ui/theme/Looks.kt`.
 
 - A look is only a set of `LiforaColors`. The one people start with, Glass in the dark, is `LiforaColors()` itself. Shapes and places are the same in every look.
+- Glass, Flat and Lines are plain (`Look.plain`): grey until the person picks a main colour, which then colours everything, words and lines too (`tinted` in `ui/theme/Tint.kt`). Each part takes the hue but stays as
+  light as it was (`dyed`), so what could be read before can still be read. Grey, black and white have no hue and leave the page grey. The other looks have page colours of their own; there the main colour is for buttons, ticks and bars.
 - A page never asks which look is on and never writes a colour: no `Color(0x...)`, no `Color.White`. Take it from `Lc`; for a soft tint or a thin line `Lc.line`, `Lc.line2` or
   `Lc.wash(alpha)`, which is white on dark pages and black on light ones. Fades that cut something off (`BlendMode.DstIn`) may stay black.
 - The face of a card is `Modifier.cardFace(Lc, shape)`, not `background(Lc.card)`: the look Lines draws its edge there.
@@ -288,7 +290,7 @@ Settings > Look and colours: six looks (`Look`), each dark and light or followin
 - The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`, `look.custom`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
 - Around the page: `dress` (`PhoneWindow.kt`) gives the phone's status bar its dark or light signs and the start picture its colour; on a computer `Main.kt` colours the window and
   `WindowsFrame.paint` its border. `SystemShade` asks the computer whether it is dark.
-- A new look: an entry in `Look`, its dark and its light colours. `LooksTest` measures whether everything can be read. Then look at the pages:
+- A new look: an entry in `Look`, its dark and its light colours (two hues at least, so it is not just a plain look with a main colour). `LooksTest` measures whether everything can be read. Then look at the pages:
   `LIFORA_LOOK=ocean-light LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'` (folder `looks/`), and `desktop/build/shots/look-*`.
 
 ## Where things are (More, Money, Settings)

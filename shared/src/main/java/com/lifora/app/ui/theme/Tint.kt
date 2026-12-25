@@ -1,0 +1,70 @@
+package com.lifora.app.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+
+/*
+ * A main colour in the looks Glass, Flat and Lines colours the whole app, the way Paper, Ocean and Aurora do: page, cards, bars, boxes, lines and words.
+ * Each keeps its own way of doing it: Glass has two coloured lights behind the page, Flat is solid colour, Lines draws its edges in it.
+ */
+
+/** This look in the hue of [color]. A grey, black or white has no hue, so it leaves the page as it is. */
+internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
+    val of = Hsv.of(color)
+    // pale colours make a paler page; from a third of full strength on, all colours count the same
+    val t = ((of.strength - .04f) / .3f).coerceIn(0f, 1f)
+    if (t == 0f) return this
+    fun Color.to(strength: Float, turn: Float = 0f) = dyed(of.hue + turn, strength * t)
+    fun light(turn: Float, strength: Float, light: Float, alpha: Float) = Hsv(of.hue + turn, strength * t, light).color.copy(alpha = alpha)
+
+    val c = if (light) copy(
+        // the darker green, amber and red of Ocean and Aurora: a coloured page is a little darker than a white one
+        ok = Color(0xFF0D5F34), warn = Color(0xFF714700), bad = Color(0xFFA61A24),
+    ) else copy(bad = Color(0xFFFF8C8F), muted = Color(0xFFA8A8AF), faint = Color(0xFF909098))
+    val page = when {
+        light && look == Look.FLAT -> c.copy(
+            bg = Color(0xFFF4F4F6), panel = Color(0xFFE6E6EA), card = Color(0xFFE6E6EA), panel2 = Color(0xFFDADAE0), panel3 = Color(0xFFCCCCD4), sheet = Color(0xFFF4F4F6), sheetClear = Color(0xFFF4F4F6),
+            glass = Color(0xFFD9D9DF), field = Color(0xFFDFDFE4), pill = Color(0xFFC4C4CE), glassClear = Color(0xFFDFDFE4), glassBar = Color(0xFFDFDFE4), glassMessage = Color(0xFFD9D9DF),
+        )
+        light && look == Look.LINES -> c.copy(bg = Color(0xFFF6F6F8), panel = Color(0xFFF6F6F8), glassClear = Color(0xFFF6F6F8), glassBar = Color(0xFFF6F6F8), glassMessage = Color(0xFFF6F6F8), sheet = Color(0xFFF6F6F8), sheetClear = Color(0xFFF6F6F8))
+        // black cannot take a colour
+        look == Look.FLAT -> c.copy(bg = Color(0xFF121214), panel = Color(0xFF1F1F22), card = Color(0xFF1F1F22), panel2 = Color(0xFF242428), panel3 = Color(0xFF303035), sheet = Color(0xFF17171A), sheetClear = Color(0xFF17171A))
+        else -> c
+    }
+    val s = if (light) .13f else when (look) { Look.FLAT -> .72f; Look.LINES -> .6f; else -> .62f }
+    return with(page) {
+        copy(
+            bg = bg.to(s), panel = panel.to(s), panel2 = panel2.to(s), panel3 = panel3.to(s), card = card.to(s), sheet = sheet.to(s), sheetClear = sheetClear.to(s), bar = bar.to(s),
+            glassClear = glassClear.to(s), glassBar = glassBar.to(s), glassMessage = glassMessage.to(s),
+            ink = ink.to(if (light) .6f else .06f), muted = muted.to(if (light) .5f else .26f), faint = faint.to(if (light) .45f else .3f),
+            glass = glass.to(s), field = field.to(if (light && !flat) .8f else s), pill = pill.to(if (light) .8f.takeIf { pill.alpha < 1f } ?: .24f else if (flat && pill.alpha == 1f) s else .4f),
+        ).let {
+            when (look) {
+                Look.LINES -> {
+                    val edge = light(0f, if (light) .85f else .5f, if (light) .55f else 1f, 1f)
+                    it.copy(cardLine = edge.copy(alpha = .5f), line = edge.copy(alpha = .22f), line2 = edge.copy(alpha = .5f), rimHi = edge.copy(alpha = .62f), rimLo = edge.copy(alpha = .62f), pill = edge.copy(alpha = .26f), base = edge)
+                }
+                Look.FLAT -> it.copy(base = light(0f, if (light) .8f else .1f, if (light) .25f else 1f, 1f))
+                else -> it.copy(
+                    base = light(0f, if (light) .8f else .2f, if (light) .25f else 1f, 1f),
+                    // two greys, so the lights are as strong in yellow as in blue
+                    glowA = (if (light) Color(0x6BC2C2C2) else Color(0x75565656)).to(if (light) .42f else .85f, -8f),
+                    glowB = (if (light) Color(0x5CCCCCCC) else Color(0x66525252)).to(if (light) .36f else .8f, 30f),
+                )
+            }
+        }.let { if (look == Look.LINES) it else it.copy(line = it.base.copy(alpha = line.alpha), line2 = it.base.copy(alpha = line2.alpha)) }
+    }
+}
+
+/** [this] in another hue but exactly as light as before, so words stay as easy to read on it. Very light colours take less [strength] than asked. */
+private fun Color.dyed(hue: Float, strength: Float): Color {
+    val want = copy(alpha = 1f).luminance()
+    fun search(at: (Float) -> Color, rising: Boolean): Color {
+        var a = 0f; var b = 1f
+        repeat(12) { val m = (a + b) / 2; if ((at(m).luminance() < want) == rising) a = m else b = m }
+        return at((a + b) / 2)
+    }
+    val full = Hsv(hue, strength, 1f)
+    val dyed = if (full.color.luminance() >= want) search({ full.copy(light = it).color }, true) else search({ full.copy(strength = strength * it).color }, false)
+    return dyed.copy(alpha = alpha)
+}

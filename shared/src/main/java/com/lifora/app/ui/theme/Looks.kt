@@ -22,19 +22,23 @@ import com.lifora.app.ui.shell.UiPrefs
  * which look is on, they take every colour from Lc. Shapes, sizes and places are the same in all of them.
  */
 
-enum class Look(val id: String, val label: String, val about: String) {
-    GLASS("glass", "Glass", "Soft grey, clear buttons"),
-    FLAT("flat", "Flat", "Plain, no shine"),
-    LINES("lines", "Lines", "Thin outlines, nothing filled"),
+/** [plain]: grey until the person picks a main colour, which then colours the whole app (Tint.kt). The others have their own colours; there a main colour is for buttons, ticks and bars. */
+enum class Look(val id: String, val label: String, val about: String, val plain: Boolean = false) {
+    GLASS("glass", "Glass", "Soft light, clear buttons", plain = true),
+    FLAT("flat", "Flat", "Solid colour, no shine", plain = true),
+    LINES("lines", "Lines", "Thin outlines, nothing filled", plain = true),
     PAPER("paper", "Paper", "Warm, like a notebook"),
     OCEAN("ocean", "Ocean", "Blue and teal"),
     AURORA("aurora", "Aurora", "Violet and pink light"),
+    FOREST("forest", "Forest", "Deep green and lime"),
+    SUNSET("sunset", "Sunset", "Red and orange light"),
+    ROYAL("royal", "Royal", "Navy blue with gold"),
 }
 
 enum class Shade(val id: String, val label: String) { DARK("dark", "Dark"), LIGHT("light", "Light"), AUTO("auto", "Automatic") }
 
 /**
- * A main colour: the main button, ticks, bars. [dark] is drawn on dark pages, [light] on light ones. The ready ones are [entries]; one the person made ([of] with
+ * A main colour: the main button, ticks, bars, and in the plain looks the whole app. [dark] is drawn on dark pages, [light] on light ones. The ready ones are [entries]; one the person made ([of] with
  * "#3a7bd5") is the same on both, and [lookColors] makes it lighter or darker only where it could not be seen.
  */
 data class Accent(val id: String, val label: String, val dark: Color, val light: Color = dark) {
@@ -145,8 +149,8 @@ fun lightNow(): Boolean = Appearance.isLight(systemDark())
 fun lookColors(look: Look, light: Boolean, accent: Accent? = null): LiforaColors {
     val c = if (light) lightLook(look) else darkLook(look)
     if (accent == null) return c
-    if (accent.own) return c.wearing(accent.dark)
-    return c.copy(accent = if (light) accent.light else accent.dark, onAccent = if (light) Color.White else Color(0xFF111113))
+    val color = if (light) accent.light else accent.dark
+    return (if (look.plain) c.tinted(look, color) else c).wearing(color)
 }
 
 /** The look with any colour at all as its main colour: moved towards white on a dark page, or black on a light one, until it is seen everywhere; the words on it are the ones that can be read. */
@@ -189,6 +193,27 @@ private fun darkLook(look: Look): LiforaColors = when (look) {
         glass = Color(0x29E3C8FF), field = Color(0x1AE3C8FF), pill = Color(0x3DE8C6FF), glassClear = Color(0x9E2C2147), glassBar = Color(0xFF2C2147), glassMessage = Color(0xD12C2147),
         sheet = Color(0xFF211A36), sheetClear = Color(0xD1211A36), glowA = Color(0x7A7A3BD0), glowB = Color(0x6BB8327F),
     )
+    Look.FOREST -> LiforaColors(
+        bg = Color(0xFF0A1A10), panel = Color(0xFF13281A), panel2 = Color(0xFF1C3625), panel3 = Color(0xFF274632), card = Color(0xD9152C1D),
+        ink = Color(0xFFEFF7E9), muted = Color(0xFFA6BFA6), faint = Color(0xFF8CA78D), accent = Color(0xFFC3E36B), onAccent = Color(0xFF16220A), bad = Color(0xFFFF9490),
+        glass = Color(0x24D2F5B0), field = Color(0x17D2F5B0), pill = Color(0x3DC3E36B), glassClear = Color(0x9E1B3A26), glassBar = Color(0xFF1B3825), glassMessage = Color(0xD11B3825),
+        base = Color(0xFFE6FFD9), line = Color(0x17E6FFD9), line2 = Color(0x29E6FFD9),
+        sheet = Color(0xFF102317), sheetClear = Color(0xD9102317), glowA = Color(0x6B2F8A3C), glowB = Color(0x5C7C8A1E),
+    )
+    Look.SUNSET -> LiforaColors(
+        bg = Color(0xFF210D10), panel = Color(0xFF321719), panel2 = Color(0xFF442123), panel3 = Color(0xFF572D2E), card = Color(0xC7371A1B),
+        ink = Color(0xFFFFF1E8), muted = Color(0xFFD3ADA2), faint = Color(0xFFBC958B), accent = Color(0xFFFFB25C), onAccent = Color(0xFF2B1203), bad = Color(0xFFFF9C9C),
+        glass = Color(0x24FFD2B0), field = Color(0x17FFD2B0), pill = Color(0x3DFFB98A), glassClear = Color(0x9E4A2222), glassBar = Color(0xFF452021), glassMessage = Color(0xD1452021),
+        base = Color(0xFFFFE6D6), line = Color(0x17FFE6D6), line2 = Color(0x29FFE6D6),
+        sheet = Color(0xFF2C1315), sheetClear = Color(0xD92C1315), glowA = Color(0x7AC2481A), glowB = Color(0x6BA81E4C),
+    )
+    Look.ROYAL -> LiforaColors(
+        bg = Color(0xFF0B1236), panel = Color(0xFF141D4A), panel2 = Color(0xFF1D285C), panel3 = Color(0xFF293670), card = Color(0xFF141D4A), cardLine = Color(0x3DE9C46A),
+        ink = Color(0xFFF6F1E2), muted = Color(0xFFB3BAD9), faint = Color(0xFF9AA3C9), accent = Color(0xFFE9C46A), onAccent = Color(0xFF221803), bad = Color(0xFFFF9296),
+        base = Color(0xFFFFE9B8), line = Color(0x1FFFE9B8), line2 = Color(0x38FFE9B8),
+        glass = Color(0xFF25316A), field = Color(0xFF1C2659), pill = Color(0xFF3A4785), glassClear = Color(0xFF1A2458), glassBar = Color(0xFF1A2458), glassMessage = Color(0xFF25316A),
+        sheet = Color(0xFF0F1740), sheetClear = Color(0xFF0F1740), glowA = Color.Transparent, glowB = Color.Transparent,
+    ).flat(rim = .3f)
 }
 
 /** What every light look has in common: dark words, darker green, amber and red, shadows instead of light in the lines. */
@@ -234,6 +259,27 @@ private fun lightLook(look: Look): LiforaColors = when (look) {
         glassClear = Color(0xB3FBF6FE), glassBar = Color(0xFFFBF6FE), glassMessage = Color(0xE6FBF6FE), pill = Color(0x2E7A3BB0), field = Color(0x125A2A90),
         sheet = Color(0xFFF9F5FD), sheetClear = Color(0xE6F9F5FD), glowA = Color(0x66C59BF5), glowB = Color(0x5CF5A3CF),
     )
+    Look.FOREST -> DAY.copy(
+        bg = Color(0xFFE2EEDB), panel = Color(0xFFF7FBF3), panel2 = Color(0xFFD3E3CA), panel3 = Color(0xFFC1D5B7), card = Color(0xF2FAFDF6),
+        ink = Color(0xFF13261A), muted = Color(0xFF465E4A), faint = Color(0xFF526A56), accent = Color(0xFF2C6A2E), ok = Color(0xFF0D5F34), warn = Color(0xFF6E4600), bad = Color(0xFFA61A24),
+        base = Color(0xFF0E2A12), line = Color(0x1A0E2A12), line2 = Color(0x330E2A12),
+        glassClear = Color(0xB3F3FAEE), glassBar = Color(0xFFF3FAEE), glassMessage = Color(0xE6F3FAEE), pill = Color(0x332C6A2E), field = Color(0x142A5A20),
+        sheet = Color(0xFFF1F7EC), sheetClear = Color(0xE6F1F7EC), glowA = Color(0x6B8CCB7E), glowB = Color(0x5CDDE27A),
+    )
+    Look.SUNSET -> DAY.copy(
+        bg = Color(0xFFFCE8DC), panel = Color(0xFFFFFAF6), panel2 = Color(0xFFF6D9C8), panel3 = Color(0xFFEBC6B2), card = Color(0xF2FFFBF8),
+        ink = Color(0xFF33140F), muted = Color(0xFF72483C), faint = Color(0xFF7C5347), accent = Color(0xFFB0361A), ok = Color(0xFF0D5F34), warn = Color(0xFF714700), bad = Color(0xFFA0141F),
+        base = Color(0xFF4A1608), line = Color(0x1A4A1608), line2 = Color(0x334A1608),
+        glassClear = Color(0xB3FFF6F0), glassBar = Color(0xFFFFF6F0), glassMessage = Color(0xE6FFF6F0), pill = Color(0x33C24A1E), field = Color(0x14903010),
+        sheet = Color(0xFFFFF4EC), sheetClear = Color(0xE6FFF4EC), glowA = Color(0x6BFFB866), glowB = Color(0x5CFF9A9A),
+    )
+    Look.ROYAL -> DAY.copy(
+        bg = Color(0xFFDFE5F8), panel = Color(0xFFF7F9FF), panel2 = Color(0xFFCFD8F2), panel3 = Color(0xFFBCC8E8), card = Color(0xFFF7F9FF), cardLine = Color(0x66A87A14),
+        ink = Color(0xFF111A48), muted = Color(0xFF48527E), faint = Color(0xFF545E8A), accent = Color(0xFF1E2C7C), onAccent = Color(0xFFFFE7A8), ok = Color(0xFF0D5F34), warn = Color(0xFF714700), bad = Color(0xFFA61A24),
+        base = Color(0xFF6B4A00), line = Color(0x246B4A00), line2 = Color(0x426B4A00),
+        glass = Color(0xFFCFD8F4), field = Color(0xFFE6EBFA), pill = Color(0xFFBECAF0), glassClear = Color(0xFFF1F4FE), glassBar = Color(0xFFF1F4FE), glassMessage = Color(0xFFF1F4FE),
+        sheet = Color(0xFFE9EEFB), sheetClear = Color(0xFFE9EEFB), glowA = Color.Transparent, glowB = Color.Transparent,
+    ).flat(rim = .3f)
 }
 
 /** No shine and no bending: one even edge of [rim] strength round every control. */

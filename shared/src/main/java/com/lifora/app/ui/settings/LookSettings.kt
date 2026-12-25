@@ -61,7 +61,7 @@ import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.theme.lookColors
 
-/** Settings > Look and colours: one of the looks (each drawn small, in its own colours), dark or light, and the main colour. Everything changes at once. */
+/** Settings > Look and colours: dark or light, the main colour, and one of the looks (each drawn small, in the colours it would have). Everything changes at once. */
 @Composable
 internal fun LookSettings() {
     val app = LocalApp.current
@@ -73,6 +73,16 @@ internal fun LookSettings() {
             if (Appearance.shade == Shade.AUTO) Text("Follows the setting of your $DEVICE.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
+    SHead("Main colour")
+    SCard {
+        SBlock {
+            Accents(prefs)
+            Text(
+                if (Appearance.look.plain) "Colours the whole app: page, cards, bars and buttons." else "${Appearance.look.label} has its own page colours, so this is only for buttons, ticks and bars. Glass, Flat and Lines take it for the whole app.",
+                style = MaterialTheme.typography.bodySmall, color = Lc.muted,
+            )
+        }
+    }
     SHead("Look")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val n = if (maxWidth < 520.dp) 2 else 3
@@ -82,8 +92,6 @@ internal fun LookSettings() {
             }
         }
     }
-    SHead("Main colour")
-    SCard { SBlock { Accents(prefs) } }
     SHead("Tiles")
     SCard { TilesRow() }
     SHead("Your other devices")

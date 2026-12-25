@@ -74,7 +74,7 @@ You enter your own numbers. Lifora never connects to your bank.
 
 <img src="docs/screenshots/looks-readme.webp" alt="Home in different looks: Glass, Paper, Ocean and Aurora, dark and light" width="100%">
 
-- **Six looks**, each dark, light or following your device, with your pick of main colour
+- **Nine looks**, each dark, light or following your device. In Glass, Flat and Lines your main colour fills the whole app
 - **Tiles you can move** into your own order on every page
 - **A lock** with fingerprint, face or PIN, and **hidden** tasks and habits that only you can bring back
 

@@ -117,7 +117,7 @@ fun ColourPanel(title: String, start: Color, onClose: () -> Unit, onRemove: (() 
             Column {
                 Text(now.words(), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (!changed) "Used for buttons, ticks and bars." else if (page.light) "Shown a little darker, so you can see it well." else "Shown a little lighter, so you can see it well.",
+                    if (!changed) (if (Appearance.look.plain) "Colours the whole app." else "Used for buttons, ticks and bars.") else if (page.light) "Shown a little darker, so you can see it well." else "Shown a little lighter, so you can see it well.",
                     style = MaterialTheme.typography.bodySmall, color = Lc.muted, minLines = 2,
                 )
             }
