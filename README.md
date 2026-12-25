@@ -7,8 +7,8 @@
 **Your day, your money and your habits, in one calm app.**<br>
 Native on Android, iPhone, Windows, Mac and Linux. No account, no ads, and your data stays yours.
 
-<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.10.0/Lifora-3.10.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
-<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.11.0/Lifora-3.11.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Mac-1e1e22?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Linux-1e1e22?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
 <a href="#iphone"><img src="https://img.shields.io/badge/iPhone-1e1e22?style=for-the-badge&logo=ios&logoColor=white" alt="Download for iPhone"></a>
@@ -49,6 +49,7 @@ Home shows what matters today: what is due, what is late, and how full the week 
 If you like, Lifora shows your plans in Google Calendar. They go into a calendar of their own, named Lifora, and you see the
 list before anything is sent. One button removes everything again, and your tasks in Lifora stay. Changes go one way, from Lifora to Google.
 It works once Google Drive is connected.
+Each task reminds you once, through Google or through Lifora, never both.
 
 ### Know where your money goes
 
@@ -85,17 +86,30 @@ or on the Lock Screen of a model without one.
 
 ### Make it yours
 
-<img src="docs/screenshots/looks-readme.webp" alt="Home in different looks: Glass, Paper, Ocean and Aurora, dark and light" width="100%">
+<img src="docs/screenshots/looks-readme.webp" alt="Home in all nine looks, some dark and some light" width="100%">
 
-<img src="docs/screenshots/whole-app-colours.webp" alt="Home in Glass, Flat and Lines with a main colour, dark and light" width="100%">
-
-- **Nine looks**, each dark, light or following your device. In Glass, Flat and Lines your main colour fills the whole app
+- **Nine looks**, each dark, light or following your device: Glass, Flat, Lines, Paper, Ocean, Aurora, Forest, Sunset and Royal
+- **Your colour in the whole app**: in Glass, Flat and Lines it fills pages, cards and bars, not only the buttons
 - **Your own colours** from a colour wheel, beside the ready ones
 - **The same look on every device**, carried by your own Google Drive if you connect it. You can switch this off
 - **Tiles you can move** into your own order on every page
 - **A lock** with fingerprint, face or PIN, and **hidden** tasks and habits that only you can bring back
 
+<img src="docs/screenshots/whole-app-readme.webp" alt="Home in Glass, Flat and Lines, each filled with a main colour" width="100%">
+
 <img src="docs/screenshots/colours.webp" alt="Ready and own colours in Settings, and the colour wheel" width="100%">
+
+### Work with your AI assistant
+
+<img src="docs/screenshots/ai-assistants-readme.webp" alt="The AI assistants page in the settings of the computer app" width="100%">
+
+On a computer you can let Claude, the ChatGPT app, or Gemini through Google Antigravity use Lifora. Ask one to plan your week, and the tasks are in Lifora.
+This is new and has been tested with a stand-in, not yet with the real assistants.
+
+- **Off until you turn it on**, in Settings, AI assistants
+- **You decide what it may use.** Tasks, habits and goals come first; adding money entries and reading money are two more switches
+- **It can never delete** anything, or see hidden items, files and document numbers. While Lifora is locked it sees nothing
+- **A list of what it did** in the last 30 days, with Undo
 
 ## Made for each device
 
@@ -124,6 +138,7 @@ On iPhone, widgets show your day and open the app.
 | **Your device** | Everything you enter. Lifora works fully without Google |
 | **Your own Google Drive**, if you connect it | A copy in a hidden folder that only Lifora can open. Lifora cannot see your other files |
 | **Your own Google Calendar**, if you switch it on | Your plans, in a calendar named Lifora. Lifora cannot see or change your other calendars, and never sends amounts |
+| **An AI assistant**, if you connect one on your computer | What you allow it to read goes to the company that makes it, through your own account there |
 | **A Lifora server** | There is none |
 
 You can back up, restore, export or erase everything in Settings at any time. Read the
@@ -133,15 +148,22 @@ You can back up, restore, export or erase everything in Settings at any time. Re
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | [`Lifora-3.10.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.10.0/Lifora-3.10.0.apk) | Android 8 or newer, phones and tablets |
-| **Windows** | [`Lifora-1.8.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Windows.exe) | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | [`Lifora-1.8.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | [`Lifora-1.8.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Mac-Intel.dmg) | macOS 12 or newer |
-| **Ubuntu, Mint** | [`Lifora-1.8.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | [`Lifora-1.8.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.8.0/Lifora-1.8.0-Linux.rpm) | 64-bit |
-| **iPhone** | [`Lifora-1.5.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.5.0/Lifora-1.5.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
+| **Android** | [`Lifora-3.11.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.11.0/Lifora-3.11.0.apk) | Android 8 or newer, phones and tablets |
+| **Windows** | [`Lifora-1.9.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Windows.exe) | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | [`Lifora-1.9.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | [`Lifora-1.9.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Mac-Intel.dmg) | macOS 12 or newer |
+| **Ubuntu, Mint** | [`Lifora-1.9.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | [`Lifora-1.9.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Linux.rpm) | 64-bit |
+| **iPhone** | [`Lifora-1.6.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.6.0/Lifora-1.6.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
 
 Everything else, with older versions, is on the [releases page](https://github.com/Veda-rathna/lifora/releases).
+
+### Updates
+
+<img src="docs/screenshots/update.webp" alt="The Update button beside minimise on a computer, and at the top of Home on a phone" width="100%">
+
+Install this version by hand once. From then on Lifora tells you when a new one is out, and one press on **Update** downloads it, checks it and installs it.
+Android asks you to allow this the first time (Android 8 to 11 each time), and Linux asks for your password. On iPhone the button opens the page of the new version, because Apple does not let an app install itself.
 
 ### The first start
 
@@ -171,7 +193,9 @@ No. Open Lifora and start. A Google account is only needed if you want a copy in
 <br>
 
 Connect Google Drive in Settings on the first device, then choose the same Google account on the second. Changes made on both are merged.
-Keep Lifora up to date on every device.
+Keep Lifora up to date on every device. An older version shows Google Calendar as "Paused" until it is updated. Nothing is lost.
+
+Settings shows whether your last change is already saved in Google Drive.
 
 </details>
 
@@ -179,7 +203,7 @@ Keep Lifora up to date on every device.
 <summary><b>Do I lose anything when I update?</b></summary>
 <br>
 
-Your data stays when you install the new version over the old one. Do not remove the old version first.
+No. The **Update** button changes only the program, never your data or settings. If you install a new version by hand, install it over the old one and do not remove the old one first.
 
 </details>
 
@@ -188,6 +212,14 @@ Your data stays when you install the new version over the old one. Do not remove
 <br>
 
 No. You enter the amounts yourself, and in Google Drive Lifora can open only its own hidden folder.
+
+</details>
+
+<details>
+<summary><b>Can an AI assistant read my data?</b></summary>
+<br>
+
+Only if you connect one yourself, on a computer, and only what you allow. You can stop all of them with one switch in Settings, AI assistants.
 
 </details>
 
@@ -228,6 +260,7 @@ There is no web view in any of them.
 | [Building Lifora](docs/BUILD.md) | How to build, test and sign each app |
 | [Architecture](docs/ARCHITECTURE.md) | How it is made, and the rules every change follows |
 | [Google Drive](docs/GOOGLE_DRIVE.md) | How data is saved and merged, and the setup for a build of your own |
+| [Updates](docs/UPDATES.md) and [AI assistants](docs/ASSISTANTS.md) | How the Update button works on each system, and what an assistant can do |
 | [iPhone](docs/IPHONE.md) | How the iPhone app is made and installed |
 
 ---
