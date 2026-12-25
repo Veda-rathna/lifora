@@ -24,7 +24,7 @@ Several finished pull requests: join them on one branch and open one, so the few
 4. Data of the version before opens in the new one, and data written by the new one does not break the old one on another device (docs/GOOGLE_DRIVE.md).
 
 ## 3. Files
-- **Android**: `./gradlew assembleRelease bundleRelease` with `keystore.properties` (never in git). Check the signature with `apksigner verify --print-certs`: the key must be that of the release before.
+- **Android**: `./gradlew assembleRelease bundlePlay` with `keystore.properties` (never in git). Check the signature with `apksigner verify --print-certs`: the key must be that of the release before.
 - **Computer**: from the workflow "Computer app" of the commit on main: `.exe`, `.msi`, `.deb`, `.rpm`, two `.dmg`.
 - **iPhone**: the artifact `Lifora-iPhone` of "iPhone app".
 - Write down the SHA-256 of each file. Check that the Google client is in the builds (the workflows say so).
@@ -38,6 +38,8 @@ Several finished pull requests: join them on one branch and open one, so the few
 ## 5. Publish
 - Cloud sessions cannot create releases (GitHub answers 403) or download workflow files. A script on the owner's computer does it with `gh`: it checks each SHA-256, skips a release that is there, and deletes nothing. Copy the newest kit from the project's files and change the numbers in it.
 - Order: Android, iPhone, computer last, then the older pages.
+
+The apps find new versions by the tag and by the ends of the file names, and install them by themselves (docs/UPDATES.md): keep both as they are, and publish a release only with all of its files.
 
 ## 6. Afterwards
 - `gh release list`: names, tags, number of files, which one is latest. Open each page once.

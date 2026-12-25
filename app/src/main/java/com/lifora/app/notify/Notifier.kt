@@ -20,6 +20,7 @@ object Notifier {
     const val CH_BRIEF = "brief"
     const val CH_FOCUS = "focus"
     const val CH_FOCUS_LIVE = "focus.live"
+    const val CH_UPDATE = "update"
 
     /** Intent extra holding the web-style link (`/?tab=tasks&focus=ID`) a tapped notification opens. */
     const val EXTRA_OPEN = "lifora.open"
@@ -41,6 +42,15 @@ object Notifier {
             setShowBadge(false)
         })
     }
+
+    /** Lifora was closed to be replaced by its new version: one tap brings it back ([com.lifora.app.platform.Updater]). */
+    fun updated(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        // made only now: most people should not see a channel they never need. High, so it comes up over the screen Lifora has just left
+        nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "Updates of Lifora", NotificationManager.IMPORTANCE_HIGH).apply { description = "When a new version was installed"; setSound(null, null) })
+        show(context, CH_UPDATE, UPDATED, "Lifora was updated", "Version ${com.lifora.app.platform.APP_VERSION} is ready. Tap to open it.", "/")
+    }
+    const val UPDATED = "updated"
 
     fun channelFor(kind: Reminders.Kind): String = when (kind) {
         Reminders.Kind.BRIEF, Reminders.Kind.EVENING, Reminders.Kind.MONTH -> CH_BRIEF

@@ -33,6 +33,8 @@ val buildInfo = tasks.register("buildInfo") {
 // the code the phone and the computer app have in common (docs/ARCHITECTURE.md, "Phone and computer")
 sourceSets["main"].java.srcDir("../shared/src/main/java")
 kotlin.sourceSets["main"].kotlin.srcDir("../shared/src/main/java")
+// and what only the apps that run on Java have in common: Android and computer
+kotlin.sourceSets["main"].kotlin.srcDir("../shared/src/jvm/java")
 sourceSets["main"].resources.srcDir(buildInfo)
 
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

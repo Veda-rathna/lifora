@@ -25,6 +25,8 @@ class WindowFrame(val kind: Kind) {
     /** The button under the mouse, on Windows, where the system tells it. */
     var over by mutableStateOf<FrameButton?>(null)
     var pressed by mutableStateOf<FrameButton?>(null)
+    /** How many pixels beside the three buttons belong to the app ("Update"): there Windows gives it the mouse. */
+    @Volatile var extra = 0
     var onMinimise: () -> Unit = {}
     var onMaximise: () -> Unit = {}
     var onClose: () -> Unit = {}

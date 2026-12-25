@@ -56,6 +56,7 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
             title, style = big, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = big.fontSize * .45f, maxFontSize = big.fontSize),
         )
+        if (title == Tab.HOME.label && onBack == null) com.lifora.app.ui.shell.HeaderUpdate()
         // the data is always safe on this phone, so ordinary saving to Google Drive says nothing; only trouble does
         val chip = if (status == SyncStatus.ERROR || status == SyncStatus.SIGN_IN) "Not saved" else null
         // offline shows as a cloud instead of the chip

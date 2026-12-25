@@ -21,6 +21,7 @@ fun AppSettings() {
     fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
     SCard {
         DeviceRows()
+        UpdateRows()
         SRow("Quick guide") {
             SecondaryButton("Show guide", {
                 set { it.copy(guideDone = false, guideStep = 0) }

@@ -32,7 +32,29 @@ Start-Sleep 12; Check 'and it opens by itself' ((Running) -gt 0)
 Run $new '--quit' | Out-Null; Start-Sleep 1
 Check 'it ends when a setup asks it to' ((Running) -eq 0)
 
-./.github/desktop/windows.ps1 $new
+# with a dot: what it defines for windows, clicks and pictures is used further down
+$before = $failed; . ./.github/desktop/windows.ps1 $new; $failed = $before
+
+# "Update" inside Lifora: a program on this machine plays GitHub, offers the same setup as version 99.0.0, and the button beside the minimise button is pressed
+$env:LIFORA_UPDATE_FEED = 'http://127.0.0.1:8123'
+$feed = Start-Process python ".github/desktop/feed.py `"$setup`" Lifora-99.0.0-Windows.exe 8123" -PassThru -NoNewWindow
+# the setup empties this folder before it copies, so what lies in it tells whether it ran
+$mark = "$(Split-Path $new)\app\before.txt"; Set-Content $mark 'before'
+Start-Process $new
+foreach ($n in 1..60) { $w = Get-Process Lifora -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Lifora'; if ($w) { break }; Start-Sleep 1 }
+Start-Sleep 14; $h = @($w)[0].MainWindowHandle; $was = @($w)[0].Id
+[W]::SetForegroundWindow($h) | Out-Null; Start-Sleep 1; Picture 'update-1'
+$scale = [W]::GetDpiForWindow($h) / 96; $r = Rect
+if ([W]::IsZoomed($h)) { [W]::ShowWindow($h, 9) | Out-Null; Start-Sleep 1; $r = Rect }
+Click ([int]($r.Right - 184 * $scale)) ([int]($r.T + 17 * $scale)); Picture 'update-2'
+foreach ($n in 1..40) { Start-Sleep -Milliseconds 500; if (Get-Process *setup* -ErrorAction SilentlyContinue) { break } }; Start-Sleep 2; Picture 'update-3'
+foreach ($n in 1..120) { $now = Get-Process Lifora -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Lifora'; if ($now -and @($now)[0].Id -ne $was) { break }; Start-Sleep 1 }
+Start-Sleep 8; Picture 'update-4'
+Check '"Update" installs the new version' (-not (Test-Path $mark) -and (Test-Path $new))
+Check 'and Lifora opens again by itself' ($now -and @($now)[0].Id -ne $was)
+Check 'with the data as it was' ((Get-Content "$data\keep.txt") -eq 'mine')
+Check 'and what it had fetched is cleared away or whole' (-not (Get-ChildItem "$data\cache\update" -Filter *.part -ErrorAction SilentlyContinue))
+Run $new '--quit' | Out-Null; Start-Sleep 1; Stop-Process $feed -Force; $env:LIFORA_UPDATE_FEED = $null
 
 Check 'the same setup runs again' ((Run $setup '/VERYSILENT /SUPPRESSMSGBOXES') -eq 0)
 Run "$(Split-Path $new)\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' | Out-Null

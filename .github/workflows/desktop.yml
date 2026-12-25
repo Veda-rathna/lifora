@@ -96,9 +96,15 @@ jobs:
         run: |
           sudo apt-get install -yq desktop-file-utils rpm
           ./.github/desktop/linux-remove.sh desktop/build/compose/binaries/main/deb/*.deb desktop/build/compose/binaries/main/rpm/*.rpm
+      - name: Update it from inside on Linux
+        if: matrix.name == 'linux'
+        run: ./.github/desktop/linux-update.sh desktop/build/compose/binaries/main/deb/*.deb
       - name: Start it on a Mac
         if: matrix.arch
         run: ./.github/desktop/mac.sh desktop/build/mac/*.dmg ${{ matrix.arch }}
+      - name: Update it from inside on a Mac
+        if: matrix.arch
+        run: ./.github/desktop/mac-update.sh desktop/build/mac/*.dmg ${{ matrix.arch == 'arm64' && 'Mac-Apple-chip' || 'Mac-Intel' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

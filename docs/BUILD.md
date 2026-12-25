@@ -22,7 +22,7 @@ cd lifora
 | `./gradlew :app:testDebugUnitTest --tests '*EveryPageTest*'` | Opens every page at six sizes and looks for cut, faint or unreadable words and buttons without a name (ARCHITECTURE.md, "Every page is checked") |
 | `./gradlew recordRoborazziDebug` | Screenshots of every screen on 7 device sizes: `app/build/outputs/roborazzi/` |
 | `./gradlew assembleRelease` | Signed release APK (needs `keystore.properties`) |
-| `./gradlew bundleRelease` | Play Store bundle (`.aab`) |
+| `./gradlew bundlePlay` | Play Store bundle (`.aab`), without the update button: the store does that ([UPDATES.md](UPDATES.md)) |
 
 Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 

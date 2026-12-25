@@ -24,6 +24,8 @@ android {
         targetSdk = 36
         versionCode = 28
         versionName = "3.10.0"
+        // only the APK of the releases on GitHub installs new versions of itself (docs/UPDATES.md)
+        buildConfigField("boolean", "SELF_UPDATE", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -44,11 +46,19 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keyProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        // for the Play Store, which keeps its apps up to date itself and allows no other way: without the permissions for it (src/play/AndroidManifest.xml)
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
         }
         // for trying something out: installs as "Lifora Test" next to the real app (docs/BUILD.md)
         create("lab") {
             initWith(getByName("release"))
             applicationIdSuffix = ".lab"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
             versionNameSuffix = "-test"
             matchingFallbacks += "release"
         }
@@ -60,6 +70,8 @@ android {
     }
     // the code the phone and the computer app have in common (docs/ARCHITECTURE.md, "Phone and computer")
     sourceSets["main"].java.srcDir("../shared/src/main/java")
+    // what only the apps that run on Java have in common: Android and computer
+    sourceSets["main"].java.srcDir("../shared/src/jvm/java")
     // and what only the phones have in common: Android and iPhone
     sourceSets["main"].java.srcDir("../phone/src/main/java")
     buildFeatures {

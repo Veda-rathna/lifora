@@ -77,6 +77,8 @@ private var onQuit: () -> Unit = { kotlin.system.exitProcess(0) }
 private var onShow: () -> Unit = {}
 /** Brings the window to the front, also from the tray. */
 fun showWindow() = onShow()
+/** Saves and ends, as "Quit" does. */
+fun quitLifora() = onQuit()
 
 fun main(args: Array<String>) {
     val ctx = PlatformContext.ofSystem()

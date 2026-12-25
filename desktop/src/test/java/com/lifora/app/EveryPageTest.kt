@@ -54,8 +54,8 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
 class EveryPageTest {
     private val found = LinkedHashSet<String>()
 
-    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun back() { AppLock.open(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
+    @Before fun pin() { waitingUpdate(); Dates.clock = { LocalDate.of(2026, 12, 18) } }
+    @After fun back() { noUpdate(); AppLock.open(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
 
     @Test fun usualWindow() = check("usual", 1240, 820)
     @Test fun smallWindow() = check("small", 720, 520)

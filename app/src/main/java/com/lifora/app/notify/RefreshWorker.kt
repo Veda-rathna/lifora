@@ -61,6 +61,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 /** The phone started, the app was updated, or the clock or time zone changed: all alarms may be gone or wrong. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) com.lifora.app.platform.Updater.replaced(context)
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
