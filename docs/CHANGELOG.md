@@ -6,6 +6,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [3.12.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.12.0) | Three themes (Glass, Flat, Lines) in any colour, plain or as a gradient; Settings in clear groups with a search and a guide; the habit map in the colour of the habit |
 | [3.11.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.11.0) | Lifora updates itself with one button; a main colour that fills the whole app, three new looks (Forest, Sunset, Royal), one reminder per task with Google Calendar, your own name, a sign that shows whether your data is saved, a focus timer that grows and shrinks smoothly |
 | [3.10.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.10.0) | Your plans in Google Calendar, with a button that removes them all; the focus timer offered over other apps; your own main colours from a colour wheel, look and tiles the same on all your devices, reminder days picked instead of typed |
 | [3.9.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.9.0) | Fingerprint or face lock, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
@@ -39,6 +40,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.10.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.10.0) | Claude connects with one press, and Grok Bot can use Lifora too; one tidy list of notifications; three themes (Glass, Flat, Lines) in any colour, plain or as a gradient; Settings in clear groups with a search and a guide; the habit map in the colour of the habit |
 | [1.9.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.9.0) | Claude, ChatGPT and Gemini can use Lifora if you let them; Lifora updates itself with one button; a main colour that fills the whole app, three new looks (Forest, Sunset, Royal), one reminder per task with Google Calendar, your own name, a sign that shows whether your data is saved, a focus timer that grows and shrinks smoothly |
 | [1.8.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.8.0) | Changes made on Windows without Google Drive are kept; your plans in Google Calendar, with a button that removes them all; a focus timer that is small and opens with a click; your own main colours from a colour wheel, look and tiles the same on all your devices, reminder days picked instead of typed |
 | [1.7.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.7.0) | A PIN with Windows Hello or Touch ID, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
@@ -54,6 +56,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.7.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.7.0) | Three themes (Glass, Flat, Lines) in any colour, plain or as a gradient; Settings in clear groups with a search and a guide; the habit map in the colour of the habit |
 | [1.6.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.6.0) | Lifora tells you when a new version is out; a main colour that fills the whole app, three new looks (Forest, Sunset, Royal), one reminder per task with Google Calendar, your own name, a sign that shows whether your data is saved, a focus timer that grows and shrinks smoothly |
 | [1.5.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.5.0) | Your plans in Google Calendar, with a button that removes them all; your own main colours from a colour wheel, look and tiles the same on all your devices, reminder days picked instead of typed |
 | [1.4.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.4.0) | Face ID or Touch ID lock, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
