@@ -43,4 +43,15 @@ class FocusFloatShots {
         pill.performTouchInput { down(center); repeat(20) { moveBy(Offset(14f, 60f)) }; up() }
         shoot("moved")
     }
+
+    @Test fun offer() {
+        org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val st = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
+        Harness.online()
+        rule.setContent { LiforaTheme { AppShell(Harness.session(), Harness.user, Harness.store(st, synced = true), Tab.TASKS.route) } }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { FocusRemote.live!!.start() }
+        rule.mainClock.advanceTimeBy(1500); captureScreenRoboImage("build/outputs/roborazzi/focus-bar/offer.png")
+    }
 }

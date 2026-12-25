@@ -54,4 +54,11 @@ class FocusOverTest {
         ShadowSettings.setCanDrawOverlays(false)
         FocusOver.sync(ctx, running, settings, null); assertEquals("Android does not allow it", 0, pills())
     }
+
+    @Test fun offeredOnce() {
+        val prefs = com.lifora.app.ui.shell.UiPrefs(ctx); prefs.set("lifora.focus.over.asked", null)
+        assertEquals("not asked yet", true, FocusOver.unasked(ctx))
+        FocusOver.answered(ctx); assertFalse("said not now", FocusOver.unasked(ctx)); assertFalse(FocusOver.wanted(ctx))
+        prefs.set("lifora.focus.over.asked", null); FocusOver.set(ctx, false); assertFalse("answered in Settings", FocusOver.unasked(ctx))
+    }
 }

@@ -48,12 +48,13 @@ import kotlin.math.roundToInt
 import com.lifora.app.model.Settings as LiforaSettings
 
 /**
- * The timer's pill over other apps, at the top in the middle under the camera, for those who turn it on in Settings > General. Off at first: Android wants "Display over
- * other apps" for it, which the person gives on Android's own page. It is there while the timer is in use and Lifora is not in front. A tap opens the card, a tap elsewhere
+ * The timer's pill over other apps, at the top in the middle under the camera. Android wants "Display over other apps" for it, which the person gives on Android's own page:
+ * Lifora offers it once, when a timer is started ([NotifyHooks]), and Settings > General has the switch. It is there while the timer is in use and Lifora is not in front. A tap opens the card, a tap elsewhere
  * closes it, a finger moves it. Android keeps an app that shows such a window awake, so no service is needed. Main thread only.
  */
 object FocusOver {
     private const val ON = "lifora.focus.over"
+    private const val ASKED = "lifora.focus.over.asked"
     private const val AT = "lifora.focus.over.at"
 
     private class Shown(val timer: Focus.Timer, val settings: LiforaSettings, val task: String?)
@@ -66,7 +67,11 @@ object FocusOver {
 
     fun wanted(ctx: Context) = UiPrefs(ctx).get(ON) != null
     fun allowed(ctx: Context) = Settings.canDrawOverlays(ctx)
-    fun set(ctx: Context, on: Boolean) { UiPrefs(ctx).set(ON, if (on) "1" else null); refresh(ctx) }
+    fun set(ctx: Context, on: Boolean) { UiPrefs(ctx).set(ON, if (on) "1" else null); answered(ctx); refresh(ctx) }
+
+    /** The person has not said yet whether they want it. */
+    fun unasked(ctx: Context) = !wanted(ctx) && UiPrefs(ctx).get(ASKED) == null
+    fun answered(ctx: Context) = UiPrefs(ctx).set(ASKED, "1")
 
     /** Android's page with the switch for Lifora. */
     fun askAndroid(ctx: Context) {
@@ -131,7 +136,7 @@ object FocusOver {
             LaunchedEffect(s) { while (true) { now = System.currentTimeMillis(); if (!s.timer.running) break; delay(1000) } }
             val face = FocusFace.of(s.timer, s.settings, s.task, now)
             Box(Modifier.pointerInput(Unit) { detectDragGestures(onDragEnd = ::keep, onDragCancel = ::keep) { change, by -> change.consume(); move(by.x, by.y) } }.glass(Lc, Corners.Window, Lc.glassBar)) {
-                if (open) FocusCard(face, FocusDo({ FocusRemote.toggle(ctx) }, { FocusRemote.end(ctx) }, { open = false; ctx.startActivity(Notifier.openIntent(ctx, FocusAlarm.URL)) }, { hide(ctx) }), Modifier.width(320.dp).height(FOCUS_CARD), "Hide the timer")
+                if (open) FocusCard(face, FocusDo({ FocusRemote.toggle(ctx) }, { FocusRemote.end(ctx) }, { open = false; ctx.startActivity(Notifier.openIntent(ctx, FocusAlarm.URL)) }, { hide(ctx) }, { open = false }), Modifier.width(320.dp).height(FOCUS_CARD), "Hide the timer")
                 else FocusPill(face) { open = true }
             }
         }
