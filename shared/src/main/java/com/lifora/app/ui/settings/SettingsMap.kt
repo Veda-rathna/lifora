@@ -111,7 +111,8 @@ internal const val ACCOUNT = "account"
 
 /** Words people type around what they look for. */
 private val FILLER = setOf("how", "to", "do", "i", "the", "a", "my", "change", "set", "where", "is", "can", "settings", "setting")
-private val BREAK = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+/** Not \p{N} for the digits: Kotlin on an iPhone does not know it and stops the app. */
+private val BREAK = Regex("[^\\p{L}\\p{M}\\d]+")
 private fun wordsOf(s: String) = s.lowercase().split(BREAK).filter { it.isNotEmpty() }
 
 /** Pages and options for [q], the best first. With [names] only what is called so, not what is only about it (the search over everything). */
