@@ -328,7 +328,9 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - The timer away from its page (`app.focusAway`): `ui/shell/FocusBar.kt`, made like a Dynamic Island. `FocusPill` is a ring and the clock, a tap opens it into `FocusCard` (task, end time,
   large clock, End, Pause, a bar that fills up). Both draw a `FocusFace` and know nothing of where they are. On phones `FocusFloat` lays the pill over the page: at the top in the middle the
   pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the same pill in a small window above every program,
-  also while Lifora is minimised or in the tray; a click makes the window as large as the card, which has a button to make it small again.
+  also while Lifora is minimised or in the tray; a click opens the card, which has a button to make it small again.
+  `FocusIsland` is the animation between the two on every device. On a computer the card has a window of its own over the pill's, and over other apps on Android the window is as
+  large as the card while it moves, because a window that changes its size in every frame jerks.
   Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the same pill over
   other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > General has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
   Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through
