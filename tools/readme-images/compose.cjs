@@ -14,11 +14,14 @@ const icon = data(path.join(out, 'icon.png'), 'image/png')
 /** Pictures: glow colour, then screens from left to right. `down` moves a phone lower. */
 const panels = {
   plan: { glow: '#3b5bdb', phones: ['home', 'tasks', 'calendar-3-days', 'calendar-month'] },
-  money: { glow: '#1f9d63', phones: ['money', 'bills', 'budgets', 'net-worth'] },
+  money: { glow: '#1f9d63', phones: ['expenses', 'bills', 'budgets', 'net-worth'] },
   habits: { glow: '#7c4dff', phones: ['habits', 'focus', 'goals', 'insights'] },
   'lock-repeat-donuts': { glow: '#4a55c9', phones: ['lock', 'repeating', 'expenses'] },
   assets: { glow: '#d9822b', phones: ['asset', 'renewals', 'add-menu'] },
 }
+
+/** Home side by side in these looks, from left to right. */
+const LOOKS = ['glass-dark', 'paper-light', 'ocean-dark', 'aurora-light', 'aurora-dark', 'ocean-light']
 
 // the status bar carries on the colours of the first line of pixels under it
 const statusBar = img => `<div class="status" style="background:url(${img}) 0 0 / 100% 30000%"><span>10:40</span><svg viewBox="0 0 62 18" width="62" height="18" fill="#fff">
@@ -57,7 +60,12 @@ h1 { font-size: 124px; font-weight: 700; letter-spacing: -.045em; line-height: 1
 const page = body => `<!doctype html><meta charset="utf-8"><style>${css}</style>${body}`
 
 async function main() {
+  const look = name => { // Home in one look: LIFORA_LOOK=<name> with ReadmeShots
+    const img = data(path.join(shots, '../looks', name, 'home.png'), 'image/png')
+    return `<div style="width:270px;flex:none;border-radius:34px;overflow:hidden;box-shadow:0 40px 70px -18px #000c, 0 0 0 1px #ffffff2e"><img style="width:100%;display:block" src="${img}"></div>`
+  }
   const html = {
+    'looks-readme': `<div class="panel" style="--glow:#6b5bdb;gap:22px;padding:64px 0 70px">${LOOKS.map(look).join('')}</div>`,
     hero: `<div class="panel hero" style="--glow:#4a55c9"><div class="words"><img src="${icon}"><h1>Lifora</h1><p>Tasks, bills, habits,<br>money and reminders<br>in one place.</p></div>
       <div style="position:absolute;left:570px;top:110px">${desk('home', 1090)}</div><div style="position:absolute;left:1440px;top:222px">${phone('money', 290)}</div></div>`,
     computer: `<div class="panel" style="--glow:#2f7d95;gap:36px;padding:70px 0 80px">${desk('calendar', 846)}${desk('money', 846)}</div>`,

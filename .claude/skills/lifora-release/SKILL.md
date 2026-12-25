@@ -33,7 +33,7 @@ Several finished pull requests: join them on one branch and open one, so the few
 - The newest page of each app: one bold line, the download, three to five short points of what is new, one picture, everything else folded.
 - The page it replaces gets the short layout: one line, a link to the latest, two folds.
 - The computer's page is "latest" on GitHub (`--latest=false` for the others) and holds "All versions, by device". The newest Android and iPhone pages hold the list of their own device.
-- Update the lists in README.md too. Plain words, no code names, no emojis. Say what was not tried on a real device.
+- Add the version to docs/CHANGELOG.md, and change the download links in README.md (the buttons at the top and the table). Plain words, no code names, no emojis. Say what was not tried on a real device.
 
 ## 5. Publish
 - Cloud sessions cannot create releases (GitHub answers 403) or download workflow files. A script on the owner's computer does it with `gh`: it checks each SHA-256, skips a release that is there, and deletes nothing. Copy the newest kit from the project's files and change the numbers in it.
