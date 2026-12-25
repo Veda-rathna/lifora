@@ -240,7 +240,7 @@ private fun CompactCell(d: String, list: List<CalEvent>, month: String, refDate:
     ) {
         Text(
             CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Normal), maxLines = 1,
-            color = if (today) Lc.onAccent else if (out) Lc.faint else Lc.ink,
+            color = if (today) Lc.bg else if (out) Lc.faint else Lc.ink,
             modifier = (if (today) Modifier.clip(CircleShape).background(Lc.ink) else Modifier).widthIn(min = 26.dp).padding(horizontal = 4.dp, vertical = 2.dp), textAlign = TextAlign.Center,
         )
         Box(Modifier.height(8.dp), contentAlignment = Alignment.Center) { Dots(list, size = if (out) 4 else 5, max = 1) }
@@ -257,7 +257,7 @@ private fun WideCell(d: String, list: List<CalEvent>, month: String, refDate: St
     Column(modifier.height(h).padding(horizontal = 4.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(
             CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Normal), maxLines = 1,
-            color = if (today) Lc.onAccent else if (out) Lc.faint else Lc.ink,
+            color = if (today) Lc.bg else if (out) Lc.faint else Lc.ink,
             modifier = (if (today) Modifier.clip(CircleShape).background(Lc.ink) else Modifier).clip(CircleShape).clickable(role = Role.Button) { onPickDay(d) }
                 .semantics { contentDescription = "Open ${Dates.nice(d, true)}" }.widthIn(min = 26.dp).padding(horizontal = 6.dp, vertical = 3.dp),
         )
@@ -294,7 +294,7 @@ internal fun PhoneWeek(
                 ) {
                     Text(CalLayout.wdName(d), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp), color = if (today) Lc.ink else Lc.muted, maxLines = 1)
                     Box(Modifier.size(28.dp).clip(CircleShape).background(if (today) Lc.ink else Color.Transparent), contentAlignment = Alignment.Center) {
-                        Text(CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Medium), color = if (today) Lc.onAccent else Lc.ink, maxLines = 1)
+                        Text(CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Medium), color = if (today) Lc.bg else Lc.ink, maxLines = 1)
                     }
                     Box(Modifier.height(6.dp), contentAlignment = Alignment.Center) { Dots(n) }
                 }
@@ -381,7 +381,7 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
                         Box(Modifier.size(cell).clip(CircleShape).background(if (today) Lc.ink else Color.Transparent), contentAlignment = Alignment.Center) {
                             Text(
                                 CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (wide) 13.sp else 15.sp, fontWeight = if (today || (busy && !wide)) FontWeight.Bold else FontWeight.Medium, lineHeight = 18.sp),
-                                color = if (today) Lc.onAccent else if (busy) Lc.ink else Lc.muted, maxLines = 1, softWrap = false,
+                                color = if (today) Lc.bg else if (busy) Lc.ink else Lc.muted, maxLines = 1, softWrap = false,
                             )
                         }
                         if (busy) Box(Modifier.padding(top = 1.dp).size(4.dp).clip(CircleShape).background(Lc.ink.copy(alpha = .55f)))

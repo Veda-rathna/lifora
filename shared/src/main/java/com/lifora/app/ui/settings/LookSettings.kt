@@ -1,17 +1,16 @@
 package com.lifora.app.ui.settings
 
-import com.lifora.app.ui.components.CardTitle
-import com.lifora.app.ui.components.SecondaryButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,15 +19,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -37,7 +43,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.DEVICE
+import com.lifora.app.ui.components.CardTitle
+import com.lifora.app.ui.components.ColourDialog
+import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.ambient
+import com.lifora.app.ui.components.rainbow
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Accent
 import com.lifora.app.ui.theme.Appearance
@@ -142,26 +152,89 @@ private fun Preview(c: LiforaColors) {
     }
 }
 
-/** The look's own colour first, then the seven to choose from. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Two rows: the look's own colour with the seven ready ones, and the colours the person made. Below each other, or side by side where there is room. */
 @Composable
 private fun Accents(prefs: com.lifora.app.ui.shell.UiPrefs) {
-    val light = Lc.light
-    Text(Appearance.accent?.label ?: "The look's own", style = MaterialTheme.typography.titleSmall)
-    // eight in one line, or two even lines of four
-    androidx.compose.foundation.layout.BoxWithConstraints { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp), maxItemsInEachRow = if (maxWidth < 400.dp) 4 else 8) {
-        for (a in listOf<Accent?>(null) + Accent.entries) {
-            val c = lookColors(Appearance.look, light, a)
-            val on = Appearance.accent == a
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.RadioButton) { Appearance.setAccent(prefs, a) }.semantics { selected = on; contentDescription = a?.label ?: "The look's own colour" },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (on) Box(Modifier.size(44.dp).border(2.dp, Lc.ink, CircleShape))
-                Box(Modifier.size(34.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
-                    if (on) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp), tint = c.onAccent)
-                }
+    val app = LocalApp.current
+    val worn = Appearance.accent
+    // the wheel: open for a new colour, or for the one with this id
+    var wheel by rememberSaveable { mutableStateOf<String?>(null) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val beside = maxWidth >= 600.dp
+        val cell = ((if (beside) (maxWidth - Space.xl) / 2 else maxWidth) / Appearance.ROOM).coerceAtMost(56.dp)
+        val ready: @Composable () -> Unit = {
+            ColourRow("Default colours", if (worn?.own == true) null else worn?.label ?: "The look's own") {
+                for (a in listOf<Accent?>(null) + Accent.entries) Swatch(a, a?.label ?: "The look's own colour", worn == a, cell) { Appearance.setAccent(prefs, a) }
             }
         }
-    } }
+        val own: @Composable () -> Unit = {
+            ColourRow("Your own colours", worn?.label?.takeIf { worn.own }) {
+                for (a in Appearance.own) Swatch(a, "Your colour: ${a.label}", worn == a, cell, again = "Change this colour") { if (worn == a) wheel = a.id else Appearance.setAccent(prefs, a) }
+                val room = Appearance.ROOM - Appearance.own.size
+                if (room > 0) AddSwatch(cell) { wheel = NEW }
+                repeat(room - 1) { FreePlace(cell) { wheel = NEW } }
+            }
+            Text(
+                if (worn?.own == true) "Tap the chosen colour again to change or remove it." else "Pick any colour you like on the colour wheel.",
+                Modifier.padding(top = Space.xs), style = MaterialTheme.typography.bodySmall, color = Lc.muted,
+            )
+        }
+        if (beside) Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) { Column(Modifier.weight(1f)) { ready() }; Column(Modifier.weight(1f)) { own() } }
+        else Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { ready(); Column { own() } }
+    }
+    wheel?.let { id ->
+        val old = Appearance.own.find { it.id == id }
+        ColourDialog(
+            if (old == null) "New colour" else "Change colour", old?.dark ?: Lc.accent, { wheel = null },
+            onRemove = old?.let { { val back = Appearance.remove(prefs, it); app.toast("Colour removed", back) } },
+        ) { Appearance.keep(prefs, it, old) }
+    }
+}
+
+private const val NEW = "new"
+
+/** The name of a row, the name of the colour chosen in it, and its eight places. */
+@Composable
+private fun ColourRow(title: String, chosen: String?, places: @Composable RowScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(chosen.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
+        Row(Modifier.fillMaxWidth(), content = places)
+    }
+}
+
+/** The circle in a place [cell] wide: as large as it can be with room for the ring round the chosen one. */
+private fun dot(cell: Dp): Dp = (cell - 8.dp).coerceAtMost(36.dp)
+
+@Composable
+private fun Swatch(a: Accent?, name: String, on: Boolean, cell: Dp, again: String? = null, onClick: () -> Unit) {
+    val c = lookColors(Appearance.look, Lc.light, a)
+    Box(
+        Modifier.size(cell, Space.tap).clip(CircleShape).clickable(role = Role.RadioButton, onClickLabel = if (on) again else null, onClick = onClick).semantics { selected = on; contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (on) Box(Modifier.size(dot(cell) + 8.dp).border(2.dp, Lc.ink, CircleShape))
+        Box(Modifier.size(dot(cell)).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
+            if (on) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp), tint = c.onAccent)
+        }
+    }
+}
+
+/** A plus in a ring of all colours: opens the wheel. */
+@Composable
+private fun AddSwatch(cell: Dp, onClick: () -> Unit) = Box(
+    Modifier.size(cell, Space.tap).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "Add a colour of your own" }, contentAlignment = Alignment.Center,
+) {
+    Box(Modifier.size(dot(cell)).border(3.dp, rainbow(), CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Add, null, Modifier.size(16.dp), tint = Lc.ink) }
+}
+
+/** A place that is still free. A tap opens the wheel too, but a screen reader and the keyboard need only the plus. */
+@Composable
+private fun FreePlace(cell: Dp, onClick: () -> Unit) {
+    val click by rememberUpdatedState(onClick)
+    Box(Modifier.size(cell, Space.tap).pointerInput(Unit) { detectTapGestures { click() } }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(dot(cell)).background(Lc.field, CircleShape).border(1.dp, Lc.line2, CircleShape))
+    }
 }

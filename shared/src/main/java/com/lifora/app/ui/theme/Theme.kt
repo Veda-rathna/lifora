@@ -151,8 +151,8 @@ private fun scheme(c: LiforaColors) = (if (c.light) lightColorScheme() else dark
         background = c.bg, onBackground = c.ink, surface = c.bg, onSurface = c.ink,
         surfaceVariant = c.panel2, onSurfaceVariant = c.muted, surfaceContainerLowest = c.bg, surfaceContainerLow = c.panel,
         surfaceContainer = c.panel, surfaceContainerHigh = c.panel2, surfaceContainerHighest = c.panel3,
-        outline = c.line2, outlineVariant = c.line, error = c.bad, onError = c.onAccent, secondaryContainer = c.panel3, onSecondaryContainer = c.ink,
-        primaryContainer = c.panel3, onPrimaryContainer = c.ink, inverseSurface = c.ink, inverseOnSurface = c.onAccent, scrim = Color(0x99000000), surfaceTint = c.accent,
+        outline = c.line2, outlineVariant = c.line, error = c.bad, onError = c.bg, secondaryContainer = c.panel3, onSecondaryContainer = c.ink,
+        primaryContainer = c.panel3, onPrimaryContainer = c.ink, inverseSurface = c.ink, inverseOnSurface = c.bg, scrim = Color(0x99000000), surfaceTint = c.accent,
 )
 
 /** The rim of a piece of glass: bright where the light falls (top left), almost gone, then a faint return light. */

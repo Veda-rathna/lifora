@@ -283,7 +283,9 @@ Settings > Look and colours: six looks (`Look`), each dark and light or followin
 - `Lc.flat`: nothing bends or blurs the page behind it, `liquidGlass` is then a plain shape.
 - Colours people give to habits, areas and categories come through `parseHexColor` (or `hex` in the calendar), which makes pale ones darker on a light page. Widgets are always on their own
   background and use `hexColor`.
-- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
+- The main colour is one of the ready ones (`Accent.entries`) or one the person made on the colour wheel (`ColourDialog`, up to eight, `Appearance.own`). Any colour can be made there, so `lookColors` moves one that
+  could not be seen towards white (dark pages) or black (light ones) and picks the words on it. That is why `Lc.onAccent` belongs only on `Lc.accent`; on `Lc.ink` and `Lc.ok` the words are `Lc.bg`.
+- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`, `look.custom`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
 - Around the page: `dress` (`PhoneWindow.kt`) gives the phone's status bar its dark or light signs and the start picture its colour; on a computer `Main.kt` colours the window and
   `WindowsFrame.paint` its border. `SystemShade` asks the computer whether it is dark.
 - A new look: an entry in `Look`, its dark and its light colours. `LooksTest` measures whether everything can be read. Then look at the pages:

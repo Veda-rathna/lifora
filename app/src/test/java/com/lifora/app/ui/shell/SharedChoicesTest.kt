@@ -1,7 +1,9 @@
 package com.lifora.app.ui.shell
 
+import androidx.compose.ui.graphics.Color
 import com.lifora.app.data.StateStore
 import com.lifora.app.model.Choice
+import com.lifora.app.ui.theme.Appearance
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
@@ -30,6 +32,14 @@ class SharedChoicesTest {
         assertEquals("ocean", b.prefs.get("look")); assertEquals("light", b.prefs.get("look.shade")); assertEquals("home\tx\ty", b.prefs.get("tiles")); assertEquals(1, b.arrived)
         b.choose("look", null); sync(b, a)
         assertNull(a.prefs.get("look")); assertEquals("light", a.prefs.get("look.shade"))
+    }
+
+    @Test fun `a colour made on the wheel reaches the others, worn and kept, and goes when it is taken away`() {
+        Appearance.load(a.prefs); Appearance.keep(a.prefs, Color(0xFF00AA88)); Appearance.keep(a.prefs, Color(0xFFFF8800)); a.compare(); sync(a, b)
+        Appearance.load(b.prefs); assertEquals("#ff8800", Appearance.accent?.id); assertEquals(listOf("#00aa88", "#ff8800"), Appearance.own.map { it.id })
+        Appearance.remove(b.prefs, Appearance.accent!!); b.compare(); sync(b, a)
+        Appearance.load(a.prefs); assertNull(Appearance.accent); assertEquals(listOf("#00aa88"), Appearance.own.map { it.id })
+        Appearance.load(UiPrefs(null))
     }
 
     @Test fun `saved focus lengths travel although each device names them differently`() {
