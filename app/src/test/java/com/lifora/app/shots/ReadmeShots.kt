@@ -1,6 +1,7 @@
 package com.lifora.app.shots
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,7 +26,14 @@ import com.lifora.app.ui.calendar.CalPrefs
 import com.lifora.app.ui.calendar.nowMinOverride
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
+import com.lifora.app.widget.FocusRemote
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.util.TimeZone
+import kotlin.math.abs
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
@@ -35,11 +43,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneOffset
-import java.util.TimeZone
-import kotlin.math.abs
 
 private const val PHONE = "w412dp-h880dp-port-420dpi"
 private const val TABLET = "w1100dp-h760dp-land-xhdpi"
@@ -159,6 +162,23 @@ class ReadmeShots {
     @Test fun progress() = place("progress", "Progress")
     @Test fun settings() = place("settings", "Settings")
     @Test fun look() { place("settings", "Settings"); tap(hasText("Look and colours") and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }
+    /** Colours of one's own under the ready ones, and the colour wheel. */
+    @Test fun colours() {
+        val prefs = UiPrefs(rule.activity)
+        for (c in listOf(0xFF2A7BFF, 0xFFE4572E, 0xFF12A594)) Appearance.keep(prefs, Color(c))
+        place("settings", "Settings"); tap(hasText("Look and colours") and hasClickAction())
+        val add = hasContentDescription("Add a colour of your own")
+        rule.onAllNodes(hasText("Same on all my devices")).onFirst().performScrollTo(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("colours")
+        tap(add); rule.mainClock.advanceTimeBy(3000); saveScreen("colour-wheel")
+        Appearance.setAccent(prefs, null)
+    }
+    /** The timer's pill, opened, while another page is on. */
+    @Test fun timerAway() {
+        open("tasks"); rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { FocusRemote.live!!.start() }; rule.mainClock.advanceTimeBy(1500)
+        rule.onNode(hasContentDescription("Focus timer:", substring = true)).performClick()
+        rule.mainClock.advanceTimeBy(1500); saveScreen("timer-away")
+    }
     @Test @Config(qualifiers = TABLET) fun tabletMore() { openMore(); saveScreen("tablet-more") }
 
     @Test fun addMenu() { open("home"); tap(hasContentDescription("Add") and hasClickAction()); saveScreen("add-menu") }
