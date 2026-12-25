@@ -1,5 +1,6 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.foundation.layout.size
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -245,12 +246,13 @@ fun <T> ChoiceChips(options: List<Pair<T, String>>, value: T, onChange: (T) -> U
 
 /**
  * A field that shows the chosen option and opens a bottom sheet list on tap (never a native dropdown).
- * [options] are (value, label) pairs. With [label] it gets the label-above layout.
+ * [options] are (value, label) pairs. With [label] it gets the label-above layout; [dots] gives choices a colour.
  */
 @Composable
 fun SelectField(
     options: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
     label: String? = null, hint: String? = null, error: String? = null, placeholder: String = "Choose", sheetTitle: String? = label,
+    dots: Map<String, Color> = emptyMap(),
 ) {
     var open by remember { mutableStateOf(false) }
     val shown = options.firstOrNull { it.first == value }?.second
@@ -259,16 +261,21 @@ fun SelectField(
             contentDescription = "${label ?: sheetTitle ?: "Choose"}: ${shown ?: placeholder}"
         }) {
             Row(if (IS_COMPUTER) Modifier.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp) else Modifier.padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                dots[value]?.let { ChoiceDot(it, Modifier.padding(end = Space.sm)) }
                 Text(shown ?: placeholder, style = MaterialTheme.typography.bodyLarge, color = if (shown == null) Lc.quiet else Lc.ink, modifier = Modifier.weight(1f))
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
             }
         }
     }
     if (label != null) Field(label, modifier, hint, error, box) else Column(modifier) { box() }
-    if (open) OptionSheet(sheetTitle, options, value, { open = false }) { onChange(it); open = false }
+    if (open) OptionSheet(sheetTitle, options, value, { open = false }, dots) { onChange(it); open = false }
 }
 
-/** Bottom sheet list with a tick on the chosen row; on a computer a [ChoiceBox], where [dots] gives choices a colour. */
+/** The colour of a choice, before its name. */
+@Composable
+private fun ChoiceDot(color: Color, modifier: Modifier = Modifier) = Box(modifier.size(10.dp).clip(CircleShape).background(color))
+
+/** Bottom sheet list with a tick on the chosen row, on a computer a [ChoiceBox]; [dots] gives choices a colour. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OptionSheet(title: String?, options: List<Pair<String, String>>, value: String?, onDismiss: () -> Unit, dots: Map<String, Color> = emptyMap(), onPick: (String) -> Unit) {
@@ -284,6 +291,7 @@ fun OptionSheet(title: String?, options: List<Pair<String, String>>, value: Stri
                             .semantics { selected = on }.padding(horizontal = Space.lg, vertical = Space.sm),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
                     ) {
+                        if (dots.isNotEmpty()) ChoiceDot(dots[v] ?: Lc.line2)
                         Text(label, style = MaterialTheme.typography.bodyLarge, color = if (on) Lc.ink else Lc.muted, modifier = Modifier.weight(1f))
                         if (on) Icon(Icons.Outlined.Check, contentDescription = "Selected", tint = Lc.ink)
                     }

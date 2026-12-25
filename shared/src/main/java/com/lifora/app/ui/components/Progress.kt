@@ -167,12 +167,12 @@ data class HeatCell(val date: String, val level: Int, val ratio: Float = 0f, val
  * Habit heatmap: [columns] are weeks (Monday first, 7 cells each). Day letters M . W . F . S on the left,
  * a month name above the first column of every fourth week. Cell size follows the available width.
  */
-/** How much was done on a day, 0 to 4, in the main colour. */
+/** How much was done on a day, 0 to 4, as more or less of [tint]: the main colour, or one habit's own. */
 @Composable
-internal fun heatColor(level: Int): Color = when (level) { 0 -> Lc.panel3; 1 -> Lc.accent.copy(alpha = .28f); 2 -> Lc.accent.copy(alpha = .5f); 3 -> Lc.accent.copy(alpha = .75f); else -> Lc.accent }
+internal fun heatColor(level: Int, tint: Color = Lc.accent): Color = when (level) { 0 -> Lc.panel3; 1 -> tint.copy(alpha = .28f); 2 -> tint.copy(alpha = .5f); 3 -> tint.copy(alpha = .75f); else -> tint }
 
 @Composable
-fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, description: String = "Habit heatmap") = FixedWords(1.1f) {
+fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, description: String = "Habit heatmap", tint: Color = Lc.accent) = FixedWords(1.1f) {
     BoxWithConstraints(modifier.fillMaxWidth().semantics { contentDescription = description }) {
         val dayCol = 16.dp
         val gap = 3.dp
@@ -186,7 +186,7 @@ fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, de
                 Column(Modifier.width(cell), verticalArrangement = Arrangement.spacedBy(gap)) {
                     Box(Modifier.height(15.dp)) { if (w % 4 == 0 && columns.size - w >= 3 && col.isNotEmpty()) Text(Dates.nice(col[0].date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) }
                     for (c in col) {
-                        val base = heatColor(c.level)
+                        val base = heatColor(c.level, tint)
                         Box(
                             Modifier.size(cell).clip(RoundedCornerShape(3.dp)).background(if (c.future) Lc.panel2.copy(alpha = .5f) else if (!c.planned) Lc.panel2 else base)
                                 .then(if (c.today) Modifier.border(1.5.dp, Lc.ink, RoundedCornerShape(3.dp)) else Modifier)
