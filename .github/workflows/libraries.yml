@@ -39,7 +39,8 @@ jobs:
       # Kotlin only builds the libraries for the simulator when its compiler was there before Gradle started
       - if: ${{ matrix.first && steps.konan.outputs.cache-hit != 'true' }}
         run: ./gradlew ${{ matrix.first }}
-      - run: ./gradlew ${{ matrix.tasks }}
+      # Gradle stays in memory after its work and holds its files, and Windows then refuses to save them
+      - run: ./gradlew ${{ matrix.tasks }} && ./gradlew --stop
       - if: ${{ matrix.konan == 'iphone-libraries' }}
         run: |
           size=$(du -sm ~/.konan/*/klib/cache/ios_simulator_arm64-gSTATIC-user-pl | cut -f1)
