@@ -21,7 +21,7 @@ internal fun ColumnScope.GuideReminders(on: Boolean, @Suppress("UNUSED_PARAMETER
     Heading("Get reminders")
     Text("A nudge on this computer before a bill, renewal or task is due.", style = MaterialTheme.typography.bodyLarge)
     Text(
-        if (on) "They come while Lifora is running. It keeps running " + (if (com.lifora.app.platform.IS_MAC) "in the Dock" else "in the tray") + " when you close its window; Settings, General has the choices." else "This computer cannot show notifications from Lifora. Your phone still does.",
+        if (on) "They come while Lifora is running. It keeps running " + (if (com.lifora.app.platform.IS_MAC) "in the Dock" else "in the tray") + " when you close its window; Settings, Window and shortcuts has the choices." else "This computer cannot show notifications from Lifora. Your phone still does.",
         style = MaterialTheme.typography.bodyMedium, color = Lc.muted,
     )
 }

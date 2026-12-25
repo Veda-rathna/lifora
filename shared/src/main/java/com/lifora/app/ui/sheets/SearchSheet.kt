@@ -1,5 +1,7 @@
 package com.lifora.app.ui.sheets
 
+import androidx.compose.material.icons.outlined.Settings
+import com.lifora.app.ui.settings.findSettings
 import com.lifora.app.ui.components.tight
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.focusable
@@ -91,14 +93,14 @@ private const val RECENT_KEY = "remember.recentSearch"
 
 private val KIND = mapOf(
     "task" to "Task", "asset" to "Asset", "subscription" to "Subscription", "income" to "Income", "received" to "Received", "expense" to "Expense", "plan" to "Plan",
-    "habit" to "Habit", "goal" to "Savings", "person" to "Owed", "group" to "Group", "trade" to "Trade", "renewal" to "Renewal", "account" to "Account", "lifegoal" to "Goal",
+    "habit" to "Habit", "goal" to "Savings", "person" to "Owed", "group" to "Group", "trade" to "Trade", "renewal" to "Renewal", "account" to "Account", "lifegoal" to "Goal", "setting" to "Setting",
 )
 
 private fun kindIcon(kind: String): ImageVector = when (kind) {
     "add" -> Icons.Outlined.Add; "task" -> Icons.Outlined.CheckBox; "asset" -> Icons.Outlined.Inventory2; "subscription", "renewal" -> Icons.Outlined.Repeat
     "income" -> Icons.Outlined.Payments; "received" -> Icons.Outlined.CardGiftcard; "expense" -> Icons.Outlined.Receipt; "plan" -> Icons.Outlined.ViewList
     "habit" -> Icons.Outlined.LocalFireDepartment; "goal" -> Icons.Outlined.Savings; "person" -> Icons.Outlined.Person; "group" -> Icons.Outlined.Group
-    "trade" -> Icons.Outlined.TrendingUp; "account" -> Icons.Outlined.AccountBalance; else -> Icons.Outlined.Flag
+    "trade" -> Icons.Outlined.TrendingUp; "account" -> Icons.Outlined.AccountBalance; "setting" -> Icons.Outlined.Settings; else -> Icons.Outlined.Flag
 }
 
 private fun readRecent(raw: String?): List<String> = try {
@@ -114,9 +116,11 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
     val state = appState()
     var q by remember { mutableStateOf(initialQuery) }
     val found = remember(state, q) { Search.searchAll(state, q) }
+    // options of the app by their name, after what is the person's own
+    val settings = remember(q) { findSettings(q, names = true).take(4).map { Hit("setting", it.focus, it.label, "Settings" + if (it.option == null) "" else ", ${it.page?.label ?: "Account"}", Tab.SETTINGS.route, it.focus, 0) } }
     // a sentence that reads like an entry gets "Add: ..." as the first result
     val entry = remember(state, q) { if (Quick.looksLikeEntry(q, state.settings.money)) Quick.summarize(Quick.parseEntry(q, Dates.today(), state), state.settings.money).replace(Regex("\\d{4}-\\d{2}-\\d{2}")) { Dates.nice(it.value).replace(' ', '\u00a0') } else "" }
-    val hits = remember(entry, found) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "Quick add", "tasks", "", 0)) + found else found }
+    val hits = remember(entry, found, settings) { if (entry.isNotEmpty()) listOf(Hit("add", "quick-add", "Add: $entry", "Quick add", "tasks", "", 0)) + found + settings else found + settings }
     val tags = remember(state) { Search.allTags(state).take(12) }
     val recent = remember { readRecent(app.prefs.get(RECENT_KEY)) }
 

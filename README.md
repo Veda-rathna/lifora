@@ -238,7 +238,7 @@ Open Settings, Google Calendar and press **Remove everything from Google Calenda
 - **Windows:** in the Windows settings under Apps, or start the setup again and press **Remove Lifora**
 - **Mac:** open the `.dmg` and then **Remove Lifora**, beside Lifora
 - **Linux:** right-click Lifora's icon and choose **Remove Lifora**
-- **Android:** Settings, General, **Remove Lifora**
+- **Android:** Settings, About and updates, **Remove Lifora**
 - **iPhone:** hold Lifora's icon, then **Remove App**
 
 On a computer your data stays unless you choose to delete it. On a phone it goes with the app. The copy in your Google Drive always stays.

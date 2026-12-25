@@ -66,7 +66,7 @@ flowchart LR
 - The Windows setup is `desktop/installer/lifora.iss`. It asks a running copy to end with `Lifora.exe --quit` and takes the older .msi away. CI installs 1.1.0, updates it and removes it on a real Windows.
 - Removing Lifora is part of every installer. Windows: the button "Remove Lifora" on the setup's page when a Lifora is there (`RemoveLifora` in `lifora.iss`); the .msi has Windows' own Remove.
   Mac: "Remove Lifora.app" in the .dmg (`desktop/installer/mac`, Gradle task `macRemover`). Linux: an action in the menu of the icon (`desktop/installer/linux`).
-  A phone installs and removes apps itself, so there it is a row in Settings, General (`DeviceLastRows`). CI presses the buttons on Windows and on a Mac.
+  A phone installs and removes apps itself, so there it is a row in Settings, About and updates (`DeviceLastRows`). CI presses the buttons on Windows and on a Mac.
 - "Update" beside the minimise button, and how each device installs a new version: [UPDATES.md](UPDATES.md). On Windows the button lies in the strip that belongs to the system; `WindowFrame.extra` gives it the mouse.
 - Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
 - Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux, `~/Library/Application Support/Lifora` on a Mac. Uninstalling leaves it there.
@@ -311,7 +311,11 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   Expenses/Report, Bills/Repeating/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
 - Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
   Done (Done/Archived).
-- Settings is a list of nine pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
+- Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has
+  a line that says what it is for (`about`), and the first one, How to use Lifora, says what each page of the app is for (`Place.about`) and opens it.
+  A link opens a page with its key as focus, for example `tab=settings&focus=backup`; `backup:Erase all data` also scrolls to that option and marks it (`Modifier.found`).
+- The search on top of Settings finds options by name and by other words people use (`OPTIONS`, for one kind of device `DEVICE_OPTIONS`); the search over everything finds them by name.
+  A new option goes into that list, onto the page of its subject, and gets a line under its name when the name does not say it all.
 - A new feature goes into the page it belongs to. A seventh tile needs a very good reason.
 
 ## Not the same as the web (on purpose)
@@ -332,7 +336,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   `FocusIsland` is the animation between the two on every device. On a computer the card has a window of its own over the pill's, and over other apps on Android the window is as
   large as the card while it moves, because a window that changes its size in every frame jerks.
   Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the same pill over
-  other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > General has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
+  other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > Widgets and voice has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
   Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through
   `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same

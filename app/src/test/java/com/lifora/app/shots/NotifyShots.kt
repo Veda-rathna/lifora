@@ -22,7 +22,6 @@ import com.lifora.app.model.State
 import com.lifora.app.notify.NotifyTexts
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.ExplainDialog
-import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.settings.NotifySettings
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
@@ -56,7 +55,7 @@ private fun Host(state: State, content: @Composable () -> Unit) {
 private fun SettingsPage() {
     Column(Modifier.fillMaxSize().background(Lc.bg).verticalScroll(rememberScrollState()).padding(Space.pageX), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.sm)) {
         Text("Notifications", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-        LCard { NotifySettings() }
+        NotifySettings()
     }
 }
 

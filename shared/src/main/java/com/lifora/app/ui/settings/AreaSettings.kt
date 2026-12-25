@@ -1,5 +1,9 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.theme.Space
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -54,6 +58,8 @@ fun AreaSettings() {
             renaming = id
         }, icon = Icons.Outlined.Add) }
     }
+    Spacer(Modifier.height(Space.md))
+    SCard { SwitchRow("Life area nudges", state.settings.areaNudge != false, { on -> app.update { it.copy(settings = it.settings.copy(areaNudge = on)) } }, desc = "Home tells you when an area has been quiet for a while") }
     state.lifeAreas.find { it.id == renaming }?.let { a -> NameDialog("Area name", a.name, { n -> change(a.id) { it.copy(name = n) } }, { renaming = null }) }
     state.lifeAreas.find { it.id == colouring }?.let { a -> ColorDialog(a.color, "${a.name} colour", { v -> change(a.id) { it.copy(color = v) } }, { colouring = null }) }
 }

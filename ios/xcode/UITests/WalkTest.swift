@@ -33,6 +33,17 @@ final class WalkTest: XCTestCase {
         return true
     }
 
+    /// Scrolls a long list, such as Settings, until the row is clear of the title and of the bar at the bottom. Then presses it.
+    private func reach(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        guard row.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        for _ in 0..<8 {
+            let at = row.frame.midY / app.frame.height
+            if at > 0.75 { app.swipeUp(velocity: .slow) } else if at < 0.2 { app.swipeDown(velocity: .slow) } else { break }
+        }
+        tap(name, part: true, file: file, line: line)
+    }
+
     /// Presses a tab of the bar at the bottom and makes sure that its page opened: a press that does nothing would otherwise only show in the picture.
     private func openTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let all = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
@@ -108,11 +119,11 @@ final class WalkTest: XCTestCase {
         picture("08-more")
         tap("Settings")
         picture("09-settings")
-        tap("Lock and hidden", part: true)
+        reach("Lock and hidden")
         see("Lock Lifora")
         picture("15-lock")
         tap("Back")
-        tap("Look and colours", part: true)
+        reach("Themes and colours")
         tap("Light")
         picture("12-look-light")
         tap("Home")
@@ -223,7 +234,7 @@ final class WalkTest: XCTestCase {
     /// The Dynamic Island takes the colours of the look picked in Settings.
     func testTimerXLook() {
         start()
-        func look(_ name: String) { tap("More"); tap("Settings"); tap("Look and colours", part: true); tap(name, part: true) }
+        func look(_ name: String) { tap("More"); tap("Settings"); reach("Themes and colours"); tap(name, part: true) }
         look("Paper")
         app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
         tap("Start session", part: true)

@@ -452,7 +452,7 @@ class TapThroughTest {
     }
 
     @Test fun `toggle a settings switch`() {
-        start(); goTab("Settings"); tap(button("General"))
+        start(); goTab("Settings"); tap(button("Life areas"))
         val was = state.settings.areaNudge != false
         val row = hasText("Life area nudges") and hasClickAction()
         // bring the row up from under the floating tab bar, as a thumb would
@@ -466,7 +466,7 @@ class TapThroughTest {
     }
 
     @Test fun `choose another currency`() {
-        start(); goTab("Settings"); tap(button("Currency"))
+        start(); goTab("Settings"); tap(button("Money and currency"))
         tap(button("Indian rupee"))
         tap(button("US dollar"))
         assertEquals("USD", state.settings.currency)
@@ -482,11 +482,12 @@ class TapThroughTest {
     @Test fun `every page of Settings opens, and Back returns to the list`() {
         start(); goTab("Settings")
         val pages = mapOf(
-            "Notifications" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Finish early", "Alert before timed tasks", "Tasks", "Bills"),
-            "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Use my real task lengths"),
-            "Life areas" to listOf("Career", "Add area"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
-            "Currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals"),
-            "General" to listOf("Home screen widgets", "Quick guide", "Voice language", "Remove Lifora", "Estimate asset values", "Life area nudges", "Monthly review"),
+            "Notifications" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "How early", "Alert before timed tasks", "Tasks", "Bills"),
+            "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Finish early", "Use my real task lengths"),
+            "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
+            "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate asset values"),
+            "How to use Lifora" to listOf("Quick guide", "Under More", "Good to know"),
+            "Widgets and voice" to listOf("Home screen widgets", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )
         for ((page, has) in pages) {

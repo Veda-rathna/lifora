@@ -138,7 +138,7 @@ class PageFadeTest {
 
     @Test fun settingsPagesFade() {
         open("settings")
-        for (p in listOf("Notifications", "Planning", "Life areas", "Categories", "Templates", "Currency", "General", "Backup and export")) {
+        for (p in listOf("Notifications", "Planning", "Life areas", "Categories", "Templates", "Money and currency", "Widgets and voice", "About and updates", "Backup and export")) {
             // the last ones lie under the tab bar until the page is scrolled
             rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performScrollTo(); rule.waitForIdle()
             fades("settings_$p") { rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performClick() }

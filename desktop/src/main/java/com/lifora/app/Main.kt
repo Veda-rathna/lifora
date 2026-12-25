@@ -125,7 +125,7 @@ fun main(args: Array<String>) {
                 kotlinx.coroutines.delay(900)
                 visible = false
             } else visible = false
-            if (prefs.get(TOLD) == null) { prefs.set(TOLD, "1"); SystemNotes.show("Lifora is still running", (if (IS_MAC) "It stays in the Dock" else "It stays here") + " so your reminders come. Settings, General can change this.") }
+            if (prefs.get(TOLD) == null) { prefs.set(TOLD, "1"); SystemNotes.show("Lifora is still running", (if (IS_MAC) "It stays in the Dock" else "It stays here") + " so your reminders come. Settings, Window and shortcuts can change this.") }
         }
 
         DisposableEffect(Unit) { onQuit = { quit() }; onDispose { } }

@@ -1,7 +1,7 @@
 # Updating from inside the app
 
 Lifora looks for a newer version of itself on GitHub and shows a button, "Update": on a computer beside the window's minimise button, on a phone in the header of Home, on both also in
-Settings, General. One press downloads, checks and installs it. Data and settings are never touched: they are in another place than the program ([ARCHITECTURE.md](ARCHITECTURE.md)).
+Settings, About and updates. One press downloads, checks and installs it. Data and settings are never touched: they are in another place than the program ([ARCHITECTURE.md](ARCHITECTURE.md)).
 
 ## What each system allows
 | | After the press | What cannot be avoided |

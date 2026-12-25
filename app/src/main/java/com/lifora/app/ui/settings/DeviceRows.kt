@@ -14,7 +14,15 @@ import com.lifora.app.notify.FocusOverAsk
 import com.lifora.app.ui.components.ExplainDialog
 import com.lifora.app.ui.voice.openAppSettings
 
-/** Settings > General: the rows only a phone has. */
+/** The options only this kind of device has, for the search of Settings ([OPTIONS]). */
+internal val DEVICE_OPTIONS: List<Option> get() = listOf(
+    Option(SPage.GENERAL, "Home screen widgets", "widget"),
+    Option(SPage.GENERAL, "Focus timer over other apps", "floating pill bubble"),
+    Option(SPage.GENERAL, "Voice language", "speak speech microphone tamil english"),
+    Option(SPage.ABOUT, "Remove Lifora", "uninstall delete app"),
+)
+
+/** Settings > Widgets and voice: the rows only an Android phone has. */
 @Composable
 internal fun DeviceRows() {
     var widgets by remember { mutableStateOf(false) }

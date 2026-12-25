@@ -71,7 +71,7 @@ class UpdateTest {
     }
 
     @Test fun settings() = Shot(scale = 2f).use { s ->
-        s.onUi { s.app.go(Tab.SETTINGS, SPage.entries.first { it.label == "General" }.key) }; s.settle(); s.save("update-settings")
+        s.onUi { s.app.go(Tab.SETTINGS, SPage.ABOUT.key) }; s.settle(); s.save("update-settings")
         assertTrue(Look(s).words().any { "Version 9.9.9 is ready" in it })
         assertTrue(Look(s).words().any { "Look for updates by itself" in it })
     }

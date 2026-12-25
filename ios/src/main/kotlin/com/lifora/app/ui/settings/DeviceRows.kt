@@ -8,7 +8,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.lifora.app.ui.components.ExplainDialog
 
-/** Settings > General: the rows only an iPhone has. Apple lets nobody but the person place a widget, so this says how. */
+/** The options only this kind of device has, for the search of Settings ([OPTIONS]). */
+internal val DEVICE_OPTIONS: List<Option> get() = listOf(
+    Option(SPage.GENERAL, "Home screen widgets", "widget"),
+    Option(SPage.GENERAL, "Voice language", "speak speech microphone tamil english"),
+    Option(SPage.ABOUT, "Remove Lifora", "uninstall delete app"),
+)
+
+/** Settings > Widgets and voice: the rows only an iPhone has. Apple lets nobody but the person place a widget, so this says how. */
 @Composable
 internal fun DeviceRows() {
     var widgets by remember { mutableStateOf(false) }

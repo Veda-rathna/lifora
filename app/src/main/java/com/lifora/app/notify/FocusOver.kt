@@ -52,7 +52,7 @@ import com.lifora.app.model.Settings as LiforaSettings
 
 /**
  * The timer's pill over other apps, at the top in the middle under the camera. Android wants "Display over other apps" for it, which the person gives on Android's own page:
- * Lifora offers it once, when a timer is started ([NotifyHooks]), and Settings > General has the switch. It is there while the timer is in use and Lifora is not in front. A tap opens the card, a tap elsewhere
+ * Lifora offers it once, when a timer is started ([NotifyHooks]), and Settings > Widgets and voice has the switch. It is there while the timer is in use and Lifora is not in front. A tap opens the card, a tap elsewhere
  * closes it, a finger moves it. Android keeps an app that shows such a window awake, so no service is needed. Main thread only.
  */
 object FocusOver {

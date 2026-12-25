@@ -14,7 +14,7 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Updates
 import kotlinx.coroutines.launch
 
-/** Settings > General: new versions of Lifora. Not in an app that a store keeps up to date. */
+/** Settings > About and updates: new versions of Lifora. Not in an app that a store keeps up to date. */
 @Composable
 internal fun UpdateRows() {
     if (!Updater.on) return
