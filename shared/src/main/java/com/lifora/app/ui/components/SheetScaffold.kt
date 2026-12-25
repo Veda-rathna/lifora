@@ -59,6 +59,7 @@ fun GlassForm(
 ) {
     val wide = isWide()
     val h = screen().screenHeightDp
+    androidx.compose.runtime.DisposableEffect(Unit) { com.lifora.app.ui.shell.Updates.forms++; onDispose { com.lifora.app.ui.shell.Updates.forms-- } }
     when {
         inline -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
             GlassPanel(Modifier.widthIn(max = if (wide) maxWidth.dp else 10_000.dp).fillMaxWidth().heightIn(max = (h * (if (wide) .9f else .96f)).dp)) { GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content) }

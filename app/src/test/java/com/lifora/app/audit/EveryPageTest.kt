@@ -27,6 +27,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.lifora.app.data.NewVersion
+import com.lifora.app.data.ReleaseFile
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
@@ -36,6 +38,7 @@ import com.lifora.app.ui.settings.SPage
 import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.LockGate
+import com.lifora.app.ui.shell.Updates
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.ui.theme.contrast
@@ -75,8 +78,13 @@ class EveryPageTest {
     /** The names in the bar at the bottom, or at the side of a tablet. */
     private var bar = emptyList<String>()
 
-    @Before fun pin() { Harness.wearLook(); Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40 }
-    @After fun unpin() { Dates.clock = { LocalDate.now() }; nowMinOverride = null }
+    @Before fun pin() { Harness.wearLook(); Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40; update(true) }
+    @After fun unpin() { Dates.clock = { LocalDate.now() }; nowMinOverride = null; update(false) }
+    /** With a newer Lifora waiting there is more on the pages. */
+    private fun update(there: Boolean) {
+        com.lifora.app.platform.Updater.shown = if (there) true else null; Updates.asks = !there
+        Updates.found = if (there) NewVersion("9.9.9", "https://example.com", ReleaseFile("Lifora-9.9.9.apk", "https://example.com/x", 4_776_965, "0".repeat(64))) else null
+    }
 
     @Test @Config(sdk = [35], qualifiers = "w412dp-h2600dp-xhdpi") fun `a usual phone`() = check("usual")
     @Test @Config(sdk = [35], qualifiers = "w320dp-h2600dp-xhdpi", fontScale = 1.3f) fun `a narrow phone with large words`() = check("narrow")

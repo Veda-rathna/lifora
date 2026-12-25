@@ -33,6 +33,7 @@ flowchart LR
 | Folder | What it is |
 | --- | --- |
 | `shared/` | The code all apps have in common: rules, data, sync, and the pages. A plain source folder that `app`, `ios` and `desktop` each compile; not a module of its own. |
+| `shared/src/jvm/` | The little that only Android and the computer have in common, because they run on Java. |
 | `phone/` | The code only the phones have in common (Android and iPhone): tab bar, glass, voice sheet, what the widgets say. Also a plain folder, compiled by `app` and `ios`; the same rules as `shared/`. |
 | `app/` | The Android app: its shell (tab bar, rail), glass that bends the page behind it, widgets, alarms, voice, Google Play services. |
 | `ios/` | The iPhone app: its glass, reminders, voice, files and sign-in, Java classes rewritten for it, and the Swift side with the widgets ([IPHONE.md](IPHONE.md)). |
@@ -66,6 +67,7 @@ flowchart LR
 - Removing Lifora is part of every installer. Windows: the button "Remove Lifora" on the setup's page when a Lifora is there (`RemoveLifora` in `lifora.iss`); the .msi has Windows' own Remove.
   Mac: "Remove Lifora.app" in the .dmg (`desktop/installer/mac`, Gradle task `macRemover`). Linux: an action in the menu of the icon (`desktop/installer/linux`).
   A phone installs and removes apps itself, so there it is a row in Settings, General (`DeviceLastRows`). CI presses the buttons on Windows and on a Mac.
+- "Update" beside the minimise button, and how each device installs a new version: [UPDATES.md](UPDATES.md). On Windows the button lies in the strip that belongs to the system; `WindowFrame.extra` gives it the mouse.
 - Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
 - Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux, `~/Library/Application Support/Lifora` on a Mac. Uninstalling leaves it there.
 

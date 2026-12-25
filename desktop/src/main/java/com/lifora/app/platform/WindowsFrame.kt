@@ -52,6 +52,8 @@ internal class WindowsFrame private constructor(private val hwnd: Pointer, priva
         val top = y - r.top - if (zoomed) b else 0
         val fromRight = r.right - b - x
         if (top >= WindowFrame.HEIGHT.value * s || x < r.left + (if (zoomed) b else 0) || fromRight < 0) return HTCLIENT
+        val beside = fromRight - 3 * WindowFrame.BUTTON.value * s
+        if (beside >= 0 && beside < frame.extra && top >= (3 * s).toInt()) return HTCLIENT
         val n = (fromRight / (WindowFrame.BUTTON.value * s)).toInt()
         val edge = if (zoomed) 0 else if (n < 3) (3 * s).toInt() else (6 * s).toInt()
         if (top < edge) return if (x < r.left + 2 * b) HTTOPLEFT else if (fromRight < b) HTTOPRIGHT else HTTOP
