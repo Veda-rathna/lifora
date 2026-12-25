@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with: { distribution: corretto, java-version: 21, cache: gradle }
       - uses: actions/cache@v4
         with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
       - run: ./gradlew :ios:iosSimulatorArm64Test
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with: { distribution: corretto, java-version: 21, cache: gradle }
       - uses: actions/cache@v4
         with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
       - run: brew install xcodegen && cd ios/xcode && xcodegen generate
@@ -62,7 +62,7 @@ jobs:
           cd ios/xcode
           set +e
           xcodebuild test-without-building -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 $ISLAND > "$RUNNER_TEMP/walk.log"
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 ${ISLAND:--skip-testing:LiforaUITests/WalkTest/testLessMotion} > "$RUNNER_TEMP/walk.log"
           code=$?
           grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/walk.log"
           [ $code = 0 ] || tail -80 "$RUNNER_TEMP/walk.log"
@@ -73,6 +73,18 @@ jobs:
           if [ -n "$ISLAND" ]; then
             xcrun simctl spawn "$ID" log show --last 60m --info --debug --style compact --predicate 'process IN {"SpringBoard", "chronod", "linkd", "Lifora", "LiforaWidgets", "liveactivitiesd", "runningboardd", "appintentsd"} AND (eventMessage CONTAINS[c] "lifora" OR eventMessage CONTAINS "FocusButton" OR eventMessage CONTAINS "Focus timer: " OR subsystem CONTAINS "appintents") AND NOT subsystem BEGINSWITH "com.apple.dt"' | gzip > "$RUNNER_TEMP/island.log.gz"
           fi
+          exit $code
+      - name: Again with "Reduce Motion"
+        if: ${{ !inputs.island }}
+        run: |
+          xcrun simctl spawn "$ID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          cd ios/xcode
+          set +e
+          xcodebuild test-without-building -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 -only-testing:LiforaUITests/WalkTest/testLessMotion > "$RUNNER_TEMP/less.log"
+          code=$?
+          grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/less.log"
+          [ $code = 0 ] || tail -80 "$RUNNER_TEMP/less.log"
           exit $code
       - name: Pictures
         if: always()
@@ -91,7 +103,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21, cache: gradle }
+        with: { distribution: corretto, java-version: 21, cache: gradle }
       - uses: actions/cache@v4
         with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
       - name: Google sign-in is in the build

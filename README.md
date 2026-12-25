@@ -8,7 +8,7 @@
 A native app for Android, Windows, Linux and Mac. No account, no server, no ads.
 
 [![Android](https://img.shields.io/badge/Android-3.9.0-f2f2f3?style=flat-square&logo=android&logoColor=white&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/tag/v3.9.0)
-[![Computer](https://img.shields.io/badge/Computer-1.6.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
+[![Computer](https://img.shields.io/badge/Computer-1.7.0-f2f2f3?style=flat-square&labelColor=1e1e22)](https://github.com/Veda-rathna/lifora/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=1e1e22)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Compose-Multiplatform-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=1e1e22)](#architecture)
 [![Tests](https://img.shields.io/badge/Tests-850%2B-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=1e1e22)](#testing)
@@ -37,11 +37,11 @@ The computer files are on the [**latest release**](https://github.com/Veda-rathn
 | Your device | File | Works on |
 | :-- | :-- | :-- |
 | **Android** | [`Lifora-3.9.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.9.0/Lifora-3.9.0.apk) | Android 8.0 or newer, phones and tablets |
-| **Windows** | `Lifora-1.6.0-Windows.exe` | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | `Lifora-1.6.0-Mac-Apple-chip.dmg` | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | `Lifora-1.6.0-Mac-Intel.dmg` | macOS 12 or newer |
-| **Ubuntu, Mint** | `Lifora-1.6.0-Linux.deb` | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | `Lifora-1.6.0-Linux.rpm` | 64-bit |
+| **Windows** | `Lifora-1.7.0-Windows.exe` | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | `Lifora-1.7.0-Mac-Apple-chip.dmg` | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | `Lifora-1.7.0-Mac-Intel.dmg` | macOS 12 or newer |
+| **Ubuntu, Mint** | `Lifora-1.7.0-Linux.deb` | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | `Lifora-1.7.0-Linux.rpm` | 64-bit |
 
 The release also has a `.msi` for people who install programs on many Windows computers, and an `.aab` for the Google Play Console.
 
@@ -300,6 +300,7 @@ The phone app and the computer app have their own version numbers.
 
 | Version | Highlights |
 | :-- | :-- |
+| [Computer 1.7.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.7.0) | A PIN with Windows Hello or Touch ID, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
 | [3.9.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.9.0) | Fingerprint or face lock, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
 | [Computer 1.6.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.6.0) | A larger, clearer focus timer window above every program, with pause, stop and the time it ends |
 | [3.8.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.8.0) | The focus timer as a pill at the top that opens into a card, also over other apps if you like |
