@@ -88,7 +88,9 @@ class AssistTest {
         val c = com.lifora.app.model.Completion("c1", Dates.today(), Dates.today(), cost = 4711.0)
         val st = sample.copy(tasks = sample.tasks.map { if (it.id == t.id) it.copy(title = "Secret thing", hidden = true, history = listOf(c)) else it }, habits = sample.habits.map { if (it.id == h.id) it.copy(name = "Secret habit", hidden = true) else it })
         for (tool in AssistTools.ALL.filter { !it.changes }) run(st, tool.name).text.let { a ->
-            for (w in listOf("Secret", t.id, h.id, "idden", "4711")) assertFalse("${tool.name} says $w", w in a)
+            for (w in listOf("Secret", t.id, h.id, "idden")) assertFalse("${tool.name} says $w", w in a)
+            // the ids of other things are random and can have these four figures in them
+            assertFalse("${tool.name} says what it cost", "4711" in a.replace(Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"), ""))
         }
         for (l in listOf("open", "today", "late", "inbox", "waiting", "someday", "done")) assertFalse("Secret" in run(st, "list_tasks", """{"list":"$l","search":"secret"}""").text)
         // the same words as for something that never was
