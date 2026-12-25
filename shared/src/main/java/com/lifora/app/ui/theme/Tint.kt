@@ -27,7 +27,8 @@ internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
             glass = Color(0xFFD9D9DF), field = Color(0xFFDFDFE4), pill = Color(0xFFC4C4CE), glassClear = Color(0xFFDFDFE4), glassBar = Color(0xFFDFDFE4), glassMessage = Color(0xFFD9D9DF),
         )
         light && look == Look.LINES -> c.copy(bg = Color(0xFFF6F6F8), panel = Color(0xFFF6F6F8), glassClear = Color(0xFFF6F6F8), glassBar = Color(0xFFF6F6F8), glassMessage = Color(0xFFF6F6F8), sheet = Color(0xFFF6F6F8), sheetClear = Color(0xFFF6F6F8))
-        // black cannot take a colour
+        // white cannot take a colour, and neither can black
+        light -> c.copy(card = Color(0xF2FAFAFC))
         look == Look.FLAT -> c.copy(bg = Color(0xFF121214), panel = Color(0xFF1F1F22), card = Color(0xFF1F1F22), panel2 = Color(0xFF242428), panel3 = Color(0xFF303035), sheet = Color(0xFF17171A), sheetClear = Color(0xFF17171A))
         else -> c
     }

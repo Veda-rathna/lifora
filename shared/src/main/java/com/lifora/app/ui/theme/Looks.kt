@@ -196,14 +196,14 @@ private fun darkLook(look: Look): LiforaColors = when (look) {
     Look.FOREST -> LiforaColors(
         bg = Color(0xFF0A1A10), panel = Color(0xFF13281A), panel2 = Color(0xFF1C3625), panel3 = Color(0xFF274632), card = Color(0xD9152C1D),
         ink = Color(0xFFEFF7E9), muted = Color(0xFFA6BFA6), faint = Color(0xFF8CA78D), accent = Color(0xFFC3E36B), onAccent = Color(0xFF16220A), bad = Color(0xFFFF9490),
-        glass = Color(0x24D2F5B0), field = Color(0x17D2F5B0), pill = Color(0x3DC3E36B), glassClear = Color(0x9E1B3A26), glassBar = Color(0xFF1B3825), glassMessage = Color(0xD11B3825),
+        glass = Color(0x24D2F5B0), field = Color(0x17D2F5B0), pill = Color(0x2EC3E36B), glassClear = Color(0x9E1B3A26), glassBar = Color(0xFF1B3825), glassMessage = Color(0xD11B3825),
         base = Color(0xFFE6FFD9), line = Color(0x17E6FFD9), line2 = Color(0x29E6FFD9),
-        sheet = Color(0xFF102317), sheetClear = Color(0xD9102317), glowA = Color(0x6B2F8A3C), glowB = Color(0x5C7C8A1E),
+        sheet = Color(0xFF102317), sheetClear = Color(0xD9102317), glowA = Color(0x662B7F37), glowB = Color(0x576E7A1B),
     )
     Look.SUNSET -> LiforaColors(
         bg = Color(0xFF210D10), panel = Color(0xFF321719), panel2 = Color(0xFF442123), panel3 = Color(0xFF572D2E), card = Color(0xC7371A1B),
         ink = Color(0xFFFFF1E8), muted = Color(0xFFD3ADA2), faint = Color(0xFFBC958B), accent = Color(0xFFFFB25C), onAccent = Color(0xFF2B1203), bad = Color(0xFFFF9C9C),
-        glass = Color(0x24FFD2B0), field = Color(0x17FFD2B0), pill = Color(0x3DFFB98A), glassClear = Color(0x9E4A2222), glassBar = Color(0xFF452021), glassMessage = Color(0xD1452021),
+        glass = Color(0x24FFD2B0), field = Color(0x17FFD2B0), pill = Color(0x33FFB98A), glassClear = Color(0x9E4A2222), glassBar = Color(0xFF452021), glassMessage = Color(0xD1452021),
         base = Color(0xFFFFE6D6), line = Color(0x17FFE6D6), line2 = Color(0x29FFE6D6),
         sheet = Color(0xFF2C1315), sheetClear = Color(0xD92C1315), glowA = Color(0x7AC2481A), glowB = Color(0x6BA81E4C),
     )
