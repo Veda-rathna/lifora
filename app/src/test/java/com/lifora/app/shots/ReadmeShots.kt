@@ -162,13 +162,13 @@ class ReadmeShots {
     @Test fun progress() = place("progress", "Progress")
     @Test fun settings() = place("settings", "Settings")
     @Test fun look() { place("settings", "Settings"); tap(hasText("Look and colours") and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }
-    /** Colours of one's own under the ready ones, and the colour wheel. */
+    /** Colours of one's own under the ready ones above the looks, and the colour wheel. */
     @Test fun colours() {
         val prefs = UiPrefs(rule.activity)
         for (c in listOf(0xFF2A7BFF, 0xFFE4572E, 0xFF12A594)) Appearance.keep(prefs, Color(c))
         place("settings", "Settings"); tap(hasText("Look and colours") and hasClickAction())
         val add = hasContentDescription("Add a colour of your own")
-        rule.onAllNodes(hasText("Same on all my devices")).onFirst().performScrollTo(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("colours")
+        rule.onNode(add).performScrollTo(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("colours")
         tap(add); rule.mainClock.advanceTimeBy(3000); saveScreen("colour-wheel")
         Appearance.setAccent(prefs, null)
     }
