@@ -34,7 +34,7 @@ separate product; the app began as a port of it, which is why names and rules be
 - The iPhone has no Java. `shared/` and `phone/` may use only the Java classes that `ios/src/java` has; the compiler says when one is missing.
 - `Space.tap` and `Space.row` are smaller on a computer and text is one step smaller (`TOUCH`, `ROW`, `TEXT_STEP`). Use them, not 48.dp.
 - Read the size with `screen()`. On a computer it is the room beside the side bar and follows the window.
-- Texts say `$DEVICE` where they would say "phone".
+- Texts say `$DEVICE` where they would say "phone" ("tablet" on a tablet, "iPhone" or "iPad" there). It is not a `const`: a text with it is a `get()`.
 - A computer page is not a stretched phone page: two columns (`pageColumns()`, `Columns`), a `ScrollBar`, Settings with its pages on the left. `ListRow` opens the menu of its three
   dots with a right click; other rows get that with `LocalRowMenu` and `Modifier.rowMenu`.
 - The menu at the left (`SideBar`, `SideMenu` in `AppShell.kt`) starts as a strip of icons. Lifora's sign at its top opens and closes it (Ctrl+B); under the mouse the sign turns into the usual three lines. A wide window
@@ -207,6 +207,9 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Page changes (`ui/components/Motion.kt`): every page fades into the next, all with `pageEnter`/`pageExit`. Tabs do it in the `NavHost`, sections under
   a header with `GlassPage(section, ...)`, pages opened from a page (Settings, one asset, a life area) with `PageFade` around their `GlassPage`. Both
   pages are drawn for a moment: draw the page you are given and use `kept` for data of the current one. A new page or section must do the same.
+- What slides, grows or bounces takes its spec through `move(...)`, and a list goes to a line with `goTo(i)`: with the iPhone's "Reduce Motion" they are there at once.
+  Fades and colours do not need it. Android does the same by itself. Material's own sheet still slides: it does not let an app change that.
+- `PageHeader(width = ...)` gets the width of the page below it, so on a tablet the title and the buttons stand over its two edges.
 - The page that is open never animates when it is picked again. `app.go` to the open tab only changes its `focus`, it does not navigate (`NavHost` would
   redraw the page from nothing); screens behind More report themselves with `Showing`. `PageFadeTest` checks both rules.
 - One row (`ListRow`): title, one meta line, one control or amount, then "...". At most one white button per screen. 2-3 choices are

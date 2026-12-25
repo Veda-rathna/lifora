@@ -73,7 +73,7 @@ internal fun LockSettings() {
     SNote("To hide a task or a habit, open the three dots beside it and choose Hide. It leaves every page, search, the calendar" + (if (IS_COMPUTER) "" else ", widgets") + " and exports, and sends no reminders. What it cost stays in your totals.")
 }
 
-private val NO_LOCK = if (IS_COMPUTER) "Not protected yet: set a PIN first" else "Not protected: this phone has no screen lock"
+private val NO_LOCK get() = if (IS_COMPUTER) "Not protected yet: set a PIN first" else "Not protected: this $DEVICE has no screen lock"
 
 /** The hidden things, with everything their rows can do elsewhere. */
 @Composable

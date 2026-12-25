@@ -49,7 +49,7 @@ val UNLOCK_WAYS: String by lazy {
 fun rememberUnlock(): DeviceUnlock {
     var explain by remember { mutableStateOf(false) }
     if (explain) ExplainDialog(
-        "Set a passcode first", "Lifora opens with the Face ID, Touch ID or passcode this iPhone knows. It has none yet. Set one in the Settings app, then come back.",
+        "Set a passcode first", "Lifora opens with the Face ID, Touch ID or passcode this $DEVICE knows. It has none yet. Set one in the Settings app, then come back.",
         "Done", null, { explain = false }, { explain = false },
     )
     return remember {

@@ -38,7 +38,7 @@ fun rememberUnlock(): DeviceUnlock {
     val page = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> answer[0]?.complete(r.resultCode == Activity.RESULT_OK) }
     var explain by remember { mutableStateOf(false) }
     if (explain) ExplainDialog(
-        "Set a screen lock first", "Lifora opens with the fingerprint, face or PIN this phone knows. It has none yet. Set one in the phone's settings, then come back.",
+        "Set a screen lock first", "Lifora opens with the fingerprint, face or PIN this $DEVICE knows. It has none yet. Set one in the $DEVICE's settings, then come back.",
         "Phone settings", "Not now", { explain = false; runCatching { ctx.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }, { explain = false },
     )
     return remember(ctx) {

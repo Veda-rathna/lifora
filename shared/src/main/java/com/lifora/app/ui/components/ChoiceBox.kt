@@ -79,8 +79,8 @@ fun ChoiceBox(title: String?, choices: List<Choice>, value: String?, onDismiss: 
             if (keys == 0) return@LaunchedEffect
             val line = lines.indexOfFirst { it.second == at }
             val seen = list.layoutInfo.visibleItemsInfo
-            if (line <= (seen.firstOrNull()?.index ?: 0)) list.animateScrollToItem((line - 1).coerceAtLeast(0))
-            else if (line >= (seen.lastOrNull()?.index ?: 0)) list.animateScrollToItem((line - seen.size + 3).coerceAtLeast(0))
+            if (line <= (seen.firstOrNull()?.index ?: 0)) list.goTo((line - 1).coerceAtLeast(0))
+            else if (line >= (seen.lastOrNull()?.index ?: 0)) list.goTo((line - seen.size + 3).coerceAtLeast(0))
         }
         Column(Modifier.fillMaxWidth().typeAtOnce().onPreviewKeyEvent { e ->
             when (e.key) {

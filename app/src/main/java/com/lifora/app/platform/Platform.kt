@@ -1,5 +1,6 @@
 package com.lifora.app.platform
 
+import android.content.res.Resources
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -32,8 +33,10 @@ import java.io.IOException
  */
 
 const val IS_COMPUTER = false
-/** What texts call this device. */
-const val DEVICE = "phone"
+/** What texts call this device. The rules' own tests run without Android, there it is a phone. */
+val DEVICE: String get() = if (runCatching { Resources.getSystem().configuration.smallestScreenWidthDp }.getOrDefault(0) >= 600) "tablet" else "phone"
+/** Always false: Android itself ends every movement at once when "Remove animations" is on. The iPhone's app has to do it. */
+fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BuildConfig.VERSION_NAME
 
 /** Smallest size of something a finger touches, and the usual height of a row. */

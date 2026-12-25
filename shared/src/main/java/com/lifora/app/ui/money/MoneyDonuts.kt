@@ -1,6 +1,7 @@
 package com.lifora.app.ui.money
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,7 +25,6 @@ import com.lifora.app.model.State
 import com.lifora.app.model.SubStatus
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.Donut
-import com.lifora.app.ui.components.EndOrBelow
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.tight
@@ -40,7 +40,7 @@ internal fun DonutCard(title: String, note: String?, whole: String, rows: List<S
     val split = remember(rows) { Shares.split(rows) }
     LCard(Modifier.fillMaxWidth()) {
         val side: @Composable () -> Unit = { if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
-        if (tight()) EndOrBelow(Modifier.fillMaxWidth().padding(bottom = Space.md), { CardTitle(title) }, side)
+        if (tight()) Column(Modifier.fillMaxWidth().padding(bottom = Space.md)) { CardTitle(title); side() }
         else Row(Modifier.fillMaxWidth().padding(bottom = Space.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) { CardTitle(title, Modifier.weight(1f)); side() }
         Donut(split, whole, { fm(Math.round(it).toDouble(), state) })
     }

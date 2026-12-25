@@ -1,5 +1,6 @@
 package com.lifora.app.ui.voice
 
+import com.lifora.app.platform.DEVICE
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
@@ -226,5 +227,5 @@ internal fun openAppSettings(context: Context) {
 }
 
 /** The parts of the mic's texts that name Android's own things. */
-internal const val MIC_EXPLAIN = "Your phone will ask to use the microphone. Lifora turns your words into text; the phone's speech service (usually Google) does this."
-internal const val MIC_LANGUAGE = "Your phone cannot listen in this language yet. Add it in the Google app under Settings, Voice, or pick the other one."
+internal val MIC_EXPLAIN get() = "Your $DEVICE will ask to use the microphone. Lifora turns your words into text; the $DEVICE's speech service (usually Google) does this."
+internal val MIC_LANGUAGE get() = "Your $DEVICE cannot listen in this language yet. Add it in the Google app under Settings, Voice, or pick the other one."

@@ -74,7 +74,7 @@ fun Modifier.pageLight(): Modifier = if (LocalOwnLight.current) ambient(Lc) else
 @Composable
 fun Modifier.swell(source: InteractionSource, by: Float = .05f): Modifier {
     val pressed by source.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed) 1f + by else 1f, spring(dampingRatio = .42f, stiffness = 520f), label = "swell")
+    val s by animateFloatAsState(if (pressed) 1f + by else 1f, move(spring(dampingRatio = .42f, stiffness = 520f)), label = "swell")
     return graphicsLayer { scaleX = s; scaleY = s }
 }
 
@@ -108,7 +108,7 @@ fun GlassTravel(at: Any?, spot: () -> TabSpot?, height: Dp, modifier: Modifier =
         if (shown.value == at) return@LaunchedEffect
         // where the pill is right now: still the old tab, or on its way there
         from.value = lastDrawn.value; go.snapTo(0f); shown.value = at
-        go.animateTo(1f, spring(dampingRatio = .86f, stiffness = 420f))
+        go.animateTo(1f, move(spring(dampingRatio = .86f, stiffness = 420f)))
     }
     Box(modifier.drawBehind {
         // read while drawing, so the pill follows its tab in the same frame. A tab that has only just come up from "More"

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.platform.DEVICE
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
@@ -48,7 +49,7 @@ fun ShellHooks() {
     LaunchedEffect(app) {
         if (!app.session.justMoved) return@LaunchedEffect
         val yes = app.ask(
-            "Your data is now on this phone", "Lifora no longer uses a Lifora account or the website. Connect your Google Drive to keep a safe copy there and to use Lifora on another phone.",
+            "Your data is now on this $DEVICE", "Lifora no longer uses a Lifora account or the website. Connect your Google Drive to keep a safe copy there and to use Lifora on another device.",
             ok = "Connect Google Drive", cancel = "Not now",
         )
         app.session.justMoved = false

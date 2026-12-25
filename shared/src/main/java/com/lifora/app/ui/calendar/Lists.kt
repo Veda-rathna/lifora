@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.FixedWords
@@ -163,7 +164,7 @@ private fun DayFade(day: String, content: @Composable (String) -> Unit) =
 private const val DAY_FADE = 220
 
 /** How a page moves up or down to today. */
-internal val SEEK: AnimationSpec<Float> = spring(Spring.DampingRatioNoBouncy, 90f)
+internal val SEEK: AnimationSpec<Float> get() = move(spring(Spring.DampingRatioNoBouncy, 90f))
 
 /** Runs [go] each time Today is pressed, not when the page opens. */
 @Composable
