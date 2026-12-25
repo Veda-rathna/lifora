@@ -45,7 +45,7 @@ import com.lifora.app.model.Renewal
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.add.AttachmentsField
 import com.lifora.app.ui.add.Grid2
-import com.lifora.app.ui.add.OffsetsField
+import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.DateField
@@ -120,7 +120,7 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
             { u -> r = if (u == "none") r.copy(every = null) else r.copy(every = r.every ?: 1, unit = u) },
             UNIT_OPTIONS + ("none" to "no fixed period"), label = "Renews every", hint = "Used to suggest the next expiry",
         )
-        OffsetsField(r.reminders, { r = r.copy(reminders = it) }, label = "Remind me (days before)", hint = "0 = on the day. Several allowed, e.g. 30, 7, 1")
+        DaysBeforeField(r.reminders, { r = r.copy(reminders = it) }, label = "Remind me before")
         LTextField(r.notes ?: "", { r = r.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 2)
         AttachmentsField(r.attachments.orEmpty(), { r = r.copy(attachments = it?.ifEmpty { null }) })
     }

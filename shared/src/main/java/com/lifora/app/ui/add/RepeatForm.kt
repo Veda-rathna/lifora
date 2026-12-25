@@ -16,6 +16,7 @@ import com.lifora.app.model.SubKind
 import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Subscription
 import com.lifora.app.model.TimeUnit
+import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.IntervalField
@@ -81,7 +82,7 @@ fun RepeatForm(item: Subscription?, onClose: () -> Unit) {
             { v -> s = s.copy(status = v, cancelledAt = if (v == SubStatus.CANCELLED) today() else null, ends = s.ends.takeIf { v == SubStatus.CANCELLED || Engine.runsOn(s, s.nextRenewal) }) }, label = "Status",
         )
         if (s.autopay != true || paid.isNotEmpty()) MoreDetails(more, { more = it }) {
-            if (s.autopay != true) OffsetsField(s.reminders, { s = s.copy(reminders = it) }, "Remind me (days before)")
+            if (s.autopay != true) DaysBeforeField(s.reminders, { s = s.copy(reminders = it) }, label = "Remind me before")
             if (paid.isNotEmpty()) PaymentList("Payments", paid.map { Payment(it.id, it.date, it.amount) }, state.settings.money)
         }
     }

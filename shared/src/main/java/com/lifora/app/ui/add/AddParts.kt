@@ -19,10 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +30,6 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Accounts
 import com.lifora.app.model.Account
 import com.lifora.app.model.State
-import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.FormFooter
@@ -98,24 +93,6 @@ internal fun MoreDetails(open: Boolean, onToggle: (Boolean) -> Unit, label: Stri
 internal fun Note(text: String, modifier: Modifier = Modifier, bad: Boolean = false) {
     Text(text, modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = if (bad) Lc.bad else Lc.muted)
 }
-
-/** Comma separated day offsets, e.g. "30, 7, 1" (OffsetsInput): 0-365, no repeats, biggest first. */
-@Composable
-internal fun OffsetsField(value: List<Int>, onChange: (List<Int>) -> Unit, label: String, hint: String? = null) {
-    var text by remember { mutableStateOf(value.joinToString(", ")) }
-    LTextField(
-        text, { t ->
-            text = t
-            onChange(parseOffsets(t))
-        },
-        label = label, hint = hint, placeholder = "e.g. 7, 1, 0",
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-    )
-}
-
-internal fun parseOffsets(t: String): List<Int> =
-    t.split(Regex("[,\\s]+")).mapNotNull { it.toDoubleOrNull() }.filter { it.isFinite() && it >= 0 && it <= 365 }.map { it.toInt() }
-        .distinct().sortedDescending()
 
 /** Category select: "No category" (or [emptyLabel]) plus every category. Value "" means none. */
 @Composable

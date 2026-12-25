@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.money.paidDonut
 import com.lifora.app.ui.components.tight
 import com.lifora.app.domain.money
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Ledger
+import com.lifora.app.domain.QuickExpense
 import com.lifora.app.domain.Transfer
 import com.lifora.app.model.ExpenseGroup
 import com.lifora.app.model.GroupExpense
@@ -109,17 +110,18 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val ids = group.members.map { it.id }
     val idsKey = ids.joinToString(",")
     var text by remember { mutableStateOf("") }
-    var bad by remember { mutableStateOf(false) }
+    var amount by remember { mutableStateOf<Double?>(null) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(group.expenses.size) { text = "" }
+    LaunchedEffect(group.expenses.size) { text = ""; amount = null }
     val net = Ledger.groupBalances(group)
     val transfers = Ledger.settleUp(net)
     val total = Ledger.groupTotal(group)
     val mine = Ledger.myGroupShare(group)
     val sum = Ledger.memberSummary(group)
     val myNet = net[Ledger.ME] ?: 0.0
-    val parsed = Ledger.parseQuickExpense(text, cur)
+    // "Dinner 1800" in the first box still works
+    val parsed = amount.let { a -> if (a == null) Ledger.parseQuickExpense(text, cur) else if (a > 0 && text.isNotBlank()) QuickExpense(text.trim(), a) else null }
     val list = group.expenses.withIndex().sortedWith { a, b -> if (a.value.date == b.value.date) b.index - a.index else if (a.value.date < b.value.date) 1 else -1 }.map { it.value }
     val days = list.fold(mutableListOf<Pair<String, MutableList<GroupExpense>>>()) { acc, x ->
         val last = acc.lastOrNull()
@@ -132,14 +134,13 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val mineT = transfers.filter { it.from == Ledger.ME || it.to == Ledger.ME }
 
     fun quickAdd() {
-        val p = Ledger.parseQuickExpense(text, cur)
-        if (p == null) { bad = true; return }
+        val p = parsed ?: return
         val x = GroupExpense(Ids.uid(), Dates.today(), p.title, p.amount, Ledger.ME, "expense")
         app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses + x) else it }) }
         app.toast("${p.title} ${fmtMoney(p.amount, cur)} added") {
             app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses.filter { v -> v.id != x.id }) else it }) }
         }
-        text = ""; bad = false
+        text = ""; amount = null
     }
     fun record(t: Transfer) {
         val x = GroupExpense(Ids.uid(), Dates.today(), "Settled", t.amount, t.from, "settle", to = t.to)
@@ -189,18 +190,20 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
 
         if (group.archived != true) MoreCard {
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    LTextField(text, { text = it; bad = false }, Modifier.weight(1f), placeholder = "e.g. Dinner 1800", description = "What and how much", error = null,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { quickAdd() }))
-                    PrimaryButton("Add", { quickAdd() }, enabled = parsed != null)
+                val what: @Composable (Modifier) -> Unit = { m ->
+                    LTextField(text, { text = it }, m, placeholder = "e.g. Dinner", description = "What it was for", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                 }
-                if (bad && parsed == null) Text("Type what it was and the amount, e.g. Petrol 2500.", style = MaterialTheme.typography.bodySmall, color = Lc.warn)
-                else Row(
-                    Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = "More options") { form = FormTarget.New },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(if (solo) "More options" else "Paid by You \u00B7 split by everyone", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Lc.muted)
+                if (tight()) { what(Modifier); AmountField(amount, { amount = it }, currency = cur, onDone = { quickAdd() }) }
+                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) { what(Modifier.weight(1.3f)); AmountField(amount, { amount = it }, Modifier.weight(1f), currency = cur, onDone = { quickAdd() }) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Row(
+                        Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = "More options") { form = FormTarget.New },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(if (solo) "More options" else "Paid by You \u00B7 split by everyone", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Lc.muted)
+                    }
+                    PrimaryButton("Add", { quickAdd() }, enabled = parsed != null)
                 }
             }
         }

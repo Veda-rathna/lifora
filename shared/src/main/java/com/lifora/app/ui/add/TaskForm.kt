@@ -42,6 +42,7 @@ import com.lifora.app.model.Recurrence
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.model.TimeUnit
+import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.DurationField
@@ -199,7 +200,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                         if (dl != null) TimeField(dl.drop(11), { tm -> onDeadline(dl.take(10) + "T" + (tm ?: "23:59")) })
                     }
                 }
-                OffsetsField(t.reminders, { t = t.copy(reminders = it) }, "Remind me (days before)", "0 = on the day")
+                DaysBeforeField(t.reminders, { t = t.copy(reminders = it) }, label = "Remind me before")
             }
             Section(2, "Repeat") {
                 ToggleRow("Repeats", repeat, { repeat = it })
