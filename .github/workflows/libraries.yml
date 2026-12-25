@@ -1,0 +1,50 @@
+# What all tests download or build first, kept once for all: GitHub shows a pull request only what was kept on main or by itself. Nothing is tested here.
+# The iPhone's part is the largest: Kotlin's compiler and Compose, built for the simulator, ten minutes.
+name: Libraries
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['gradle/libs.versions.toml', 'gradle/wrapper/**', '.github/workflows/libraries.yml']
+permissions:
+  contents: read
+concurrency:
+  group: libraries
+env:
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g
+jobs:
+  keep:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, konan: konan-linux, tasks: ':app:compileDebugUnitTestKotlin :desktop:compileTestKotlin :ios:kit:compileKotlinIosArm64 :ios:compileTestKotlinIosArm64' }
+          - { os: windows-latest, tasks: ':desktop:compileTestKotlin' }
+          - { os: macos-26-intel, tasks: ':desktop:compileTestKotlin' }
+          - { os: macos-latest, konan: iphone-libraries, first: ':ios:kit:compileKotlinIosSimulatorArm64', tasks: ':desktop:compileTestKotlin :ios:kit:linkDebugFrameworkIosSimulatorArm64 :ios:linkDebugTestIosSimulatorArm64' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
+      - id: konan
+        if: matrix.konan
+        uses: actions/cache/restore@v4
+        with: { path: ~/.konan, key: "${{ matrix.konan }}-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      # Kotlin only builds the libraries for the simulator when its compiler was there before Gradle started
+      - if: ${{ matrix.first && steps.konan.outputs.cache-hit != 'true' }}
+        run: ./gradlew ${{ matrix.first }}
+      - run: ./gradlew ${{ matrix.tasks }}
+      - if: ${{ matrix.konan == 'iphone-libraries' }}
+        run: |
+          size=$(du -sm ~/.konan/*/klib/cache/ios_simulator_arm64-gSTATIC-user-pl | cut -f1)
+          echo "the libraries for the simulator: $size MB"
+          [ "$size" -gt 100 ]
+      - if: ${{ matrix.konan && steps.konan.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with: { path: ~/.konan, key: "${{ matrix.konan }}-${{ hashFiles('gradle/libs.versions.toml') }}" }

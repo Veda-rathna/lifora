@@ -18,17 +18,18 @@ New things: the middle number. Only repairs: the last number. Release only the a
 Several finished pull requests: keep each a draft (a draft uses no Mac), join them on one branch and make only that one ready, so the few Macs of GitHub build once.
 
 ## 2. Checks before building
-1. All three workflows are green on the commit that will be released: "Phone app", "Computer app", "iPhone app".
-   Smaller changes were tested on fewer systems (docs/BUILD.md, "Tests on GitHub"). A new version number in the pull request makes its app's workflow run everything: look that Windows, Linux, both Macs,
-   both iPhone walks, the rules and "File to install" really ran, and were not skipped. An app that is released without a new number: start its workflow by hand.
+1. In all three workflows ("Phone app", "Computer app", "iPhone app") the job "Everything this change needs has passed" is green on the commit that will be released.
+   A new version number in the pull request makes its app's workflow need everything (docs/BUILD.md, "Tests on GitHub"): look in that job's log that Windows, Linux, both Macs, both iPhone walks, the rules
+   and the file to install are listed. A part may have passed in an earlier run for the same files; the log links it. An app that is released without a new number: start its workflow by hand.
+   Fix a fault and push at once: only what the fix changes runs again.
 2. The skill `lifora-design-audit`, for what changed since the last release.
 3. If the manifest changed: the skill `android-permissions-security`.
 4. Data of the version before opens in the new one, and data written by the new one does not break the old one on another device (docs/GOOGLE_DRIVE.md).
 
 ## 3. Files
 - **Android**: `./gradlew assembleRelease bundlePlay` with `keystore.properties` (never in git). Check the signature with `apksigner verify --print-certs`: the key must be that of the release before.
-- **Computer**: from the workflow "Computer app" of the commit on main: `.exe`, `.msi`, `.deb`, `.rpm`, two `.dmg`.
-- **iPhone**: the artifact `Lifora-iPhone` of "iPhone app".
+- **Computer**: `.exe`, `.msi`, `.deb`, `.rpm`, two `.dmg` from the workflow "Computer app". Each installer is in the run that the log of its last job names, which can be an earlier one.
+- **iPhone**: the artifact `Lifora-iPhone` of "iPhone app", in the run that the log of its last job names.
 - Write down the SHA-256 of each file. Check that the Google client is in the builds (the workflows say so).
 
 ## 4. Release pages

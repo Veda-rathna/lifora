@@ -3,41 +3,83 @@ name: Phone app
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['app/**', 'shared/**', 'phone/**', 'ios/**', 'gradle/**', '*.gradle.kts', '.github/workflows/phone.yml']
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['app/**', 'shared/**', 'phone/**', 'ios/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/what.py', '.github/workflows/phone.yml']
 permissions:
   contents: read
-concurrency:
-  group: phone-${{ github.ref }}
-  cancel-in-progress: true
+  pull-requests: read
+  actions: read
+env:
+  # for .github/what.py
+  GH_TOKEN: ${{ github.token }}
+  PR: ${{ github.event.number }}
 jobs:
+  what:
+    name: What to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      parts: ${{ steps.what.outputs.parts }}
+    steps:
+      # all of its history: a part is not run again when it has passed, or still runs, for the same files
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: what
+        # asked now: a push just before "Ready for review" would still say draft
+        run: |
+          [ -z "$PR" ] || export DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
+          python3 .github/what.py plan phone >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   test:
+    name: Android
+    needs: what
+    if: ${{ fromJSON(needs.what.outputs.parts)['phone-tests'] }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency: { group: "phone-tests-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with:
-          distribution: corretto
-          java-version: 21
-          cache: gradle
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
       - run: ./gradlew testDebugUnitTest
       - name: What was found
         if: failure()
         run: cat app/build/audit/*.tsv || true
+      - run: date > passed.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: "passed-phone-tests-${{ fromJSON(needs.what.outputs.parts)['phone-tests'] }}", path: passed.txt, overwrite: true }
+
   # Linux can check all of the iPhone's Kotlin, only not put the app together: a draft hears here, without a Mac, that its code does not fit the iPhone
   iphone-code:
     name: The iPhone's code
+    needs: what
+    if: ${{ fromJSON(needs.what.outputs.parts)['iphone-code'] }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    concurrency: { group: "iphone-code-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with:
-          distribution: corretto
-          java-version: 21
-          cache: gradle
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
       - uses: actions/cache@v4
-        with:
-          path: ~/.konan
-          key: konan-linux-${{ hashFiles('gradle/libs.versions.toml') }}
+        with: { path: ~/.konan, key: "konan-linux-${{ hashFiles('gradle/libs.versions.toml') }}" }
       - run: ./gradlew :ios:kit:compileKotlinIosArm64 :ios:compileTestKotlinIosArm64
+      - run: date > passed.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: "passed-iphone-code-${{ fromJSON(needs.what.outputs.parts)['iphone-code'] }}", path: passed.txt, overwrite: true }
+
+  # the one answer to look at: also counts what has passed, or still runs, in an earlier run for the same files
+  result:
+    name: Everything this change needs has passed
+    needs: [what, test, iphone-code]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency: { group: "phone-result-${{ github.ref }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: |
+          [ -z "$PR" ] || export DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
+          python3 .github/what.py result phone
