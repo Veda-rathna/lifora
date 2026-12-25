@@ -13,14 +13,14 @@ import com.lifora.app.ui.components.GlassAsk
 import kotlinx.coroutines.launch
 
 /** Connecting Google Drive: [start] it; [busy] from the click until it worked or not. */
-class GoogleConnect internal constructor(private val onStart: (String?) -> Unit) {
+class GoogleConnect internal constructor(private val onStart: (String?, Boolean) -> Unit) {
     var busy by mutableStateOf(false)
         internal set
     /** The browser is open and Lifora waits for it. */
     internal var browser by mutableStateOf(false)
 
-    /** [email]: the account to sign in to again; null lets the person pick one. */
-    fun start(email: String? = null) { if (!busy) onStart(email) }
+    /** [email]: the account to sign in to again; null lets the person pick one. [calendar]: also ask for the permission to make a Lifora calendar. */
+    fun start(email: String? = null, calendar: Boolean = false) { if (!busy) onStart(email, calendar) }
 }
 
 /** Google's own page opens in the person's browser; [onDone] gets null when Drive is connected, else what went wrong. */
@@ -30,11 +30,11 @@ fun rememberGoogleConnect(session: Session, onDone: (ApiError?) -> Unit): Google
     val done by rememberUpdatedState(onDone)
     val c = remember(session) {
         lateinit var me: GoogleConnect
-        me = GoogleConnect { email ->
+        me = GoogleConnect { email, calendar ->
             me.busy = true; me.browser = true
             scope.launch {
                 val problem = try {
-                    val token = session.google.signIn(email)
+                    val token = session.google.signIn(email, calendar)
                     me.browser = false
                     com.lifora.app.showWindow()
                     session.connect(token)

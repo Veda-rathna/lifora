@@ -39,7 +39,7 @@ data class EditRow(
 }
 
 /** A column heading in the editor (web `COLS` entry). */
-data class ColSpec(val key: Col, val label: String, val width: String? = null, val hint: String? = null)
+data class ColSpec(val key: Col, val label: String, val width: String? = null)
 
 /** What tableToRows gives back (web `{ rows, mapped, headers }`). */
 data class TableRows(val rows: List<EditRow>, val mapped: List<Col?>, val headers: List<String>)
@@ -89,11 +89,11 @@ data class FindReplaceResult(val rows: List<EditRow>, val count: Int)
 object PlanImport {
     val COLS: List<ColSpec> = listOf(
         ColSpec(Col.TITLE, "Title", "280px"),
-        ColSpec(Col.DAY, "Day", "80px", "1, 2, 3\u2026 or Mon, Sat"),
-        ColSpec(Col.DATE, "Date", "140px", "Overrides Day"),
+        ColSpec(Col.DAY, "Day", "80px"),
+        ColSpec(Col.DATE, "Date", "140px"),
         ColSpec(Col.TIME, "Time", "100px"),
-        ColSpec(Col.DURATION, "Mins", "80px"),
-        ColSpec(Col.DEADLINE, "Deadline", "150px", "18:00, +1 18:00 or a date"),
+        ColSpec(Col.DURATION, "Length", "80px"),
+        ColSpec(Col.DEADLINE, "Deadline", "150px"),
         ColSpec(Col.REPEAT, "Repeat", "110px"),
         ColSpec(Col.CATEGORY, "Category", "130px"),
         ColSpec(Col.NOTES, "Notes", "240px"),
@@ -391,6 +391,30 @@ object PlanImport {
         return null
     }
 
+    /** What a row says about its deadline: [days] after the task's day or on a [date], at [time] or, without one, at the end of that day. */
+    data class RowDeadline(val days: Int = 0, val date: String? = null, val time: String? = null)
+
+    /** The text of a Deadline cell in its parts; null when empty or unreadable. The same texts as [parseDeadline]. */
+    fun readDeadline(s: String, start: String): RowDeadline? {
+        val v = JsRegex.trim(s)
+        parseTime(v)?.let { return RowDeadline(time = it) }
+        val plus = DL_PLUS.find(v)
+        val stamp = parseDeadline(v, start, start) ?: return null
+        val time = stamp.drop(11).ifEmpty { null }
+        return if (plus != null) RowDeadline(days = plus.groupValues[1].toInt(), time = time) else RowDeadline(date = stamp.take(10), time = time)
+    }
+
+    fun writeDeadline(d: RowDeadline): String =
+        if (d.date == null && d.days == 0 && d.time != null) d.time else listOfNotNull(d.date ?: "+${d.days}", d.time).joinToString(" ")
+
+    /** "3" and "Day 3" are 3; null for anything else. */
+    fun dayNumber(s: String): Int? = DAY_NUM.find(JsRegex.trim(s).lowercase())?.groupValues?.get(1)?.toInt()?.takeIf { it >= 1 }
+
+    /** The weekday a Day cell names (0 = Sunday), read like [dayToDate]. */
+    fun dayWeekday(s: String): Int? = if (dayNumber(s) != null) null else dayToDate(s, "2026-01-04")?.let { ScheduleRules.weekday(it) }
+
+    private fun unread(text: String, what: String) = "\u201c${JsRegex.trim(text)}\u201d is not $what. Pick one."
+
     fun resolveRow(r: EditRow, o: ImportOptions): Resolved {
         val errors = LinkedHashMap<Col, String>()
         val title = JsRegex.trim(r.title)
@@ -398,29 +422,29 @@ object PlanImport {
         var date: String? = null
         if (JsRegex.trim(r.date).isNotEmpty()) {
             date = parseDate(r.date, o.startDate)
-            if (date == null) errors[Col.DATE] = "Use a date like 2026-12-20 or 20/12/2026"
+            if (date == null) errors[Col.DATE] = unread(r.date, "a date")
         } else if (JsRegex.trim(r.day).isNotEmpty()) {
             date = dayToDate(r.day, o.startDate)
-            if (date == null) errors[Col.DAY] = "Use a number (1, 2, 3) or a weekday (Mon)"
-        } else errors[Col.DAY] = "Give a day number or a date"
+            if (date == null) errors[Col.DAY] = unread(r.day, "a day")
+        } else errors[Col.DAY] = "Pick a day or a date"
         var time: String? = null
         if (JsRegex.trim(r.time).isNotEmpty()) {
             time = parseTime(r.time)
-            if (time == null) errors[Col.TIME] = "Use a time like 07:30 or 7:30 PM"
+            if (time == null) errors[Col.TIME] = unread(r.time, "a time")
         } else if (o.defaultTime.isNotEmpty()) time = o.defaultTime
         var durationMin: Int? = null
         if (JsRegex.trim(r.duration).isNotEmpty()) {
             val d = parseDuration(r.duration)
-            if (d == null || d <= 0 || d > 24 * 60) errors[Col.DURATION] = "Minutes, e.g. 90 or 1h 30m"
+            if (d == null || d <= 0 || d > 24 * 60) errors[Col.DURATION] = unread(r.duration, "a length")
             else durationMin = d
         } else if (time != null) durationMin = o.defaultDuration
         val repeat = parseRepeat(r.repeat)
-        if (repeat == null) errors[Col.REPEAT] = "none, daily, weekly, weekdays or weekends"
+        if (repeat == null) errors[Col.REPEAT] = unread(r.repeat, "a repeat")
         var deadline: String? = null
         if (o.deadlineMode != "off" && date != null) {
             if (JsRegex.trim(r.deadline).isNotEmpty()) {
                 deadline = parseDeadline(r.deadline, date, o.startDate)
-                if (deadline == null) errors[Col.DEADLINE] = "Use 18:00, +1 18:00, or 2026-12-20 18:00"
+                if (deadline == null) errors[Col.DEADLINE] = unread(r.deadline, "a deadline")
                 else if (deadline.take(10) < date) errors[Col.DEADLINE] = "Deadline is before the task day"
             } else if (o.deadlineMode == "default") {
                 deadline = Dates.addDays(date, o.deadlineDays) + (if (o.deadlineTime.isNotEmpty()) "T" + o.deadlineTime else "")

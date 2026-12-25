@@ -27,6 +27,7 @@ import com.lifora.app.model.ReceivedMoney
 import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Subscription
 import com.lifora.app.model.TimeUnit
+import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.Field
@@ -286,7 +287,7 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
                 s.paymentLabel ?: "", { v -> s = s.copy(paymentLabel = v.replace(Regex("\\d{9,}"), "").ifEmpty { null }) },
                 label = "Paid with", hint = "A label only, never a full card number", placeholder = "e.g. HDFC card, UPI",
             )
-            OffsetsField(s.reminders, { s = s.copy(reminders = it) }, "Remind me (days before)")
+            DaysBeforeField(s.reminders, { s = s.copy(reminders = it) }, label = "Remind me before")
             if (sub != null && sub.payments.isNotEmpty()) PaymentList("Payments", sub.payments, cur)
         }
     }

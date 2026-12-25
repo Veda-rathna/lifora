@@ -63,6 +63,39 @@ class StateStoreTest {
         assertEquals(setOf("t"), StateStore(cache, still).ids())
     }
 
+    @Test fun `what an older version could only write beside the file is read, and not half a file`() = runTest(StandardTestDispatcher()) {
+        // up to computer 1.7.0 on Windows: the file stays as it was first written, the newest data waits in .tmp
+        val cache = file(); val waiting = File(cache.path + ".tmp")
+        StateStore(cache, still).startEmpty()
+        val first = cache.readText()
+        StateStore(cache, still).add("t")
+        cache.copyTo(waiting); cache.writeText(first)
+        assertEquals(setOf("t"), StateStore(cache, still).ids())
+        assertFalse(waiting.exists()); assertEquals("and it is in its place now", setOf("t"), StateStore(cache, still).ids())
+        waiting.writeText("{\"local\":{\"tas")
+        assertEquals(setOf("t"), StateStore(cache, still).ids())
+    }
+
+    @Test fun `a setting switched off stays off when another device changed something else`() = runTest(StandardTestDispatcher()) {
+        val a = joined("a"); a.update { it.copy(settings = it.settings.copy(briefEvening = "20:00", moneySign = "code")) }; a.flush()
+        val b = joined("b")
+        a.update { it.copy(settings = it.settings.copy(leadMin = 15)) }; a.flush()
+        b.update { it.copy(settings = it.settings.copy(briefEvening = null)) }; b.flush(); a.load()
+        for (s in listOf(a, b)) s.state.value.settings.let { assertNull(it.briefEvening); assertEquals(15, it.leadMin); assertEquals("code", it.moneySign) }
+    }
+
+    @Test fun `a device that was just updated does not put the usual value over what another one chose`() = runTest(StandardTestDispatcher()) {
+        // as if subReminders and the habit's target were new in this version: the copy both know was written without them
+        val old = obj("""{"tasks":[],"habits":[{"id":"h","name":"Walk","color":"#fff"}],"settings":{"currency":"EUR"}}""")
+        val a = joined("a"); a.replaceRaw(old); a.flush()
+        val cache = file(); val b = joined("b", cache)
+        a.update { st -> st.copy(habits = st.habits.map { it.copy(target = 3) }, settings = st.settings.copy(subReminders = listOf(14))) }; a.flush()
+        b.add("fromB"); b.flush(); a.load()
+        for (s in listOf(a, b)) { assertEquals(listOf(14), s.state.value.settings.subReminders); assertEquals(3, s.state.value.habits[0].target); assertEquals(setOf("fromB"), s.ids()) }
+        val before = drive.files.size
+        a.load(); b.load(); assertTrue(a.flush() && b.flush()); assertEquals("and then it is quiet", before, drive.files.size)
+    }
+
     @Test fun `nothing is written again after signing out`() = runTest(StandardTestDispatcher()) {
         val cache = file()
         val s = joined("a", cache); s.add("t")

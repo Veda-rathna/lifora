@@ -35,9 +35,10 @@ class AutoSyncTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val drive = FakeDrive()
     private val google = object : GoogleAccess {
-        override suspend fun begin(email: String?) = GoogleAccess.Step.Token("t")
+        override suspend fun begin(email: String?, calendar: Boolean) = GoogleAccess.Step.Token("t")
         override fun finish(answer: Intent?) = "t"
         override suspend fun token(email: String) = "t"
+        override suspend fun calendarToken(email: String) = "t"
         override suspend fun forget(token: String) {}
     }
     private val scope = CoroutineScope(Dispatchers.Unconfined)

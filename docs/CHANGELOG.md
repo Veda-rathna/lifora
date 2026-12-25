@@ -6,6 +6,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [3.10.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.10.0) | Your plans in Google Calendar, with a button that removes them all; the focus timer offered over other apps; your own main colours from a colour wheel, look and tiles the same on all your devices, reminder days picked instead of typed |
 | [3.9.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.9.0) | Fingerprint or face lock, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
 | [3.8.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.8.0) | The focus timer as a pill at the top that opens into a card, also over other apps if you like |
 | [3.7.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.7.0) | Tiles you can move, a floating focus timer and a live notification, a calendar that follows the finger, week notes with Save, Insights in percent, your country's currency from the start |
@@ -37,6 +38,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.8.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.8.0) | Changes made on Windows without Google Drive are kept; your plans in Google Calendar, with a button that removes them all; a focus timer that is small and opens with a click; your own main colours from a colour wheel, look and tiles the same on all your devices, reminder days picked instead of typed |
 | [1.7.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.7.0) | A PIN with Windows Hello or Touch ID, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
 | [1.6.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.6.0) | A larger, clearer focus timer window above every program, with pause, stop and the time it ends |
 | [1.5.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.5.0) | Tiles you can move, a floating focus timer above every program, a menu behind the Lifora sign, sideways scrolling in the calendar, Remove Lifora in every installer |
@@ -50,6 +52,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.5.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.5.0) | Your plans in Google Calendar, with a button that removes them all; your own main colours from a colour wheel, look and tiles the same on all your devices, reminder days picked instead of typed |
 | [1.4.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.4.0) | Face ID or Touch ID lock, hidden tasks and habits, repeating expenses such as rent and EMI, donut charts on the Money pages, a design check of every page |
 | [1.3.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.3.0) | A new Dynamic Island in the colours of your look, and the focus timer as a pill at the top |
 | [1.2.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.2.0) | Tiles you can move, the focus timer in the Dynamic Island, a calendar that follows the finger |

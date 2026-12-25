@@ -89,14 +89,16 @@ avoids Maven Central's rate limits on busy networks.
 ## README pictures
 ```
 LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'   # the screens, about a minute
+LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*GoogleCalendarShots*'   # Settings > Google Calendar
 LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*ReadmeShots*'          # the computer pages
+./gradlew :desktop:test --tests '*FocusWindowTest.pictures'                   # the floating timer
 for l in glass-dark paper-light ocean-dark aurora-light aurora-dark ocean-light; do   # Home in other looks
   LIFORA_LOOK=$l LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --no-build-cache --tests '*ReadmeShots.home'; done
 node tools/readme-images/compose.cjs                                          # frames them, writes docs/screenshots/*.webp
 ```
 `ReadmeShots` opens the running app with the sample data, as if just synced (no "Loading" chip, no offline note; the test
 rig has no server). The last step needs Node with Playwright and Chromium. The clock, signal and battery at the top of
-each phone are added there. To change which screens are shown, edit `panels` in `compose.cjs`.
+each phone are added there. To change which screens are shown, edit `panels` and `html` in `compose.cjs`.
 
 ## Widget pictures
 ```

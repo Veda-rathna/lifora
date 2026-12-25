@@ -152,8 +152,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     var seen by remember { mutableStateOf("" to true) }
     OnFocus(focusDate) { slide.stop(); cursor = it; selDay = it }
     var full by remember { mutableStateOf(prefs.full()) }
-    var hidden by remember { mutableStateOf(prefs.hidden()) }
-    var showDone by remember { mutableStateOf(prefs.done()) }
+    var hidden by remember(app.choices.arrived) { mutableStateOf(prefs.hidden()) }
+    var showDone by remember(app.choices.arrived) { mutableStateOf(prefs.done()) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var popOpen by remember { mutableStateOf(false) }

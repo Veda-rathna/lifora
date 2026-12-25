@@ -34,7 +34,7 @@ object FocusIsland {
      * the ground and the same four for the lock screen, light or dark like the app. A break has green for its main colour.
      */
     fun colors(t: Focus.Timer): List<String> {
-        fun four(c: LiforaColors) = listOf(if (t.mode == Focus.FOCUS) c.accent else c.ok, c.onAccent, c.ink, c.muted)
+        fun four(c: LiforaColors) = listOf(if (t.mode == Focus.FOCUS) c.accent else c.ok, if (t.mode == Focus.FOCUS) c.onAccent else c.bg, c.ink, c.muted)
         val dark = UIScreen.mainScreen.traitCollection.userInterfaceStyle != UIUserInterfaceStyle.UIUserInterfaceStyleLight
         val page = Appearance.colors(dark)
         return (four(lookColors(Appearance.look, light = false, Appearance.accent)) + page.bg + four(page)).map { "#" + (it.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0') }
