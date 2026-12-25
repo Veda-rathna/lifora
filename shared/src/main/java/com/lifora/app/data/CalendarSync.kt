@@ -22,7 +22,7 @@ import java.time.Instant
  * There is no list of what was sent: each run compares what should be there with what is there, so a lost answer or two devices at once do no harm.
  * Use it from the main thread only, like [StateStore].
  */
-class CalendarSync(private val store: StateStore, private val api: GoogleCalendarApi) {
+class CalendarSync(private val store: StateStore, private val api: GoogleCalendarApi, private val rings: GoogleRings? = null) {
     enum class Step { IDLE, WORKING, REMOVING, SIGN_IN, PROBLEM }
 
     /**
@@ -56,10 +56,10 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
             store.load() // another device may have done it meanwhile
             clean()
             if (active(store.state.value) == null) {
-                val c = GoogleCalendar(api.create(CalendarOut.NAME, CalendarOut.ABOUT, zone), days = days, bills = bills, zone = zone)
+                val c = GoogleCalendar(api.create(CalendarOut.NAME, CalendarOut.ABOUT, zone), on = false, live = true, days = days, bills = bills, zone = zone)
                 store.update { it.copy(googleCalendars = it.googleCalendars + c) }
             }
-            set { it.copy(on = true, days = days, bills = bills) }
+            set { it.keep(true).copy(days = days, bills = bills) }
             allowed = true
             store.flush()
             write()
@@ -102,7 +102,7 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
         // two devices that both made one: the first stays
         val use = active(store.state.value)
         if (store.state.value.googleCalendars.any { it.remove != true && it.id != use?.id })
-            store.update { s -> s.copy(googleCalendars = s.googleCalendars.map { if (it.id == use?.id) it else it.copy(on = false, remove = true) }) }
+            store.update { s -> s.copy(googleCalendars = s.googleCalendars.map { if (it.id == use?.id) it else it.keep(false).copy(remove = true) }) }
         var events = 0; var own = 0
         for (c in store.state.value.googleCalendars.filter { it.remove == true }) {
             _status.value = Status(Step.REMOVING)
@@ -118,15 +118,21 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
     }
 
     private suspend fun write() {
-        val c = active(store.state.value)
-        if (c == null || !store.readable) return
-        if (!c.on) { _status.value = _status.value.copy(step = Step.IDLE, waiting = 0, problem = null); return }
+        var c = active(store.state.value) ?: return
+        if (!store.readable) return
+        if (!c.running) { _status.value = _status.value.copy(step = Step.IDLE, waiting = 0, problem = null); return }
         // without hidden tasks: what is hidden in Lifora is not shown in Google either
         val want = CalendarOut.events(store.seen.value, c, Dates.today())
         val stamp = c to want.map { it.id to it.version }
         if (!allowed && written.let { it != null && it.first == stamp && System.currentTimeMillis() - it.second < LOOK_AGAIN_MS }) return
         try {
             val there = api.list(c.id).filter { it.key != null }.associateBy { it.id }
+            // this device can look after the calendar, so versions that do not know its reminders stop; with both at work they would undo each other for ever
+            if (c.on || c.live == null) { set { it.keep(it.running) }; c = c.keep(true) }
+            // what Google holds, exactly as it should be: only for these may Lifora stay quiet
+            val right = want.filter { there[it.id]?.version == it.version }.mapTo(HashSet()) { it.id }
+            fun tell() { rings?.holds(c.id, want.filter { it.time != null && it.id in right }.associate { it.key to it.version }) }
+            tell()
             val ids = want.mapTo(HashSet()) { it.id }
             val old = there.keys.filter { it !in ids }
             val new = want.filter { it.id !in there }
@@ -135,18 +141,19 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
             var count = there.size; var done = 0; var refused = 0
             fun show(step: Step) { _status.value = Status(step, count, if (hold) new.size else 0, done, old.size + put.size, refused, at = Instant.now().toString()) }
             /** Paused or taken away while this runs. */
-            fun stopped() = active(store.state.value).let { it?.id != c.id || !it.on }
+            fun stopped() = active(store.state.value).let { it?.id != c.id || !it.running }
             if (old.isNotEmpty() || put.isNotEmpty()) show(Step.WORKING)
             for (id in old) { if (stopped()) return; api.remove(c.id, id); count--; done++; show(Step.WORKING) }
             for (e in put) {
                 if (stopped()) return
                 val known = e.id in there
                 // one event Google does not like must not hold up the others
-                try { api.put(c.id, e.id, e.body, known); if (!known) count++ } catch (x: ApiError) { if (x.status != 400) throw x; refused++ }
+                try { api.put(c.id, e.id, e.body, known); right += e.id; if (!known) count++ } catch (x: ApiError) { if (x.status != 400) { tell(); throw x }; refused++ }
                 done++; show(Step.WORKING)
             }
             allowed = false
-            written = stamp to System.currentTimeMillis()
+            tell()
+            written = (c to stamp.second) to System.currentTimeMillis()
             show(Step.IDLE)
         } catch (e: ApiError) {
             if (e.status != GoogleCalendarApi.GONE || api.exists(c.id)) throw e
@@ -166,6 +173,6 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
         /** The calendar in use; the same one on every device. */
         fun active(s: State): GoogleCalendar? = s.googleCalendars.filter { it.remove != true }.minByOrNull { it.id }
 
-        fun removeAll(s: State): State = s.copy(googleCalendars = s.googleCalendars.map { it.copy(on = false, remove = true) })
+        fun removeAll(s: State): State = s.copy(googleCalendars = s.googleCalendars.map { it.keep(false).copy(remove = true) })
     }
 }

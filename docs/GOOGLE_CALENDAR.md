@@ -33,7 +33,19 @@ An early version of the web app once wrote test tasks into its user's main calen
 - Repeating tasks are one repeating event. The 31st means the last day in shorter months, as in Lifora. A repeat that counts from the day it was done shows only its next date.
 - Done tasks leave Google Calendar. Overdue ones stay for 30 days.
 - The time zone is fixed when it is turned on; the page offers the device's own when they differ.
-- Events have no reminders in Google, because Lifora reminds already.
+
+## Who reminds
+
+The same task must not ring twice, and it must never not ring at all. Google Calendar comes first:
+
+- **Google reminds of what has a time**, as many minutes before as Lifora would (`GoogleCalendar.remind`, on until switched off; the same for all devices). Every event says so itself; the calendar's own default reminders are never used.
+- **Google does not remind of things without a time.** Its interface only knows "so many minutes before midnight", never "at 8 on the day". Those, habits and the briefs stay with Lifora.
+- **Lifora leaves out a reminder only when Google's is sure to come** (`data/GoogleRings`, used by `Reminders.compute`): this device saw the event in Google exactly as it should be now, at least 5 minutes before the reminder,
+  at the same moment in both time zones. Just changed, offline, refused, waiting for a yes, paused, or no permission on this device: Lifora reminds.
+- **Each device says whether Google's reminders arrive there** (`GoogleRings.here`). Until the person chooses: yes where the Google Calendar app is installed, no on a computer, where it is a page in a browser.
+- Settings, Notifications has a switch for each kind of thing Lifora reminds of (`Reminders.About`, `Settings.quiet`).
+
+Versions before 3.11 (computer 1.9, iPhone 1.6) write events without reminders, and two versions at work would undo each other for ever. So the newer one sets the old `on` to false, which the old ones read as "Paused", and uses `live` instead.
 
 ## One-time setup in Google Cloud
 
@@ -52,5 +64,5 @@ It is asked for when the calendar is turned on, not at the first sign-in. On a c
 
 ## Tests
 
-`CalendarOutTest` (what is sent), `CalendarSyncTest` (whole devices against `FakeCalendar`: accidents, broken connections, two devices, removing), `GoogleCalendarTest` (the page by hand), `GoogleTest` on the computer (the permission).
+`CalendarOutTest` (what is sent), `CalendarSyncTest` (whole devices against `FakeCalendar`: accidents, broken connections, two devices, removing, who reminds), `RemindersTest` (what is switched off), `GoogleCalendarTest` (the page by hand), `GoogleTest` on the computer (the permission).
 Real Google needs a real account.

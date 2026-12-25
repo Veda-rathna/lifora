@@ -7,9 +7,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.lifora.app.model.Settings
+import com.lifora.app.data.CalendarSync
 import com.lifora.app.notify.AlertState
+import com.lifora.app.notify.Reminders
 import com.lifora.app.notify.rememberNotifyAccess
 import com.lifora.app.ui.components.TimeField
 import com.lifora.app.ui.shell.LocalApp
@@ -56,7 +61,7 @@ fun NotifySettingsSection() {
             SStepper(s.bufferDays ?: 2, { v -> set { it.copy(bufferDays = v) } }, min = 0, max = 30, unit = "days")
         }
         SRow("Alert before timed tasks", controlWidth = CONTROL_W) {
-            SStepper(s.leadMin ?: 15, { v -> set { it.copy(leadMin = v) } }, min = 0, max = 240, step = 5, unit = "min")
+            SStepper(s.leadMin ?: Reminders.LEAD_MIN, { v -> set { it.copy(leadMin = v) } }, min = 0, max = 240, step = 5, unit = "min")
         }
         Text(
             "Quiet hours: no alerts from 10 PM to 7 AM (${s.timezone?.takeIf { it.isNotBlank() } ?: "your time zone"}).",
@@ -64,4 +69,20 @@ fun NotifySettingsSection() {
         )
     }
     access.Host()
+}
+
+/** Which things Lifora sends a reminder of. What is switched off still stands on the Notifications page. */
+@Composable
+internal fun RemindOfSection() {
+    val app = LocalApp.current
+    val st = appState()
+    val quiet = st.settings.quiet.orEmpty()
+    val turn by app.session.rings.changes.collectAsState()
+    val google = remember(turn, st.googleCalendars) { app.session.rings.here && CalendarSync.active(st)?.remind == true }
+    SHead("What Lifora reminds you of")
+    SCard {
+        for (a in Reminders.About.entries) SwitchRow(a.label, a.name !in quiet, { on -> app.update { s -> s.copy(settings = s.settings.copy(quiet = (quiet - a.name + if (on) emptyList() else listOf(a.name)).ifEmpty { null })) } },
+            desc = if (a == Reminders.About.TIMED && google) "Google Calendar reminds you of those it has" else a.desc)
+    }
+    SNote("What you switch off still appears on the Notifications page in Lifora.")
 }

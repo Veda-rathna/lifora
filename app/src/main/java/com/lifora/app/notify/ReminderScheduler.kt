@@ -1,6 +1,7 @@
 package com.lifora.app.notify
 
 import android.content.Context
+import com.lifora.app.data.GoogleRings
 import com.lifora.app.model.State
 
 /**
@@ -17,7 +18,7 @@ class ReminderScheduler(context: Context, private val now: () -> Long = System::
     private fun doReschedule(st: State?): List<Reminders.Reminder> {
         val am = Alarms.manager(ctx)
         val wanted = if (st == null || !log.enabled || !Notifier.allowed(ctx)) emptyList()
-        else Reminders.compute(st, now(), log.firedKeys(now())).take(MAX_ALARMS)
+        else Reminders.compute(st, now(), log.firedKeys(now()), google = GoogleRings(ctx).of(st, Reminders.zoneOf(st))).take(MAX_ALARMS)
         val keys = wanted.map { it.key }.toSet()
         for (old in log.scheduled - keys) cancel(am, old)
         for (r in wanted) {

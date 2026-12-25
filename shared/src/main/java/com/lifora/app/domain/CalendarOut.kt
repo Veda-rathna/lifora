@@ -7,9 +7,11 @@ import com.lifora.app.model.State
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.model.TimeUnit
+import com.lifora.app.notify.Reminders
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -48,7 +50,7 @@ object CalendarOut {
             if (time == null && !cal.days) continue
             val repeat = t.recurrence?.takeIf { it.anchor == Anchor.SCHEDULE }?.let { rule(date!!, it) }
             if (date!! < oldest && repeat == null) continue
-            out += event("task:${t.id}", t.title, date, time, maxOf(15, t.durationMin ?: usual), repeat, cal.zone, t.notes)
+            out += event("task:${t.id}", t.title, date, time, maxOf(15, t.durationMin ?: usual), repeat, cal.zone, t.notes, if (cal.remind) st.settings.leadMin ?: Reminders.LEAD_MIN else null)
         }
         // only tasks say that they are samples; while there are some, the bills beside them are samples too
         if (cal.bills && st.tasks.none { it.sample == true }) {
@@ -75,7 +77,7 @@ object CalendarOut {
     private val TIME = Regex("([01]\\d|2[0-3]):[0-5]\\d")
     private fun isDate(d: String?) = d != null && DATE.matches(d)
 
-    private fun event(key: String, title: String, date: String, time: String?, minutes: Int, repeat: String?, zone: String, notes: String?): Event {
+    private fun event(key: String, title: String, date: String, time: String?, minutes: Int, repeat: String?, zone: String, notes: String?, remind: Int? = null): Event {
         val plain = buildJsonObject {
             put("summary", title.trim().ifEmpty { "(No title)" }.take(1000))
             put("description", notes.orEmpty().take(8000)) // Google's limit is 8192
@@ -91,8 +93,12 @@ object CalendarOut {
                 putJsonObject("end") { put("dateTime", if (to == 24 * 60) "${Dates.addDays(date, 1)}T00:00:00" else "${date}T${ScheduleRules.fromMin(to)}:00"); put("timeZone", zone) }
             }
             if (repeat != null) putJsonArray("recurrence") { add(repeat) }
-            // Lifora reminds already; Google must not ring as well
-            putJsonObject("reminders") { put("useDefault", false) }
+            // never the calendar's own reminders: they would come on top. Google cannot remind on the day of something without a time (only before its midnight), so that stays with Lifora
+            putJsonObject("reminders") {
+                put("useDefault", false)
+                // as in Lifora: not before the day itself
+                if (remind != null && time != null) putJsonArray("overrides") { addJsonObject { put("method", "popup"); put("minutes", remind.coerceIn(0, ScheduleRules.toMin(time))) } }
+            }
         }
         val marks = buildJsonObject { putJsonObject("private") { put(KEY, key.take(500)); put(VERSION, hash(plain.toString()).take(16)) } }
         return Event(key, "lifora" + hash(key).take(32), title, date, time, JsonObject(plain + ("extendedProperties" to marks)))

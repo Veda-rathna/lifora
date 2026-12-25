@@ -22,11 +22,14 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Offline
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.GoogleCalendar
+import com.lifora.app.notify.Reminders
 import com.lifora.app.platform.DEVICE
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -91,7 +94,7 @@ private fun Off(status: CalendarSync.Status, busy: Boolean, turnOn: (days: Boole
         }
         Choices(days, bills, { days = it }, { bills = it })
     }
-    SNote("You can take everything out of Google again with one button here.")
+    SNote("You can take everything out of Google again with one button here. Google Calendar will remind you of tasks with a time" + (if (app.session.rings.here) ", and Lifora leaves out the same reminder on this $DEVICE" else "") + ". You can change that here afterwards.")
     SHead("What will be added")
     SCard {
         if (events.isEmpty()) SBlock { Text(if (state.tasks.any { it.sample == true }) "Nothing. Sample data is never sent to Google." else "Nothing yet. Plans you make later are added by themselves.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
@@ -111,7 +114,7 @@ private fun On(cal: GoogleCalendar, status: CalendarSync.Status, busy: Boolean, 
         status.step == CalendarSync.Step.SIGN_IN -> "Google needs your permission again on this $DEVICE."
         status.step == CalendarSync.Step.PROBLEM -> status.problem.orEmpty()
         status.step == CalendarSync.Step.WORKING -> "Updating, ${status.done} of ${status.total}"
-        !cal.on -> "Paused. What is in Google Calendar stays as it is."
+        !cal.running -> "Paused. What is in Google Calendar stays as it is."
         status.waiting > 0 -> "${count(status.waiting, "new event")} at once. Lifora asks before it adds that many."
         status.events == null -> "Checking\u2026"
         else -> "${count(status.events)} there, checked ${Offline.agoText(status.at, System.currentTimeMillis())}" + if (status.refused > 0) ". Google did not take ${status.refused}." else ""
@@ -123,12 +126,13 @@ private fun On(cal: GoogleCalendar, status: CalendarSync.Status, busy: Boolean, 
                 { go { app.withCalendar { if (trouble) it.retry() else it.allow() }; "Google Calendar is up to date" } }, enabled = !busy,
             )
         }))
-        SwitchRow("Keep it up to date", cal.on, { v -> set { it.copy(on = v) } })
+        SwitchRow("Keep it up to date", cal.running, { v -> set { it.keep(v) } })
         Choices(cal.days, cal.bills, { v -> set { it.copy(days = v) } }, { v -> set { it.copy(bills = v) } })
         val here = ZoneId.systemDefault().id
         if (here != cal.zone) ActionRow("Use the time zone of this $DEVICE", { set { it.copy(zone = here) } }, desc = "Times are for ${cal.zone.replace('_', ' ')} now")
     }
     SNote("Changes go one way, from Lifora to Google. What is done or deleted in Lifora leaves Google Calendar too.")
+    Remind(cal, ::set)
     Spacer(Modifier.height(Space.md))
     SCard {
         ActionRow("Remove everything from Google Calendar", {
@@ -139,6 +143,24 @@ private fun On(cal: GoogleCalendar, status: CalendarSync.Status, busy: Boolean, 
             }
         }, desc = "Every event Lifora added. Your tasks here stay.", danger = true)
     }
+}
+
+/** Who reminds: the same task must not ring twice, and never not at all ([com.lifora.app.data.GoogleRings]). */
+@Composable
+private fun Remind(cal: GoogleCalendar, set: ((GoogleCalendar) -> GoogleCalendar) -> Unit) {
+    val app = LocalApp.current
+    val rings = app.session.rings
+    val turn by rings.changes.collectAsState()
+    val here = remember(turn) { rings.here }
+    val lead = appState().settings.leadMin ?: Reminders.LEAD_MIN
+    SHead("Reminders")
+    SCard {
+        SwitchRow("Google Calendar reminds you", cal.remind, { v -> set { it.copy(remind = v) } }, desc = if (lead == 0) "When a task with a time starts" else "$lead min before a task with a time")
+        if (cal.remind) SwitchRow("No second reminder from Lifora", here, { rings.here = it }, desc = if (here) "On this $DEVICE, Lifora leaves out what Google reminds you of" else "On this $DEVICE, Lifora reminds you too")
+        ActionRow("What Lifora reminds you of", { app.go(Tab.SETTINGS, SPage.NOTIFY.key) }, desc = "Habits, bills, budgets and more")
+    }
+    if (cal.remind && here) SNote("Google Calendar must be signed in${app.user.email.ifEmpty { null }?.let { " as $it" }.orEmpty()} and allowed to notify you on this $DEVICE. Lifora still reminds you of habits, of things without a time, and of a task that has not reached Google yet.")
+    else if (cal.remind && IS_COMPUTER) SNote("On a computer, Google Calendar reminds you only while it is open in the browser.")
 }
 
 @Composable

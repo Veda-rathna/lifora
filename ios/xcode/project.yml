@@ -56,6 +56,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.lifora.app
             CFBundleURLSchemes: [lifora]
+        # to see whether Google Calendar is there and reminds
+        LSApplicationQueriesSchemes: [googlecalendar]
         # the focus timer in the Dynamic Island and on the lock screen; it needs no right from Apple, so a free account can sign it
         NSSupportsLiveActivities: true
         NSFaceIDUsageDescription: Lifora opens with Face ID when you turn its lock on.

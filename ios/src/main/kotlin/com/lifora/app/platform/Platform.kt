@@ -115,6 +115,9 @@ fun uses24Hours(): Boolean = androidx.compose.runtime.remember { 'a' !in NSDateF
 /** An iPhone tells no app about its SIM card. */
 fun simCountry(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): String? = null
 
+/** Whether the Google Calendar app is on this iPhone (project.yml names it under LSApplicationQueriesSchemes). On the main thread only. */
+fun googleCalendarHere(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): Boolean = NSURL.URLWithString("googlecalendar://")?.let { UIApplication.sharedApplication.canOpenURL(it) } == true
+
 /** The region the iPhone is set to, as two letters. */
 fun countries(ctx: PlatformContext): List<String?> = listOf(Locale.getDefault().country)
 
