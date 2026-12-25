@@ -40,6 +40,9 @@ final class WalkTest: XCTestCase {
         for _ in 0..<8 {
             let at = row.frame.midY / app.frame.height
             if at > 0.75 { app.swipeUp(velocity: .slow) } else if at < 0.2 { app.swipeDown(velocity: .slow) } else { break }
+            // a press while the list still glides only stops it
+            var last = row.frame.midY
+            for _ in 0..<10 { Thread.sleep(forTimeInterval: 0.4); let now = row.frame.midY; if now == last { break }; last = now }
         }
         tap(name, part: true, file: file, line: line)
     }

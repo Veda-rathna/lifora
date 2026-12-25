@@ -76,6 +76,8 @@ tasks.test {
     filter { for (t in slow) if (half == "pages") includeTestsMatching("com.lifora.app.$t") else if (half == "rest") excludeTestsMatching("com.lifora.app.$t") }
     // three test files at a time, each in a program of its own; one processor is left for the rest
     maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
+    // why a test failed, in full: on GitHub the log is all there is
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 compose.desktop {
