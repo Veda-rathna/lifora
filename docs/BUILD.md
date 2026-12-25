@@ -65,7 +65,7 @@ Text only (`docs/`, `README.md`) starts none of them.
 
 - **What has passed stays passed.** Each part knows the files it is made of. After a fix, only the parts with changed files run again, and a part that is still running for the same files is left alone. So push
   a fix at once, without waiting and without `[skip ci]`. The job **"Everything this change needs has passed"** is the one answer: it counts earlier runs too, and its log names the run that holds
-  each installer. Started by hand, a workflow runs everything again: do that after a change that is in no file, such as a new secret.
+  each installer. When main has moved, a part runs again only if one of its files changed there too. Started by hand, a workflow runs everything again: do that after a change that is in no file, such as a new secret.
 - **Several changes at once:** leave each pull request a draft, join them on one branch, and make only the joined pull request ready. So the Macs run once and not once for each change.
 - **Before a release** every page and rule is tested on every system: raise the version numbers in the joined pull request, or start the workflows by hand.
 - **A new or changed test** first runs up to ten times on Linux ("Changed tests, several times"), because one that fails now and then costs a whole round on the Macs.
