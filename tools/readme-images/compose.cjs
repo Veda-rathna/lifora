@@ -52,6 +52,10 @@ body { background: transparent; font-family: Inter; color: #f4f4f6; width: 1800p
 .desk { flex: none; border-radius: 14px; overflow: hidden; box-shadow: 0 40px 70px -18px #000c, 0 0 0 1px #ffffff2e }
 .desk img { width: 100%; display: block }
 .hero { height: 900px; justify-content: flex-start }
+.talk { gap: 40px; padding: 70px 0 80px }
+.talk > div:first-child { width: 700px; align-self: center }
+h2 { font-size: 84px; font-weight: 700; letter-spacing: -.04em; line-height: 1.05 }
+.talk p { font-size: 35px; line-height: 1.4; color: #c3c3cc; margin-top: 30px; letter-spacing: -.01em }
 .words { width: 560px; padding: 0 0 0 90px; align-self: center }
 .words img { width: 132px; display: block; margin-bottom: 40px }
 h1 { font-size: 124px; font-weight: 700; letter-spacing: -.045em; line-height: 1 }
@@ -64,7 +68,14 @@ async function main() {
     const img = data(path.join(shots, '../looks', name, 'home.png'), 'image/png')
     return `<div style="width:270px;flex:none;border-radius:34px;overflow:hidden;box-shadow:0 40px 70px -18px #000c, 0 0 0 1px #ffffff2e"><img style="width:100%;display:block" src="${img}"></div>`
   }
+  /** A few words at the left, screens at the right. */
+  const talk = (glow, title, text, names) => `<div class="panel talk" style="--glow:${glow}"><div><h2>${title}</h2><p>${text}</p></div>${names.map((n, i) => phone(n, 384, i % 2 ? 44 : 0)).join('')}</div>`
+  const float = (name, w, left, top) => `<img src="${data(path.join(deskShots, name + '.png'), 'image/png')}" style="position:absolute;width:${w}px;left:${left}px;top:${top}px;filter:drop-shadow(0 18px 30px #000c)">`
   const html = {
+    timer: `<div class="panel" style="--glow:#7c4dff;height:860px">
+      <div style="position:absolute;left:70px;top:80px">${desk('calendar', 1090)}</div>${float('focus-window', 470, 820, 560)}<div style="position:absolute;left:1380px;top:60px">${phone('timer-away', 350)}</div></div>`,
+    colours: talk('#12a594', 'Any colour<br>you like', 'Pick a ready one, or make<br>your own on the colour wheel.', ['colours', 'colour-wheel']),
+    'google-calendar-readme': talk('#3b6fdb', 'In Google<br>Calendar too', 'In a calendar of its own.<br>One button takes it all out.', ['../galaxy_360/google_calendar_off', '../galaxy_360/google_calendar_on']),
     'looks-readme': `<div class="panel" style="--glow:#6b5bdb;gap:22px;padding:64px 0 70px">${LOOKS.map(look).join('')}</div>`,
     hero: `<div class="panel hero" style="--glow:#4a55c9"><div class="words"><img src="${icon}"><h1>Lifora</h1><p>Tasks, bills, habits,<br>money and reminders<br>in one place.</p></div>
       <div style="position:absolute;left:570px;top:110px">${desk('home', 1090)}</div><div style="position:absolute;left:1440px;top:222px">${phone('money', 290)}</div></div>`,
