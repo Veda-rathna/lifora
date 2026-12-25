@@ -28,6 +28,27 @@ import java.time.ZoneId
  * ([ReminderLog] keeps them on the device). Pure Kotlin: no Android classes, so the rules are unit-tested.
  */
 object Reminders {
+    /** What the person can keep Lifora from reminding of ([com.lifora.app.model.Settings.quiet]); the briefs have switches of their own. */
+    enum class About(val label: String, val desc: String? = null) {
+        TIMED("Tasks with a time", "Shortly before they start"),
+        HABITS("Habits with a time"),
+        TASKS("Due and overdue tasks", "Once, in the morning"),
+        BILLS("Bills and income"),
+        RENEWALS("Renewals, services and warranties"),
+        BUDGETS("Budgets"),
+        BACKUP("Backups");
+
+        companion object {
+            fun of(kind: String) = when (kind) {
+                "task" -> TASKS
+                "maintenance", "warranty", "renewal" -> RENEWALS
+                "budget" -> BUDGETS
+                "backup" -> BACKUP
+                else -> BILLS
+            }
+        }
+    }
+
     enum class Kind { START, BRIEF, DAY, MORE, EVENING, MONTH }
 
     /**
@@ -47,6 +68,9 @@ object Reminders {
 
     /** How soon a reminder whose time has already come (inside its window) is shown. */
     const val SOON_MS = 5_000L
+
+    /** Minutes before a task with a time, until the person picks another number. */
+    const val LEAD_MIN = 15
 
     private const val DAY_END_MIN = 22 * 60
 
@@ -72,13 +96,15 @@ object Reminders {
     /**
      * Reminders that have not fired yet, soonest first, for today and the next [days] - 1 days in the person's time zone.
      * A reminder whose time has passed but whose window is still open is due [SOON_MS] after [nowMs].
+     * [google]: Google Calendar reminds of this task on this device ([com.lifora.app.data.GoogleRings]), so it is left out here.
      */
-    fun compute(st: State, nowMs: Long, fired: Set<String>, zone: ZoneId = zoneOf(st), days: Int = 2): List<Reminder> {
+    fun compute(st: State, nowMs: Long, fired: Set<String>, zone: ZoneId = zoneOf(st), days: Int = 2, google: ((taskId: String, day: LocalDate, start: Int, atMs: Long) -> Boolean)? = null): List<Reminder> {
         val s = st.settings
         val out = ArrayList<Reminder>()
+        fun wanted(a: About) = s.quiet?.contains(a.name) != true
         val today = LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), zone).toLocalDate()
         val nowIso = Instant.ofEpochMilli(nowMs).toString()
-        val lead = s.leadMin ?: 15
+        val lead = s.leadMin ?: LEAD_MIN
         val morning = s.briefMorning ?: "07:30"
         val evening = s.briefEvening ?: ""
 
@@ -98,11 +124,12 @@ object Reminders {
             // 1. timed tasks and habits, shortly before they start
             for (e in CalendarRules.buildEvents(st, ref, ref, ref)) {
                 val start = e.start ?: continue
-                if ((e.kind != "task" && e.kind != "habit") || e.done) continue
+                if ((e.kind != "task" && e.kind != "habit") || e.done || !wanted(if (e.kind == "habit") About.HABITS else About.TIMED)) continue
                 val key = "start:${e.refId}:$ref:$start"
                 if (key in fired) continue
                 val from = maxOf(0, start - lead)
                 val t = fireAt(d, from, start + 10) ?: continue
+                if (e.kind == "task" && google != null && google(e.refId, d, start, at(d, from))) continue
                 val clock = ScheduleRules.niceTime(ScheduleRules.fromMin(start))
                 out += Reminder(
                     key, Kind.START, t, e.title,
@@ -126,7 +153,7 @@ object Reminders {
             val dayAt = if (dayStart < DAY_END_MIN) fireAt(d, dayStart, DAY_END_MIN) else null
             val dayReminders = ArrayList<Reminder>()
             if (dayAt != null) {
-                val fresh = Engine.generateNotifications(st.copy(notifications = emptyList()), ref, nowIso).filter { "n:${it.key}" !in fired }
+                val fresh = Engine.generateNotifications(st.copy(notifications = emptyList()), ref, nowIso).filter { "n:${it.key}" !in fired && wanted(About.of(it.ref.kind)) }
                 val b = brief
                 val briefCovers = b != null && b.atMs >= dayAt
                 val show = if (briefCovers) emptyList() else fresh.take(if (fresh.size > 3) 2 else 3)

@@ -71,6 +71,9 @@ fun uses24Hours(): Boolean = DateFormat.is24HourFormat(LocalContext.current)
 /** The country of the SIM card as two letters. Android gives it without a permission; empty on a tablet without one. */
 fun simCountry(ctx: PlatformContext): String? = runCatching { (ctx.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.simCountryIso }.getOrNull()
 
+/** Whether the Google Calendar app is on this phone (the manifest names it under queries). */
+fun googleCalendarHere(ctx: PlatformContext): Boolean = runCatching { ctx.packageManager.getApplicationInfo("com.google.android.calendar", 0).enabled }.getOrDefault(false)
+
 /** The countries the phone is set to, as two letters: the region of each of its languages, the main one first. */
 fun countries(ctx: PlatformContext): List<String?> = ctx.resources.configuration.locales.let { l -> List(l.size()) { l[it].country } }
 

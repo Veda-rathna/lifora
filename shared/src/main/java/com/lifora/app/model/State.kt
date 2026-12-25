@@ -312,6 +312,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val briefMorning: String? = null,
     val briefEvening: String? = null,
     val leadMin: JInt? = null,
+    /** what Lifora sends no reminder of: names of [com.lifora.app.notify.Reminders.About] */
+    val quiet: List<String>? = null,
     val workStart: String? = null,
     val workEnd: String? = null,
     val workDays: List<JInt>? = null,
@@ -456,17 +458,24 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
  */
 @Serializable data class GoogleCalendar(
     val id: String,
-    /** false = paused: what is there stays, nothing is changed */
+    /** Only for Lifora before 3.11 (computer 1.9, iPhone 1.6): there false means paused. Those versions write events without reminders, so as soon as a newer one looks after the calendar this is false and [live] counts. */
     val on: Boolean = true,
+    /** false = paused: what is there stays, nothing is changed. Null: [on] still counts. Ask [running]. */
+    val live: Boolean? = null,
     /** everything in it is to be deleted; stays true until Google has done it */
     val remove: Boolean? = null,
     /** tasks with a date but no time, too */
     val days: Boolean = true,
     /** bills, renewals, services and warranties, too */
     val bills: Boolean = false,
+    /** Google reminds of what has a time; Lifora then leaves out the same reminder where Google's arrives ([com.lifora.app.data.GoogleRings]) */
+    val remind: Boolean = true,
     /** the time zone of the times in it. Fixed, so that two devices in different zones do not keep moving everything. */
     val zone: String,
-)
+) {
+    val running: Boolean get() = live ?: on
+    fun keep(yes: Boolean) = copy(on = false, live = yes)
+}
 
 @Serializable data class State(
     val version: JInt = 1,

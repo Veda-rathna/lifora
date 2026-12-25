@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -85,7 +86,7 @@ object PhoneNotes {
         center.delegate = listener
         look()
         scope.launch {
-            s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) a.store.seen.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { plan(it) }
+            s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) combine(a.store.seen, s.rings.changes) { st, _ -> st }.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { plan(it) }
         }
     }
 
@@ -103,7 +104,7 @@ object PhoneNotes {
     /** The iPhone's own question, shown once; after that it answers by itself. */
     fun ask(then: (Boolean) -> Unit) = center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge) { ok, _ -> look { then(ok) } }
 
-    fun planNow() { scope.launch { plan((session?.auth?.value as? Session.Auth.SignedIn)?.store?.state?.value) } }
+    fun planNow() { scope.launch { plan((session?.auth?.value as? Session.Auth.SignedIn)?.store?.seen?.value) } }
 
     /** Hands over the coming reminders in place of the ones from before. */
     private suspend fun plan(st: State?) {
@@ -114,8 +115,9 @@ object PhoneNotes {
         val (past, ahead) = log.scheduled.partition { it.substringBefore('|').toLong() <= now }
         log.markFired(past.flatMap { it.substringAfter('|').split('|') }, now)
         if (log.enabled && !allowed && !denied) { /* not asked yet: nothing would come */ }
+        val google = if (st == null) null else session?.rings?.of(st, Reminders.zoneOf(st))
         val list = if (st == null || !log.enabled || !allowed) emptyList()
-        else withContext(Dispatchers.Default) { runCatching { Reminders.compute(st, now, log.firedKeys(now), days = DAYS).take(MAX) }.getOrDefault(emptyList()) }
+        else withContext(Dispatchers.Default) { runCatching { Reminders.compute(st, now, log.firedKeys(now), days = DAYS, google = google).take(MAX) }.getOrDefault(emptyList()) }
         center.removePendingNotificationRequestsWithIdentifiers((ahead + past).map { "r|" + it.substringAfter('|') })
         for (r in list) add("r|" + (listOf(r.key) + r.alsoMark).joinToString("|"), r.title, r.body, r.url, r.atMs - now)
         log.scheduled = list.map { r -> "${r.atMs}|" + (listOf(r.key) + r.alsoMark).joinToString("|") }.toSet()

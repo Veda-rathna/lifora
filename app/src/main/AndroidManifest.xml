@@ -17,6 +17,8 @@
 
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- to see whether Google Calendar is there and reminds (data/GoogleRings) -->
+        <package android:name="com.google.android.calendar" />
     </queries>
 
     <application

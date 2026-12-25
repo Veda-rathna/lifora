@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -43,7 +44,7 @@ object NotifyRuntime {
         s.launch {
             val states: Flow<State?> = session.auth.flatMapLatest { a ->
                 when (a) {
-                    is Session.Auth.SignedIn -> a.store.seen.debounce(debounceMs)
+                    is Session.Auth.SignedIn -> combine(a.store.seen, session.rings.changes) { st, _ -> st }.debounce(debounceMs)
                     Session.Auth.SignedOut -> flowOf(null)
                 }
             }

@@ -27,7 +27,16 @@ class CalendarOutTest {
         assertEquals("ends with its day", "2026-12-29T00:00:00", one(task { copy(dueTime = "23:30") })!!.body.at("end")["dateTime"])
         val day = one(task { copy(dueTime = null, dueDate = "2026-12-31") })!!
         assertEquals("2026-12-31", day.body.at("start")["date"]); assertEquals("2027-01-01", day.body.at("end")["date"]); assertEquals("transparent", day.body["transparency"]!!.jsonPrimitive.content)
-        assertEquals("false", e.body.at("reminders")["useDefault"])
+        assertEquals("false", e.body["reminders"]!!.jsonObject["useDefault"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun googleRemindsOfWhatHasATime() {
+        fun rings(t: Task, cal: GoogleCalendar = all, lead: Int? = null) = CalendarOut.events(State(tasks = listOf(t), settings = Settings(leadMin = lead)), cal, ref).single()
+            .body["reminders"]!!.jsonObject["overrides"]?.jsonArray?.map { it.jsonObject["method"]!!.jsonPrimitive.content + " " + it.jsonObject["minutes"]!!.jsonPrimitive.content }
+        assertEquals(listOf("popup 15"), rings(task())); assertEquals(listOf("popup 40"), rings(task(), lead = 40)); assertEquals(listOf("popup 0"), rings(task(), lead = 0))
+        assertEquals("not the evening before", listOf("popup 5"), rings(task { copy(dueTime = "00:05") }))
+        assertNull(rings(task { copy(dueTime = null) })); assertNull(rings(task(), all.copy(remind = false)))
+        assertNotEquals("the change reaches Google", one(task())!!.version, CalendarOut.events(State(tasks = listOf(task())), all.copy(remind = false), ref).single().version)
     }
 
     @Test fun whatStaysOut() {

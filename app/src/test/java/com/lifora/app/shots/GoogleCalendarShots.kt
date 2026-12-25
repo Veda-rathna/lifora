@@ -63,7 +63,7 @@ class GoogleCalendarShots {
     /** The sample as if it were the person's own. */
     private fun data(tasks: Int = 99) = Sample.sampleState().let { s -> s.copy(tasks = s.tasks.map { it.copy(sample = null) }.take(tasks)) }
 
-    private fun shoot(name: String, state: State, f: suspend (Session) -> Unit = {}) {
+    private fun shoot(name: String, state: State, page: String = "google-calendar", f: suspend (Session) -> Unit = {}) {
         Harness.online()
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val s = Session(ctx, google, OldAccount(ctx, "http://127.0.0.1:9/"), { t, e -> cal.api(t, e) }) { t, e -> drive.drive(t, e) }
@@ -73,13 +73,15 @@ class GoogleCalendarShots {
         main { s.sync(); f(s) }
         for (d in Device.entries) Harness.shoot(d, name) {
             val app = remember { AppController(s, a.user, a.store, NavHostController(ctx), SnackbarHostState(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
-            CompositionLocalProvider(LocalApp provides app, LocalInlineSheets provides true) { Surface(Modifier.fillMaxSize(), color = Lc.bg) { SettingsScreen("google-calendar") } }
+            CompositionLocalProvider(LocalApp provides app, LocalInlineSheets provides true) { Surface(Modifier.fillMaxSize(), color = Lc.bg) { SettingsScreen(page) } }
         }
     }
 
     @Test fun off() = shoot("google_calendar_off", data())
     @Test fun sample() = shoot("google_calendar_sample", Sample.sampleState())
-    @Test fun on() = shoot("google_calendar_on", data()) { it.calendar!!.turnOn(true, true, "Asia/Kolkata") }
+    @Test fun on() = shoot("google_calendar_on", data()) { it.rings.here = true; it.calendar!!.turnOn(true, true, "Asia/Kolkata") }
+    /** What Lifora reminds of, with Google Calendar doing its part. */
+    @Test fun notifications() = shoot("google_calendar_notifications", data(), "notifications") { it.rings.here = true; it.calendar!!.turnOn(true, true, "Asia/Kolkata") }
     @Test fun waiting() = shoot("google_calendar_waiting", data(3)) { s ->
         s.calendar!!.turnOn(true, false, "Europe/London")
         (s.auth.value as Session.Auth.SignedIn).store.update { st -> st.copy(tasks = data().tasks.let { t -> t + t.map { it.copy(id = it.id + "b") } + t.map { it.copy(id = it.id + "c") } }) }

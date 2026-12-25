@@ -204,6 +204,7 @@ private fun SettingsPage(page: SPage) {
     when (page) {
         SPage.NOTIFY -> {
             SCard { Column(Modifier.padding(vertical = Space.xs)) { NotifySettings() } }
+            RemindOfSection()
             SHead("Remind me before")
             SCard {
                 SRow("Tasks", controlWidth = CONTROL_W) { DaysBeforeField(s.taskReminders, { v -> set { it.copy(taskReminders = v) } }, description = "Remind me before tasks") }

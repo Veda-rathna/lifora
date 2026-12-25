@@ -42,6 +42,17 @@ class RemindersTest {
 
     private val quiet = Settings(timezone = "Asia/Kolkata", briefMorning = "", briefEvening = "")
 
+    @Test fun `what is switched off stays quiet and the rest still comes`() {
+        val st = state(task("Dentist", "2026-12-18", "10:00"), task("Milk", "2026-12-18"), settings = quiet, habits = listOf(Habit(id = "h", name = "Walk", color = "#fff", time = "18:00")))
+        fun titles(vararg off: Reminders.About) = compute(st.copy(settings = quiet.copy(quiet = off.map { it.name })), ms("2026-12-18", "06:00")).map { it.kind to it.title }.toSet()
+        val all = setOf(Kind.START to "Dentist", Kind.START to "Walk", Kind.DAY to "Dentist", Kind.DAY to "Milk")
+        assertEquals(all, titles())
+        assertEquals(all - (Kind.START to "Dentist"), titles(Reminders.About.TIMED))
+        assertEquals(all - (Kind.START to "Walk"), titles(Reminders.About.HABITS))
+        assertEquals(setOf(Kind.START to "Dentist", Kind.START to "Walk"), titles(Reminders.About.TASKS))
+        assertEquals(all, titles(Reminders.About.BILLS, Reminders.About.RENEWALS, Reminders.About.BUDGETS, Reminders.About.BACKUP))
+    }
+
     @Test fun timedTaskFiresLeadMinutesBefore() {
         val t = task("Dentist", "2026-12-18", "10:00", reminders = emptyList())
         val r = compute(state(t, settings = quiet), ms("2026-12-18", "06:00")).single()

@@ -99,6 +99,9 @@ fun uses24Hours(): Boolean = clock24
 
 fun simCountry(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): String? = null
 
+/** On a computer Google Calendar is a page in a browser, and reminds only while that is open. */
+fun googleCalendarHere(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): Boolean = false
+
 /** The countries this computer is set to, as two letters. Windows asks for one when it is set up, and Linux has one for money; both say more than the language does. */
 fun countries(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext): List<String?> = listOf(
     if (IS_WINDOWS) runCatching { Advapi32Util.registryGetStringValue(WinReg.HKEY_CURRENT_USER, "Control Panel\\International\\Geo", "Name") }.getOrNull() else null,

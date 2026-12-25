@@ -3,6 +3,7 @@ package com.lifora.app.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.lifora.app.data.GoogleRings
 import com.lifora.app.notify.Reminders.Kind
 import com.lifora.app.notify.Reminders.Reminder
 
@@ -25,7 +26,7 @@ class ReminderReceiver : BroadcastReceiver() {
     private fun fresh(context: Context, r: Reminder, log: ReminderLog): Reminder? {
         val st = NotifyRuntime.currentState(context) ?: return r
         val now = System.currentTimeMillis()
-        val again = try { Reminders.compute(st, now - 1, log.firedKeys(now) - r.key).firstOrNull { it.key == r.key } } catch (_: Exception) { return r }
+        val again = try { Reminders.compute(st, now - 1, log.firedKeys(now) - r.key, google = GoogleRings(context).of(st, Reminders.zoneOf(st))).firstOrNull { it.key == r.key } } catch (_: Exception) { return r }
         return when {
             again != null -> again.copy(atMs = r.atMs)
             r.kind == Kind.START || r.kind == Kind.EVENING -> null
