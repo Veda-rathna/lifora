@@ -18,6 +18,16 @@ separate product; the app began as a port of it, which is why names and rules be
 | `widget/` | Home screen widgets (see below). |
 | `notify/` | Reminders as Android notifications (WorkManager + alarms), computed on the device. |
 
+```mermaid
+flowchart LR
+    UI["ui/<br>Compose screens"] -->|"update { state -> ... }"| Store["data/StateStore<br>one copy of the data"]
+    Store -->|"StateFlow"| UI
+    UI --> Domain["domain/<br>rules, pure Kotlin"]
+    Store <-->|"every edit"| Disk[("your device")]
+    Store <-->|"copies + merge"| Drive[("your own<br>Google Drive")]
+    Domain --> Notify["notify/<br>reminders"]
+```
+
 ## Phone and computer
 
 | Folder | What it is |

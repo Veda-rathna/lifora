@@ -9,6 +9,11 @@ Create `local.properties` in the project folder with your SDK path:
 sdk.dir=/path/to/Android/Sdk
 ```
 
+```bash
+git clone https://github.com/Veda-rathna/lifora.git
+cd lifora
+```
+
 ## Everyday commands
 | Command | What it does |
 | --- | --- |
@@ -68,6 +73,8 @@ avoids Maven Central's rate limits on busy networks.
 ```
 LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'   # the screens, about a minute
 LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*ReadmeShots*'          # the computer pages
+for l in glass-dark paper-light ocean-dark aurora-light aurora-dark ocean-light; do   # Home in other looks
+  LIFORA_LOOK=$l LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --no-build-cache --tests '*ReadmeShots.home'; done
 node tools/readme-images/compose.cjs                                          # frames them, writes docs/screenshots/*.webp
 ```
 `ReadmeShots` opens the running app with the sample data, as if just synced (no "Loading" chip, no offline note; the test
@@ -79,3 +86,16 @@ each phone are added there. To change which screens are shown, edit `panels` in 
 ./gradlew recordRoborazziDebug --tests '*HomeWidgetShots*'   # every widget: usual, small, four and five columns, every option, large text, empty, signed out, and the options page
 python3 tools/widget-pictures/make.py                        # the widget picker's pictures and docs/screenshots/widgets.webp
 ```
+
+## What it is built with
+| Area | Library |
+| :-- | :-- |
+| Language | Kotlin 2.2.21, coroutines, kotlinx.serialization |
+| UI on Android | Jetpack Compose (BOM 2025.11), Material 3, Navigation Compose |
+| UI on computers | Compose Multiplatform 1.9.3 |
+| Glass on Android | Backdrop 1.0.6 (`io.github.kyant0:backdrop`) |
+| Google Drive | Drive REST API with OkHttp 4; sign-in with Google Identity (`play-services-auth` 22) on Android, in the browser on a computer |
+| Background work on Android | WorkManager, AlarmManager |
+| Storage | JSON files on the device |
+| Tests | JUnit 4, Robolectric 4.16, Roborazzi 1.50 |
+| Build | Android Gradle Plugin 8.13, Gradle 8.14, GitHub Actions for the computer installers |
