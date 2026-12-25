@@ -32,7 +32,7 @@ internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
         look == Look.FLAT -> c.copy(bg = Color(0xFF121214), panel = Color(0xFF1F1F22), card = Color(0xFF1F1F22), panel2 = Color(0xFF242428), panel3 = Color(0xFF303035), sheet = Color(0xFF17171A), sheetClear = Color(0xFF17171A))
         else -> c
     }
-    val s = if (light) .13f else when (look) { Look.FLAT -> .72f; Look.LINES -> .6f; else -> .62f }
+    val s = if (light) .13f else when (look) { Look.FLAT -> .44f; Look.LINES -> .4f; else -> .4f }
     return with(page) {
         copy(
             bg = bg.to(s), panel = panel.to(s), panel2 = panel2.to(s), panel3 = panel3.to(s), card = card.to(s), sheet = sheet.to(s), sheetClear = sheetClear.to(s), bar = bar.to(s),
@@ -42,15 +42,16 @@ internal fun LiforaColors.tinted(look: Look, color: Color): LiforaColors {
         ).let {
             when (look) {
                 Look.LINES -> {
-                    val edge = light(0f, if (light) .85f else .5f, if (light) .55f else 1f, 1f)
-                    it.copy(cardLine = edge.copy(alpha = .5f), line = edge.copy(alpha = .22f), line2 = edge.copy(alpha = .5f), rimHi = edge.copy(alpha = .62f), rimLo = edge.copy(alpha = .62f), pill = edge.copy(alpha = .26f), base = edge)
+                    val edge = light(0f, if (light) .85f else .34f, if (light) .55f else 1f, 1f)
+                    val by = if (light) 1f else .66f // on a dark page lines shine more
+                    it.copy(cardLine = edge.copy(alpha = .5f * by), line = edge.copy(alpha = .22f * by), line2 = edge.copy(alpha = .5f * by), rimHi = edge.copy(alpha = .62f * by), rimLo = edge.copy(alpha = .62f * by), pill = edge.copy(alpha = .26f * by), base = edge)
                 }
                 Look.FLAT -> it.copy(base = light(0f, if (light) .8f else .1f, if (light) .25f else 1f, 1f))
                 else -> it.copy(
                     base = light(0f, if (light) .8f else .2f, if (light) .25f else 1f, 1f),
                     // two greys, so the lights are as strong in yellow as in blue
-                    glowA = (if (light) Color(0x6BC2C2C2) else Color(0x75565656)).to(if (light) .42f else .85f, -8f),
-                    glowB = (if (light) Color(0x5CCCCCCC) else Color(0x66525252)).to(if (light) .36f else .8f, 30f),
+                    glowA = (if (light) Color(0x6BC2C2C2) else Color(0x4D565656)).to(if (light) .42f else .52f, -8f),
+                    glowB = (if (light) Color(0x5CCCCCCC) else Color(0x42525252)).to(if (light) .36f else .48f, 30f),
                 )
             }
         }.let { if (look == Look.LINES) it else it.copy(line = it.base.copy(alpha = line.alpha), line2 = it.base.copy(alpha = line2.alpha)) }

@@ -194,25 +194,25 @@ private fun darkLook(look: Look): LiforaColors = when (look) {
         sheet = Color(0xFF211A36), sheetClear = Color(0xD1211A36), glowA = Color(0x7A7A3BD0), glowB = Color(0x6BB8327F),
     )
     Look.FOREST -> LiforaColors(
-        bg = Color(0xFF0A1A10), panel = Color(0xFF13281A), panel2 = Color(0xFF1C3625), panel3 = Color(0xFF274632), card = Color(0xD9152C1D),
-        ink = Color(0xFFEFF7E9), muted = Color(0xFFA6BFA6), faint = Color(0xFF8CA78D), accent = Color(0xFFC3E36B), onAccent = Color(0xFF16220A), bad = Color(0xFFFF9490),
-        glass = Color(0x24D2F5B0), field = Color(0x17D2F5B0), pill = Color(0x2EC3E36B), glassClear = Color(0x9E1B3A26), glassBar = Color(0xFF1B3825), glassMessage = Color(0xD11B3825),
-        base = Color(0xFFE6FFD9), line = Color(0x17E6FFD9), line2 = Color(0x29E6FFD9),
-        sheet = Color(0xFF102317), sheetClear = Color(0xD9102317), glowA = Color(0x662B7F37), glowB = Color(0x576E7A1B),
+        bg = Color(0xFF0F1913), panel = Color(0xFF1A261E), panel2 = Color(0xFF25342A), panel3 = Color(0xFF314438), card = Color(0xD91D2A21),
+        ink = Color(0xFFF1F6ED), muted = Color(0xFFADBDAD), faint = Color(0xFF94A495), accent = Color(0xFFC8E182), onAccent = Color(0xFF16220A), bad = Color(0xFFFF9490),
+        glass = Color(0x24DCF1C7), field = Color(0x17DCF1C7), pill = Color(0x2ECBDF96), glassClear = Color(0x9E25382C), glassBar = Color(0xFF25362B), glassMessage = Color(0xD125362B),
+        base = Color(0xFFEDFCE5), line = Color(0x17EDFCE5), line2 = Color(0x29EDFCE5),
+        sheet = Color(0xFF16221A), sheetClear = Color(0xD916221A), glowA = Color(0x45487A4F), glowB = Color(0x3B71783E),
     )
     Look.SUNSET -> LiforaColors(
-        bg = Color(0xFF210D10), panel = Color(0xFF321719), panel2 = Color(0xFF442123), panel3 = Color(0xFF572D2E), card = Color(0xC7371A1B),
-        ink = Color(0xFFFFF1E8), muted = Color(0xFFD3ADA2), faint = Color(0xFFBC958B), accent = Color(0xFFFFB25C), onAccent = Color(0xFF2B1203), bad = Color(0xFFFF9C9C),
-        glass = Color(0x24FFD2B0), field = Color(0x17FFD2B0), pill = Color(0x33FFB98A), glassClear = Color(0x9E4A2222), glassBar = Color(0xFF452021), glassMessage = Color(0xD1452021),
-        base = Color(0xFFFFE6D6), line = Color(0x17FFE6D6), line2 = Color(0x29FFE6D6),
-        sheet = Color(0xFF2C1315), sheetClear = Color(0xD92C1315), glowA = Color(0x7AC2481A), glowB = Color(0x6BA81E4C),
+        bg = Color(0xFF1A1012), panel = Color(0xFF291B1C), panel2 = Color(0xFF392728), panel3 = Color(0xFF4A3434), card = Color(0xC72E1F1F),
+        ink = Color(0xFFFBF2ED), muted = Color(0xFFC7B1AA), faint = Color(0xFFB09993), accent = Color(0xFFF1B776), onAccent = Color(0xFF2B1203), bad = Color(0xFFFF9C9C),
+        glass = Color(0x24F0D6C2), field = Color(0x17F0D6C2), pill = Color(0x33E8C0A6), glassClear = Color(0x9E3D2929), glassBar = Color(0xFF392627), glassMessage = Color(0xD1392627),
+        base = Color(0xFFF7E8DE), line = Color(0x17F7E8DE), line2 = Color(0x29F7E8DE),
+        sheet = Color(0xFF241718), sheetClear = Color(0xD9241718), glowA = Color(0x539E6049), glowB = Color(0x49874259),
     )
     Look.ROYAL -> LiforaColors(
-        bg = Color(0xFF0B1236), panel = Color(0xFF141D4A), panel2 = Color(0xFF1D285C), panel3 = Color(0xFF293670), card = Color(0xFF141D4A), cardLine = Color(0x3DE9C46A),
-        ink = Color(0xFFF6F1E2), muted = Color(0xFFB3BAD9), faint = Color(0xFF9AA3C9), accent = Color(0xFFE9C46A), onAccent = Color(0xFF221803), bad = Color(0xFFFF9296),
-        base = Color(0xFFFFE9B8), line = Color(0x1FFFE9B8), line2 = Color(0x38FFE9B8),
-        glass = Color(0xFF25316A), field = Color(0xFF1C2659), pill = Color(0xFF3A4785), glassClear = Color(0xFF1A2458), glassBar = Color(0xFF1A2458), glassMessage = Color(0xFF25316A),
-        sheet = Color(0xFF0F1740), sheetClear = Color(0xFF0F1740), glowA = Color.Transparent, glowB = Color.Transparent,
+        bg = Color(0xFF101429), panel = Color(0xFF1A1F3B), panel2 = Color(0xFF232A4B), panel3 = Color(0xFF30385E), card = Color(0xFF1A1F3B), cardLine = Color(0x3DE2C580),
+        ink = Color(0xFFF4F1E8), muted = Color(0xFFB6BACD), faint = Color(0xFF9FA4B9), accent = Color(0xFFE2C580), onAccent = Color(0xFF221803), bad = Color(0xFFFF9296),
+        base = Color(0xFFF7EACC), line = Color(0x1FF7EACC), line2 = Color(0x38F7EACC),
+        glass = Color(0xFF2C3358), field = Color(0xFF222849), pill = Color(0xFF414972), glassClear = Color(0xFF202647), glassBar = Color(0xFF202647), glassMessage = Color(0xFF2C3358),
+        sheet = Color(0xFF151932), sheetClear = Color(0xFF151932), glowA = Color.Transparent, glowB = Color.Transparent,
     ).flat(rim = .3f)
 }
 
