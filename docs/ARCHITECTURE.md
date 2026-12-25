@@ -100,6 +100,9 @@ flowchart LR
 - `platform/Unlock.kt` of each app asks who is there: Android's BiometricPrompt, the iPhone's LocalAuthentication, and on a computer Windows Hello or Touch ID
   (`SystemUnlock.kt`) and Lifora's own PIN (`Pin.kt`). The lock covers the pages; it does not encrypt the files.
 
+## AI assistants (computer)
+Claude, ChatGPT and Antigravity can use Lifora on the same computer once the person connects them (Settings > AI assistants). Off at first, nothing hidden, nothing while locked, no deleting, and every change can be undone. Rules and how to add an action: docs/ASSISTANTS.md.
+
 ## Home screen widgets
 
 Twenty-two widgets in `widget/`; `WidgetKind` in `Widgets.kt` lists them with their size, group and options. A launcher draws them, so they are

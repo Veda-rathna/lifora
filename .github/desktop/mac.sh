@@ -40,6 +40,7 @@ pid=$(pgrep -f 'Lifora.app/Contents/MacOS/Lifora' | head -1)
 ls -la "$HOME/Library/Application Support/" | grep -i lifora
 osascript -e 'tell application "Lifora" to quit'; sleep 8
 ! pgrep -f 'Lifora.app/Contents/MacOS/Lifora' >/dev/null; check 'Quit ends it' $?
+node "$(dirname "$0")/assistant.mjs" "$app/Contents/MacOS/Lifora"; check 'an AI assistant can connect' $?
 # removes it as a person does: from the Applications folder, while it runs
 press() {
   for _ in $(seq 40); do

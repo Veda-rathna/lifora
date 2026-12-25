@@ -90,6 +90,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
+import com.lifora.app.assist.Assistants
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
 import com.lifora.app.data.SyncStatus
@@ -156,7 +157,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     val context = platformContext
     val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope, context).also { SideMenu.load(it.prefs) } }
     SideEffect { if (app.user != user) app.user = user }
-    DisposableEffect(app) { handle.app = app; onDispose { if (handle.app === app) handle.app = null } }
+    DisposableEffect(app) { handle.app = app; Assistants.attach(app, context.filesDir); onDispose { Assistants.detach(app); if (handle.app === app) handle.app = null } }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
     SideEffect { app.tab = tab }

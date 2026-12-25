@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -100,7 +101,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The pages of Settings, in the three cards of its first page. [key] is what a link may name as focus. */
-internal enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int) {
+internal enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int, private val computer: Boolean = false) {
     NOTIFY("notifications", "Notifications", Icons.Outlined.Notifications, 0),
     PLANNING("planning", "Planning", Icons.Outlined.Schedule, 0),
     GOOGLE_CALENDAR("google-calendar", "Google Calendar", Icons.Outlined.Event, 0),
@@ -110,12 +111,15 @@ internal enum class SPage(val key: String, val label: String, val icon: ImageVec
     LOOK("look", "Look and colours", Icons.Outlined.Palette, 2),
     CURRENCY("currency", "Currency", Icons.Outlined.Payments, 2),
     LOCK("lock", "Lock and hidden", Icons.Outlined.Lock, 2),
+    ASSISTANTS("assistants", "AI assistants", Icons.Outlined.AutoAwesome, 2, computer = true),
     GENERAL("general", "General", Icons.Outlined.Tune, 2),
     BACKUP("backup", "Backup and export", Icons.Outlined.Backup, 2);
 
     companion object {
+        /** Those this device has. */
+        val shown = entries.filter { IS_COMPUTER || !it.computer }
         /** A notification names a backup as "backup:2026-12". */
-        fun of(focus: String?) = entries.find { it.key == focus?.substringBefore(':') }
+        fun of(focus: String?) = shown.find { it.key == focus?.substringBefore(':') }
     }
 }
 
@@ -154,7 +158,7 @@ private fun SettingsBeside(page: SPage?, open: (SPage?) -> Unit) = GlassPage(hea
                 Text(label, style = MaterialTheme.typography.labelLarge, color = if (p == page) Lc.ink else Lc.muted)
             }
             name(null, "Google Drive", Icons.Outlined.Cloud)
-            for (p in SPage.entries) name(p, p.label, p.icon)
+            for (p in SPage.shown) name(p, p.label, p.icon)
         }
         PageFade(page, Modifier.weight(1f)) { at ->
             val scroll = rememberScrollState()
@@ -173,7 +177,7 @@ private fun SettingsBeside(page: SPage?, open: (SPage?) -> Unit) = GlassPage(hea
 private fun SettingsHome(open: (SPage) -> Unit) {
     val app = LocalApp.current
     AccountCard()
-    for (card in SPage.entries.groupBy { it.card }.values) {
+    for (card in SPage.shown.groupBy { it.card }.values) {
         Spacer(Modifier.height(Space.md))
         SCard { for (p in card) ActionRow(p.label, { open(p) }, icon = p.icon) }
     }
@@ -218,6 +222,7 @@ private fun SettingsPage(page: SPage) {
         SPage.LOOK -> LookSettings()
         SPage.CURRENCY -> CurrencySettings()
         SPage.LOCK -> LockSettings()
+        SPage.ASSISTANTS -> AssistantSettings()
         SPage.GENERAL -> AppSettings()
         SPage.BACKUP -> {
             var exp by remember { mutableStateOf<String?>(null) }

@@ -29,3 +29,7 @@ internal fun DeviceLastRows() {
     )
     ActionRow("Remove Lifora", { ask = true }, desc = "How to delete it from this $DEVICE", danger = true)
 }
+
+/** Settings > AI assistants. Only a computer has that page ([SPage.shown]). */
+@Composable
+internal fun AssistantSettings() {}
