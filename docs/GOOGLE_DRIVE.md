@@ -80,7 +80,7 @@ Each edit is first written beside the data file and then takes its place (`moveO
 1.7.0 did, so there every edit after the first stayed in `phone-....json.tmp`; `StateStore` reads that file first when it finds one. `KeptTest` runs on Windows at GitHub.
 
 Choices like the look, the main colour, the order of tiles, saved focus lengths and what the calendar hides are kept on the device and also travel with the data (`State.choices`,
-`ui/shell/SharedChoices.kt`). An update changes none of them: two devices that already differ stay so until the person changes one. "Same on all my devices" in Settings, Look and colours
+`ui/shell/SharedChoices.kt`). An update changes none of them: two devices that already differ stay so until the person changes one. "Same on all my devices" in Settings, Themes and colours
 switches this off for the look, colours and tiles. Never sent: the lock, reminders on or off, the size on the screen, where windows stand, the calendar's view, widgets.
 
 Connecting a phone that already has data keeps everything from both sides; where both have the same item, Drive's version is taken.

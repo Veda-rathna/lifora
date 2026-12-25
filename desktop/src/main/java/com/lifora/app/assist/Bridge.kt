@@ -35,7 +35,9 @@ class Bridge(private val dir: File, private val key: String, private val out: Ou
             val msg = runCatching { Json.parseToJsonElement(line) }.getOrNull()
             if (msg == null) { fail(JsonNull, -32700, "This is not JSON"); continue }
             // a call can wait for the person; other messages must not wait for it
-            if (((msg as? JsonObject)?.get("method") as? JsonPrimitive)?.contentOrNull == "tools/call") work.execute { answer(msg) } else answer(msg)
+            val method = ((msg as? JsonObject)?.get("method") as? JsonPrimitive)?.contentOrNull
+            if (method == "initialize" || method == "server/discover") work.execute { Door.call(dir, key, Assistants.HELLO, NONE) }
+            if (method == "tools/call") work.execute { answer(msg) } else answer(msg)
         }
         work.shutdown(); work.awaitTermination(3, TimeUnit.SECONDS)
     }
@@ -88,6 +90,8 @@ class Bridge(private val dir: File, private val key: String, private val out: Ou
 
     companion object {
         const val FLAG = "--assistant"
+        /** The key in what the program was started with, as one word or, since 1.9.0, as two; null when no assistant started it. */
+        fun key(args: Array<String>): String? = args.firstNotNullOfOrNull { a -> a.takeIf { it.startsWith("$FLAG=") }?.substringAfter('=') } ?: args.indexOf(FLAG).takeIf { it >= 0 }?.let { args.getOrNull(it + 1).orEmpty() }
         private val NEW = listOf("2026-07-28")
         private val OLD = listOf("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07")
         private val NONE = JsonObject(emptyMap())

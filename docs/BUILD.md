@@ -70,6 +70,7 @@ Text only (`docs/`, `README.md`) starts none of them.
 - **Before a release** every page and rule is tested on every system: raise the version numbers in the joined pull request, or start the workflows by hand.
 - **A new or changed test** first runs up to ten times on Linux ("Changed tests, several times"), because one that fails now and then costs a whole round on the Macs.
 - **The computer app's tests** run on two machines on Linux and Windows, on one Mac: `LIFORA_HALF=pages` runs the five slowest files, `LIFORA_HALF=rest` everything else.
+- **The iPhone walk** runs a test once more only when GitHub's Mac did not answer Xcode (`.github/iphone/lost.sh` knows the messages). A crash or a missing button is never tried again.
 - **Libraries** are kept once for all pull requests by the workflow "Libraries", on main, when `gradle/libs.versions.toml` changes. Without them linking for the iPhone takes ten minutes more.
 - **A new part, or a test that reads files from another folder:** add it to `PARTS` in `.github/what.py`, or it will not run when those files change.
 
@@ -100,8 +101,7 @@ LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'   # 
 LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*GoogleCalendarShots*' --tests '*UpdateShots*'   # Settings > Google Calendar, the Update button
 LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*ReadmeShots*'          # the computer pages
 ./gradlew :desktop:test --tests '*FocusWindowTest.pictures' --tests '*UpdateTest*'   # the floating timer, the Update button
-for l in glass-dark paper-light ocean-dark sunset-light forest-dark aurora-light flat-dark ocean-light royal-dark lines-light sunset-dark forest-light \
-  glass-dark-blue flat-light-pink lines-dark-teal glass-light-green flat-dark-orange glass-light-purple; do   # Home in other looks
+for l in glass-dark-teal-gradient flat-light-pink-plain lines-dark-green-plain glass-light-purple-gradient flat-dark-orange-plain lines-dark-blue-gradient; do   # Home in the three themes
   LIFORA_LOOK=$l LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --no-build-cache --tests '*ReadmeShots.home'; done
 node tools/readme-images/compose.cjs                                          # frames them, writes docs/screenshots/*.webp
 ```

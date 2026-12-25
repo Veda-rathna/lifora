@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.compose.desktop)
 }
 
-val appVersion = "1.9.0"
+val appVersion = "1.10.0"
 // the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (JarTimes.kt)
 val jarTime = 1_767_225_600_000L
 
@@ -76,6 +76,8 @@ tasks.test {
     filter { for (t in slow) if (half == "pages") includeTestsMatching("com.lifora.app.$t") else if (half == "rest") excludeTestsMatching("com.lifora.app.$t") }
     // three test files at a time, each in a program of its own; one processor is left for the rest
     maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
+    // why a test failed, in full: on GitHub the log is all there is
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 compose.desktop {

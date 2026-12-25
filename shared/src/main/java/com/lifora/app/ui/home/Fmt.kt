@@ -4,7 +4,7 @@ import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.ScheduleRules
 
-/** An amount the way the person chose in Settings > Currency; a dash for nothing. */
+/** An amount the way the person chose in Settings > Money and currency; a dash for nothing. */
 fun fmtMoney(n: Double?, currency: MoneyStyle): String = currency.format(n)
 
 /** "Mon" for a date (the web's toLocaleDateString weekday short). */

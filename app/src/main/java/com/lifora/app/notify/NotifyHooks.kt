@@ -73,6 +73,6 @@ fun NotifyHooks(app: AppController) {
 @Composable
 internal fun FocusOverAsk(onOk: () -> Unit, onCancel: () -> Unit) = ExplainDialog(
     "Keep the timer in sight?", "A small timer can stay on top of your other apps while it runs. Android asks for this on its own page: find Lifora there, allow \"Display over other apps\", then come back. " +
-        "You can change it in Settings > General.",
+        "You can change it in Settings > Widgets and voice.",
     "Continue", "Not now", onOk, onCancel,
 )

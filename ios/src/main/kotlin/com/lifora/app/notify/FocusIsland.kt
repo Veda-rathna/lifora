@@ -37,7 +37,7 @@ object FocusIsland {
         fun four(c: LiforaColors) = listOf(if (t.mode == Focus.FOCUS) c.accent else c.ok, if (t.mode == Focus.FOCUS) c.onAccent else c.bg, c.ink, c.muted)
         val dark = UIScreen.mainScreen.traitCollection.userInterfaceStyle != UIUserInterfaceStyle.UIUserInterfaceStyleLight
         val page = Appearance.colors(dark)
-        return (four(lookColors(Appearance.look, light = false, Appearance.accent)) + page.bg + four(page)).map { "#" + (it.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0') }
+        return (four(Appearance.colorsOn(light = false)) + page.bg + four(page)).map { "#" + (it.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0') }
     }
 
     fun toggle(ctx: PlatformContext, s: Session) = change(ctx, s) { a, prefs -> FocusHand.toggle(prefs, a.user.id, a.store) }

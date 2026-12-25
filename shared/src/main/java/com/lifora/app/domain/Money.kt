@@ -233,7 +233,7 @@ ZWG|Zimbabwe Gold|ZiG
     }
 }
 
-/** How amounts are written: the chosen currency and the person's own choices about it (Settings > Currency). */
+/** How amounts are written: the chosen currency and the person's own choices about it (Settings > Money and currency). */
 data class MoneyStyle(
     val currency: Currency, val sign: String = currency.symbol, val after: Boolean = currency.after,
     val numbers: NumberStyle = currency.numbers, val decimals: String = WHEN_NEEDED,

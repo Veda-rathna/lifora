@@ -12,7 +12,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-phone merge). |
 | `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `CalendarSync` (plans shown in Google Calendar, [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)), `Session` (start, connect, sign out, sync). |
 | `domain/` | The app's rules, ported one-to-one from `src/lib/*.ts` (dates, engine, bills, finance, calendar, quick add...). Pure Kotlin, no Android imports, fully unit-tested. |
-| `ui/theme`, `ui/components` | Colours (nine looks, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
+| `ui/theme`, `ui/components` | Colours (three themes, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
 | `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
 | `widget/` | Home screen widgets (see below). |
@@ -66,7 +66,7 @@ flowchart LR
 - The Windows setup is `desktop/installer/lifora.iss`. It asks a running copy to end with `Lifora.exe --quit` and takes the older .msi away. CI installs 1.1.0, updates it and removes it on a real Windows.
 - Removing Lifora is part of every installer. Windows: the button "Remove Lifora" on the setup's page when a Lifora is there (`RemoveLifora` in `lifora.iss`); the .msi has Windows' own Remove.
   Mac: "Remove Lifora.app" in the .dmg (`desktop/installer/mac`, Gradle task `macRemover`). Linux: an action in the menu of the icon (`desktop/installer/linux`).
-  A phone installs and removes apps itself, so there it is a row in Settings, General (`DeviceLastRows`). CI presses the buttons on Windows and on a Mac.
+  A phone installs and removes apps itself, so there it is a row in Settings, About and updates (`DeviceLastRows`). CI presses the buttons on Windows and on a Mac.
 - "Update" beside the minimise button, and how each device installs a new version: [UPDATES.md](UPDATES.md). On Windows the button lies in the strip that belongs to the system; `WindowFrame.extra` gives it the mouse.
 - Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
 - Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux, `~/Library/Application Support/Lifora` on a Mac. Uninstalling leaves it there.
@@ -265,7 +265,7 @@ Cards that have no order of their own stand in a `MoveWall` (`ui/components/Move
 - Budgets and people who owe money start in the order of their numbers and keep the person's order once one was moved.
 - Where a tile stands is worked out in `domain/Arrange.kt`, without any drawing (`ArrangeTest`). `MoveTilesTest` moves them: with a finger in `app`, with the mouse in `desktop`.
 - What inside a tile consumes the pointer keeps it (the handle of the focus ring). A wall may stand in a tile of another wall; the inner one takes the touch.
-- Settings > Look and colours > Tiles says how it works and puts everything back.
+- Settings > Themes and colours > Tiles says how it works and puts everything back.
 
 ## Donut charts
 
@@ -280,11 +280,16 @@ How a sum splits (spending by category, income by source, what is owned) is a `D
 
 ## Looks and colours
 
-Settings > Look and colours: nine looks (`Look`), each dark and light or following the device (`Shade`), and an optional main colour (`Accent`). `ui/theme/Looks.kt`.
+Settings > Themes and colours: three themes (`Look` in the code: Glass, Flat, Lines), each dark and light or following the device (`Shade`), an optional main colour (`Accent`) and a page that is plain or a
+gradient (`Appearance.gradient`). `ui/theme/Looks.kt`.
 
 - A look is only a set of `LiforaColors`. The one people start with, Glass in the dark, is `LiforaColors()` itself. Shapes and places are the same in every look.
-- Glass, Flat and Lines are plain (`Look.plain`): grey until the person picks a main colour, which then colours everything, words and lines too (`tinted` in `ui/theme/Tint.kt`). Each part takes the hue but stays as
-  light as it was (`dyed`), so what could be read before can still be read. Grey, black and white have no hue and leave the page grey. The other looks have page colours of their own; there the main colour is for buttons, ticks and bars.
+- All three are grey until the person picks a main colour, which then colours everything, words and lines too (`tinted` in `ui/theme/Tint.kt`). Each part takes the hue but stays as
+  light as it was (`dyed`), so what could be read before can still be read. Grey, black and white have no hue and leave the page grey.
+- Gradient: two lights behind the page (`glowA`, `glowB`), in the main colour and in the one beside it on the wheel (`beside`). Plain: no lights, and a little more of the colour in the page itself. Until the person
+  chooses, Glass is a gradient and the other two are plain; the choice then counts in all three.
+- Six more looks existed up to Android 3.11 and computer 1.9 (Paper, Ocean, Aurora, Forest, Sunset, Royal). `Appearance.load` turns one that is still kept, or that arrives from a device with an older version, into the
+  nearest of the three with its colour (`GONE`). A main colour the person had picked stays.
 - A page never asks which look is on and never writes a colour: no `Color(0x...)`, no `Color.White`. Take it from `Lc`; for a soft tint or a thin line `Lc.line`, `Lc.line2` or
   `Lc.wash(alpha)`, which is white on dark pages and black on light ones. Fades that cut something off (`BlendMode.DstIn`) may stay black.
 - The face of a card is `Modifier.cardFace(Lc, shape)`, not `background(Lc.card)`: the look Lines draws its edge there.
@@ -293,11 +298,11 @@ Settings > Look and colours: nine looks (`Look`), each dark and light or followi
   background and use `hexColor`.
 - The main colour is one of the ready ones (`Accent.entries`) or one the person made on the colour wheel (`ColourDialog`, up to eight, `Appearance.own`). Any colour can be made there, so `lookColors` moves one that
   could not be seen towards white (dark pages) or black (light ones) and picks the words on it. That is why `Lc.onAccent` belongs only on `Lc.accent`; on `Lc.ink` and `Lc.ok` the words are `Lc.bg`.
-- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`, `look.custom`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
+- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`, `look.custom`, `look.background`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
 - Around the page: `dress` (`PhoneWindow.kt`) gives the phone's status bar its dark or light signs and the start picture its colour; on a computer `Main.kt` colours the window and
   `WindowsFrame.paint` its border. `SystemShade` asks the computer whether it is dark.
-- A new look: an entry in `Look`, its dark and its light colours (two hues at least, so it is not just a plain look with a main colour). `LooksTest` measures whether everything can be read. Then look at the pages:
-  `LIFORA_LOOK=ocean-light LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'` (folder `looks/`), and `desktop/build/shots/look-*`.
+- A new look: an entry in `Look`, its dark and its light colours in grey. `LooksTest` measures whether everything can be read. Then look at the pages:
+  `LIFORA_LOOK=flat-dark-teal-gradient LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'` (folder `looks/`), and `desktop/build/shots/look-*` and `background-*`.
 
 ## Where things are (More, Money, Settings)
 
@@ -311,7 +316,11 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   Expenses/Report, Bills/Repeating/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
 - Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
   Done (Done/Archived).
-- Settings is a list of nine pages (`SPage`), one subject each. A link opens one with its key as focus, for example `tab=settings&focus=backup`.
+- Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has
+  a line that says what it is for (`about`), and the first one, How to use Lifora, says what each page of the app is for (`Place.about`) and opens it.
+  A link opens a page with its key as focus, for example `tab=settings&focus=backup`; `backup:Erase all data` also scrolls to that option and marks it (`Modifier.found`).
+- The search on top of Settings finds options by name and by other words people use (`OPTIONS`, for one kind of device `DEVICE_OPTIONS`); the search over everything finds them by name.
+  A new option goes into that list, onto the page of its subject, and gets a line under its name when the name does not say it all.
 - A new feature goes into the page it belongs to. A seventh tile needs a very good reason.
 
 ## Not the same as the web (on purpose)
@@ -332,7 +341,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   `FocusIsland` is the animation between the two on every device. On a computer the card has a window of its own over the pill's, and over other apps on Android the window is as
   large as the card while it moves, because a window that changes its size in every frame jerks.
   Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the same pill over
-  other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > General has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
+  other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > Widgets and voice has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
   Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through
   `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same

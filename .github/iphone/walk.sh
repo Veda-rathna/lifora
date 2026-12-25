@@ -11,11 +11,25 @@ case $2 in
   *) echo "no such walk: $2"; exit 2 ;;
 esac
 log=$RUNNER_TEMP/$2.log
-xcodebuild test-without-building -xctestrun "$(ls "$1"/*.xctestrun)" -destination "id=$ID" -resultBundlePath "$3" \
-  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 "${which[@]}" > "$log"
-code=$?
-grep -E "error:|Test |failed|passed|crash" "$log"
-# a name that fits no test would otherwise look like a success
-if [ $code = 0 ] && ! grep -qE "^Test Case .* passed" "$log"; then echo "::error::no test ran"; code=1; fi
-[ $code = 0 ] || tail -80 "$log"
+walk() { # [result] [which tests...]
+  local to=$1; shift
+  xcodebuild test-without-building -xctestrun "$(ls "$app"/*.xctestrun)" -destination "id=$ID" -resultBundlePath "$to" \
+    -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 "$@" > "$log"
+  code=$?
+  grep -E "error:|Test |failed|passed|crash" "$log"
+  # a name that fits no test would otherwise look like a success
+  if [ $code = 0 ] && ! grep -qE "^Test Case .* passed" "$log"; then echo "::error::no test ran"; code=1; fi
+  [ $code = 0 ] || tail -80 "$log"
+}
+app=$1
+walk "$3" "${which[@]}"
+# GitHub's Mac sometimes stops answering Xcode itself. Only tests that failed with nothing but such a message run once more; what Lifora does wrong, a crash too, stays a failure.
+if [ $code != 0 ] && [ "$2" != island ]; then
+  again=$("$(dirname "$0")/lost.sh" "$log")
+  if [ -n "$again" ]; then
+    echo "::warning::the Mac did not answer Xcode, so these run once more: $(echo $again)"
+    which=(); for n in $again; do which+=("-only-testing:$t/$n"); done
+    walk "${3%.xcresult}-again.xcresult" "${which[@]}"
+  fi
+fi
 exit $code

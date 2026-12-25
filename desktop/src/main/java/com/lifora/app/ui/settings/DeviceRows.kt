@@ -18,7 +18,16 @@ import com.lifora.app.ui.shell.ShortcutsDialog
 /** UiPrefs: "0" when closing the window ends Lifora. */
 const val KEEP_RUNNING = "desktop.keepRunning"
 
-/** Settings > General: the rows only a computer has. */
+/** The options only this kind of device has, for the search of Settings ([OPTIONS]). */
+internal val DEVICE_OPTIONS: List<Option> get() = listOfNotNull(
+    Option(SPage.ASSISTANTS, "What assistants may use", "ai allow permission money tasks habits read"),
+    Option(SPage.GENERAL, "Size on the screen", "zoom bigger larger smaller text font"),
+    Option(SPage.GENERAL, "Keep running when closed", "tray dock background").takeIf { hasTray || IS_MAC },
+    Option(SPage.GENERAL, "Start with the computer", "startup boot open").takeIf { Startup.program != null },
+    Option(SPage.GENERAL, "Keyboard shortcuts", "keys"),
+)
+
+/** Settings > Window and shortcuts: the rows only a computer has. */
 @Composable
 internal fun DeviceRows() {
     val app = LocalApp.current

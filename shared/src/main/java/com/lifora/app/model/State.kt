@@ -294,7 +294,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 
 @Serializable data class Settings(
     val currency: String = "INR",
-    /** Settings > Currency; null = the usual way for the currency (see domain/Money.kt). "code": INR instead of the sign. */
+    /** Settings > Money and currency; null = the usual way for the currency (see domain/Money.kt). "code": INR instead of the sign. */
     val moneySign: String? = null,
     /** "before" or "after" the number */
     val moneyPlace: String? = null,

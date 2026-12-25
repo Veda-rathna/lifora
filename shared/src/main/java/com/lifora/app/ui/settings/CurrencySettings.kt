@@ -52,7 +52,7 @@ import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** Settings > Currency: which one, and how its amounts are written. Used for every amount in the app, the widgets, reminders and exports. */
+/** Settings > Money and currency: which one, and how its amounts are written. Used for every amount in the app, the widgets, reminders and exports. */
 @Composable
 internal fun CurrencySettings() {
     val app = LocalApp.current
@@ -94,6 +94,8 @@ internal fun CurrencySettings() {
         }
         if (m != MoneyStyle(c)) SBlock { BtnRow { SecondaryButton("Use the usual style", { set(::usual) }) } }
     }
+    SHead("Net worth")
+    SCard { SwitchRow("Estimate asset values", s.netWorthDepreciation != false, { on -> set { it.copy(netWorthDepreciation = on) } }, desc = "Things you own count for less as they get older") }
 }
 
 private const val SAMPLE = 123456.5

@@ -84,12 +84,12 @@ fun quitLifora() = onQuit()
 fun main(args: Array<String>) {
     val ctx = PlatformContext.ofSystem()
     // an assistant started this: no window, only its questions and the answers (docs/ASSISTANTS.md)
-    args.indexOf(Bridge.FLAG).takeIf { it >= 0 }?.let { i ->
+    Bridge.key(args)?.let { key ->
         System.setProperty("java.awt.headless", "true")
         val out = java.io.FileOutputStream(java.io.FileDescriptor.out)
         // nothing else may write between the answers
         System.setOut(System.err)
-        Bridge(ctx.filesDir, args.getOrNull(i + 1).orEmpty(), out).run(java.io.FileInputStream(java.io.FileDescriptor.`in`))
+        Bridge(ctx.filesDir, key, out).run(java.io.FileInputStream(java.io.FileDescriptor.`in`))
         kotlin.system.exitProcess(0)
     }
     // two copies writing the same data would undo each other: a second start only shows the window of the first
@@ -125,7 +125,7 @@ fun main(args: Array<String>) {
                 kotlinx.coroutines.delay(900)
                 visible = false
             } else visible = false
-            if (prefs.get(TOLD) == null) { prefs.set(TOLD, "1"); SystemNotes.show("Lifora is still running", (if (IS_MAC) "It stays in the Dock" else "It stays here") + " so your reminders come. Settings, General can change this.") }
+            if (prefs.get(TOLD) == null) { prefs.set(TOLD, "1"); SystemNotes.show("Lifora is still running", (if (IS_MAC) "It stays in the Dock" else "It stays here") + " so your reminders come. Settings, Window and shortcuts can change this.") }
         }
 
         DisposableEffect(Unit) { onQuit = { quit() }; onDispose { } }

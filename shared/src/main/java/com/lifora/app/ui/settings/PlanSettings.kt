@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,10 +28,13 @@ fun PlanSettings() {
         SRow("Day starts", controlWidth = CONTROL_W) { TimeField(s.workStart ?: "09:00", { v -> if (v != null) set { it.copy(workStart = v) } }) }
         SRow("Day ends", controlWidth = CONTROL_W) { TimeField(s.workEnd ?: "21:00", { v -> if (v != null) set { it.copy(workEnd = v) } }) }
         SRow("Break between tasks", controlWidth = CONTROL_W) { SStepper(s.gapMin ?: 10, { v -> set { it.copy(gapMin = v) } }, min = 0, max = 120, step = 5, unit = "min") }
-        SBlock {
+        SBlock(Modifier.found("Planning days")) {
             Text("Planning days", style = MaterialTheme.typography.bodyLarge)
             // at least one day stays on; all seven are stored as "every day"
             WeekdaysField(days, { n -> if (n.isNotEmpty()) set { it.copy(workDays = if (n.size == 7) null else n) } })
+        }
+        SRow("Finish early", desc = "Days to spare before a deadline", controlWidth = CONTROL_W) {
+            SStepper(s.bufferDays ?: 2, { v -> set { it.copy(bufferDays = v) } }, min = 0, max = 30, unit = "days")
         }
         SwitchRow("Use my real task lengths", s.estimatePad == true, { on -> set { it.copy(estimatePad = on) } },
             desc = ratio ?: "Stretches Auto-plan estimates")

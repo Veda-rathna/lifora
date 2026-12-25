@@ -1,5 +1,18 @@
 package com.lifora.app.ui.settings
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.lifora.app.ui.components.move
+import kotlinx.coroutines.delay
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.screen
@@ -83,7 +96,7 @@ import com.lifora.app.ui.theme.Space
 /** Section heading (the web's `SHead`). */
 @Composable
 internal fun SHead(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Space.xl, bottom = Space.md).semantics { heading() })
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Space.xl, bottom = Space.md).found(text).semantics { heading() })
 }
 
 /** The grey card a section sits in. Rows draw a thin line above themselves; the card hides the first one. */
@@ -104,6 +117,31 @@ internal fun SBlock(modifier: Modifier = Modifier, content: @Composable ColumnSc
 
 @Composable
 internal fun Modifier.topLine(): Modifier { val c = Lc.line; return drawBehind { drawLine(c, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) } }
+
+/** The option the person looked for in the search of Settings, by the words on its row or above its card. */
+internal val LocalFound = compositionLocalOf<String?> { null }
+
+/** On the option that was looked for: the page scrolls to it and it is marked for a moment. */
+@Composable
+internal fun Modifier.found(label: String): Modifier {
+    if (LocalFound.current != label) return this
+    val place = remember { BringIntoViewRequester() }
+    val glow = remember { Animatable(1f) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val room = with(LocalDensity.current) { 140.dp.toPx() } // clear of the title and of the bar at the bottom, which lie over the page
+    val fade = move<Float>(tween(900))
+    LaunchedEffect(Unit) {
+        delay(300)
+        place.bringIntoView(Rect(0f, -room, size.width.toFloat(), size.height + room))
+        delay(1200)
+        glow.animateTo(0f, fade)
+    }
+    val c = Lc.accent
+    return bringIntoViewRequester(place).onSizeChanged { size = it }.drawBehind {
+        val out = 8.dp.toPx()
+        drawRoundRect(c.copy(alpha = .14f * glow.value), Offset(-out, 0f), Size(this.size.width + 2 * out, this.size.height), CornerRadius(12.dp.toPx()))
+    }
+}
 
 /** A named thing in a settings list (category, life area): tap to rename, the rest in [menu]. */
 @Composable
@@ -138,7 +176,7 @@ internal fun SRow(
     control: (@Composable () -> Unit)? = null,
 ) {
     val stacked = control != null && (screen().screenWidthDp < 340 || LocalDensity.current.fontScale > 1.2f)
-    val base = modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).heightIn(min = Space.row).padding(vertical = Space.sm)
+    val base = modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).found(label).heightIn(min = Space.row).padding(vertical = Space.sm)
     val text: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -158,7 +196,7 @@ internal fun SRow(
 @Composable
 internal fun ActionRow(label: String, onClick: () -> Unit, desc: String? = null, danger: Boolean = false, line: Boolean = true, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Row(
-        Modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.sm),
+        Modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).found(label).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = Lc.muted)
@@ -201,7 +239,7 @@ internal fun SStepper(value: Int, onChange: (Int) -> Unit, min: Int, max: Int, u
 /** An on/off setting: the whole row is one tap target (the web's `SwitchRow`). */
 @Composable
 internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, desc: String? = null) {
-    Box(Modifier.fillMaxWidth().topLine()) { ToggleRow(label, checked, onChange, sub = desc, modifier = Modifier.padding(vertical = Space.xs)) }
+    Box(Modifier.fillMaxWidth().topLine().found(label)) { ToggleRow(label, checked, onChange, sub = desc, modifier = Modifier.padding(vertical = Space.xs)) }
 }
 
 /** A few choices as the control of a [SRow]: on the right, where every control ends. */

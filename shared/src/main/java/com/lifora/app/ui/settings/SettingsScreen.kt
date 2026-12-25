@@ -1,11 +1,10 @@
 package com.lifora.app.ui.settings
 
-import androidx.compose.ui.unit.Dp
-import com.lifora.app.ui.components.CardTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -23,24 +21,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Sell
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,31 +44,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.lifora.app.core.toJson
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Offline
-import com.lifora.app.domain.StateRules
 import com.lifora.app.model.Category
 import com.lifora.app.model.Settings
 import com.lifora.app.platform.APP_VERSION
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.platform.IS_COMPUTER
-import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.platform.Picked
 import com.lifora.app.platform.ScrollBar
+import com.lifora.app.platform.Updater
 import com.lifora.app.platform.rememberFilePicker
 import com.lifora.app.platform.screen
-import com.lifora.app.ui.components.DaysBeforeField
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.GlassPage
+import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.PageFade
 import com.lifora.app.ui.components.PageHeader
@@ -100,121 +91,133 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The pages of Settings, in the three cards of its first page. [key] is what a link may name as focus. */
-internal enum class SPage(val key: String, val label: String, val icon: ImageVector, val card: Int, private val computer: Boolean = false) {
-    NOTIFY("notifications", "Notifications", Icons.Outlined.Notifications, 0),
-    PLANNING("planning", "Planning", Icons.Outlined.Schedule, 0),
-    GOOGLE_CALENDAR("google-calendar", "Google Calendar", Icons.Outlined.Event, 0),
-    AREAS("areas", "Life areas", Icons.Outlined.Spa, 1),
-    CATEGORIES("categories", "Categories", Icons.Outlined.Sell, 1),
-    TEMPLATES("templates", "Templates", Icons.Outlined.ContentCopy, 1),
-    LOOK("look", "Look and colours", Icons.Outlined.Palette, 2),
-    CURRENCY("currency", "Currency", Icons.Outlined.Payments, 2),
-    LOCK("lock", "Lock and hidden", Icons.Outlined.Lock, 2),
-    ASSISTANTS("assistants", "AI assistants", Icons.Outlined.AutoAwesome, 2, computer = true),
-    GENERAL("general", "General", Icons.Outlined.Tune, 2),
-    BACKUP("backup", "Backup and export", Icons.Outlined.Backup, 2);
-
-    companion object {
-        /** Those this device has. */
-        val shown = entries.filter { IS_COMPUTER || !it.computer }
-        /** A notification names a backup as "backup:2026-12". */
-        fun of(focus: String?) = shown.find { it.key == focus?.substringBefore(':') }
-    }
-}
-
 /**
- * Settings (More.tsx Settings): the account and a short list of pages, one per subject (the web has all of it in one long scroll).
- * Every change is saved at once. [focus] names a page to open (see [SPage]).
+ * Settings: the account, a search for one option by name, and the pages in groups, each with a line that says what it is for ([SPage], [OPTIONS]).
+ * Every change is saved at once. [focus] names a page to open, or one option of it ("backup:Erase all data").
  */
 @Composable
 fun SettingsScreen(focus: String?) {
     var page by rememberSaveable { mutableStateOf(SPage.of(focus)) }
-    OnFocus(focus) { f -> SPage.of(f)?.let { page = it } }
-    BackHandler(enabled = page != null) { page = null }
+    // the option that was looked for: its page scrolls to it and marks it for a moment
+    var found by remember { mutableStateOf(focus?.substringAfter(':', "")) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val open = { p: SPage? -> page = p; found = null }
+    OnFocus(focus) { f -> SPage.of(f)?.let { page = it; found = f.substringAfter(':', "") } ?: if (f.substringBefore(':') == ACCOUNT) { query = ""; open(null) } else Unit }
+    BackHandler(enabled = page != null || query.isNotEmpty()) { if (page != null) open(null) else query = "" }
     Showing(if (page == null) Place.SETTINGS else null)
+    val pick = { f: SettingFound -> if (f.page == null) query = ""; page = f.page; found = f.option }
 
-    if (IS_COMPUTER && screen().screenWidthDp >= 760) return SettingsBeside(page) { page = it }
-    PageFade(page) { at -> GlassPage(header = { PageHeader(at?.label ?: "Settings", onBack = if (at != null) ({ page = null }) else null, width = if (IS_COMPUTER) Dp.Infinity else 760.dp) }) { pad ->
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
-                if (at == null) SettingsHome { page = it } else SettingsPage(at)
+    CompositionLocalProvider(LocalFound provides found) {
+        if (IS_COMPUTER && screen().screenWidthDp >= 760) SettingsBeside(page, query, { query = it }, open, pick)
+        else PageFade(page) { at -> GlassPage(header = { PageHeader(at?.label ?: "Settings", onBack = if (at != null) ({ open(null) }) else null, width = if (IS_COMPUTER) Dp.Infinity else 760.dp) }) { pad ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp)) {
+                    if (at != null) SettingsPage(at) else {
+                        SearchField(query) { query = it }
+                        Spacer(Modifier.height(Space.md))
+                        if (query.isBlank()) SettingsHome(open) else Results(query, pick)
+                    }
+                }
             }
-        }
-    } }
+        } }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit) = LTextField(query, onChange, placeholder = "Search settings", description = "Search settings", pill = true)
+
+/** What fits the words typed, best first; the small line says on which page it is. */
+@Composable
+private fun Results(query: String, pick: (SettingFound) -> Unit) {
+    val hits = remember(query) { findSettings(query) }
+    if (hits.isEmpty()) Text("No setting found. Try another word, like colour, reminder or backup.", Modifier.padding(horizontal = Space.sm), style = MaterialTheme.typography.bodyMedium, color = Lc.quiet)
+    else CompositionLocalProvider(LocalFound provides null) { SCard { for (h in hits) key(h.focus) { ActionRow(h.label, { pick(h) }, desc = h.place, icon = h.page?.icon ?: Icons.Outlined.AccountCircle) } } }
 }
 
 /** Settings in a window with room: the names of the pages on the left, the open one on the right. */
 @Composable
-private fun SettingsBeside(page: SPage?, open: (SPage?) -> Unit) = GlassPage(header = { PageHeader("Settings") }) { pad ->
+private fun SettingsBeside(page: SPage?, query: String, onQuery: (String) -> Unit, open: (SPage?) -> Unit, pick: (SettingFound) -> Unit) = GlassPage(header = { PageHeader("Settings") }) { pad ->
     Row(Modifier.fillMaxSize().padding(start = Space.pageX, top = pad.calculateTopPadding() + Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-        Column(Modifier.width(220.dp).verticalScroll(rememberScrollState()).padding(bottom = Space.lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            @Composable fun name(p: SPage?, label: String, icon: ImageVector) = Row(
-                Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(Corners.Pill).background(if (p == page) Lc.pill else Color.Transparent).clickable(role = Role.Tab) { open(p) }
-                    .semantics { selected = p == page }.padding(horizontal = Space.md),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
-            ) {
-                Icon(icon, null, Modifier.size(19.dp), tint = if (p == page) Lc.ink else Lc.muted)
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (p == page) Lc.ink else Lc.muted)
+        Column(Modifier.width(240.dp)) {
+            SearchField(query, onQuery)
+            Column(Modifier.padding(top = Space.sm).verticalScroll(rememberScrollState()).padding(bottom = Space.lg)) {
+                @Composable fun name(p: SPage?, label: String, icon: ImageVector) = Row(
+                    Modifier.fillMaxWidth().heightIn(min = Space.tap).clip(Corners.Pill).background(if (p == page) Lc.pill else Color.Transparent).clickable(role = Role.Tab) { open(p) }
+                        .semantics { selected = p == page }.padding(horizontal = Space.md),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+                ) {
+                    Icon(icon, null, Modifier.size(19.dp), tint = if (p == page) Lc.ink else Lc.muted)
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = if (p == page) Lc.ink else Lc.quiet)
+                }
+                if (query.isNotBlank()) Results(query, pick) else {
+                    name(null, "Account and overview", Icons.Outlined.AccountCircle)
+                    for ((group, pages) in SPage.shown.groupBy { it.group }) {
+                        group.label?.let { Text(it, Modifier.padding(start = Space.md, top = Space.sm, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Lc.quiet) }
+                        for (p in pages) name(p, p.label, p.icon)
+                    }
+                }
             }
-            name(null, "Account", Icons.Outlined.AccountCircle)
-            for (p in SPage.shown) name(p, p.label, p.icon)
         }
         PageFade(page, Modifier.weight(1f)) { at ->
             val scroll = rememberScrollState()
             Box(Modifier.fillMaxSize()) {
                 ScrollBar(scroll)
                 Column(Modifier.padding(end = Space.pageX).widthIn(max = 860.dp).fillMaxWidth().verticalScroll(scroll).padding(bottom = pad.calculateBottomPadding() + 32.dp)) {
-                    if (at == null) { AccountCard(); VersionLine() } else SettingsPage(at)
+                    if (at == null) SettingsHome(open) else {
+                        // the names at the left do not say what a page is for, so the page does
+                        Text(at.label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                        Text(at.about, Modifier.padding(top = 2.dp, bottom = Space.md), style = MaterialTheme.typography.bodyMedium, color = Lc.quiet)
+                        SettingsPage(at)
+                    }
                 }
             }
         }
     }
 }
 
-/** The first page: the account, then every page by name. */
+/** The first page: the account, then every page with what it is for. In two columns where there is room. */
 @Composable
 private fun SettingsHome(open: (SPage) -> Unit) {
-    val app = LocalApp.current
     AccountCard()
-    for (card in SPage.shown.groupBy { it.card }.values) {
-        Spacer(Modifier.height(Space.md))
-        SCard { for (p in card) ActionRow(p.label, { open(p) }, icon = p.icon) }
+    val groups = SPage.shown.groupBy { it.group }.toList()
+    @Composable fun cards(some: List<Pair<SGroup, List<SPage>>>) {
+        for ((group, pages) in some) {
+            // quieter than the heads inside a page: there are six of them, and the names of the pages matter more
+            val head = group.label
+            if (head == null) Spacer(Modifier.height(Space.md))
+            else Text(head, Modifier.padding(start = Space.xs, top = Space.lg, bottom = Space.sm).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Lc.quiet)
+            SCard { for (p in pages) ActionRow(p.label, { open(p) }, desc = p.about, icon = p.icon) }
+        }
     }
-    VersionLine()
-}
-
-@Composable
-private fun VersionLine() {
-    Text(
-        "Lifora ${APP_VERSION} \u00b7 ${Dates.nice(Dates.today(), true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl),
-    )
-    // Google Play asks for this link inside the app
-    if (!IS_COMPUTER) {
-        val web = androidx.compose.ui.platform.LocalUriHandler.current
-        // openUri throws where there is no browser
-        Box(Modifier.fillMaxWidth().padding(top = Space.xs), contentAlignment = Alignment.Center) { GhostButton("Privacy policy", { runCatching { web.openUri(PRIVACY) } }) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (IS_COMPUTER && maxWidth >= 640.dp) Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+            Column(Modifier.weight(1f)) { cards(groups.take(3)) }
+            Column(Modifier.weight(1f)) { cards(groups.drop(3)) }
+        } else Column { cards(groups) }
     }
+    Text("Lifora $APP_VERSION", style = MaterialTheme.typography.bodySmall, color = Lc.quiet, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl))
 }
 
 private const val PRIVACY = "https://veda-rathna.github.io/lifora/privacy.html"
 
+/** Settings > About and updates. */
+@Composable
+private fun AboutSettings() {
+    val web = LocalUriHandler.current
+    SCard {
+        // where Lifora looks for new versions itself, that row says which one this is
+        if (Updater.on) UpdateRows() else SRow("Version", desc = APP_VERSION)
+        // Google Play asks for this link inside the app; openUri throws where there is no browser
+        ActionRow("Privacy policy", { runCatching { web.openUri(PRIVACY) } }, desc = "What Lifora keeps, and where")
+        DeviceLastRows()
+    }
+}
+
 @Composable
 private fun SettingsPage(page: SPage) {
-    val app = LocalApp.current
-    val s = appState().settings
-    fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
     when (page) {
-        SPage.NOTIFY -> {
-            SCard { Column(Modifier.padding(vertical = Space.xs)) { NotifySettings() } }
-            RemindOfSection()
-            SHead("Remind me before")
-            SCard {
-                SRow("Tasks", controlWidth = CONTROL_W) { DaysBeforeField(s.taskReminders, { v -> set { it.copy(taskReminders = v) } }, description = "Remind me before tasks") }
-                SRow("Bills", controlWidth = CONTROL_W) { DaysBeforeField(s.subReminders, { v -> set { it.copy(subReminders = v) } }, description = "Remind me before bills") }
-            }
-        }
+        SPage.GUIDE -> GuidePage()
+        SPage.NOTIFY -> NotifySettings()
         SPage.PLANNING -> PlanSettings()
         SPage.GOOGLE_CALENDAR -> GoogleCalendarSettings()
         SPage.AREAS -> AreaSettings()
@@ -225,6 +228,7 @@ private fun SettingsPage(page: SPage) {
         SPage.LOCK -> LockSettings()
         SPage.ASSISTANTS -> AssistantSettings()
         SPage.GENERAL -> AppSettings()
+        SPage.ABOUT -> AboutSettings()
         SPage.BACKUP -> {
             var exp by remember { mutableStateOf<String?>(null) }
             BackupSection(onExport = { exp = it })
@@ -338,16 +342,22 @@ private fun BackupSection(onExport: (String) -> Unit) {
                 if (ok) { app.update { it.copy(settings = it.settings.copy(lastBackup = Dates.today(), lastExport = Dates.today())) }; app.toast("Backup saved") }
             }
         },
-            desc = s.lastBackup?.takeIf { it.isNotEmpty() }?.let { "Last one: ${Dates.nice(it, true)}" })
-        ActionRow("Download Excel", { onExport("excel") })
-        ActionRow("Download PDF", { onExport("pdf") })
-        ActionRow("Restore from file", open, desc = "Backup files only")
+            desc = s.lastBackup?.takeIf { it.isNotEmpty() }?.let { "Last one: ${Dates.nice(it, true)}" } ?: "Everything in Lifora, in one file")
+        ActionRow("Restore from file", open, desc = "Brings back a backup you downloaded")
         SRow("Backup reminder", controlWidth = CONTROL_W) {
             SelectField(
                 listOf("14" to "Every 2 weeks", "30" to "Monthly", "90" to "Every 3 months", "0" to "Never"), (s.backupEvery ?: 30).toString(),
                 { v -> app.update { it.copy(settings = it.settings.copy(backupEvery = v.toInt())) } }, sheetTitle = "Backup reminder",
             )
         }
+    }
+    SHead("Export")
+    SCard {
+        ActionRow("Download Excel", { onExport("excel") }, desc = "A spreadsheet of your money and lists")
+        ActionRow("Download PDF", { onExport("pdf") }, desc = "A report to read, print or send")
+    }
+    SHead("Start again")
+    SCard {
         ActionRow("Erase all data", {
             app.scope.launch {
                 if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in Lifora is erased from this $DEVICE." else "Everything in Lifora is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The Lifora calendar in Google Calendar goes too.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
@@ -355,7 +365,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
                     app.toast("All data erased")
                 }
             }
-        }, danger = true)
+        }, desc = "Deletes everything in Lifora. Asks first", danger = true)
     }
 }
 

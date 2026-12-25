@@ -64,7 +64,6 @@ import com.lifora.app.ui.theme.Hsv
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LocalLiforaColors
 import com.lifora.app.ui.theme.Space
-import com.lifora.app.ui.theme.lookColors
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -101,7 +100,7 @@ fun ColourPanel(title: String, start: Color, onClose: () -> Unit, onRemove: (() 
     var bright by rememberSaveable { mutableFloatStateOf(first.light) }
     val now = Hsv(hue, strength, bright)
     val page = Lc
-    val worn = remember(now, page.light) { lookColors(Appearance.look, page.light, Accent.of(now.color)) }
+    val worn = remember(now, page.light) { Appearance.colorsOn(page.light, Accent.of(now.color)) }
     val changed = worn.accent != Accent.of(now.color).dark
     val cfg = screen()
     val low = cfg.screenHeightDp < 640
@@ -117,7 +116,7 @@ fun ColourPanel(title: String, start: Color, onClose: () -> Unit, onRemove: (() 
             Column {
                 Text(now.words(), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (!changed) (if (Appearance.look.plain) "Colours the whole app." else "Used for buttons, ticks and bars.") else if (page.light) "Shown a little darker, so you can see it well." else "Shown a little lighter, so you can see it well.",
+                    if (!changed) "Colours the whole app." else if (page.light) "Shown a little darker, so you can see it well." else "Shown a little lighter, so you can see it well.",
                     style = MaterialTheme.typography.bodySmall, color = Lc.muted, minLines = 2,
                 )
             }

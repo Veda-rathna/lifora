@@ -7,7 +7,9 @@ import com.lifora.app.assist.AssistTools
 import com.lifora.app.assist.Assistant
 import com.lifora.app.assist.Assistants
 import com.lifora.app.assist.Bridge
+import com.lifora.app.assist.ClaudeApp
 import com.lifora.app.assist.Door
+import com.lifora.app.assist.OtherApp
 import com.lifora.app.assist.canUndo
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
@@ -42,7 +44,9 @@ class AssistTest {
     private val all = Allowed(true, true, true)
 
     private val home = Files.createTempDirectory("home").toFile()
-    @Before fun ownHome() { Assistants.apps = { AssistApps(it, home, "/opt/lifora/bin/Lifora", null) } }
+    private val claude = object : OtherApp { val did = mutableListOf<String>(); override fun stop() { did += "stop" }; override fun start(): Boolean { did += "start"; return true } }
+    private fun fake(dir: File, exe: String = "/opt/lifora/bin/Lifora") = AssistApps(dir, home, exe, { if (it == "APPDATA") File(home, "roaming").path else if (it == "XDG_CONFIG_HOME") File(home, "roaming").path else null }, claude)
+    @Before fun ownHome() { Assistants.apps = { fake(it) } }
     @After fun back() { Assistants.apps = { AssistApps(it) }; AppLock.clear(UiPrefs(null)); Assistants.clock = System::currentTimeMillis; Assistants.wait = Assistants.WAIT_MS; Dates.clock = { LocalDate.now() } }
 
     private fun args(s: String) = Json.parseToJsonElement(s) as JsonObject
@@ -230,9 +234,14 @@ class AssistTest {
         val look = Look(s); val file = File(home, ".codex/config.toml")
         fun press(name: String, n: Int = 0) { val r = look.buttons().filter { it.name == name && it.layer == look.layers }[n].box; s.click(r.center.x.toInt(), r.center.y.toInt()) }
         s.onUi { com.lifora.app.ui.theme.Appearance.set(s.app.prefs, com.lifora.app.ui.theme.Shade.LIGHT); s.app.go(Tab.SETTINGS, "assistants") }; s.settle()
+        s.save("assistants-start"); File(home, ".codex").mkdirs()
         press("Connect", 1); s.save("assistants-last-step")
+        val key = Regex("--assistant=([^\"]+)").find(file.readText())!!.groupValues[1]
+        assertNotNull(look.find("Waiting for ChatGPT. This changes by itself."))
+        talk(s.ctx.filesDir, key, """{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"""); s.settle()
+        assertNotNull("the page sees it by itself", look.find("ChatGPT is connected")); s.save("assistants-connected")
         assertTrue(s.onUi { Assistants.on && Assistant.CHATGPT in Assistants.links }); assertTrue("lifora" in file.readText())
-        press("Done"); press("Remove"); s.save("assistants-remove"); press("Remove")
+        press("Done"); press("Connect", 2); s.save("assistants-grok"); press("Close"); press("Remove", 1); press("Remove"); press("Remove"); s.save("assistants-remove"); press("Remove")
         assertTrue(s.onUi { Assistants.links.isEmpty() }); assertFalse("lifora" in file.readText()); assertFalse(Door.note(s.ctx.filesDir).exists())
         s.onUi { com.lifora.app.ui.theme.Appearance.load(UiPrefs(null)) }
     }
@@ -241,10 +250,10 @@ class AssistTest {
 
     @Test fun onlyLiforasPartOfTheOtherAppsIsTouched() {
         val exe = """C:\Users\A "B"\Lifora.exe"""
-        val apps = AssistApps(File(home, "data"), home, exe, null)
+        val apps = fake(File(home, "data"), exe)
         val toml = File(home, ".codex/config.toml").apply { parentFile.mkdirs(); writeText("model = \"x\"\n\n[mcp_servers.other]\ncommand = \"o\"\n") }; val was = toml.readText()
         apps.connect(Assistant.CHATGPT, "k1"); apps.connect(Assistant.CHATGPT, "k2")
-        toml.readText().let { t -> assertTrue(t.startsWith(was)); assertFalse("k1" in t); assertTrue("\"k2\"" in t); assertTrue("""command = "C:\\Users\\A \"B\"\\Lifora.exe"""" in t); assertEquals(1, Regex("mcp_servers.lifora").findAll(t).count()) }
+        toml.readText().let { t -> assertTrue(t.startsWith(was)); assertFalse("k1" in t); assertTrue("=k2\"" in t); assertTrue("""command = "C:\\Users\\A \"B\"\\Lifora.exe"""" in t); assertEquals(1, Regex("mcp_servers.lifora").findAll(t).count()) }
         apps.remove(Assistant.CHATGPT); assertEquals(was, toml.readText())
         toml.writeText("[mcp_servers.lifora.env]\nA = \"b\"\n[mcp_servers.other]\ncommand = \"o\"\n"); apps.remove(Assistant.CHATGPT); assertEquals("[mcp_servers.other]\ncommand = \"o\"\n", toml.readText())
         toml.writeText("mcp_servers = { a = 1 }\n"); try { apps.connect(Assistant.CHATGPT, "k"); fail() } catch (e: AssistError) { assertEquals("mcp_servers = { a = 1 }\n", toml.readText()) }
@@ -255,10 +264,27 @@ class AssistTest {
         apps.remove(Assistant.GEMINI); assertEquals(setOf("other"), args(json.readText())["mcpServers"]!!.jsonObject.keys)
         json.writeText("{ broken"); try { apps.connect(Assistant.GEMINI, "k"); fail() } catch (e: AssistError) { assertEquals("{ broken", json.readText()) }
 
-        apps.connect(Assistant.CLAUDE, "k4")
-        val names = java.util.zip.ZipFile(apps.claudeFile).use { z -> z.entries().asSequence().map { it.name }.toList() }
-        assertEquals(listOf("manifest.json", "about.txt", "icon.png"), names)
-        File("build/assist").apply { mkdirs() }.let { apps.claudeFile.copyTo(File(it, "Lifora.mcpb"), true) }
-        apps.tidy(); assertFalse(apps.claudeFile.exists())
+        // Claude from the Windows Store reads its own folder, so both get it; other settings of Claude stay
+        assertEquals(false, apps.found(Assistant.CLAUDE))
+        val store = File(home, "AppData/Local/Packages/Claude_pzs8sxrjxfjjc").apply { mkdirs() }
+        assertEquals(true, apps.found(Assistant.CLAUDE))
+        val own = File(store, "LocalCache/Roaming/Claude/claude_desktop_config.json").apply { parentFile.mkdirs(); writeText("""{"preferences":{"a":true}}""") }
+        assertTrue(apps.connect(Assistant.CLAUDE, "k4")); assertEquals("closed before it is written, then opened", listOf("stop", "start"), claude.did)
+        args(own.readText()).let { o -> assertTrue("preferences" in o); assertEquals("--assistant=k4", o["mcpServers"]!!.jsonObject["lifora"]!!.jsonObject["args"]!!.jsonArray.single().jsonPrimitive.content) }
+        apps.remove(Assistant.CLAUDE); assertFalse("lifora" in own.readText())
+        own.writeText("{ broken"); try { apps.connect(Assistant.CLAUDE, "k"); fail() } catch (e: AssistError) { assertEquals("opened again all the same", "start", claude.did.last()); assertEquals("{ broken", own.readText()) }
+    }
+
+    @Test fun onlyTheClaudeAppIsClosed() {
+        val (yes, no) = when {
+            com.lifora.app.platform.IS_WINDOWS -> listOf("""C:\Program Files\WindowsApps\Claude_1.2.3.0_x64__pzs8sxrjxfjjc\app\claude.exe""", """C:\Users\a\AppData\Local\AnthropicClaude\app-1.2\claude.exe""") to listOf("""C:\Users\a\.local\bin\claude.exe""", """C:\Users\a\AppData\Roaming\npm\claude.exe""")
+            com.lifora.app.platform.IS_MAC -> listOf("/Applications/Claude.app/Contents/MacOS/Claude") to listOf("/Users/a/.local/bin/claude")
+            else -> listOf("/usr/lib/claude-desktop/claude-desktop") to listOf("/home/a/.local/bin/claude")
+        }
+        for (p in yes) assertTrue(p, ClaudeApp.isClaude(p)); for (p in no) assertFalse(p, ClaudeApp.isClaude(p))
+    }
+
+    @Test fun theKeyIsOneWordOrTwo() {
+        assertEquals("k", Bridge.key(arrayOf("--assistant=k"))); assertEquals("k", Bridge.key(arrayOf("--assistant", "k"))); assertNull(Bridge.key(arrayOf("--quiet")))
     }
 }

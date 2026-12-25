@@ -1,11 +1,15 @@
 # AI assistants (computer app)
 
-Settings > AI assistants lets Claude, ChatGPT and Gemini (through Google Antigravity) use Lifora on the same computer. Code: `desktop/.../assist/` and
+Settings > AI assistants lets Claude, ChatGPT, Gemini (through Google Antigravity) and Grok (Grok Bot) use Lifora on the same computer. Code: `desktop/.../assist/` and
 `ui/settings/AssistantSettings.kt`. Phones do not have it: `SPage.ASSISTANTS` is for computers only.
 
 ## How it works
-1. **Connect** makes a random key and writes it, with the path of the installed program, where the assistant looks (`AssistApps`): for Claude a file `Lifora.mcpb` that Claude opens, for ChatGPT the part `[mcp_servers.lifora]` of `~/.codex/config.toml`, for Antigravity the entry `lifora` in `~/.gemini/config/mcp_config.json`. Nothing else in those files changes; the text of before is kept beside them. Lifora keeps only the key's fingerprint.
-2. The assistant starts `Lifora --assistant <key>` (`Bridge`). That opens no window and reads no data. It speaks the Model Context Protocol over its input and output, in the older way (with `initialize`) and in the one of 2026-07-28 (`server/discover`).
+1. **Connect** makes a random key and writes it, with the path of the installed program, where the assistant looks (`AssistApps`). Nothing else in those files changes; the text of before is kept beside them. Lifora keeps only the key's fingerprint.
+   - Claude: the entry `lifora` in `claude_desktop_config.json`. Claude from the Windows Store reads the one in `%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming\Claude`, not the one its own "Edit Config" button opens. Claude reads the file only at its start and may write it at its end, so Lifora asks, closes Claude, writes, and opens it again (`ClaudeApp`). Not a `.mcpb` file: the Store version of Claude does not tell Windows that it opens those.
+   - ChatGPT: the part `[mcp_servers.lifora]` of `~/.codex/config.toml`. Antigravity: `lifora` in `~/.gemini/config/mcp_config.json`. The person closes and opens these themselves.
+   - Grok Bot has no file for this. The person adds a custom connector there and copies the command and its one argument from Lifora.
+   As soon as the assistant starts its side, the bridge says hello and the page shows "Connected" (`Link.met`).
+2. The assistant starts `Lifora --assistant=<key>` (`Bridge`). That opens no window and reads no data. It speaks the Model Context Protocol over its input and output, in the older way (with `initialize`) and in the one of 2026-07-28 (`server/discover`).
 3. For every action it connects to the running Lifora on 127.0.0.1 (`Door`). The file `assistant.door` in the data folder has the port and a word, and is there only while assistants are on and one is connected. The bridge sends the key only to a program that says the word.
 4. `Assistants` checks the call and does it on the main thread through `AppController.update`, like every edit.
 

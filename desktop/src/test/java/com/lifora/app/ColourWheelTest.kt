@@ -10,7 +10,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Settings > Look and colours > Your own colours, with the mouse: make a colour, change it, remove it and take that back. */
+/** Settings > Themes and colours > Your own colours, with the mouse: make a colour, change it, remove it and take that back. */
 class ColourWheelTest {
     @After fun back() = Appearance.load(UiPrefs(null))
 
@@ -35,6 +35,7 @@ class ColourWheelTest {
         assertEquals(1, Appearance.own.size); assertNotEquals(first, Appearance.accent)
 
         press("Blue"); assertEquals("blue", Appearance.accent?.id); assertEquals(1, Appearance.own.size)
+        for (b in look.buttons().filter { it.name == "Blue" || it.name.startsWith("Your colour") }) assertTrue("${b.name}: the ring has room to be round", b.box.height >= minOf(b.box.width, 46f) - 1f)
         press("Your colour"); press("Your colour"); press("Remove")
         assertTrue(Appearance.own.isEmpty()); assertEquals(null, Appearance.accent)
         press("Undo"); assertEquals(1, Appearance.own.size); assertEquals(Appearance.own[0], Appearance.accent)
