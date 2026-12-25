@@ -12,7 +12,7 @@ and works without Google.
 1. [Google Cloud Console](https://console.cloud.google.com/projectcreate): make a new project, for example "Lifora Android". Keep it apart from the web app's project.
 2. [Enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) for it.
 3. [Google Auth Platform](https://console.cloud.google.com/auth/overview): app name Lifora, your email, audience **External**.
-   Under Data access add the scope `https://www.googleapis.com/auth/drive.appdata`.
+   Under Data access add the scope `https://www.googleapis.com/auth/drive.appdata`. For Google Calendar two more steps: [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md).
 4. [Clients](https://console.cloud.google.com/auth/clients), Create client, type **Android**:
    - Package name: `com.lifora.app`
    - SHA-1: `CA:12:84:01:DE:13:DE:8C:5B:68:C2:01:44:5F:40:AD:1A:6D:94:AB` (the Lifora upload key)

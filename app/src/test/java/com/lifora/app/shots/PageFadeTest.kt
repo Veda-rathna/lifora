@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.lifora.app.domain.LaunchRequest
 import com.lifora.app.launchInbox
@@ -138,6 +139,8 @@ class PageFadeTest {
     @Test fun settingsPagesFade() {
         open("settings")
         for (p in listOf("Notifications", "Planning", "Life areas", "Categories", "Templates", "Currency", "General", "Backup and export")) {
+            // the last ones lie under the tab bar until the page is scrolled
+            rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performScrollTo(); rule.waitForIdle()
             fades("settings_$p") { rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performClick() }
             fades("settings_${p}_back") { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }
         }

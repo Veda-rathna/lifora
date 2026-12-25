@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import com.lifora.app.data.ApiError
+import com.lifora.app.data.CalendarSync
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
 import com.lifora.app.model.State
@@ -93,8 +95,31 @@ class AppController(
     /** Connection state (the browser's online / offline events). */
     val net = com.lifora.app.data.NetWatch(context)
 
-    /** Opens Google's page to connect Google Drive (or to sign in again); set by ShellHooks. [connecting] while that runs. */
-    var connectDrive: () -> Unit = {}
+    /** Opens Google's page to connect Google Drive or to sign in again, with the permission for Google Calendar when true; set by ShellHooks, which then calls [connected]. */
+    var connectGoogle: (calendar: Boolean) -> Unit = {}
+    fun connectDrive() = connectGoogle(session.usesCalendar)
+    private var waitingForGoogle: CompletableDeferred<ApiError?>? = null
+
+    /** Google's page is done; [e] is what went wrong. */
+    fun connected(e: ApiError?) {
+        val w = waitingForGoogle
+        waitingForGoogle = null
+        if (w != null) w.complete(e) else toast(e?.message ?: "Google Drive connected")
+    }
+
+    /** Runs [what] with Google Calendar. When Lifora has no permission for it yet, Google's page asks first. Throws [ApiError]. */
+    suspend fun <T> withCalendar(what: suspend (CalendarSync) -> T): T {
+        session.calendar?.let { c -> try { return what(c) } catch (e: ApiError) { if (e.status != ApiError.SIGN_IN) throw e } }
+        if (connecting) throw ApiError(ApiError.CANCELLED, "Google's page is open already.")
+        val answer = CompletableDeferred<ApiError?>().also { waitingForGoogle = it }
+        connectGoogle(true)
+        answer.await()?.let { throw it }
+        val c = session.calendar ?: throw ApiError.signIn()
+        // Google's page has a tick box for each permission
+        return try { what(c) } catch (e: ApiError) { throw if (e.status == ApiError.SIGN_IN) ApiError(403, "Lifora was not allowed to make its calendar. Try again and leave that box ticked.") else e }
+    }
+
+    /** True while [connectGoogle] runs. */
     var connecting by mutableStateOf(false)
 
     /** Opens what a link, shortcut or notification asked for (App.tsx takeUrl). */

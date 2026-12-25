@@ -10,7 +10,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | --- | --- |
 | `model/` | `State` and every data class. |
 | `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-phone merge). |
-| `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `Session` (start, connect, sign out, sync). |
+| `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `CalendarSync` (plans shown in Google Calendar, [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)), `Session` (start, connect, sign out, sync). |
 | `domain/` | The app's rules, ported one-to-one from `src/lib/*.ts` (dates, engine, bills, finance, calendar, quick add...). Pure Kotlin, no Android imports, fully unit-tested. |
 | `ui/theme`, `ui/components` | Colours (six looks, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
@@ -72,7 +72,7 @@ flowchart LR
 ## How data flows
 
 - A screen reads `appState()` and changes data with `LocalApp.current.update { state -> state.copy(...) }`.
-  Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that.
+  Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that. For Google Calendar a screen uses `app.withCalendar { }`, which asks for the permission when it is missing.
 - `update` is immediate on screen and on the phone; Google Drive follows a moment later. Offline edits are kept and sent later.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).

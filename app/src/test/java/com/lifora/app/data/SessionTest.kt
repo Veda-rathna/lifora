@@ -38,9 +38,10 @@ class SessionTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val prefs get() = ctx.getSharedPreferences("lifora.session", 0)
     private val google = object : GoogleAccess {
-        override suspend fun begin(email: String?) = GoogleAccess.Step.Token("t")
+        override suspend fun begin(email: String?, calendar: Boolean) = GoogleAccess.Step.Token("t")
         override fun finish(answer: Intent?) = "t"
         override suspend fun token(email: String) = "t"
+        override suspend fun calendarToken(email: String) = "t"
         override suspend fun forget(token: String) {}
     }
 

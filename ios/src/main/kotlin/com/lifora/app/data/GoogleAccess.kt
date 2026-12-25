@@ -38,8 +38,8 @@ import kotlin.io.encoding.Base64
 
 /** Permission from Google to use Lifora's own hidden folder in the person's Drive. */
 interface GoogleAccess {
-    /** Google's page over the app; returns a token once they agreed. [email]: the account to use again; null lets them pick one. */
-    suspend fun signIn(email: String?): String
+    /** Google's page over the app; returns a token once they agreed. [email]: the account to use again; null lets them pick one. [calendar]: ask for Google Calendar as well. */
+    suspend fun signIn(email: String?, calendar: Boolean = false): String
     /** The account of the last [signIn] is in use now: its key is kept. */
     fun keep()
     /** The last [signIn] came to nothing: forget it, the key from before stays. */
@@ -48,6 +48,8 @@ interface GoogleAccess {
     suspend fun leave()
     /** A token for [email] without showing anything. Throws [ApiError.SIGN_IN] when the person has to agree again. */
     suspend fun token(email: String): String
+    /** As [token], and it may be used for Lifora's calendar. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
+    suspend fun calendarToken(email: String): String
     /** Google refused [token]: the next one must be new. */
     suspend fun forget(token: String)
 }
@@ -58,7 +60,8 @@ interface GoogleAccess {
  * own. What stays is one key (refresh token), in the Keychain. The client's id is in the Info.plist (docs/IPHONE.md).
  */
 class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String = info("LiforaGoogleClientID"), private val tokenUrl: String = "https://oauth2.googleapis.com/token") : GoogleAccess {
-    private class Tokens(val access: String, val until: Long, val refresh: String)
+    /** [calendar]: may be used for Google Calendar; also true when Google does not say */
+    private class Tokens(val access: String, val until: Long, val refresh: String, val calendar: Boolean)
     /** in use, and from a sign-in that is not finished yet */
     private var now: Tokens? = null
     private var fresh: Tokens? = null
@@ -74,13 +77,13 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     /** The iPhone keeps only a weak hold of it. */
     private val anchor = Anchor()
 
-    override suspend fun signIn(email: String?): String {
+    override suspend fun signIn(email: String?, calendar: Boolean): String {
         if (!clientId.endsWith(CLIENT_END)) throw ApiError(501, "Google sign-in is not set up for this version of Lifora yet. You can use Lifora on this $DEVICE meanwhile.")
         val scheme = "com.googleusercontent.apps." + clientId.removeSuffix(CLIENT_END)
         val back = "$scheme:/signin"
         val verifier = random(); val state = random()
         val url = "https://accounts.google.com/o/oauth2/v2/auth".toHttpUrl().newBuilder()
-            .addQueryParameter("client_id", clientId).addQueryParameter("redirect_uri", back).addQueryParameter("response_type", "code").addQueryParameter("scope", SCOPE)
+            .addQueryParameter("client_id", clientId).addQueryParameter("redirect_uri", back).addQueryParameter("response_type", "code").addQueryParameter("scope", if (calendar) "$SCOPE $CALENDAR" else SCOPE)
             .addQueryParameter("state", state).addQueryParameter("code_challenge", challenge(verifier)).addQueryParameter("code_challenge_method", "S256")
             .apply { if (email != null) addQueryParameter("login_hint", email) else addQueryParameter("prompt", "select_account") }.build().toString()
         val answer = CompletableDeferred<String?>()
@@ -114,14 +117,20 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
         return tokens(o, o.text("refresh_token").ifEmpty { key }).also { if (fresh != null) fresh = it else { now = it; if (it.refresh != key) swift?.saveKey(it.refresh) } }.access
     }
 
+    override suspend fun calendarToken(email: String): String {
+        val t = token(email)
+        if ((fresh ?: now)?.calendar == false) throw ApiError.signIn()
+        return t
+    }
+
     override suspend fun forget(token: String) {
-        now?.let { if (it.access == token) now = Tokens("", 0, it.refresh) }
-        fresh?.let { if (it.access == token) fresh = Tokens("", 0, it.refresh) }
+        now?.let { if (it.access == token) now = Tokens("", 0, it.refresh, it.calendar) }
+        fresh?.let { if (it.access == token) fresh = Tokens("", 0, it.refresh, it.calendar) }
     }
 
     /** used a minute less than Google says, so it does not end on the way */
     private fun tokens(o: JsonObject, refresh: String) =
-        Tokens(o.text("access_token").ifEmpty { throw ApiError.offline() }, System.currentTimeMillis() + ((o.text("expires_in").toLongOrNull() ?: 3600) - 60) * 1000, refresh)
+        Tokens(o.text("access_token").ifEmpty { throw ApiError.offline() }, System.currentTimeMillis() + ((o.text("expires_in").toLongOrNull() ?: 3600) - 60) * 1000, refresh, o.text("scope").let { it.isEmpty() || CALENDAR in it.split(' ') })
 
     private suspend fun post(fields: Map<String, String>): JsonObject = withContext(Dispatchers.IO) {
         val form = FormBody.Builder().apply { for ((k, v) in fields) add(k, v) }.build()
@@ -140,6 +149,8 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     companion object {
         /** Only Lifora's own hidden folder, none of the person's files. */
         const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        /** Making calendars of its own and filling them. It does not open any other calendar of the person, not even for reading. */
+        const val CALENDAR = "https://www.googleapis.com/auth/calendar.app.created"
         private const val CLIENT_END = ".apps.googleusercontent.com"
         private fun JsonObject.text(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
         private fun random() = ByteArray(32).also { b -> check(b.usePinned { SecRandomCopyBytes(kSecRandomDefault, b.size.convert(), it.addressOf(0)) } == 0) }.let(::url64)

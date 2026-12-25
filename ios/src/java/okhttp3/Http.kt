@@ -109,6 +109,7 @@ class Request private constructor(internal val url: String, internal val method:
         fun url(u: HttpUrl) = url(u.toString())
         fun header(k: String, v: String) = apply { headers[k] = v }
         fun post(b: RequestBody) = apply { method = "POST"; body = b }
+        fun put(b: RequestBody) = apply { method = "PUT"; body = b }
         fun patch(b: RequestBody) = apply { method = "PATCH"; body = b }
         fun delete() = apply { method = "DELETE" }
         fun build() = Request(url, method, headers.toMap(), body)

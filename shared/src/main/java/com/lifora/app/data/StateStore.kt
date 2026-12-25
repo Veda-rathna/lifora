@@ -156,7 +156,12 @@ class StateStore(
      * Replaces everything with [raw] as it is (restore from a backup): fields in [raw] that this app does not know are kept,
      * and nothing of the current copy is mixed in (an [update] would keep the current copy's unknown fields).
      */
-    fun replaceRaw(raw: JsonObject) = put(raw, decode(raw))
+    fun replaceRaw(raw: JsonObject) {
+        val made = _state.value.googleCalendars
+        put(raw, decode(raw))
+        // whatever comes instead, the calendars Lifora made in Google must stay known, or nobody could take them away again; the one in use now stays the one in use
+        if (made.isNotEmpty()) update { s -> s.copy(googleCalendars = made + s.googleCalendars.filter { c -> made.none { it.id == c.id } }.map { it.copy(on = false, remove = true) }) }
+    }
 
     /** "Erase all data": empty here, and at the next save the older copies in Google Drive are deleted as well. */
     fun erase(empty: State) { forget = true; replaceRaw(empty.toJson()) }
