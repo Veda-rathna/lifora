@@ -333,6 +333,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val monthReport: Boolean? = null,
     val areasMapped: Boolean? = null,
     val hiddenStarters: List<String>? = null,
+    /** What Lifora calls the person, typed in Settings; null = the name of their Google account. */
+    val myName: String? = null,
 )
 
 @Serializable data class Habit(

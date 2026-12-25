@@ -203,7 +203,7 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
-- Saving to Google Drive says nothing while it works; the header shows "Not saved" (opens Settings) when it does not. The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
+- Where the data is and whether it is saved comes from `saveState`: a line in the computer's side bar, above Notifications, and under Settings in the phone's More. On a computer the note also stands above the message about an edit while it is being saved and when it is; an edit without a message changes only the line. The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
 - No squashed pills: `tabWidths` gives tabs equal widths (long labels take what they need, none under 44dp), text buttons are at least 68dp wide
   and chips 60dp. A row whose labels are too tight moves its last ones under "More".
 - Nothing below a control may appear or go while a finger is dragging it; it follows once on release, with a short fade.

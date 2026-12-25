@@ -1086,6 +1086,7 @@ Sample data (`sampleState()`): a deterministic believable person — onboarded=t
 | taskReminders | [0] | Settings › Task reminders |
 | subReminders | [7, 1] | Settings › Bill reminders |
 | dismissedWarranty | [] | legacy; migrated to renewals `notRenewing` in normalize (state.ts) |
+| myName | – (the Google account's name) | Settings › the name on top (not in the web app) |
 | onboarded | false | set true by sampleState; read by guide |
 | lastBackup | – | set by "Download backup" |
 | lastExport | – | set by backup / Excel / PDF downloads; drives backup reminder notification |
