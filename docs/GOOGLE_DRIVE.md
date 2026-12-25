@@ -71,8 +71,17 @@ Signing out on a computer only forgets the key there. Taking the permission back
   merge the same key, so doing it twice is harmless.
 - A save whose answer got lost is recognised by the phone's own name, so something deleted since does not come back.
 - A list from Google that lags behind is recognised by `g` and ignored.
+- Copies can come from different versions of the app. Before a merge every field this version knows is filled in on all sides (`StateMerge.copies`), so the usual value of a field
+  that is new here never counts as a change and wins over what another device chose.
 - At least 20 copies stay; older ones are deleted oldest first. "Erase all data" deletes them all, and the files.
 - Someone deleted Lifora's data in Drive (Drive settings, Manage apps): the phone puts its copy back.
+
+Each edit is first written beside the data file and then takes its place (`moveOver`). Never use `File.renameTo` for that: on Windows it refuses when the file exists. The computer app up to
+1.7.0 did, so there every edit after the first stayed in `phone-....json.tmp`; `StateStore` reads that file first when it finds one. `KeptTest` runs on Windows at GitHub.
+
+Choices like the look, the main colour, the order of tiles, saved focus lengths and what the calendar hides are kept on the device and also travel with the data (`State.choices`,
+`ui/shell/SharedChoices.kt`). An update changes none of them: two devices that already differ stay so until the person changes one. "Same on all my devices" in Settings, Look and colours
+switches this off for the look, colours and tiles. Never sent: the lock, reminders on or off, the size on the screen, where windows stand, the calendar's view, widgets.
 
 Connecting a phone that already has data keeps everything from both sides; where both have the same item, Drive's version is taken.
 

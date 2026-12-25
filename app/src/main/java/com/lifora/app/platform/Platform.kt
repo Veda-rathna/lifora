@@ -51,6 +51,9 @@ fun Context.prefs(name: String): Prefs = getSharedPreferences(name, Context.MODE
 /** A folder that Android's own backup does not copy to another phone. */
 val Context.deviceOnlyDir: File get() = noBackupFilesDir
 
+/** Puts [from] in the place of [to] in one step; false when that did not work, then both are as they were. */
+fun moveOver(from: File, to: File): Boolean = from.renameTo(to)
+
 val platformContext: PlatformContext @Composable get() = LocalContext.current
 
 /** The size of the screen in dp and the person's text size. */

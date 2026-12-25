@@ -84,6 +84,8 @@ flowchart LR
 - Turning or folding the phone does not start the activity again (`configChanges` in the manifest), so an open form keeps its text. Read sizes
   from `LocalConfiguration`, never once from resources.
 - The phone's data is written by one `StateStore` at a time. A store that was closed (sign out, connect to Drive) never writes again.
+- A choice that is needed before the data is open, or belongs to the screen, is in `UiPrefs`. When it should also reach the person's other devices, add its key to `SharedChoices`
+  ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md), "How saving works"). Do not rename a key: an update would forget the choice.
 
 ## Hidden things and the lock
 
@@ -251,8 +253,8 @@ or without a role, a page without a `heading()`, and pages that do not open. The
 
 Cards that have no order of their own stand in a `MoveWall` (`ui/components/MoveWall.kt`): the mouse drags one at once, a finger holds first, so a swipe still scrolls and a tap still opens.
 
-- Give each wall a `place` and each tile a name that never changes (the id of a goal, `"cash-flow"`), never its number in the list. `AppController.tiles` (`TileOrder`) remembers the order by them, on this
-  device only (`UiPrefs`: `tiles`). Renaming one loses its place.
+- Give each wall a `place` and each tile a name that never changes (the id of a goal, `"cash-flow"`), never its number in the list. `AppController.tiles` (`TileOrder`) remembers the order by them
+  (`UiPrefs`: `tiles`, shared with the person's other devices). Renaming one loses its place.
 - Lists with an order that means something stay as they are: tasks, bills, expenses, renewals, notifications (by date), Balance (by score).
 - Budgets and people who owe money start in the order of their numbers and keep the person's order once one was moved.
 - Where a tile stands is worked out in `domain/Arrange.kt`, without any drawing (`ArrangeTest`). `MoveTilesTest` moves them: with a finger in `app`, with the mouse in `desktop`.
@@ -281,7 +283,7 @@ Settings > Look and colours: six looks (`Look`), each dark and light or followin
 - `Lc.flat`: nothing bends or blurs the page behind it, `liquidGlass` is then a plain shape.
 - Colours people give to habits, areas and categories come through `parseHexColor` (or `hex` in the calendar), which makes pale ones darker on a light page. Widgets are always on their own
   background and use `hexColor`.
-- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`), not in the data that goes to Google Drive. It is loaded before the first page is drawn.
+- The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
 - Around the page: `dress` (`PhoneWindow.kt`) gives the phone's status bar its dark or light signs and the start picture its colour; on a computer `Main.kt` colours the window and
   `WindowsFrame.paint` its border. `SystemShade` asks the computer whether it is dark.
 - A new look: an entry in `Look`, its dark and its light colours. `LooksTest` measures whether everything can be read. Then look at the pages:

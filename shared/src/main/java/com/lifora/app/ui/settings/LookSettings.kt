@@ -54,7 +54,8 @@ import com.lifora.app.ui.theme.lookColors
 /** Settings > Look and colours: one of the looks (each drawn small, in its own colours), dark or light, and the main colour. Everything changes at once. */
 @Composable
 internal fun LookSettings() {
-    val prefs = LocalApp.current.prefs
+    val app = LocalApp.current
+    val prefs = app.prefs
     SCard {
         SBlock {
             CardTitle("Light or dark")
@@ -75,7 +76,11 @@ internal fun LookSettings() {
     SCard { SBlock { Accents(prefs) } }
     SHead("Tiles")
     SCard { TilesRow() }
-    SNote("Kept on this $DEVICE only, so each of your devices can have its own look. Home screen widgets have their own setting.".let { if (com.lifora.app.platform.IS_COMPUTER) it.substringBefore(" Home screen") else it })
+    SHead("Your other devices")
+    SCard {
+        SwitchRow("Same on all my devices", app.choices.together, { app.choices.join(it, app.store) }, desc = "A new look, colour or order of tiles also goes to your other devices, through your Google Drive.")
+    }
+    SNote("Off: this $DEVICE keeps its own. Home screen widgets have their own setting.".let { if (com.lifora.app.platform.IS_COMPUTER) it.substringBefore(" Home screen") else it })
 }
 
 /** How tiles are moved, and the way back to the usual order. */

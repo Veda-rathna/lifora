@@ -6,6 +6,7 @@ import com.lifora.app.core.StateMerge
 import com.lifora.app.core.toJson
 import com.lifora.app.core.toState
 import com.lifora.app.model.State
+import com.lifora.app.platform.moveOver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -124,13 +125,13 @@ class StateStore(
             // Drive was connected while the old account could not be reached
             val was = oldBase ?: return
             oldBase = null
-            val next = StateMerge.merge(was, local, data)
-            if (next == local) { writeCache(); return }
+            val next = StateMerge.copies(was, local, data)
+            if (!StateMerge.differ(next, local)) { writeCache(); return }
             local = next; dirty = true; _pending.value += 1
             show(); writeCache(); scheduleSave()
             return
         }
-        local = StateMerge.merge(base, local, data); base = data
+        local = StateMerge.copies(base, local, data); base = data
         show(); writeCache()
     }
 
@@ -215,10 +216,10 @@ class StateStore(
                     copy.own -> {} // our own save whose answer was lost: what is here is newer
                     first && _ready.value && (origin == null || origin != copy.origin) -> {
                         // two separate sets of data meet: keep everything from both; where they have the same thing, Drive's is taken
-                        local = StateMerge.merge(JsonObject(emptyMap()), copy.data, local)
-                        dirty = local != copy.data
+                        local = StateMerge.copies(JsonObject(emptyMap()), copy.data, local)
+                        dirty = StateMerge.differ(local, copy.data)
                     }
-                    first && _ready.value || dirty -> { local = StateMerge.merge(base, local, copy.data); dirty = local != copy.data }
+                    first && _ready.value || dirty -> { local = StateMerge.copies(base, local, copy.data); dirty = StateMerge.differ(local, copy.data) }
                     else -> local = copy.data
                 }
                 base = copy.data; rev = copy.rev
@@ -287,8 +288,15 @@ class StateStore(
     /** The copy of the last start, for the case that the file itself is damaged. */
     private val lastGood get() = File(cacheFile.path + ".last")
 
+    /**
+     * What is being written, before it takes the place of [cacheFile]. When it is there at a start, that last step did not happen, and it is the newest there is.
+     * On Windows the computer app up to 1.7.0 never got past it: everything since the very first save is only in here.
+     */
+    private val waiting get() = File(cacheFile.path + ".tmp")
+
     private fun readCache(): Cache? {
         fun read(f: File) = runCatching { if (f.exists()) LiforaJson.decodeFromString(Cache.serializer(), f.readText()) else null }.getOrNull()
+        read(waiting)?.let { c -> moveOver(waiting, cacheFile); return c }
         read(cacheFile)?.let { c -> runCatching { cacheFile.copyTo(lastGood, overwrite = true) }; return c }
         return read(lastGood)
     }
@@ -296,13 +304,13 @@ class StateStore(
     private fun writeCache() {
         if (closed) return
         runCatching {
-            val tmp = File(cacheFile.path + ".tmp")
+            val tmp = waiting
             tmp.writeText(LiforaJson.encodeToString(Cache.serializer(), Cache(local, base, rev, dirty, _pending.value, _lastSynced.value, origin, forget, oldBase)))
-            tmp.renameTo(cacheFile)
+            moveOver(tmp, cacheFile)
         }
     }
 
     /** Removes the data from this phone. A save that is still running must not write the file again. */
-    fun clearCache() { closed = true; saveJob?.cancel(); remote = null; for (f in listOf(cacheFile, lastGood, File(cacheFile.path + ".tmp"))) f.delete() }
+    fun clearCache() { closed = true; saveJob?.cancel(); remote = null; for (f in listOf(cacheFile, lastGood, waiting)) f.delete() }
     private var closed = false
 }

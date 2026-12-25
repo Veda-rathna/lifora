@@ -1,5 +1,6 @@
 package com.lifora.app.core
 
+import com.lifora.app.model.State
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -14,6 +15,23 @@ import kotlinx.serialization.json.doubleOrNull
  * number maps (Habit.log) key by key; other values take this device's value only if it changed it.
  */
 object StateMerge {
+    /**
+     * [merge] for whole copies of the data, which can come from different versions of the app. A field that is new in this version is missing in an older copy;
+     * without filling it in first, its usual value would look like a change made here and win over what another device really chose.
+     * An empty [base] stays empty: there is no copy both sides agreed on.
+     */
+    fun copies(base: JsonObject, local: JsonObject, server: JsonObject): JsonObject {
+        val b = if (base.isEmpty()) base else filled(base); val l = filled(local); val s = filled(server)
+        return if (b == null || l == null || s == null) merge(base, local, server) else merge(b, l, s)
+    }
+
+    /** Whether two copies say something different; a field that only one of them writes out with its usual value does not count. */
+    fun differ(a: JsonObject, b: JsonObject): Boolean = a != b && (filled(a) ?: a) != (filled(b) ?: b)
+
+    /** [copy] with every field this version knows, or null when this version cannot read it. */
+    private fun filled(copy: JsonObject): JsonObject? =
+        runCatching { JsonOverlay.overlay(copy, copy.toState().toJson(), State.serializer().descriptor) as JsonObject }.getOrNull()
+
     fun merge(base: JsonObject, local: JsonObject, server: JsonObject): JsonObject {
         val out = LinkedHashMap<String, JsonElement>(server)
         for (key in (local.keys + server.keys)) {
@@ -24,7 +42,11 @@ object StateMerge {
                 key == "settings" && lv is JsonObject && sv is JsonObject -> {
                     val bs = bv as? JsonObject ?: JsonObject(emptyMap())
                     val merged = LinkedHashMap<String, JsonElement>(sv)
-                    for ((k, v) in lv) if (!same(v, bs[k])) merged[k] = v
+                    for (k in lv.keys + bs.keys) if (!same(lv[k], bs[k])) {
+                        val v = lv[k]
+                        // no value: this device switched it off
+                        if (v != null) merged[k] = v else merged.remove(k)
+                    }
                     out[key] = JsonObject(merged)
                 }
                 lv != null -> out[key] = lv

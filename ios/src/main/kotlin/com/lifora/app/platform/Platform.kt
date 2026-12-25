@@ -89,6 +89,9 @@ val PlatformContext.deviceOnlyDir: File get() = File(filesDir, "device").apply {
     if (mkdirs()) NSURL.fileURLWithPath(path).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
 }
 
+/** Puts [from] in the place of [to] in one step; false when that did not work, then both are as they were. */
+fun moveOver(from: File, to: File): Boolean = from.renameTo(to)
+
 val LocalPlatform = staticCompositionLocalOf<PlatformContext> { error("No PlatformContext") }
 val platformContext: PlatformContext @Composable get() = LocalPlatform.current
 

@@ -199,6 +199,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
                 SideBar(app, tab, t, rail, small && t > 0f, Modifier.width(lerp(rail, SIDE, t)))
                 ScreenRegistry.GlobalSheets()
                 ShellHooks()
+                ShareChoices(app)
                 com.lifora.app.notify.NotifyHooks(app)
                 app.asking?.let { q -> GlassAsk(q.title, q.body, q.ok, q.cancel, q.danger, onOk = { q.answer.complete(true) }, onCancel = { q.answer.complete(false) }) }
             }

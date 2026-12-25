@@ -43,11 +43,13 @@ enum class Accent(val id: String, val label: String, val dark: Color, val light:
     PURPLE("purple", "Purple", Color(0xFFC0A6FF), Color(0xFF6A3FC0)),
 }
 
-/** What the person chose. Kept on this device only, so the phone can be dark and the computer light. [load] runs before the first page is drawn. */
+/** What the person chose. Goes to the person's other devices (ui/shell/SharedChoices.kt) unless they want each to have its own. [load] runs before the first page is drawn. */
 object Appearance {
     private const val LOOK = "look"
     private const val SHADE = "look.shade"
     private const val ACCENT = "look.accent"
+    /** Everything about the look that is saved; "look.custom": the colours the person mixed. */
+    val KEYS = listOf(LOOK, SHADE, ACCENT, "look.custom")
 
     var look by mutableStateOf(Look.GLASS); private set
     var shade by mutableStateOf(Shade.DARK); private set

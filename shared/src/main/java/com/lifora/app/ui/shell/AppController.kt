@@ -1,6 +1,9 @@
 package com.lifora.app.ui.shell
 
 import com.lifora.app.platform.DEVICE
+import com.lifora.app.platform.prefs
+import com.lifora.app.ui.calendar.CalPrefs
+import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.platform.systemToast
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -83,6 +86,9 @@ class AppController(
 
     /** The global focus timer; survives tab switches. */
     val focus = FocusController(this, prefs)
+
+    /** The look, colours, tiles and other choices this device has in common with the person's other ones. */
+    val choices = SharedChoices(prefs, context?.prefs(CalPrefs.FILE), user.id) { Appearance.load(prefs); tiles.load(); focus.loadSaved() }
 
     /** The task the "This keeps slipping" sheet is about, or null. */
     var pushOffer by mutableStateOf<com.lifora.app.model.Task?>(null)

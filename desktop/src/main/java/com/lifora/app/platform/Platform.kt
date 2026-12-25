@@ -16,6 +16,7 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.Properties
 
@@ -62,6 +63,18 @@ class PlatformContext(val filesDir: File, val cacheDir: File = File(filesDir, "c
 }
 fun PlatformContext.prefs(name: String): Prefs = this.prefs(name)
 val PlatformContext.deviceOnlyDir: File get() = filesDir.apply { mkdirs() }
+
+/**
+ * Puts [from] in the place of [to] in one step; false when that did not work, then both are as they were. Never File.renameTo: on Windows it refuses
+ * when [to] exists. A virus scanner can hold a file for a moment, so it tries a few times.
+ */
+fun moveOver(from: File, to: File): Boolean {
+    repeat(4) { n ->
+        if (n > 0) Thread.sleep(15L * n)
+        if (runCatching { Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING) }.isSuccess) return true
+    }
+    return false
+}
 
 val LocalPlatform = staticCompositionLocalOf<PlatformContext> { error("No PlatformContext") }
 val platformContext: PlatformContext @Composable get() = LocalPlatform.current

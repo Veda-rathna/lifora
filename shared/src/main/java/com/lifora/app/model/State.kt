@@ -478,9 +478,14 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val lifeAreas: List<LifeArea> = emptyList(),
     val templates: List<TaskTemplate> = emptyList(),
     val settings: Settings = Settings(),
+    /** Choices each device keeps for itself but passes on to the others (ui/shell/SharedChoices.kt). */
+    val choices: List<Choice> = emptyList(),
     /** What hidden tasks cost, without their names, so totals stay right where the tasks are left out. Filled by domain/Hidden.kt, never saved. */
     @kotlinx.serialization.Transient val hiddenCosts: List<HiddenCost> = emptyList(),
 )
+
+/** One such choice; an empty [value] means the usual. A list of these and not a map, because lists with ids are merged one by one. */
+@Serializable data class Choice(val id: String, val value: String = "")
 
 data class HiddenCost(val id: String, val date: String, val amount: Double, val categoryId: String?, val accountId: String?)
 
