@@ -50,21 +50,28 @@ The Windows installers are not signed, so Windows shows "Windows protected your 
 `./gradlew :ios:compileTestKotlinIosArm64` checks all of its Kotlin, on any computer. The app itself, its tests on a simulator and the file to install come from the GitHub workflow "iPhone app": [IPHONE.md](IPHONE.md).
 
 ## Tests on GitHub
-GitHub lends at most five Macs at a time, for all pull requests together. `.github/what.sh` says what a change needs:
+GitHub lends at most 20 machines at a time, and only five of them Macs, for all pull requests together. `.github/what.py` cuts the tests into parts and says which of them a change needs;
+`python3 .github/what.py show` tells it for the change on your computer.
 
 | Pull request | Linux | Macs and Windows |
 | --- | --- | --- |
-| Draft | Android's tests, the iPhone's code (compiled only), the computer app's tests and Linux packages | none |
+| Draft | Android's tests, the iPhone's code (compiled only), the computer app's tests and Linux installer | none |
 | Ready, common code (`shared/`, `phone/`) | the same | the iPhone's rules and pages |
-| Ready, the computer app's own code or its build | the same | also Windows and both Macs, with their installers |
+| Ready, the computer app's own code or its build | the same | also its tests on Windows and a Mac, and the installers for Windows and both Macs |
 | Ready, the iPhone's Swift or its build | the same | the iPhone's rules and pages, and the file to install |
 | New version number of an app, also in a draft; or the workflow started by hand | the same | **everything of that app** |
 
-Text only (`docs/`, `README.md`) starts none of them. When the same code has already passed the iPhone's rules and pages in this pull request, they are not run again.
-The iPhone's libraries, built for the simulator, are kept after a merge that changes `gradle/`. Without them each linking takes ten minutes more; "Build for the walks" says how large they are.
+Text only (`docs/`, `README.md`) starts none of them.
 
+- **What has passed stays passed.** Each part knows the files it is made of. After a fix, only the parts with changed files run again, and a part that is still running for the same files is left alone. So push
+  a fix at once, without waiting and without `[skip ci]`. The job **"Everything this change needs has passed"** is the one answer: it counts earlier runs too, and its log names the run that holds
+  each installer. When main has moved, a part runs again only if one of its files changed there too. Started by hand, a workflow runs everything again: do that after a change that is in no file, such as a new secret.
 - **Several changes at once:** leave each pull request a draft, join them on one branch, and make only the joined pull request ready. So the Macs run once and not once for each change.
 - **Before a release** every page and rule is tested on every system: raise the version numbers in the joined pull request, or start the workflows by hand.
+- **A new or changed test** first runs up to ten times on Linux ("Changed tests, several times"), because one that fails now and then costs a whole round on the Macs.
+- **The computer app's tests** run on two machines on Linux and Windows, on one Mac: `LIFORA_HALF=pages` runs the five slowest files, `LIFORA_HALF=rest` everything else.
+- **Libraries** are kept once for all pull requests by the workflow "Libraries", on main, when `gradle/libs.versions.toml` changes. Without them linking for the iPhone takes ten minutes more.
+- **A new part, or a test that reads files from another folder:** add it to `PARTS` in `.github/what.py`, or it will not run when those files change.
 
 ## Trying something out next to the real app
 `./gradlew assembleLab` makes `app/build/outputs/apk/lab/app-lab.apk`: the release build under its own name ("Lifora Test", `com.lifora.app.lab`), so it

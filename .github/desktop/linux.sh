@@ -4,7 +4,9 @@ set -u
 app=$1; shots=$PWD/desktop/build/shots; mkdir -p "$shots"
 export DISPLAY=:78
 Xvfb :78 -screen 0 1600x1000x24 >/dev/null 2>&1 & sleep 2
-openbox >/dev/null 2>&1 & sleep 1
+openbox >/dev/null 2>&1 &
+# Java asks once, at its start, what the window manager can do: when openbox is not ready by then, the app can never be maximised
+for _ in $(seq 150); do xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 0x && break; sleep .2; done
 failed=0
 check() { if [ "$2" = "$3" ]; then echo "ok      $1"; else echo "FAILED  $1 ($2, not $3)"; failed=$((failed + 1)); fi; }
 picture() { import -window root "$shots/linux-$1.png"; }

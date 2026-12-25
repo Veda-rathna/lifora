@@ -1,48 +1,83 @@
-# Installers for the computer app. An installer can only be made on the system it is for, so this runs on Windows, on Linux and on both kinds of Mac.
-# Every one of them also starts the program it made and tries its window (.github/desktop). A change that is only in the common code is tested on Linux alone, until the
-# release: .github/what.sh decides (docs/BUILD.md, "Tests on GitHub").
+# The computer app: its tests, and its installers. An installer can only be made on the system it is for, so they are made on Windows, on Linux and on both kinds of Mac; each
+# of these also starts the program it made and tries its window (.github/desktop). .github/what.py says which of it a change needs (docs/BUILD.md, "Tests on GitHub").
 name: Computer app
 on:
   workflow_dispatch:
+  # two of its tests read the code of all apps
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['desktop/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/what.sh', '.github/workflows/desktop.yml', '.github/desktop/**']
+    paths: ['desktop/**', 'shared/**', 'app/src/main/java/**', 'phone/**', 'ios/src/main/kotlin/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/what.py', '.github/workflows/desktop.yml', '.github/desktop/**']
 permissions:
   contents: read
   pull-requests: read
-concurrency:
-  group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  actions: read
+env:
+  # for .github/what.py
+  GH_TOKEN: ${{ github.token }}
+  PR: ${{ github.event.number }}
 jobs:
   what:
     name: What to test
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
-      systems: ${{ steps.what.outputs.systems }}
+      draft: ${{ steps.what.outputs.draft }}
+      parts: ${{ steps.what.outputs.parts }}
+      tests: ${{ steps.what.outputs.tests }}
+      installers: ${{ steps.what.outputs.installers }}
     steps:
-      # the change and what it is compared with
+      # all of its history: a part is not run again when it has passed, or still runs, for the same files
       - uses: actions/checkout@v7
-        with: { fetch-depth: 2 }
+        with: { fetch-depth: 0 }
       - id: what
-        env:
-          EVENT: ${{ github.event_name }}
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.number }}
-        # asked now: a push just before "Ready for review" would still say draft, and end the run that tests
+        # asked now: a push just before "Ready for review" would still say draft
         run: |
-          [ -z "$PR" ] || DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
-          export DRAFT
-          .github/what.sh desktop | tee -a "$GITHUB_OUTPUT"
-  # the Linux packages are made on an older Ubuntu, so they install on it and on everything newer
-  installers:
+          [ -z "$PR" ] || export DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
+          echo "draft=${DRAFT:-false}" >> "$GITHUB_OUTPUT"
+          python3 .github/what.py plan desktop >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      # the next run reads it, to leave alone what is still running
+      - uses: actions/upload-artifact@v7
+        with: { name: plan, path: plan.json, if-no-files-found: ignore, retention-days: 2 }
+
+  # the Intel Mac machine needs more than half an hour for them; the other Mac runs the same ones
+  tests:
+    name: Tests (${{ matrix.name }}, ${{ matrix.half }})
     needs: what
+    if: ${{ needs.what.outputs.tests != '[]' }}
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.what.outputs.systems) }}
+        include: ${{ fromJSON(needs.what.outputs.tests) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    concurrency: { group: "${{ matrix.part }}-${{ github.ref }}", cancel-in-progress: true }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
+      - run: ./gradlew :desktop:test
+        env:
+          LIFORA_HALF: ${{ matrix.half }}
+      - run: date > passed.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: "passed-${{ matrix.part }}-${{ matrix.code }}", path: passed.txt, overwrite: true }
+
+  # the Linux packages are made on an older Ubuntu, so they install on it and on everything newer
+  installers:
+    name: Installer (${{ matrix.name }})
+    needs: what
+    if: ${{ needs.what.outputs.installers != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.what.outputs.installers) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    concurrency: { group: "${{ matrix.part }}-${{ github.ref }}", cancel-in-progress: true }
     defaults:
       run:
         shell: bash
@@ -53,14 +88,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with:
-          distribution: corretto
-          java-version: 21
-          cache: gradle
-      # the Intel Mac machine needs more than half an hour for them; the other Mac runs the same ones
-      - name: Test
-        if: matrix.name != 'mac-intel'
-        run: ./gradlew :desktop:test
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
       - name: Google sign-in is in the build
         run: |
           if [ -n "$LIFORA_GOOGLE_CLIENT_ID" ] && [ -n "$LIFORA_GOOGLE_CLIENT_SECRET" ]; then echo "yes"; else echo "::warning::no Google client: this build cannot connect to Google Drive"; fi
@@ -130,3 +158,21 @@ jobs:
         with:
           name: pictures-${{ matrix.name }}
           path: desktop/build/shots
+      - run: date > passed.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: "passed-${{ matrix.part }}-${{ matrix.code }}", path: passed.txt, overwrite: true }
+
+  # the one answer to look at: also counts what has passed, or still runs, in an earlier run for the same files
+  result:
+    name: Everything this change needs has passed
+    needs: [what, tests, installers]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency: { group: "desktop-result-${{ github.ref }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: |
+          export DRAFT=${{ needs.what.outputs.draft }}
+          python3 .github/what.py result desktop

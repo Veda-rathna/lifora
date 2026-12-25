@@ -58,12 +58,24 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
 }
 
+// Every test program unpacks the drawing library to the same place when it is not there yet, and Windows does not let one replace the file another has just opened
+// (AccessDeniedException). So one program does it before they start
+val drawingLibrary = tasks.register<JavaExec>("drawingLibrary") {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.lifora.app.DrawingLibraryKt"
+}
+
 // another choice of pages is another run (EveryPageTest, tools/quick-check)
 tasks.test {
+    dependsOn(drawingLibrary)
     inputs.property("pages", System.getenv("LIFORA_PAGES").orEmpty())
-    // three test files at a time, each in a program of its own; one processor is left for the rest. One on Windows: each program unpacks the drawing library to the
-    // same place at its start, and Windows does not let one replace the file another has open (AccessDeniedException)
-    maxParallelForks = if (System.getProperty("os.name").startsWith("Windows")) 1 else (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
+    // GitHub runs them on two machines: these are half of the time, "rest" is everything else, so a new test is always in one of the two
+    val half = System.getenv("LIFORA_HALF").orEmpty()
+    inputs.property("half", half)
+    val slow = listOf("SizesTest", "PagesTest", "LooksTest", "EveryPageTest", "CalendarSlideTest")
+    filter { for (t in slow) if (half == "pages") includeTestsMatching("com.lifora.app.$t") else if (half == "rest") excludeTestsMatching("com.lifora.app.$t") }
+    // three test files at a time, each in a program of its own; one processor is left for the rest
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
 }
 
 compose.desktop {

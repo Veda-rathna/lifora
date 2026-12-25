@@ -1,0 +1,22 @@
+# A test that fails now and then costs a whole round on the Macs before a release. So a new or changed test runs several times here first, on Linux, also for a draft.
+name: Changed tests, several times
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['app/src/test/**', 'desktop/src/test/**', '.github/again.sh', '.github/workflows/changed-tests.yml']
+permissions:
+  contents: read
+concurrency:
+  group: changed-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  again:
+    name: Changed tests, several times
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-java@v6
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
+      - run: .github/again.sh HEAD^1
