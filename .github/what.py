@@ -8,7 +8,7 @@
 A part that passed leaves an empty artifact "passed-<part>-<code>". <code> stands for the files the part is made of, so after a fix only the parts with changed files
 run again. A part that is still running for the same files in the run before is left to it.
 """
-import fnmatch, hashlib, json, os, subprocess, sys, time
+import fnmatch, hashlib, io, json, os, subprocess, sys, time, zipfile
 
 ALL = ["gradle/", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "shared/"]
 IPHONE = ALL + ["!shared/src/jvm/", "phone/", "ios/"]
@@ -115,28 +115,33 @@ def passed(name, c):
     return a[0]["run"] if a else None
 
 
+def planned(run):
+    """part -> code, as the plan of that run said; it keeps it in the artifact "plan"."""
+    for a in api(f"actions/runs/{run}/artifacts?name=plan", ".artifacts[].id"):
+        r = subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{a}/zip"], capture_output=True)
+        if r.returncode == 0:
+            return json.loads(zipfile.ZipFile(io.BytesIO(r.stdout)).read("plan.json"))
+    return {}
+
+
 def running(workflow, names, codes):
     """part -> the earlier run of this pull request that is at it now, with the same files."""
     out = {}
     me = int(os.environ["GITHUB_RUN_ID"])
     branch = os.environ["GITHUB_HEAD_REF"]
-    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&branch={branch}&per_page=10",
-               '.workflow_runs[] | select(.status != "completed") | {id, head: .head_sha, base: .pull_requests[0].base.sha}')
+    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&branch={branch}&per_page=10", '.workflow_runs[] | select(.status != "completed") | .id')
     for r in runs:
-        if r["id"] >= me or not r["base"]:
+        if r >= me:
             continue
-        try:
-            git("fetch", "-q", "origin", r["head"], r["base"])
-            # GitHub tests a pull request as it would be after the merge
-            then = tree(git("merge-tree", "--write-tree", r["base"], r["head"]).split()[0])
-        except subprocess.CalledProcessError:
+        theirs = planned(r)
+        if not theirs:
             continue
-        jobs = {j["name"]: j for j in api(f"actions/runs/{r['id']}/jobs?per_page=50", ".jobs[] | {name, status}")}
+        jobs = {j["name"]: j for j in api(f"actions/runs/{r}/jobs?per_page=50", ".jobs[] | {name, status}")}
         for n in names:
             # the walks only appear when the app is built
             j = jobs.get(PARTS[n]["job"]) or (jobs.get("Build for the walks") if n.startswith("walk-") else None)
-            if n not in out and j and j["status"] != "completed" and code(n, then) == codes[n]:
-                out[n] = r["id"]
+            if n not in out and j and j["status"] != "completed" and theirs.get(n) == codes[n]:
+                out[n] = r
     return out
 
 
@@ -175,6 +180,8 @@ def plan(workflow):
             say = "runs" if n in run else f"passed with the same files: {link(done[n])}" if n in done else f"still running with the same files: {link(busy[n])}" if n in busy else "not needed"
             print(f"{n:22} {say}", file=sys.stderr)
     rows = lambda start: json.dumps([{"part": n, "code": codes[n], **PARTS[n].get("row", {"walk": n.removeprefix("walk-")})} for n in run if n.startswith(start)])
+    with open("plan.json", "w") as f:
+        json.dump({n: codes[n] for n in run}, f)
     print(f"parts={json.dumps({n: codes[n] for n in run})}")
     if workflow == "iphone":
         print(f"walks={rows('walk-')}")

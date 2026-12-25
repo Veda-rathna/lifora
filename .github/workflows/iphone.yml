@@ -44,6 +44,9 @@ jobs:
           echo "draft=${DRAFT:-false}" >> "$GITHUB_OUTPUT"
           python3 .github/what.py plan iphone >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
+      # the next run reads it, to leave alone what is still running
+      - uses: actions/upload-artifact@v7
+        with: { name: plan, path: plan.json, if-no-files-found: ignore, retention-days: 2 }
 
   rules:
     name: Rules on an iPhone
