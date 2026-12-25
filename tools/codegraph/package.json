@@ -1,0 +1,6 @@
+{
+  "name": "lifora-codegraph",
+  "private": true,
+  "description": "Pins CodeGraph for run.sh. Not part of the app.",
+  "dependencies": { "@colbymchenry/codegraph": "1.6.7" }
+}
