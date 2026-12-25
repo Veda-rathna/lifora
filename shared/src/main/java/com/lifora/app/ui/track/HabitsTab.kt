@@ -199,15 +199,18 @@ private fun HeatCard(habits: List<Habit>, ref: String, pick: String?, setPick: (
     val cols = remember(heatFor, ref, weeks) {
         Habits.heatmap(heatFor, ref, weeks).map { col -> col.map { HeatCell(it.date, it.level, it.ratio.toFloat(), it.planned, it.future, it.date == ref) } }
     }
+    // all habits together are in the main colour, one habit in its own
+    val h = habits.find { it.id == shown }
+    val tint = if (h != null) parseHexColor(h.color) else Lc.accent
+    val dots = mapOf("" to Lc.accent) + habits.associate { it.id to parseHexColor(it.color) }
     LCard(Modifier.fillMaxWidth()) {
         CardTitle("Last $weeks weeks", Modifier.padding(bottom = Space.md))
-        SelectField(listOf("" to "All habits") + habits.map { it.id to it.name }, shown ?: "", { setPick(it.ifEmpty { null }) }, Modifier.fillMaxWidth(), placeholder = "All habits", sheetTitle = "Habit")
-        Box(Modifier.padding(top = Space.md)) { HeatmapGrid(cols, description = "Habit heatmap for the last $weeks weeks") }
+        SelectField(listOf("" to "All habits") + habits.map { it.id to it.name }, shown ?: "", { setPick(it.ifEmpty { null }) }, Modifier.fillMaxWidth(), placeholder = "All habits", sheetTitle = "Habit", dots = dots)
+        Box(Modifier.padding(top = Space.md)) { HeatmapGrid(cols, description = "Habit heatmap for the last $weeks weeks", tint = tint) }
         FlowRow(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text("Less", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            for (l in 0..4) Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(heatColor(l)))
+            for (l in 0..4) Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(heatColor(l, tint)))
             Text("More", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            val h = habits.find { it.id == shown }
             if (h != null) {
                 val s = Habits.streak(h, ref)
                 Text("   Current streak ${s.current} \u00b7 best ${s.best}", style = MaterialTheme.typography.bodySmall, color = Lc.ink)
