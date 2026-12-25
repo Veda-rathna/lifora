@@ -17,7 +17,7 @@
 <main class="policy">
 <h1>Privacy policy</h1>
 <p class="date">For Lifora on Android, iPhone, Windows, Mac and Linux, and for this website. Last updated 25 December 2026.</p>
-<div class="short"><p>What you enter in Lifora is saved on your device. If you connect Google, a copy goes into a hidden folder in your own Google Drive. The developer of Lifora has no server for this data and does not receive it. Lifora has no ads and no analytics.</p></div>
+<div class="short"><p>What you enter in Lifora is saved on your device. If you connect Google, a copy goes into a hidden folder in your own Google Drive. The developer of Lifora has no server for this data and does not receive it. If you connect an AI assistant on your computer, it can read the parts you allow. Lifora has no ads and no analytics.</p></div>
 
 <h2>What Lifora stores</h2>
 <p>Lifora stores what you enter: tasks, calendar plans, habits, goals, focus sessions, notes, amounts of money, bills, accounts, things you own, renewals, the files you attach, and your settings. It is kept in the app's own storage on your phone or computer. Lifora does not read your contacts, location, messages, photos or bank accounts. It opens a file only when you pick it.</p>
@@ -40,16 +40,27 @@
 <ul>
 <li>Your name and email address are saved on your device.</li>
 <li>The copy of your Lifora data is saved in your own Google Drive. Lifora also keeps recent earlier copies there, so that edits from two devices can be combined.</li>
-<li>If you turn on Google Calendar, the names, notes, dates and times of your tasks, and of bills, renewals, services and warranties if you choose so, are written into the Lifora calendar in your own Google account. Amounts, hidden tasks and sample data are not.</li>
+<li>If you turn on Google Calendar, the names, notes, dates and times of your tasks, and of bills, renewals, services and warranties if you choose so, are written into the Lifora calendar in your own Google account, with the time Google Calendar should remind you. Amounts, hidden tasks and sample data are not.</li>
 <li>You sign in on Google's own page, so Lifora never sees your Google password. On Android, Google Play services handles the sign-in and Lifora saves no key.</li>
 <li>On iPhone, Windows, Mac and Linux, Lifora keeps one key from Google, so that you do not have to sign in every time. It is kept in the Keychain on iPhone and Mac, locked to your Windows account on Windows, and in the keyring on Linux. Where there is no keyring or Keychain to use, it is in a file that only your own account on that computer can open. Signing out of Lifora deletes the key.</li>
 </ul>
 <h3>Who it is shared with</h3>
-<p>Nobody. Lifora does not sell Google user data, give it to anyone else, use it for advertising, or use it to train AI models. The developer cannot open your Drive folder or your calendar.</p>
+<p>Nobody, unless you connect an AI assistant yourself (see below). Your Google name, email address and sign-in are never given to an assistant. Lifora does not sell Google user data, give it to anyone else, use it for advertising, or use it to train AI models. The developer cannot open your Drive folder or your calendar.</p>
 <p>Lifora's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>AI assistants (only if you connect one)</h2>
+<p>In Lifora for Windows, Mac and Linux you can connect an AI assistant that runs on the same computer: Claude (Anthropic), ChatGPT (OpenAI), or Gemini through Google Antigravity (Google). This is off until you turn it on in Settings, AI assistants.</p>
+<ul>
+<li><strong>What an assistant can read:</strong> your tasks, plans, calendar, habits and goals. Money, bills, debts, and the names and dates of renewals and things you own only if you also switch on Read money.</li>
+<li><strong>What it can change:</strong> it can add, edit and tick off tasks, habits and goals, and add money entries only if you switch that on. It cannot delete anything.</li>
+<li><strong>What it never gets:</strong> hidden tasks and habits, attached files, policy and document numbers, settings, your PIN, and your Google account. While Lifora is locked it gets nothing.</li>
+<li><strong>Where it goes:</strong> what an assistant reads is sent by that assistant to the company that makes it, and is handled under your own account and that company's privacy policy, which may include how it trains its models. Lifora sends nothing there itself, and the developer of Lifora does not receive it.</li>
+<li><strong>Your control:</strong> Lifora keeps a list on your computer, for 30 days, of what assistants read and changed. You can undo each change, remove one assistant, or stop all of them with one switch.</li>
+</ul>
 
 <h2>Other services that may handle your data</h2>
 <ul>
+<li><strong>Looking for new versions.</strong> Lifora is published on GitHub. A few seconds after it opens, and every 6 hours while it runs, Lifora asks GitHub whether there is a newer version. When you press Update, it downloads the new version from there. GitHub sees your internet address, as every website does. Lifora sends nothing about you and nothing you entered. You can switch this off in Settings, General, Look for updates by itself.</li>
 <li><strong>Voice entry.</strong> On phones you can add things by voice. When you tap the microphone, your phone's speech service (usually Google on Android, Apple on iPhone) turns your voice into text, and may send the sound to its own servers. Lifora receives only the text and does not record or keep the sound.</li>
 <li><strong>Backup of your phone.</strong> If backup is switched on in your phone's settings, Android or iPhone may include Lifora's data in your phone's own backup. On Android this leaves out attached files.</li>
 <li><strong>Files you export or open.</strong> Backups, Excel files and PDFs are saved where you choose. An attached file you open is shown by another app on your device.</li>
@@ -57,10 +68,12 @@
 
 <h2>Phone permissions</h2>
 <ul>
-<li><strong>Internet and network state:</strong> to save to Google Drive when you are online.</li>
+<li><strong>Internet and network state:</strong> to save to Google Drive and Google Calendar when you are online, and to look for new versions.</li>
+<li><strong>Install other apps (Android):</strong> only to install a new version of Lifora itself, and only after you press Update and allow it.</li>
+<li><strong>Which apps are installed (Android and iPhone):</strong> Lifora checks only whether the Google Calendar app is there, so that you are not reminded twice.</li>
 <li><strong>Notifications, and on Android also exact alarms and start after a restart:</strong> for your reminders, which are worked out on your phone.</li>
 <li><strong>Fingerprint and face:</strong> only to ask your phone to check that it is you, and only when you use the lock or open your hidden tasks and habits.</li>
-<li><strong>Display over other apps (Android):</strong> only for the focus timer, and only if you turn that on in Settings.</li>
+<li><strong>Display over other apps (Android):</strong> only for the focus timer, and to open Lifora again after an update. Only if you allow it.</li>
 <li><strong>Microphone, and on iPhone speech recognition:</strong> only for voice entry, and only after you allow it.</li>
 </ul>
 
