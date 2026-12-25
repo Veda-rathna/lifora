@@ -12,7 +12,7 @@ Where one of the outside guides below says something else, Lifora's rule wins. T
 1. Look for the shared part first (`shared/.../ui/components`, `ui/money/MoneyParts.kt`, `ui/settings/SettingsBits.kt`). Use it as it is. If it is almost right, give it one more parameter with a default, so every present use stays the same. Never copy it into the page.
 2. Put the page in the app's own lists: `Tab`, `Place`, `MONEY_TABS` and `MONEY_VIEWS`, `PROGRESS`, `SPage`, `AddKind`. Menus, search, shortcuts and the checks read these lists, so the page appears and is tested without more work.
 3. Name things for the screen reader while you write them, not afterwards.
-4. Run the checks: `./gradlew :app:testDebugUnitTest --tests '*EveryPageTest*'`, then `:desktop:test --tests '*EveryPageTest*'`. Fix the part, not the check. A new exception in a check needs a sentence that says why.
+4. Run the checks: `tools/quick-check/run.py` while working, or `tools/quick-check/run.py money` for one page (skill `lifora-quick-check`). Before the commit all tests, see CLAUDE.md. Fix the part, not the check. A new exception in a check needs a sentence that says why.
 5. Changed a shared part? Then look at pictures of the other pages that use it, dark and light, usual and large words (see the `lifora-design-audit` skill).
 
 ## Which part to use

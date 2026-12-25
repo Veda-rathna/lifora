@@ -61,7 +61,8 @@ import java.time.LocalDate
  * Three phones: a usual one, a narrow one with large words, and one with the words twice as large. Then a tablet, a folding phone
  * that is open, and a phone on its side.
  * With recordRoborazziDebug it also takes a picture of each page and measures how well its words stand out;
- * LIFORA_LOOK=glass-light does that in another look. Everything found is in app/build/audit.
+ * LIFORA_LOOK=glass-light does that in another look. LIFORA_PAGES=money,add opens only the pages with these words in their name
+ * (tools/quick-check). Everything found is in app/build/audit.
  */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -91,7 +92,7 @@ class EveryPageTest {
             File("build/audit/$size.tsv").writeText(found.joinToString("\n"))
             File("build/audit/$size-pages.txt").writeText(pages.joinToString("\n"))
         }
-        assertTrue("only ${pages.size} pages were opened: $pages", pages.size >= 70)
+        assertTrue("only ${pages.size} pages were opened: $pages", pages.size >= if (ONLY == null) 70 else 1)
         assertEquals("see docs/ARCHITECTURE.md, \"Every page is checked\"", "", found.joinToString("\n"))
     }
 
@@ -105,26 +106,28 @@ class EveryPageTest {
         rule.setContent { LiforaTheme { LockGate(session) { AppShell(session, Harness.user, store) } } }
         rule.waitForIdle(); closeAll()
         bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-        look("Home")
-        step("Add") {
+        if (wanted("Home")) look("Home")
+        if (wanted("Add")) step("Add") {
             tap(named("Add"))
             look("Add")
             val kinds = choices()
             closeAll()
             for (k in kinds) form("Add $k", named("Add"), inDialog(hasText(k) and hasClickAction()))
         }
-        form("Search", named("Search everything"))
-        form("Voice", SemanticsMatcher("voice") { n -> names(n).any { "voice" in it.lowercase() } } and hasClickAction())
-        step("Notifications") { tap(SemanticsMatcher("bell") { n -> names(n).any { it.startsWith("Notifications,") } } and hasClickAction()); look("Notifications"); back() }
-        for (t in bar) if (t != "Home" && t != "More") step(t) { val open = { tap(isTab and hasContentDescription(t)) }; open(); page(t, open) }
+        if (wanted("Search")) form("Search", named("Search everything"))
+        if (wanted("Voice")) form("Voice", SemanticsMatcher("voice") { n -> names(n).any { "voice" in it.lowercase() } } and hasClickAction())
+        if (wanted("Notifications")) step("Notifications") { tap(SemanticsMatcher("bell") { n -> names(n).any { it.startsWith("Notifications,") } } and hasClickAction()); look("Notifications"); back() }
+        for (t in bar) if (t != "Home" && t != "More" && wanted(t)) step(t) { val open = { tap(isTab and hasContentDescription(t)) }; open(); page(t, open) }
         step("More") {
-            tap(isTab and hasContentDescription("More")); look("More")
+            tap(isTab and hasContentDescription("More")); if (ONLY == null) look("More")
             val places = choices()
             closeAll()
-            for (p in places) step(p) { closeAll(); val open = { tap(isTab and hasContentDescription("More")); tap(inDialog(hasText(p) and hasClickAction())) }; open(); if (p == "Settings") settings() else page(p, open) }
+            for (p in places) if (wanted(p) || p == "Settings" && wanted("Locked")) step(p) { closeAll(); val open = { tap(isTab and hasContentDescription("More")); tap(inDialog(hasText(p) and hasClickAction())) }; open(); if (p == "Settings") settings() else page(p, open) }
         }
-        step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
+        if (wanted("Asset page")) step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
     }
+
+    private fun wanted(name: String) = ONLY == null || ONLY.any { name.contains(it, ignoreCase = true) }
 
     /** One place: all its sections, the two sides some of them have, and what its add button opens. */
     private fun page(name: String, open: () -> Unit) {
@@ -321,6 +324,8 @@ class EveryPageTest {
     private fun SemanticsNode.root(): SemanticsNode = generateSequence(this) { it.parent }.last()
 
     private companion object {
+        /** Null: every page, as before a merge. */
+        val ONLY = System.getenv("LIFORA_PAGES")?.split(",")?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }
         /** The system's own dimmed area behind a sheet. */
         val SHEET = setOf("Close sheet")
         /** How many rows of a page are pressed. */

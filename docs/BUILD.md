@@ -18,6 +18,7 @@ cd lifora
 | Command | What it does |
 | --- | --- |
 | `./gradlew assembleDebug` | Debug APK: `app/build/outputs/apk/debug/app-debug.apk` |
+| `tools/quick-check/run.py` | While working: only the tests of what was changed, phone and computer, and only the failures (skill `lifora-quick-check`). `run.py money` checks one page |
 | `./gradlew testDebugUnitTest` | All unit tests (rules, sync, merge) |
 | `./gradlew :app:testDebugUnitTest --tests '*EveryPageTest*'` | Opens every page at six sizes and looks for cut, faint or unreadable words and buttons without a name (ARCHITECTURE.md, "Every page is checked") |
 | `./gradlew recordRoborazziDebug` | Screenshots of every screen on 7 device sizes: `app/build/outputs/roborazzi/` |
@@ -30,7 +31,7 @@ Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/
 | Command | What it does |
 | --- | --- |
 | `./gradlew :desktop:run` | Starts the computer app from the source code |
-| `./gradlew :desktop:test` | Its tests; pictures of every page go to `desktop/build/shots` |
+| `./gradlew :desktop:test` | Its tests, up to three files at a time; pictures of every page go to `desktop/build/shots`, so give each picture a name of its own |
 | `LIFORA_BUTTONS=all ./gradlew :desktop:test --tests '*EveryButton*'` | Presses every button of every page of the computer app (about ten minutes); a few names (`money,tasks`) press only those |
 | `./gradlew :desktop:packageSetup` | The Windows setup (only on Windows, with [Inno Setup](https://jrsoftware.org) 6.7): `desktop/installer/lifora.iss` |
 | `./gradlew :desktop:packageMsi` | The .msi for administrators (only on Windows) |

@@ -56,6 +56,13 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
 }
 
+// another choice of pages is another run (EveryPageTest, tools/quick-check)
+tasks.test {
+    inputs.property("pages", System.getenv("LIFORA_PAGES").orEmpty())
+    // three test files at a time, each in a program of its own; one processor is left for the rest
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
+}
+
 compose.desktop {
     application {
         mainClass = "com.lifora.app.MainKt"

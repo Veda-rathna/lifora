@@ -247,6 +247,7 @@ or without a role, a page without a `heading()`, and pages that do not open. The
 
 - It finds the pages itself: the tabs, the More sheet, `SPage`, `MONEY_VIEWS`, `PROGRESS`, `AddKind`, and every "New..." or "Add..." button. A new page belongs in these lists, then it is checked from its first day.
 - What it finds is in `app/build/audit/*.tsv` and `desktop/build/pages-*.txt`. Fix the shared part, not the check. The few exceptions are written in the test, each with its reason.
+- `LIFORA_PAGES=money,add` opens only the pages with these words in their name; `tools/quick-check/run.py` sets it from what was changed. Without it, as in the full tests and on GitHub, every page is opened.
 - GitHub runs it on every pull request (workflows "Phone app" and "Computer app"). The skills `lifora-design` and `lifora-design-audit` in `.claude/skills` say how to add to the design and how to check it by eye.
 
 ## Tiles people can move
