@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import socketserver
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -31,4 +32,11 @@ class Feed(BaseHTTPRequestHandler):
         pass
 
 
-ThreadingHTTPServer(("127.0.0.1", port), Feed).serve_forever()
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # without Python's own search for the computer's name, which can take half a minute on a Mac and answers nobody meanwhile
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", port
+
+
+Server(("127.0.0.1", port), Feed).serve_forever()

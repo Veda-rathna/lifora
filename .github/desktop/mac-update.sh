@@ -29,6 +29,8 @@ for w in all where (w["kCGWindowOwnerName"] as? String) == "Lifora" && (w["kCGWi
 S
 swiftc /tmp/press.swift -o /tmp/press-update || exit 1
 running() { pgrep -f '/Applications/Lifora.app/Contents/MacOS/Lifora' | head -1; }
+# Lifora asks 4 seconds after its start and then not for 10 minutes
+curl -s -o /dev/null --retry 60 --retry-delay 1 --retry-connrefused http://127.0.0.1:8123/git/matching-refs/tags/computer-; check 'the newer version is on offer' $?
 LIFORA_UPDATE_FEED=http://127.0.0.1:8123 "$app/Contents/MacOS/Lifora" >/tmp/lifora-update.log 2>&1 &
 sleep 30; osascript -e 'tell application "Lifora" to activate'; sleep 2; picture there "$name"
 pid=$(running); was=$(stat -f %i "$app")
