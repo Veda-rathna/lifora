@@ -10,9 +10,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Every look must be easy to read, dark and light, with every main colour. Where less than 4.5 is asked, it is what the first look (Glass, dark) has. */
+/** Every look must be easy to read, dark and light, plain and on a gradient, with every main colour. Where less than 4.5 is asked, it is what the first look (Glass, dark) has. */
 class LooksTest {
-    private val all = Look.entries.flatMap { l -> listOf(false, true).flatMap { light -> (listOf<Accent?>(null) + Accent.entries + anyColour).map { a -> "${l.id} ${if (light) "light" else "dark"} ${a?.id ?: "own"}" to lookColors(l, light, a) } } }
+    private val all = Look.entries.flatMap { l -> listOf(false, true).flatMap { light -> listOf(false, true).flatMap { gradient -> (listOf<Accent?>(null) + Accent.entries + anyColour).map { a -> "${l.id} ${if (light) "light" else "dark"} ${if (gradient) "gradient" else "plain"} ${a?.id ?: "grey"}" to lookColors(l, light, a, gradient) } } } }
 
     /** Colours of the wheel: all round it, pale and strong, light and dark. */
     private val anyColour get() = (0 until 360 step 30).flatMap { h -> listOf(.15f, .6f, 1f).flatMap { s -> listOf(.15f, .5f, .75f, 1f).map { v -> Accent.of(Hsv(h.toFloat(), s, v).color) } } } + Accent.of(Color.Black) + Accent.of(Color.White)
@@ -65,17 +65,39 @@ class LooksTest {
         assertEquals(Color(0xFF151517).toArgb(), Appearance.colors(systemDark = false).bg.toArgb())
     }
 
-    /** A main colour is the colour of the whole app in the plain looks. The looks with colours of their own keep them, and grey has none to give. */
+    /** A main colour is the colour of the whole app. Grey has none to give. */
     @Test fun aMainColourColoursTheWholeApp() {
         for (l in Look.entries) for (light in listOf(false, true)) {
             val before = lookColors(l, light)
             fun parts(c: LiforaColors) = mapOf("page" to c.bg, "sheet" to c.sheet, "bar" to c.glassBar, "words" to c.ink, "cards" to if (c.card.alpha > 0f) c.card else c.cardLine)
             for (a in Accent.entries) {
                 val changed = parts(lookColors(l, light, a)).filter { (k, v) -> v != parts(before)[k] }.keys
-                assertEquals("${l.id} $light ${a.id}", if (l.plain) parts(before).keys else emptySet<String>(), changed)
+                assertEquals("${l.id} $light ${a.id}", parts(before).keys, changed)
             }
             for (grey in listOf(Color.White, Color.Black, Color(0xFF808080))) assertEquals(parts(before), parts(lookColors(l, light, Accent.of(grey))))
         }
+    }
+
+    /** A plain page has no lights, a gradient has two that differ, in every look. */
+    @Test fun aPageIsPlainOrAGradient() {
+        for (l in Look.entries) for (light in listOf(false, true)) for (a in listOf<Accent?>(null) + Accent.entries) {
+            val plain = lookColors(l, light, a, gradient = false); val lit = lookColors(l, light, a, gradient = true)
+            assertEquals(0f, plain.glowA.alpha + plain.glowB.alpha, 0f)
+            assertTrue("${l.id} ${a?.id}", lit.glowA.alpha > .1f && lit.glowB.alpha > .1f && lit.glowA != lit.glowB)
+        }
+    }
+
+    /** Whoever wore one of the six looks that are gone gets the nearest of the three in its colour, once; a main colour they had picked stays. */
+    @Test fun aLookThatIsGoneBecomesOneOfTheThree() {
+        fun after(vararg kept: Pair<String, String>): UiPrefs = UiPrefs(null).also { p -> for ((k, v) in kept) p.set(k, v); Appearance.load(p) }
+        fun now() = listOf(Appearance.look, Appearance.accent, Appearance.gradient)
+        val gone = mapOf("paper" to Accent.ORANGE, "ocean" to Accent.TEAL, "aurora" to Accent.PURPLE, "forest" to Accent.GREEN, "sunset" to Accent.ORANGE, "royal" to Accent.BLUE)
+        for ((id, color) in gone) { after("look" to id); val flat = id == "paper" || id == "royal"; assertEquals(id, listOf(if (flat) Look.FLAT else Look.GLASS, color, !flat), now()) }
+        val prefs = after("look" to "ocean", "look.accent" to "blue", "look.shade" to "light")
+        assertEquals(listOf(Look.GLASS, Accent.BLUE, true), now()); assertEquals(Shade.LIGHT, Appearance.shade)
+        // it is kept, so a later choice of no colour stays
+        Appearance.setAccent(prefs, null); Appearance.load(prefs); assertEquals(listOf(Look.GLASS, null, true), now())
+        for (id in listOf("glass", "flat", "lines")) { after("look" to id); assertEquals(listOf(id, null, id == "glass"), listOf(Appearance.look.id, Appearance.accent, Appearance.gradient)) }
     }
 
     @Test fun aColourOfOnesOwnStaysAsItIsWhereItIsSeen() {
@@ -112,10 +134,11 @@ class LooksTest {
 
     @Test fun theChoiceIsKept() {
         val prefs = UiPrefs(null)
-        Appearance.set(prefs, Look.PAPER); Appearance.set(prefs, Shade.AUTO); Appearance.setAccent(prefs, Accent.TEAL)
-        Appearance.load(UiPrefs(null)); assertEquals(Look.GLASS, Appearance.look)
-        Appearance.load(prefs)
-        assertEquals(listOf(Look.PAPER, Shade.AUTO, Accent.TEAL), listOf(Appearance.look, Appearance.shade, Appearance.accent))
+        Appearance.set(prefs, Look.LINES); Appearance.setGradient(prefs, true); Appearance.set(prefs, Shade.AUTO); Appearance.setAccent(prefs, Accent.TEAL)
+        Appearance.load(UiPrefs(null)); assertEquals(Look.GLASS, Appearance.look); assertTrue(Appearance.gradient)
+        Appearance.load(prefs); assertTrue(Appearance.gradient)
+        Appearance.setGradient(prefs, false); Appearance.set(prefs, Look.GLASS); assertTrue("what the person chose counts in every look", !Appearance.gradient); Appearance.set(prefs, Look.LINES)
+        assertEquals(listOf(Look.LINES, Shade.AUTO, Accent.TEAL), listOf(Appearance.look, Appearance.shade, Appearance.accent))
         assertTrue(Appearance.isLight(systemDark = false)); assertTrue(!Appearance.isLight(systemDark = true))
         prefs.set("look", "a look of a later version"); Appearance.load(prefs); assertEquals(Look.GLASS, Appearance.look)
     }

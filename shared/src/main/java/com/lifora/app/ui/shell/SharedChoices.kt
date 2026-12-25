@@ -34,7 +34,7 @@ class SharedChoices(private val prefs: UiPrefs, private val calendar: Prefs?, us
     private val keys = Appearance.KEYS.map { ui(it, true) } + ui(TileOrder.KEY, true) + ui("focus.saved", false, FocusStore.key(userId) + ".saved") +
         cal("cal.hidden", CalPrefs.HIDDEN) + cal("cal.done", CalPrefs.DONE)
 
-    /** The switch in Settings, Look and colours. */
+    /** The switch in Settings, Themes and colours. */
     var together by mutableStateOf(prefs.get(ALONE) == null)
         private set
 

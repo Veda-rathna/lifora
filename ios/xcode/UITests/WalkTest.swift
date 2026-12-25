@@ -124,6 +124,9 @@ final class WalkTest: XCTestCase {
         picture("15-lock")
         tap("Back")
         reach("Themes and colours")
+        see("Gradient")
+        picture("12-colours") // the ring round the chosen colour
+        app.swipeUp() // dark or light stands under the themes and the colours, where the tab bar may cover it
         tap("Light")
         picture("12-look-light")
         tap("Home")
@@ -231,11 +234,11 @@ final class WalkTest: XCTestCase {
         picture("65-focus-ended")
     }
 
-    /// The Dynamic Island takes the colours of the look picked in Settings.
+    /// The Dynamic Island takes the colours picked in Settings.
     func testTimerXLook() {
         start()
-        func look(_ name: String) { tap("More"); tap("Settings"); reach("Themes and colours"); tap(name, part: true) }
-        look("Paper")
+        func colour(_ name: String) { tap("More"); tap("Settings"); reach("Themes and colours"); tap(name) }
+        colour("Purple")
         app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
         tap("Start session", part: true)
         see("Pause")
@@ -251,7 +254,7 @@ final class WalkTest: XCTestCase {
         tap("Tasks")
         tap("Focus timer", part: true)
         tap("End and save")
-        look("Glass")
+        colour("No colour")
     }
 
     /// With "Reduce Motion", which the workflow turns on for this one: pages, tabs and sheets open at once and still work.

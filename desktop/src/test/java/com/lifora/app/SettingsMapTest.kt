@@ -35,10 +35,10 @@ class SettingsMapTest {
 
     @Test fun everydayWordsFindIt() {
         fun first(q: String) = findSettings(q).firstOrNull()?.label
-        assertEquals("Themes and colours", first("dark")); assertEquals("Themes and colours", first("how to change the theme"))
+        assertEquals("Light or dark", first("dark")); assertEquals("Background", first("gradient")); assertEquals("Themes and colours", first("how to change the theme"))
         assertEquals("Google Drive", first("sign out")); assertEquals("Lock and hidden", first("password")); assertEquals("Size on the screen", first("bigger"))
         assertEquals("AI assistants", first("chatgpt")); assertEquals("Money and currency", first("rupee"))
         assertEquals(emptyList<String>(), findSettings("  ").map { it.label }); assertEquals(emptyList<String>(), findSettings("xyzzy").map { it.label })
-        assertTrue("other words do not fill the search over everything", findSettings("dark", names = true).isEmpty())
+        assertTrue("other words do not fill the search over everything", findSettings("chatgpt", names = true).isEmpty())
     }
 }

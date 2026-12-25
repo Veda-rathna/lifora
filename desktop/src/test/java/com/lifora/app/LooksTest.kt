@@ -32,18 +32,28 @@ class LooksTest {
         }
     }
 
+    /** The three themes in a few colours, plain and as a gradient: home and the page where they are chosen. */
+    @Test fun everyBackground() = Shot().use { s ->
+        val some = listOf(Look.GLASS to Accent.TEAL, Look.GLASS to Accent.ORANGE, Look.FLAT to Accent.PURPLE, Look.LINES to Accent.GREEN)
+        for ((look, accent) in some) for (shade in listOf(Shade.DARK, Shade.LIGHT)) for (gradient in listOf(false, true)) {
+            s.onUi { val p = s.app.prefs; Appearance.set(p, look); Appearance.setAccent(p, accent); Appearance.set(p, shade); Appearance.setGradient(p, gradient); s.app.go(Tab.HOME) }; s.settle(30)
+            val name = "background-${look.id}-${accent.id}-${shade.id}-${if (gradient) "gradient" else "plain"}"
+            s.save("$name-home"); s.onUi { s.app.go(Tab.SETTINGS, "look") }; s.settle(30); s.save("$name-settings")
+        }
+    }
+
     /** The choice changes the page at once and is there again at the next start. */
     @Test fun theChoiceIsKept() {
         val ctx = Shot().use { s ->
-            s.onUi { Appearance.set(s.app.prefs, Look.OCEAN); Appearance.set(s.app.prefs, Shade.LIGHT); Appearance.setAccent(s.app.prefs, Accent.PINK) }
-            s.settle(); s.save("look-ocean-light-pink"); s.ctx
+            s.onUi { Appearance.set(s.app.prefs, Look.LINES); Appearance.set(s.app.prefs, Shade.LIGHT); Appearance.setAccent(s.app.prefs, Accent.PINK) }
+            s.settle(); s.save("look-lines-light-pink"); s.ctx
         }
         Appearance.load(UiPrefs(null)); assertEquals(Look.GLASS, Appearance.look)
         Appearance.load(UiPrefs(ctx))
-        assertEquals(listOf(Look.OCEAN, Shade.LIGHT, Accent.PINK), listOf(Appearance.look, Appearance.shade, Appearance.accent))
+        assertEquals(listOf(Look.LINES, Shade.LIGHT, Accent.PINK), listOf(Appearance.look, Appearance.shade, Appearance.accent))
     }
 
-    /** A colour written in a page is right in one look and wrong in eleven others. */
+    /** A colour written in a page is right in one look and wrong in the others. */
     @Test fun noPageHasColoursOfItsOwn() {
         // dark layers behind pop-ups, the colour wheel, the shadow under a tile in the hand, colours given by the person, the red of Windows' close button
         val fine = setOf("ExplainDialog.kt", "GuideHost.kt", "GlassParts.kt", "MoveWall.kt", "CalUi.kt", "Pickers.kt", "ColourWheel.kt", "WindowBar.kt", "Glass.kt", "WidgetOptionsActivity.kt")
