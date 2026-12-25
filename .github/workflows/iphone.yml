@@ -1,5 +1,5 @@
 # The iPhone app. It can only be put together on a Mac, so this tests it on simulators there and makes the file to install (docs/IPHONE.md).
-# GitHub gives few Macs at a time: .github/what.sh says what a change needs (docs/BUILD.md, "Tests on GitHub"), and what passed is not done again for the same code.
+# GitHub gives few Macs at a time: .github/what.sh says what a change needs (docs/BUILD.md, "Tests on GitHub"), and what has passed is not run again for the same code.
 name: iPhone app
 on:
   workflow_dispatch:
