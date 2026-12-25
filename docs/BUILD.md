@@ -60,6 +60,7 @@ GitHub lends at most five Macs at a time, for all pull requests together. `.gith
 | New version number of an app, also in a draft; or the workflow started by hand | the same | **everything of that app** |
 
 Text only (`docs/`, `README.md`) starts none of them. When the same code has already passed the iPhone's rules and pages in this pull request, they are not run again.
+The iPhone's libraries, built for the simulator, are kept after a merge that changes `gradle/`. Without them each linking takes ten minutes more; "Build for the walks" says how large they are.
 
 - **Several changes at once:** leave each pull request a draft, join them on one branch, and make only the joined pull request ready. So the Macs run once and not once for each change.
 - **Before a release** every page and rule is tested on every system: raise the version numbers in the joined pull request, or start the workflows by hand.

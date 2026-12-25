@@ -14,8 +14,8 @@ case $app in
   iphone)
     mac=true file=true walks='["pages","rest"]'
     if [ "$event" = push ]; then
-      # on main only the rules, for what they download
-      file=false walks='[]'
+      # on main nothing is tested, only the libraries are made ready
+      mac=false file=false walks='[]'
     elif [ "${island:-0}" != 0 ]; then
       mac=false file=false walks='["island"]'
     elif [ "$event" = pull_request ] && ! new_version ios/xcode/project.yml 'MARKETING_VERSION|CURRENT_PROJECT_VERSION'; then
