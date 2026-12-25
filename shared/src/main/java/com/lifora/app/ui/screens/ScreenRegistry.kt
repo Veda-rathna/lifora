@@ -28,5 +28,6 @@ object ScreenRegistry {
         com.lifora.app.ui.add.AddHost()
         com.lifora.app.ui.sheets.ModalHost()
         com.lifora.app.ui.guide.GuideHost()
+        com.lifora.app.ui.shell.UpdateHost()
     }
 }

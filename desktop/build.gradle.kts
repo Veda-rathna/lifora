@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.compose.desktop)
 }
 
-val appVersion = "1.8.0"
+val appVersion = "1.9.0"
 // the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (JarTimes.kt)
 val jarTime = 1_767_225_600_000L
 
@@ -33,6 +33,8 @@ val buildInfo = tasks.register("buildInfo") {
 // the code the phone and the computer app have in common (docs/ARCHITECTURE.md, "Phone and computer")
 sourceSets["main"].java.srcDir("../shared/src/main/java")
 kotlin.sourceSets["main"].kotlin.srcDir("../shared/src/main/java")
+// and what only the apps that run on Java have in common: Android and computer
+kotlin.sourceSets["main"].kotlin.srcDir("../shared/src/jvm/java")
 sourceSets["main"].resources.srcDir(buildInfo)
 
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -54,6 +56,14 @@ dependencies {
     testImplementation(libs.desktop.viewmodel)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+}
+
+// another choice of pages is another run (EveryPageTest, tools/quick-check)
+tasks.test {
+    inputs.property("pages", System.getenv("LIFORA_PAGES").orEmpty())
+    // three test files at a time, each in a program of its own; one processor is left for the rest. One on Windows: each program unpacks the drawing library to the
+    // same place at its start, and Windows does not let one replace the file another has open (AccessDeniedException)
+    maxParallelForks = if (System.getProperty("os.name").startsWith("Windows")) 1 else (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
 }
 
 compose.desktop {

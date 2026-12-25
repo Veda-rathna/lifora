@@ -37,6 +37,10 @@ class LooksTest {
     @Test fun meaningIsRead() = check(4.5f, { mapOf("ok" to it.ok, "warn" to it.warn, "bad" to it.bad) }, { c -> grounds(c).filterKeys { it != "button" } })
     @Test fun theMainColourIsSeen() = check(3f, { mapOf("accent" to it.accent) })
     @Test fun theChosenTabIsRead() = check(4.5f, { mapOf("ink" to it.ink) }, { c -> mapOf("pill" to c.pill.compositeOver(c.glassBar)) })
+    /** The same on a row of tabs at the top of the page, where the lights behind the page are strongest: glass on glass on light. Drawn it is darker than counted here: 3.45 here is 4.5 in the pictures of EveryPageTest. */
+    @Test fun theChosenTabIsReadAtTheTopOfThePage() = check(3.45f, { mapOf("ink" to it.ink) }, { c ->
+        listOf("page" to c.bg, "light A" to c.glowA.compositeOver(c.bg), "light B" to c.glowB.compositeOver(c.bg)).associate { (n, p) -> "tab on $n" to listOf(c.glass, c.gloss, c.pill, c.gloss).fold(p) { below, f -> f.compositeOver(below) } }
+    })
     @Test fun wordsOnTheMainButton() = check(4.5f, { mapOf("onAccent" to it.onAccent) }, { mapOf("accent" to it.accent) })
 
     /** Placeholders, tabs that are not chosen and counts stand on glass that is lighter (or darker) than any card. */
@@ -59,6 +63,19 @@ class LooksTest {
     @Test fun theUsualLookIsUnchanged() {
         assertEquals(LiforaColors(), lookColors(Look.GLASS, false))
         assertEquals(Color(0xFF151517).toArgb(), Appearance.colors(systemDark = false).bg.toArgb())
+    }
+
+    /** A main colour is the colour of the whole app in the plain looks. The looks with colours of their own keep them, and grey has none to give. */
+    @Test fun aMainColourColoursTheWholeApp() {
+        for (l in Look.entries) for (light in listOf(false, true)) {
+            val before = lookColors(l, light)
+            fun parts(c: LiforaColors) = mapOf("page" to c.bg, "sheet" to c.sheet, "bar" to c.glassBar, "words" to c.ink, "cards" to if (c.card.alpha > 0f) c.card else c.cardLine)
+            for (a in Accent.entries) {
+                val changed = parts(lookColors(l, light, a)).filter { (k, v) -> v != parts(before)[k] }.keys
+                assertEquals("${l.id} $light ${a.id}", if (l.plain) parts(before).keys else emptySet<String>(), changed)
+            }
+            for (grey in listOf(Color.White, Color.Black, Color(0xFF808080))) assertEquals(parts(before), parts(lookColors(l, light, Accent.of(grey))))
+        }
     }
 
     @Test fun aColourOfOnesOwnStaysAsItIsWhereItIsSeen() {

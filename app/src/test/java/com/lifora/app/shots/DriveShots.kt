@@ -56,6 +56,6 @@ class DriveShots {
     }
 
     @Test fun offlineBar() { for (d in Device.entries) Harness.shoot(d, "offline_bar") {
-        Column(Modifier.fillMaxSize().background(Lc.bg)) { SyncPill(Offline.Bar.OFFLINE, 3); SyncPill(Offline.Bar.OFFLINE, 0); SyncPill(Offline.Bar.SAVED, 0) }
+        Column(Modifier.fillMaxSize().background(Lc.bg)) { SyncPill(Offline.Bar.OFFLINE, 3); SyncPill(Offline.Bar.OFFLINE, 0); SyncPill(Offline.Bar.SAVING, 1); SyncPill(Offline.Bar.SAVED, 0) }
     } }
 }

@@ -1,0 +1,33 @@
+# Updating from inside the app
+
+Lifora looks for a newer version of itself on GitHub and shows a button, "Update": on a computer beside the window's minimise button, on a phone in the header of Home, on both also in
+Settings, General. One press downloads, checks and installs it. Data and settings are never touched: they are in another place than the program ([ARCHITECTURE.md](ARCHITECTURE.md)).
+
+## What each system allows
+| | After the press | What cannot be avoided |
+| --- | --- | --- |
+| Windows | The setup runs by itself with only its progress bar, and Lifora opens again. No warning, because the file did not come from a browser. | |
+| Mac | The new Lifora takes the place of the old one and opens. No "Open Anyway", for the same reason. | Where macOS does not allow it, the old one stays and the opened download shows what to drag. |
+| Linux (.deb, .rpm) | The package is installed and Lifora opens again. | The system asks for the password. Without `pkexec`, or installed some other way: the page on GitHub opens. |
+| Android 12 and newer | Lifora closes and is replaced. A notification says it is ready; with "Display over other apps" allowed it opens by itself. | The first time Android wants "Allow from this source" for Lifora. |
+| Android 8 to 11 | The same. | Android asks "Update this app?" each time as well. |
+| iPhone | Says that there is a new version and opens its page. | Apple lets no app outside its store install itself: it is done with Sideloadly ([IPHONE.md](IPHONE.md)). |
+| Play Store (later) | Nothing of this is in the app; the store updates it. | Google allows no other way. |
+
+## How it works
+- `shared/.../data/Releases.kt` asks GitHub for the tags of this app (`v`, `computer-`, `iphone-`) and, only when one is newer, for that release: 4 seconds after the start, then every 6 hours. Nothing
+  about the person is sent; GitHub sees the internet address, like every website. The switch "Look for updates by itself" ends it. Drafts and pre-releases are not offered.
+- `shared/src/jvm/.../data/Download.kt` (Android and computer) fetches the file, goes on where it broke off, and compares size and SHA-256 with what GitHub says about the file. Anything else is deleted. Android
+  also refuses an APK that is not signed with the same key. The programs for computers have no paid signature, so whoever could publish on this GitHub account could also publish an update: keep it locked with two-step sign-in.
+- `ui/shell/Updates.kt` is the state of it all, the button and the messages. While a form is open or week notes are not saved, the update waits.
+- `platform/Updater.kt` of each app installs. Nothing is replaced before the whole file is there and checked.
+
+## When publishing
+- The tag must be the app's letters and the version (`computer-1.9.0`), and the names of the files must end as they do now: `.apk`, `-Windows.exe`, `-Linux.deb`, `-Linux.rpm`, `-Mac-Apple-chip.dmg`, `-Mac-Intel.dmg`.
+  Publish with all files at once: everybody is offered it within 6 hours.
+- The first version with this has to be installed by hand once. From then on it goes by itself.
+- For the Play Store build `./gradlew bundlePlay`, not `bundleRelease`: it leaves out the permissions for installing (`app/src/play/AndroidManifest.xml`).
+
+## Tests
+`ReleasesTest` and `UpdaterTest` in `app`, `UpdateTest` in `desktop`. On GitHub's Windows, Linux and Mac machines a small program plays GitHub (`.github/desktop/feed.py`), the button is pressed with the mouse in the
+installed Lifora, and the real installer runs (`windows-setup.ps1`, `linux-update.sh`, `mac-update.sh`). Never tried there: a Mac outside GitHub, whose macOS may be stricter, and a real Android phone.

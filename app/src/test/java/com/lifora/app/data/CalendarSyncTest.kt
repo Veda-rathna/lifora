@@ -9,6 +9,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
+import com.lifora.app.notify.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -147,9 +148,9 @@ class CalendarSyncTest {
     }
 
     @Test fun `pausing leaves everything as it is`() {
-        val s = device("a"); s.add("One"); s.on(); s.calendar!!.set { it.copy(on = false) }
+        val s = device("a"); s.add("One"); s.on(); s.calendar!!.set { it.keep(false) }
         s.add("Two"); assertEquals(listOf("One"), cal.titles())
-        s.calendar!!.set { it.copy(on = true) }; main { s.sync() }; assertEquals(listOf("One", "Two"), cal.titles())
+        s.calendar!!.set { it.keep(true) }; main { s.sync() }; assertEquals(listOf("One", "Two"), cal.titles())
     }
 
     @Test fun `removing stops a run that is busy`() {
@@ -207,6 +208,73 @@ class CalendarSyncTest {
     @Test fun `one event Google refuses does not hold up the rest`() {
         val s = device("a"); s.add("Bad", "Good"); cal.badTitle = "Bad"; s.on()
         assertEquals(listOf("Good"), cal.titles()); assertEquals(1, s.now().refused)
+    }
+
+    // ---- who reminds ----
+
+    private val zone = java.time.ZoneId.of("Asia/Kolkata")
+    private fun ms(day: String, time: String) = java.time.LocalDateTime.parse("${day}T$time").atZone(zone).toInstant().toEpochMilli()
+    /** What Lifora itself reminds of shortly before it starts, looked at from [day]. */
+    private fun Session.starts(day: String = "2026-12-28", in_: java.time.ZoneId = zone): List<String> {
+        val st = store.seen.value
+        return Reminders.compute(st, ms(day, "05:00"), emptySet(), in_, 1, rings.of(st, in_)).filter { it.kind == Reminders.Kind.START }.map { it.title }
+    }
+    private fun remindersInGoogle() = cal.calendars.values.single().events.values.count { "overrides" in it["reminders"]!!.jsonObject }
+
+    @Test fun `what Google reminds of Lifora does not repeat`() {
+        val s = device("a"); s.add("One", "Two"); s.rings.here = true
+        assertEquals("not turned on yet", listOf("One", "Two"), s.starts())
+        s.on(); assertEquals(2, remindersInGoogle()); assertEquals(emptyList<String>(), s.starts())
+        // the person wants Lifora's as well on this device
+        s.rings.here = false; assertEquals(listOf("One", "Two"), s.starts()); s.rings.here = true
+        // or none from Google
+        s.calendar!!.set { it.copy(remind = false) }; assertEquals("at once, before Google knows", listOf("One", "Two"), s.starts())
+        main { s.sync() }; assertEquals(0, remindersInGoogle()); assertEquals(listOf("One", "Two"), s.starts())
+        s.calendar!!.set { it.copy(remind = true) }; main { s.sync() }; assertEquals(emptyList<String>(), s.starts())
+        main { s.calendar!!.remove() }; assertEquals(listOf("One", "Two"), s.starts())
+    }
+
+    @Test fun `Lifora reminds of everything Google does not have as it is now`() {
+        val s = device("a"); s.add("One", "Two"); s.rings.here = true; s.on(); cal.offline = true
+        s.edit { st -> st.copy(tasks = st.tasks.map { if (it.title == "Two") it.copy(dueTime = "11:00") else it } + task("New")) }
+        assertEquals(listOf("New", "Two"), s.starts().sorted())
+        cal.offline = false; cal.badTitle = "New"; main { s.sync() }; assertEquals("Google refused it", listOf("New"), s.starts())
+        cal.badTitle = null; s.add(*Array(CalendarSync.BULK + 1) { "Import $it" }); assertEquals("waits for a yes", CalendarSync.BULK + 2, s.starts().size)
+        main { s.calendar!!.allow() }; assertEquals(emptyList<String>(), s.starts())
+        s.calendar!!.set { it.keep(false) }; s.add("While paused"); assertEquals(listOf("While paused"), s.starts())
+        assertEquals("at another hour there, so all of them", 25, s.starts(in_ = java.time.ZoneId.of("Asia/Dubai")).size)
+    }
+
+    @Test fun `too late for Google to pass on, so Lifora reminds`() {
+        val s = device("a"); s.add("One"); s.rings.here = true; s.on()
+        val st = s.store.seen.value; val c = CalendarSync.active(st)!!; val v = com.lifora.app.domain.CalendarOut.events(st, c).associate { it.key to it.version }
+        s.rings.holds("another", emptyMap()); s.rings.holds(c.id, v, ms("2026-12-28", "09:43")); assertEquals(listOf("One"), s.starts())
+        s.rings.holds(c.id, v, ms("2026-12-28", "09:59")); assertEquals("known since before", listOf("One"), s.starts())
+        s.rings.holds("another", emptyMap()); s.rings.holds(c.id, v, ms("2026-12-28", "09:30")); assertEquals(emptyList<String>(), s.starts())
+    }
+
+    @Test fun `every day of a repeating task is left to Google, a repeat it cannot know is not`() {
+        val s = device("a"); s.rings.here = true
+        s.edit { it.copy(tasks = listOf(task("Weekly").copy(recurrence = com.lifora.app.model.Recurrence(1, "week")), task("After").copy(recurrence = com.lifora.app.model.Recurrence(1, "week", anchor = "completion")))) }
+        val before = listOf("2026-12-28", "2027-01-04").map { s.starts(it) }; s.on()
+        assertTrue("Weekly" in before[1]); assertEquals(emptyList<String>(), s.starts()); assertEquals(before[1] - "Weekly", s.starts("2027-01-04"))
+    }
+
+    @Test fun `an older Lifora beside this one sees it paused and does not undo the reminders`() {
+        val s = device("a"); s.add("One")
+        // as a calendar from 3.10 is in the data
+        s.on(); s.calendar!!.set { it.copy(on = true, live = null) }; main { s.sync() }
+        s.store.state.value.googleCalendars.single().let { assertFalse(it.on); assertEquals(true, it.live); assertTrue(it.running) }
+        // somebody turns it on there
+        s.calendar!!.set { it.copy(on = true) }; main { s.sync() }; assertFalse(s.store.state.value.googleCalendars.single().on)
+        assertEquals(1, remindersInGoogle())
+        // one that was paused with 3.10 stays paused
+        s.calendar!!.set { it.copy(on = false, live = null) }; s.add("Two"); assertEquals(listOf("One"), cal.titles())
+    }
+
+    @Test fun `a device that may not look into the calendar goes on reminding`() {
+        val a = device("a"); a.add("One"); a.on(); val b = device("b"); b.rings.here = true; allowed = false; main { b.sync() }
+        assertEquals(listOf("One"), b.starts()); allowed = true; main { b.sync() }; assertEquals(emptyList<String>(), b.starts())
     }
 
     @Test fun `it never asks for another calendar`() {

@@ -33,4 +33,5 @@ xdotool windowmap "$W" windowactivate "$W"; sleep 1; size
 click $((X + WIDTH - 19)) $((Y + 16)); sleep 6
 check 'the close button works' "$(xdotool search --onlyvisible --name '^Lifora$' 2>/dev/null | wc -l)" 0
 kill $pid 2>/dev/null
+sleep 2; node "$(dirname "$0")/assistant.mjs" "$(realpath "$app")"; check 'an AI assistant can connect' $? 0
 [ $failed = 0 ] || { cat /tmp/lifora.log; exit 1; }

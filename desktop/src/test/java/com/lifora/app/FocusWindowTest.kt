@@ -47,9 +47,9 @@ class FocusWindowTest {
             FocusStore.save(prefs, s.app.user.id, Focus.Timer(mode, !paused, if (paused) null else now + left, left, ran * 60_000L, now - ran * 60_000L, 0, on, Focus.TIMER, timerMin = of))
             val f = FocusController(s.app, prefs)
             val scene = ImageComposeScene(((if (open) FOCUS_BAR_WIDTH else pillWidth(f.clock)).value * k).toInt(), ((if (open) FOCUS_BAR_HEIGHT else FOCUS_PILL_HEIGHT).value * k).toInt(), Density(k)) {
-                CompositionLocalProvider(LocalPlatform provides s.ctx) { LiforaTheme(true) { FocusWidget(s.app, true, open, {}, {}, {}, {}, f) {} } }
+                CompositionLocalProvider(LocalPlatform provides s.ctx) { LiforaTheme(true) { FocusWidget(s.app, true, open, {}, { androidx.compose.ui.unit.IntOffset.Zero }, {}, {}, {}, {}, f) {} } }
             }
-            scene.render(0).close(); File("build/shots").mkdirs(); File("build/shots/$name.png").writeBytes(scene.render(500_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes); scene.close()
+            scene.render(now).close(); File("build/shots").mkdirs(); File("build/shots/$name.png").writeBytes(scene.render(500_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes); scene.close()
             f.reset()
         }
         shoot("focus-pill", 9, open = false); shoot("focus-pill-long", 2, 90, on = null, open = false); shoot("focus-pill-paused", 9, paused = true, open = false)
@@ -61,14 +61,15 @@ class FocusWindowTest {
     /** A click on the pill opens the card, whose small button closes it again; the timer runs on. */
     @Test fun opensAndCloses() = Shot().use { s ->
         s.onUi { s.app.focus.start() }; s.settle()
-        var open by androidx.compose.runtime.mutableStateOf(false); var page = 0; var hidden = 0
-        val scene = s.onUi { ImageComposeScene(320, 140, Density(1f)) { CompositionLocalProvider(LocalPlatform provides s.ctx) { LiforaTheme(true) { FocusWidget(s.app, true, open, { open = it }, {}, {}, { hidden++ }) { page++ } } } } }
+        var open by androidx.compose.runtime.mutableStateOf(false); var page = 0; var hidden = 0; var now = 0L
+        val scene = s.onUi { ImageComposeScene(320, 140, Density(1f)) { CompositionLocalProvider(LocalPlatform provides s.ctx) { LiforaTheme(true) { FocusWidget(s.app, true, open, { open = it }, { androidx.compose.ui.unit.IntOffset.Zero }, {}, {}, {}, { hidden++ }) { page++ } } } } }
         fun click(x: Float, y: Float) = s.onUi {
             val at = androidx.compose.ui.geometry.Offset(x, y)
-            scene.render(0).close()
+            scene.render(now).close()
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
-            scene.render(500_000_000).close()
+            // the frames of the animation
+            repeat(60) { now += 16_000_000; scene.render(now).close() }
         }
         click(100f, 24f); assertTrue("the card", open)
         click(260f, 26f); assertFalse("the pill again", open); assertEquals("not hidden", 0, hidden)

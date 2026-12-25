@@ -87,7 +87,9 @@ or on the Lock Screen of a model without one.
 
 <img src="docs/screenshots/looks-readme.webp" alt="Home in different looks: Glass, Paper, Ocean and Aurora, dark and light" width="100%">
 
-- **Six looks**, each dark, light or following your device
+<img src="docs/screenshots/whole-app-colours.webp" alt="Home in Glass, Flat and Lines with a main colour, dark and light" width="100%">
+
+- **Nine looks**, each dark, light or following your device. In Glass, Flat and Lines your main colour fills the whole app
 - **Your own colours** from a colour wheel, beside the ready ones
 - **The same look on every device**, carried by your own Google Drive if you connect it. You can switch this off
 - **Tiles you can move** into your own order on every page

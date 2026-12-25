@@ -24,7 +24,7 @@ import com.lifora.app.ui.theme.Lc
 internal val TrackMaxWidth = pageWidth(720.dp)
 
 /** The seven habit and goal colours of the web forms (Track.tsx / Goals.tsx COLORS). */
-internal val TRACK_COLORS = listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#b69cff", "#8fbcff", "#f2a0c0")
+val TRACK_COLORS = listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#b69cff", "#8fbcff", "#f2a0c0")
 
 internal val DAY_NAMES_SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 internal val DAY_LETTERS = listOf("S", "M", "T", "W", "T", "F", "S")

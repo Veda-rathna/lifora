@@ -142,7 +142,7 @@ private fun HomeBody() {
     val overall = state.budgets.find { it.categoryId.isNullOrEmpty() && it.period == "month" }
     val ob = overall?.let { Finance.budgetInfo(state, it, ref) }
     val hello = greeting(hourNow())
-    val first = app.user.name?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotEmpty() }
+    val first = app.myName.split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() }
 
     val todayList = attention.filter { it.status == "overdue" || it.status == "due" || it.date == ref }
     val later = attention.filter { it !in todayList && it.kind != "budget" }

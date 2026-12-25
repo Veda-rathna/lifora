@@ -48,6 +48,7 @@ import com.lifora.app.ui.components.ColourDialog
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.rainbow
+import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Accent
 import com.lifora.app.ui.theme.Appearance
@@ -61,7 +62,7 @@ import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.theme.lookColors
 
-/** Settings > Look and colours: one of the looks (each drawn small, in its own colours), dark or light, and the main colour. Everything changes at once. */
+/** Settings > Look and colours: dark or light, the main colour, and one of the looks (each drawn small, in the colours it would have). Everything changes at once. */
 @Composable
 internal fun LookSettings() {
     val app = LocalApp.current
@@ -73,17 +74,27 @@ internal fun LookSettings() {
             if (Appearance.shade == Shade.AUTO) Text("Follows the setting of your $DEVICE.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
+    SHead("Main colour")
+    SCard {
+        SBlock {
+            Accents(prefs)
+            Text(
+                if (Appearance.look.plain) "Colours the whole app: page, cards, bars and buttons." else "${Appearance.look.label} has its own page colours, so this is only for buttons, ticks and bars. Glass, Flat and Lines take it for the whole app.",
+                style = MaterialTheme.typography.bodySmall, color = Lc.muted,
+            )
+        }
+    }
     SHead("Look")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val n = if (maxWidth < 520.dp) 2 else 3
+        val small = maxWidth < 520.dp // three small ones beside each other, without the line that says what they are like
+        val n = if (small && (tight() || maxWidth < 320.dp)) 2 else 3
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             for (row in Look.entries.chunked(n)) Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                for (l in row) LookCard(l, Appearance.look == l, Modifier.weight(1f)) { Appearance.set(prefs, l) }
+                for (l in row) LookCard(l, Appearance.look == l, Modifier.weight(1f), about = !small || n == 2) { Appearance.set(prefs, l) }
+                repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-    SHead("Main colour")
-    SCard { SBlock { Accents(prefs) } }
     SHead("Tiles")
     SCard { TilesRow() }
     SHead("Your other devices")
@@ -107,7 +118,7 @@ private fun TilesRow() {
 }
 
 @Composable
-private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun LookCard(look: Look, on: Boolean, modifier: Modifier, about: Boolean, onClick: () -> Unit) {
     val shape = Corners.Box
     Column(
         modifier.clip(shape).cardFace(Lc, shape).then(if (on) Modifier.border(2.dp, Lc.accent, shape) else Modifier)
@@ -117,7 +128,7 @@ private fun LookCard(look: Look, on: Boolean, modifier: Modifier, onClick: () ->
         Row(Modifier.fillMaxWidth().padding(start = Space.xs, end = Space.xs, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(look.label, style = MaterialTheme.typography.titleSmall)
-                Text(look.about, style = MaterialTheme.typography.bodySmall, color = Lc.muted, minLines = 2)
+                if (about) Text(look.about, style = MaterialTheme.typography.bodySmall, color = Lc.muted, minLines = 2)
             }
             Box(Modifier.size(20.dp)) { if (on) Icon(Icons.Outlined.Check, null, tint = Lc.accent) }
         }

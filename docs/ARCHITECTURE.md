@@ -12,7 +12,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | `core/` | JSON setup (`LiforaJson`), `JsonOverlay` (keeps unknown fields on save), `StateMerge` (two-phone merge). |
 | `data/` | `StateStore` (the data on the phone, saving, merge), `DriveCopy` and `Drive` (the copy in Google Drive), `DriveFiles` (attachments), `CalendarSync` (plans shown in Google Calendar, [GOOGLE_CALENDAR.md](GOOGLE_CALENDAR.md)), `Session` (start, connect, sign out, sync). |
 | `domain/` | The app's rules, ported one-to-one from `src/lib/*.ts` (dates, engine, bills, finance, calendar, quick add...). Pure Kotlin, no Android imports, fully unit-tested. |
-| `ui/theme`, `ui/components` | Colours (six looks, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
+| `ui/theme`, `ui/components` | Colours (nine looks, see "Looks and colours"), type, shared widgets (cards, buttons, SubNav, rows, empty states, page header). |
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
 | `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
 | `widget/` | Home screen widgets (see below). |
@@ -33,6 +33,7 @@ flowchart LR
 | Folder | What it is |
 | --- | --- |
 | `shared/` | The code all apps have in common: rules, data, sync, and the pages. A plain source folder that `app`, `ios` and `desktop` each compile; not a module of its own. |
+| `shared/src/jvm/` | The little that only Android and the computer have in common, because they run on Java. |
 | `phone/` | The code only the phones have in common (Android and iPhone): tab bar, glass, voice sheet, what the widgets say. Also a plain folder, compiled by `app` and `ios`; the same rules as `shared/`. |
 | `app/` | The Android app: its shell (tab bar, rail), glass that bends the page behind it, widgets, alarms, voice, Google Play services. |
 | `ios/` | The iPhone app: its glass, reminders, voice, files and sign-in, Java classes rewritten for it, and the Swift side with the widgets ([IPHONE.md](IPHONE.md)). |
@@ -66,6 +67,7 @@ flowchart LR
 - Removing Lifora is part of every installer. Windows: the button "Remove Lifora" on the setup's page when a Lifora is there (`RemoveLifora` in `lifora.iss`); the .msi has Windows' own Remove.
   Mac: "Remove Lifora.app" in the .dmg (`desktop/installer/mac`, Gradle task `macRemover`). Linux: an action in the menu of the icon (`desktop/installer/linux`).
   A phone installs and removes apps itself, so there it is a row in Settings, General (`DeviceLastRows`). CI presses the buttons on Windows and on a Mac.
+- "Update" beside the minimise button, and how each device installs a new version: [UPDATES.md](UPDATES.md). On Windows the button lies in the strip that belongs to the system; `WindowFrame.extra` gives it the mouse.
 - Only one copy of the computer app runs (`OneCopy`): two would write over each other's data.
 - Data on a computer: `%LOCALAPPDATA%\LiforaData` on Windows, `~/.local/share/lifora` on Linux, `~/Library/Application Support/Lifora` on a Mac. Uninstalling leaves it there.
 
@@ -99,6 +101,9 @@ flowchart LR
   `awaitScreens()`. Whoever opens another page of the phone (files, Google) calls `AppLock.errand()` first, so that coming back does not lock.
 - `platform/Unlock.kt` of each app asks who is there: Android's BiometricPrompt, the iPhone's LocalAuthentication, and on a computer Windows Hello or Touch ID
   (`SystemUnlock.kt`) and Lifora's own PIN (`Pin.kt`). The lock covers the pages; it does not encrypt the files.
+
+## AI assistants (computer)
+Claude, ChatGPT and Antigravity can use Lifora on the same computer once the person connects them (Settings > AI assistants). Off at first, nothing hidden, nothing while locked, no deleting, and every change can be undone. Rules and how to add an action: docs/ASSISTANTS.md.
 
 ## Home screen widgets
 
@@ -203,7 +208,7 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
-- Saving to Google Drive says nothing while it works; the header shows "Not saved" (opens Settings) when it does not. The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
+- Where the data is and whether it is saved comes from `saveState`: a line in the computer's side bar, above Notifications, and under Settings in the phone's More. On a computer the note also stands above the message about an edit while it is being saved and when it is; an edit without a message changes only the line. The sync note (`syncNote`, `SyncPill`) floats over the page for a few seconds; a cloud in the header stays while offline. Nothing may push the page.
 - No squashed pills: `tabWidths` gives tabs equal widths (long labels take what they need, none under 44dp), text buttons are at least 68dp wide
   and chips 60dp. A row whose labels are too tight moves its last ones under "More".
 - Nothing below a control may appear or go while a finger is dragging it; it follows once on release, with a short fade.
@@ -247,6 +252,7 @@ or without a role, a page without a `heading()`, and pages that do not open. The
 
 - It finds the pages itself: the tabs, the More sheet, `SPage`, `MONEY_VIEWS`, `PROGRESS`, `AddKind`, and every "New..." or "Add..." button. A new page belongs in these lists, then it is checked from its first day.
 - What it finds is in `app/build/audit/*.tsv` and `desktop/build/pages-*.txt`. Fix the shared part, not the check. The few exceptions are written in the test, each with its reason.
+- `LIFORA_PAGES=money,add` opens only the pages with these words in their name; `tools/quick-check/run.py` sets it from what was changed. Without it, as in the full tests and on GitHub, every page is opened.
 - GitHub runs it on every pull request (workflows "Phone app" and "Computer app"). The skills `lifora-design` and `lifora-design-audit` in `.claude/skills` say how to add to the design and how to check it by eye.
 
 ## Tiles people can move
@@ -274,9 +280,11 @@ How a sum splits (spending by category, income by source, what is owned) is a `D
 
 ## Looks and colours
 
-Settings > Look and colours: six looks (`Look`), each dark and light or following the device (`Shade`), and an optional main colour (`Accent`). `ui/theme/Looks.kt`.
+Settings > Look and colours: nine looks (`Look`), each dark and light or following the device (`Shade`), and an optional main colour (`Accent`). `ui/theme/Looks.kt`.
 
 - A look is only a set of `LiforaColors`. The one people start with, Glass in the dark, is `LiforaColors()` itself. Shapes and places are the same in every look.
+- Glass, Flat and Lines are plain (`Look.plain`): grey until the person picks a main colour, which then colours everything, words and lines too (`tinted` in `ui/theme/Tint.kt`). Each part takes the hue but stays as
+  light as it was (`dyed`), so what could be read before can still be read. Grey, black and white have no hue and leave the page grey. The other looks have page colours of their own; there the main colour is for buttons, ticks and bars.
 - A page never asks which look is on and never writes a colour: no `Color(0x...)`, no `Color.White`. Take it from `Lc`; for a soft tint or a thin line `Lc.line`, `Lc.line2` or
   `Lc.wash(alpha)`, which is white on dark pages and black on light ones. Fades that cut something off (`BlendMode.DstIn`) may stay black.
 - The face of a card is `Modifier.cardFace(Lc, shape)`, not `background(Lc.card)`: the look Lines draws its edge there.
@@ -288,7 +296,7 @@ Settings > Look and colours: six looks (`Look`), each dark and light or followin
 - The choice is `Appearance`, kept on the device (`UiPrefs`: `look`, `look.shade`, `look.accent`, `look.custom`) and passed on to the person's other devices (`SharedChoices`). It is loaded before the first page is drawn.
 - Around the page: `dress` (`PhoneWindow.kt`) gives the phone's status bar its dark or light signs and the start picture its colour; on a computer `Main.kt` colours the window and
   `WindowsFrame.paint` its border. `SystemShade` asks the computer whether it is dark.
-- A new look: an entry in `Look`, its dark and its light colours. `LooksTest` measures whether everything can be read. Then look at the pages:
+- A new look: an entry in `Look`, its dark and its light colours (two hues at least, so it is not just a plain look with a main colour). `LooksTest` measures whether everything can be read. Then look at the pages:
   `LIFORA_LOOK=ocean-light LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'` (folder `looks/`), and `desktop/build/shots/look-*`.
 
 ## Where things are (More, Money, Settings)
@@ -320,7 +328,9 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - The timer away from its page (`app.focusAway`): `ui/shell/FocusBar.kt`, made like a Dynamic Island. `FocusPill` is a ring and the clock, a tap opens it into `FocusCard` (task, end time,
   large clock, End, Pause, a bar that fills up). Both draw a `FocusFace` and know nothing of where they are. On phones `FocusFloat` lays the pill over the page: at the top in the middle the
   pages make room for it (`LocalTopRoom`), and a finger moves it anywhere (`FloatSpot`, parts of the free room). On a computer `FocusWindow` is the same pill in a small window above every program,
-  also while Lifora is minimised or in the tray; a click makes the window as large as the card, which has a button to make it small again.
+  also while Lifora is minimised or in the tray; a click opens the card, which has a button to make it small again.
+  `FocusIsland` is the animation between the two on every device. On a computer the card has a window of its own over the pill's, and over other apps on Android the window is as
+  large as the card while it moves, because a window that changes its size in every frame jerks.
   Outside the app Android has a silent notification that counts by itself (`notify/FocusLive`, a Live Update on Android 16: a chip beside the clock) and the same pill over
   other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > General has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
   Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through

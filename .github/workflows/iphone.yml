@@ -1,4 +1,5 @@
-# The iPhone app. It can only be put together on a Mac, so this tests it on a simulator there and makes the file to install (docs/IPHONE.md).
+# The iPhone app. It can only be put together on a Mac, so this tests it on simulators there and makes the file to install (docs/IPHONE.md).
+# GitHub gives few Macs at a time: .github/what.sh says what a change needs (docs/BUILD.md, "Tests on GitHub"), and what has passed is not run again for the same code.
 name: iPhone app
 on:
   workflow_dispatch:
@@ -7,108 +8,212 @@ on:
         description: Only press the button in the Dynamic Island, this many times, and keep the iPhone's whole log of it
         type: number
         default: 0
-  # on main only the rules run: what they download and build (the Kotlin compiler for the iPhone, 1 GB) is kept for the pull requests, which cannot see each other's
+  # on main nothing is tested: the libraries are made ready there once (Kotlin's compiler for the iPhone and Compose, built for the simulator: ten minutes) and kept for
+  # the pull requests, which cannot see each other's
   push:
     branches: [main]
-    paths: ['gradle/**', '*.gradle.kts', 'ios/*.gradle.kts', '.github/workflows/iphone.yml']
+    paths: ['gradle/**', '*.gradle.kts', 'ios/**.gradle.kts', '.github/workflows/iphone.yml']
   pull_request:
-    paths: ['ios/**', 'phone/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/workflows/iphone.yml', '.github/iphone/**']
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['ios/**', 'phone/**', 'shared/**', 'gradle/**', '*.gradle.kts', '.github/what.sh', '.github/workflows/iphone.yml', '.github/iphone/**']
 permissions:
   contents: read
+  pull-requests: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
 env:
   # the last step of the Kotlin compiler needs more memory than the other builds
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g
   # the Google client of type "iOS": not a secret, only kept out of the code
   LIFORA_GOOGLE_IOS_CLIENT_ID: ${{ vars.LIFORA_GOOGLE_IOS_CLIENT_ID || secrets.LIFORA_GOOGLE_IOS_CLIENT_ID }}
 jobs:
+  what:
+    name: What to test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rules: ${{ steps.what.outputs.rules }}
+      file: ${{ steps.what.outputs.file }}
+      walks: ${{ steps.what.outputs.walks }}
+      code: ${{ steps.code.outputs.code }}
+      passed: ${{ steps.passed.outputs.cache-hit }}
+    steps:
+      # the change and what it is compared with
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - id: what
+        env:
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          ISLAND: ${{ inputs.island }}
+        # asked now: a push just before "Ready for review" would still say draft, and end the run that tests
+        run: |
+          [ -z "$PR" ] || DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .draft)
+          export DRAFT
+          .github/what.sh iphone | tee -a "$GITHUB_OUTPUT"
+      # everything the app and its tests are made of
+      - id: code
+        run: echo "code=${{ hashFiles('ios/**', 'phone/**', 'shared/**', 'app/src/test/**', 'app/src/main/res/font/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/iphone/**', '.github/workflows/iphone.yml') }}" >> "$GITHUB_OUTPUT"
+      - id: passed
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with: { path: passed.txt, key: "iphone-passed-${{ steps.code.outputs.code }}", lookup-only: true }
+      - if: steps.passed.outputs.cache-hit == 'true'
+        run: echo "::notice::this very code has passed the rules and the walks in this pull request before, so they are not run again"
+
   rules:
     name: Rules on an iPhone
-    if: ${{ !inputs.island }}
+    needs: what
+    if: ${{ needs.what.outputs.rules == 'true' && needs.what.outputs.passed != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with: { distribution: corretto, java-version: 21, cache: gradle }
-      - uses: actions/cache@v4
-        with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - uses: actions/cache/restore@v4
+        with: { path: ~/.konan, key: "iphone-libraries-${{ hashFiles('gradle/libs.versions.toml') }}" }
       - run: ./gradlew :ios:iosSimulatorArm64Test
-  pages:
-    name: Pages on an iPhone
-    if: ${{ github.event_name != 'push' }}
+
+  build:
+    name: Build for the walks
+    needs: what
+    if: ${{ (github.event_name == 'push' || needs.what.outputs.walks != '[]') && needs.what.outputs.passed != 'true' }}
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - run: echo "IMAGE=$ImageVersion" >> "$GITHUB_ENV"
+      # the app and its test as they were built for this very code, on the same version of GitHub's Mac
+      - id: built
+        uses: actions/cache@v4
+        with: { path: app.tar.gz, key: "iphone-app-${{ env.IMAGE }}-${{ env.LIFORA_GOOGLE_IOS_CLIENT_ID != '' }}-${{ needs.what.outputs.code }}" }
       - uses: actions/setup-java@v6
+        if: steps.built.outputs.cache-hit != 'true'
         with: { distribution: corretto, java-version: 21, cache: gradle }
-      - uses: actions/cache@v4
-        with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
-      - run: brew install xcodegen && cd ios/xcode && xcodegen generate
-      - name: Build the app and its test
+      - id: libraries
+        uses: actions/cache/restore@v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with: { path: ~/.konan, key: "iphone-libraries-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      # Xcode would do this too, but shows nothing of it before its end
+      - name: Kotlin
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
-          xcodebuild -version; xcrun simctl list devices available | grep iPhone | head
-          ID=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
-          echo "ID=$ID" >> "$GITHUB_ENV"
-          cd ios/xcode
+          # Kotlin only builds the libraries for the simulator when its compiler was there before Gradle started
+          [ -d ~/.konan ] || ./gradlew :ios:kit:compileKotlinIosSimulatorArm64
+          ./gradlew :ios:kit:linkDebugFrameworkIosSimulatorArm64 ${{ github.event_name == 'push' && ':ios:linkDebugTestIosSimulatorArm64' || '' }}
+          size=$(du -sm ~/.konan/*/klib/cache/ios_simulator_arm64-gSTATIC-user-pl | cut -f1)
+          echo "the libraries for the simulator: $size MB"
+          if [ "$size" -gt 100 ]; then echo "LIBRARIES=ready" >> "$GITHUB_ENV"; else echo "::warning::the iPhone's libraries were not made ready, so every run links slowly (docs/BUILD.md)"; fi
+      # only here, and only when all of them are there: kept without them, every run built them again
+      - uses: actions/cache/save@v4
+        if: ${{ env.LIBRARIES == 'ready' && steps.libraries.outputs.cache-hit != 'true' }}
+        with: { path: ~/.konan, key: "iphone-libraries-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - name: Swift
+        if: ${{ steps.built.outputs.cache-hit != 'true' && github.event_name != 'push' }}
+        run: |
+          .github/iphone/simulator.sh; ID=$(sed -n 's/^ID=//p' "$GITHUB_ENV" | tail -1)
+          xcodebuild -version
+          brew install xcodegen
+          cd ios/xcode && xcodegen generate
           set +e
-          xcodebuild build-for-testing -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" LIFORA_GOOGLE_IOS_CLIENT_ID="$LIFORA_GOOGLE_IOS_CLIENT_ID" | grep -E "error:|warning: .*ios/xcode|BUILD|FAILED|^e:|Undefined|ld:"
-          exit "${PIPESTATUS[0]}"
+          xcodebuild build-for-testing -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" LIFORA_GOOGLE_IOS_CLIENT_ID="$LIFORA_GOOGLE_IOS_CLIENT_ID" | grep -E "error:|warning: .*ios/xcode|BUILD|FAILED|^e:|Undefined|ld:|^> Task .*(compile|link)"
+          [ "${PIPESTATUS[0]}" = 0 ] || exit 1
+          # packed, because an artifact forgets which files are programs
+          tar -czf "$GITHUB_WORKSPACE/app.tar.gz" -C "$RUNNER_TEMP/build/Build/Products" .
+          ls -la "$GITHUB_WORKSPACE/app.tar.gz"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'push'
+        with: { name: app-for-the-walks, path: app.tar.gz, compression-level: 0, retention-days: 5 }
+
+  walk:
+    name: Pages on an iPhone (${{ matrix.walk }})
+    needs: [what, build]
+    if: ${{ github.event_name != 'push' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        walk: ${{ fromJSON(needs.what.outputs.walks) }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      # the iPhone starts while the app is fetched
+      - run: .github/iphone/simulator.sh
+      - run: xcrun simctl boot "$ID"
+      - uses: actions/download-artifact@v7
+        with: { name: app-for-the-walks }
+      - run: |
+          mkdir "$RUNNER_TEMP/app" && tar -xzf app.tar.gz -C "$RUNNER_TEMP/app"
+          xcrun simctl bootstatus "$ID" -b | tail -2
       - name: Walk through the app
         env:
-          ISLAND: ${{ inputs.island && format('-only-testing:LiforaUITests/WalkTest/testFocusOutside -test-iterations {0}', inputs.island) || '' }}
+          ISLAND: ${{ inputs.island }}
         run: |
-          xcrun simctl bootstatus "$ID" -b | tail -2
-          cd ios/xcode
-          set +e
-          xcodebuild test-without-building -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 ${ISLAND:--skip-testing:LiforaUITests/WalkTest/testLessMotion} > "$RUNNER_TEMP/walk.log"
-          code=$?
-          grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/walk.log"
-          [ $code = 0 ] || tail -80 "$RUNNER_TEMP/walk.log"
+          code=0
+          .github/iphone/walk.sh "$RUNNER_TEMP/app" ${{ matrix.walk }} "$RUNNER_TEMP/walk.xcresult" || code=$?
+          [ ${{ matrix.walk }} != pages ] || exit $code
           # when each press in the Dynamic Island was heard and shown
           for what in 'eventMessage BEGINSWITH "Focus timer: "' 'process == "liveactivitiesd" AND category == "activityManager" AND eventMessage CONTAINS "pdat"'; do
             xcrun simctl spawn "$ID" log show --last 20m --style compact --predicate "$what" | cut -c1-300 | head -100
           done
-          if [ -n "$ISLAND" ]; then
+          if [ ${{ matrix.walk }} = island ]; then
             xcrun simctl spawn "$ID" log show --last 60m --info --debug --style compact --predicate 'process IN {"SpringBoard", "chronod", "linkd", "Lifora", "LiforaWidgets", "liveactivitiesd", "runningboardd", "appintentsd"} AND (eventMessage CONTAINS[c] "lifora" OR eventMessage CONTAINS "FocusButton" OR eventMessage CONTAINS "Focus timer: " OR subsystem CONTAINS "appintents") AND NOT subsystem BEGINSWITH "com.apple.dt"' | gzip > "$RUNNER_TEMP/island.log.gz"
           fi
           exit $code
       - name: Again with "Reduce Motion"
-        if: ${{ !inputs.island }}
-        run: |
-          xcrun simctl spawn "$ID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
-          cd ios/xcode
-          set +e
-          xcodebuild test-without-building -project Lifora.xcodeproj -scheme Lifora -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 -only-testing:LiforaUITests/WalkTest/testLessMotion > "$RUNNER_TEMP/less.log"
-          code=$?
-          grep -E "error:|Test |failed|passed|crash" "$RUNNER_TEMP/less.log"
-          [ $code = 0 ] || tail -80 "$RUNNER_TEMP/less.log"
-          exit $code
+        if: ${{ matrix.walk == 'pages' }}
+        run: .github/iphone/walk.sh "$RUNNER_TEMP/app" motion "$RUNNER_TEMP/motion.xcresult"
       - name: Pictures
         if: always()
         run: .github/iphone/pictures.sh "$RUNNER_TEMP/walk.xcresult" pictures
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: pictures, path: pictures, if-no-files-found: ignore }
+        with: { name: "pictures-${{ matrix.walk }}", path: pictures, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
-        if: ${{ always() && inputs.island }}
+        if: ${{ always() && matrix.walk == 'island' }}
         with: { name: island-log, path: "${{ runner.temp }}/island.log.gz", if-no-files-found: ignore }
+
+  # remembers for this pull request that this very code has passed
+  passed:
+    name: All of it passed
+    needs: [what, rules, walk]
+    if: ${{ github.event_name == 'pull_request' && needs.what.outputs.rules == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: date > passed.txt
+      - uses: actions/cache/save@v4
+        with: { path: passed.txt, key: "iphone-passed-${{ needs.what.outputs.code }}" }
+
   file:
     name: File to install
-    if: ${{ !inputs.island && github.event_name != 'push' }}
+    needs: what
+    if: ${{ needs.what.outputs.file == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with: { distribution: corretto, java-version: 21, cache: gradle }
-      - uses: actions/cache@v4
-        with: { path: ~/.konan, key: "konan-${{ hashFiles('gradle/libs.versions.toml') }}" }
       - name: Google sign-in is in the build
         run: |
           if [ -n "$LIFORA_GOOGLE_IOS_CLIENT_ID" ]; then echo yes; else echo "::warning::no Google client: this build cannot connect to Google Drive"; fi
-      - run: brew install xcodegen && .github/iphone/ipa.sh Lifora.ipa
+          echo "IMAGE=$ImageVersion" >> "$GITHUB_ENV"
+      # the file as it was made of this very code, on the same version of GitHub's Mac
+      - id: made
+        uses: actions/cache@v4
+        with: { path: Lifora.ipa, key: "iphone-file-${{ env.IMAGE }}-${{ env.LIFORA_GOOGLE_IOS_CLIENT_ID != '' }}-${{ needs.what.outputs.code }}" }
+      - uses: actions/setup-java@v6
+        if: steps.made.outputs.cache-hit != 'true'
+        with: { distribution: corretto, java-version: 21, cache: gradle }
+      - uses: actions/cache/restore@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with: { path: ~/.konan, key: "iphone-libraries-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - name: Kotlin
+        if: steps.made.outputs.cache-hit != 'true'
+        run: ./gradlew :ios:kit:linkReleaseFrameworkIosArm64
+      - if: steps.made.outputs.cache-hit != 'true'
+        run: brew install xcodegen && .github/iphone/ipa.sh Lifora.ipa
       - uses: actions/upload-artifact@v7
         with: { name: Lifora-iPhone, path: Lifora.ipa }

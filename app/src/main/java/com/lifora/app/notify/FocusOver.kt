@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -14,12 +15,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -33,11 +36,11 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.lifora.app.domain.Focus
 import com.lifora.app.ui.shell.FOCUS_CARD
-import com.lifora.app.ui.shell.FocusCard
 import com.lifora.app.ui.shell.FocusDo
 import com.lifora.app.ui.shell.FocusFace
-import com.lifora.app.ui.shell.FocusPill
+import com.lifora.app.ui.shell.FocusIsland
 import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.shell.grows
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaTheme
@@ -111,12 +114,17 @@ object FocusOver {
         override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
         private val wm = ctx.getSystemService(WindowManager::class.java)
         private var open by mutableStateOf(false)
+        /** The window has the size of the card: from the tap that opens it until it has shrunk again. In between only what is drawn moves, so nothing jerks. */
+        private var wide by mutableStateOf(false)
+        /** Where the pill stands in that window, and how wide it is. */
+        private var within by mutableStateOf(IntOffset.Zero)
+        private var small by mutableIntStateOf(0)
         private val view = ComposeView(ctx)
         private val place = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // the keyboard and every touch beside it stay with the app in front
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; title = "Focus timer" }
+        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; title = "Focus timer"; still(this) }
 
         private fun begin() {
             saved.performRestore(null)
@@ -135,10 +143,36 @@ object FocusOver {
             var now by androidx.compose.runtime.remember { mutableLongStateOf(System.currentTimeMillis()) }
             LaunchedEffect(s) { while (true) { now = System.currentTimeMillis(); if (!s.timer.running) break; delay(1000) } }
             val face = FocusFace.of(s.timer, s.settings, s.task, now)
-            Box(Modifier.pointerInput(Unit) { detectDragGestures(onDragEnd = ::keep, onDragCancel = ::keep) { change, by -> change.consume(); move(by.x, by.y) } }.glass(Lc, Corners.Window, Lc.glassBar)) {
-                if (open) FocusCard(face, FocusDo({ FocusRemote.toggle(ctx) }, { FocusRemote.end(ctx) }, { open = false; ctx.startActivity(Notifier.openIntent(ctx, FocusAlarm.URL)) }, { hide(ctx) }, { open = false }), Modifier.width(320.dp).height(FOCUS_CARD), "Hide the timer")
-                else FocusPill(face) { open = true }
+            Box((if (wide) Modifier.grows({ within }, { small }) else Modifier).pointerInput(Unit) { detectDragGestures(onDragEnd = ::keep, onDragCancel = ::keep) { change, by -> change.consume(); move(by.x, by.y) } }.glass(Lc, Corners.Window, Lc.glassBar)) {
+                FocusIsland(
+                    open, face, FocusDo({ FocusRemote.toggle(ctx) }, { FocusRemote.end(ctx) }, { open = false; ctx.startActivity(Notifier.openIntent(ctx, FocusAlarm.URL)) }, { hide(ctx) }, { open = false }),
+                    "Hide the timer", Modifier.width(320.dp).height(FOCUS_CARD), onSmall = ::shrunk,
+                ) { grow(); open = true }
             }
+        }
+
+        /** Makes the window as large as the card. The pill in it stays where it is. */
+        private fun grow() {
+            if (wide || view.width == 0) return
+            val m = ctx.resources.displayMetrics
+            val w = (320 * m.density).roundToInt().coerceAtMost(m.widthPixels); val h = (FOCUS_CARD.value * m.density).roundToInt()
+            val side = (m.widthPixels - w) / 2
+            val x = place.x.coerceIn(-side, side); val y = place.y.coerceIn(0, (m.heightPixels - h).coerceAtLeast(0))
+            small = view.width; within = IntOffset((w - small) / 2 + place.x - x, place.y - y)
+            wide = true
+            place.x = x; place.y = y; place.width = w; place.height = h
+            runCatching { wm.updateViewLayout(view, place) }
+        }
+
+        /** Where the pill stands, or will stand once the card is small again. */
+        private fun pill() = if (wide) IntOffset(place.x + within.x - (place.width - small) / 2, place.y + within.y) else IntOffset(place.x, place.y)
+
+        private fun shrunk() {
+            if (!wide || open) return
+            val at = pill()
+            wide = false
+            place.x = at.x; place.y = at.y; place.width = WindowManager.LayoutParams.WRAP_CONTENT; place.height = WindowManager.LayoutParams.WRAP_CONTENT
+            runCatching { wm.updateViewLayout(view, place) }
         }
 
         private fun move(dx: Float, dy: Float) {
@@ -149,11 +183,18 @@ object FocusOver {
             runCatching { wm.updateViewLayout(view, place) }
         }
 
-        private fun keep() = UiPrefs(ctx).set(AT, "${place.x},${place.y}")
+        private fun keep() = pill().let { UiPrefs(ctx).set(AT, "${it.x},${it.y}") }
 
         fun close() { life.currentState = Lifecycle.State.DESTROYED; runCatching { wm.removeViewImmediate(view) } }
 
         companion object {
+            /** Android would slide a window to its new place by itself, which shows the pill beside its place for a moment when the window gets larger. */
+            private fun still(p: WindowManager.LayoutParams) {
+                if (Build.VERSION.SDK_INT >= 34) p.setCanPlayMoveAnimation(false)
+                // the same before Android 14, where the flag had no public name; without it the pill only slides a little
+                else runCatching { WindowManager.LayoutParams::class.java.getField("privateFlags").let { it.setInt(p, it.getInt(p) or 0x40) } }
+            }
+
             /** Null when Android refuses it, for example because the permission went a moment ago. */
             fun open(ctx: Context): Window? = Window(ctx).let { w -> runCatching { w.begin(); w }.getOrNull() }
         }

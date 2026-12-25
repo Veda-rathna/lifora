@@ -3,7 +3,7 @@ name: Phone app
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['app/**', 'shared/**', 'phone/**', 'gradle/**', '*.gradle.kts', '.github/workflows/phone.yml']
+    paths: ['app/**', 'shared/**', 'phone/**', 'ios/**', 'gradle/**', '*.gradle.kts', '.github/workflows/phone.yml']
 permissions:
   contents: read
 concurrency:
@@ -24,3 +24,20 @@ jobs:
       - name: What was found
         if: failure()
         run: cat app/build/audit/*.tsv || true
+  # Linux can check all of the iPhone's Kotlin, only not put the app together: a draft hears here, without a Mac, that its code does not fit the iPhone
+  iphone-code:
+    name: The iPhone's code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: gradle
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-linux-${{ hashFiles('gradle/libs.versions.toml') }}
+      - run: ./gradlew :ios:kit:compileKotlinIosArm64 :ios:compileTestKotlinIosArm64

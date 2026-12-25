@@ -1025,6 +1025,12 @@ Order of sections on the page (top → bottom):
 - Computer: "Set a PIN" / "Change the PIN" (4 to 12 digits, waits after 5 wrong tries); "Forgot PIN?" on the lock page signs out, or erases this computer when there is no Google Drive.
 - "Hide" in the menu of every task and habit, with Undo. "Show them" (asks first) lists what is hidden; "Show again" brings it back.
 
+### 8.8b AI assistants (`AssistantSettings`, computer app only, not in the web app)
+- Switch "Let AI assistants use Lifora" (off at first; off stops all at once).
+- Connect / Remove for Claude, ChatGPT and Gemini (through Google Antigravity), with since when and last used; after Connect a box says the last step in that app.
+- What they may use: "Tasks and habits" (on), "Add money entries" (off), "Read money" (off).
+- What they did: every look and change of 30 days, Undo on each change, "Undo all from today". More than 10 changes in a minute ask first.
+
 ### 8.9 App (`AppSettings`)
 - "Quick guide" desc "A short tour of Lifora" → "Show guide" (sets guideDone=false, guideStep=0, fires `lifora:guide` → §10).
 - Install row: label "Installed on this device" / "Install Lifora"; desc installed "Works offline"; iOS "In Safari, tap Share, then Add to Home Screen"; canInstall "Opens full screen and works offline"; else "In your browser menu, choose Install app or Add to Home Screen". Button "Install" (only when canInstall) → ask "Install Lifora on this device?" / "It opens in its own window, works offline and gets a home screen icon. Next, your browser shows its own small box to confirm. Choose **Install**." / ok "Continue" / cancel "Not now" → `install()`. (Native app: row not needed; always "installed".)
@@ -1086,6 +1092,7 @@ Sample data (`sampleState()`): a deterministic believable person — onboarded=t
 | taskReminders | [0] | Settings › Task reminders |
 | subReminders | [7, 1] | Settings › Bill reminders |
 | dismissedWarranty | [] | legacy; migrated to renewals `notRenewing` in normalize (state.ts) |
+| myName | – (the Google account's name) | Settings › the name on top (not in the web app) |
 | onboarded | false | set true by sampleState; read by guide |
 | lastBackup | – | set by "Download backup" |
 | lastExport | – | set by backup / Excel / PDF downloads; drives backup reminder notification |

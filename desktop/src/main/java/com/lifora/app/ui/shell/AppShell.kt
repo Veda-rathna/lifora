@@ -38,15 +38,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuOpen
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -90,9 +85,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
+import com.lifora.app.assist.Assistants
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
-import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Offline
 import com.lifora.app.model.User
 import com.lifora.app.platform.BackHandler
@@ -156,7 +151,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     val context = platformContext
     val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope, context).also { SideMenu.load(it.prefs) } }
     SideEffect { if (app.user != user) app.user = user }
-    DisposableEffect(app) { handle.app = app; onDispose { if (handle.app === app) handle.app = null } }
+    DisposableEffect(app) { handle.app = app; Assistants.attach(app, context.filesDir); onDispose { Assistants.detach(app); if (handle.app === app) handle.app = null } }
     val entry by nav.currentBackStackEntryAsState()
     val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
     SideEffect { app.tab = tab }
@@ -188,8 +183,12 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
                         }
                         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             val pending by app.store.pending.collectAsState()
-                            val note = syncNote(app)
-                            AnimatedContent(if (snackbar.currentSnackbarData != null) Offline.Bar.NONE else note, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentAlignment = Alignment.BottomCenter, label = "sync") { SyncPill(it, pending) }
+                            val message = snackbar.currentSnackbarData != null
+                            val note = syncNote(app, message)
+                            // saving and saved stand above the message about the edit; "Offline" waits until the message is gone
+                            AnimatedContent(if (message && note == Offline.Bar.OFFLINE) Offline.Bar.NONE else note, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentAlignment = Alignment.BottomCenter, label = "sync") {
+                                Box(Modifier.padding(bottom = if (message && it != Offline.Bar.NONE) 8.dp else 0.dp)) { SyncPill(it, pending) }
+                            }
                             SnackbarHost(snackbar) { d -> MessagePill(d) }
                         }
                     }
@@ -208,7 +207,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
 }
 
 /**
- * Everything one click away: add and search on top, the pages, and at the bottom notifications, settings and where the data is. Closed it shows icons
+ * Everything one click away: add and search on top, the pages, and at the bottom where the data is, notifications and settings. Closed it shows icons
  * only; [t] goes from 0 (closed) to 1 (open). The icons stay where they are on the way, the names come in beside them.
  */
 @Composable
@@ -237,9 +236,9 @@ private fun SideBar(app: AppController, tab: Tab, t: Float, rail: Dp, floating: 
                 Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).height(1.dp).background(c.line))
                 for (p in Place.TILES) SideItem(p.icon, p.label, t, start, on = tab == p.tab && app.showing == p) { pick { app.open(p) } }
             } }
+            DriveLine(app, t, start) { pick { app.open(Place.SETTINGS) } }
             SideItem(Icons.Outlined.Notifications, "Notifications", t, start, on = tab == Tab.NOTIFICATIONS, count = unread) { pick { app.go(Tab.NOTIFICATIONS) } }
             SideItem(Icons.Outlined.Settings, "Settings", t, start, on = tab == Tab.SETTINGS) { pick { app.open(Place.SETTINGS) } }
-            DriveLine(app, t, start) { pick { app.open(Place.SETTINGS) } }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(c.line))
     }
@@ -271,17 +270,8 @@ private fun MenuButton(t: Float, start: Dp, onClick: () -> Unit) {
 /** Where the data is and whether it is safe there; a click opens Settings. */
 @Composable
 private fun DriveLine(app: AppController, t: Float, start: Dp, onClick: () -> Unit) {
-    val status by app.store.status.collectAsState()
-    val offline = isOffline(app)
-    val (icon, text) = when {
-        status == SyncStatus.PHONE -> Icons.Outlined.Computer to "On this computer"
-        offline -> Icons.Outlined.CloudOff to "Offline"
-        status == SyncStatus.SIGN_IN -> Icons.Outlined.WarningAmber to "Sign in again"
-        status == SyncStatus.ERROR -> Icons.Outlined.WarningAmber to "Not saved to Drive"
-        status == SyncStatus.SAVED -> Icons.Outlined.CloudDone to "Saved in Drive"
-        else -> Icons.Outlined.CloudSync to "Saving to Drive"
-    }
-    SideItem(icon, text, t, start, quiet = true, tint = if (status == SyncStatus.SIGN_IN || status == SyncStatus.ERROR) Lc.warn else Lc.muted, onClick = onClick)
+    val s = saveState(app)
+    SideItem(s.icon, s.text, t, start, quiet = true, tint = if (s.trouble) Lc.warn else Lc.muted, onClick = onClick)
 }
 
 @Composable

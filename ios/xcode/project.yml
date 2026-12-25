@@ -6,8 +6,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.5.0"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.6.0"
+    CURRENT_PROJECT_VERSION: "7"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
@@ -56,6 +56,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.lifora.app
             CFBundleURLSchemes: [lifora]
+        # to see whether Google Calendar is there and reminds
+        LSApplicationQueriesSchemes: [googlecalendar]
         # the focus timer in the Dynamic Island and on the lock screen; it needs no right from Apple, so a free account can sign it
         NSSupportsLiveActivities: true
         NSFaceIDUsageDescription: Lifora opens with Face ID when you turn its lock on.

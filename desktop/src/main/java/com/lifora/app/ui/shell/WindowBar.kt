@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -84,11 +85,22 @@ private fun Strip(f: WindowFrame, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(f.height).then(if (f.kind == Kind.WINDOWS) Modifier else Modifier.movesWindow(f))) {
         val shown = if (LocalWindowInfo.current.isWindowFocused) Lc.ink else Lc.faint
         when (f.kind) {
-            Kind.WINDOWS -> Row(Modifier.align(Alignment.TopEnd)) { for (b in FrameButton.entries) WindowsButton(b, f, shown) }
-            Kind.LINUX -> Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (b in FrameButton.entries) LinuxButton(b, f, shown) }
-            else -> {}
+            Kind.WINDOWS -> Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.onSizeChanged { f.extra = it.width }) { UpdateButton(22.dp, Modifier.padding(end = 6.dp)) }
+                for (b in FrameButton.entries) WindowsButton(b, f, shown)
+            }
+            Kind.LINUX -> Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { UpdateButton(22.dp); for (b in FrameButton.entries) LinuxButton(b, f, shown) }
+            // beside the three buttons of the Mac
+            else -> UpdateButton(20.dp, Modifier.align(Alignment.CenterStart).padding(start = 80.dp))
         }
     }
+}
+
+/** "Update", beside the minimise button, only while there is a newer Lifora (Updates.kt). */
+@Composable
+private fun UpdateButton(height: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val v = Updates.found ?: return
+    Box(modifier) { Tip(updateName(v)) { UpdatePill(v, height) } }
 }
 
 /** Dragging moves the window, a double click makes it as large as the screen or small again. */

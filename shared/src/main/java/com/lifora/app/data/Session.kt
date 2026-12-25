@@ -72,8 +72,14 @@ class Session(
     var calendar: CalendarSync? = null
         private set
 
+    /** Which reminders come from Google Calendar on this device. */
+    val rings = GoogleRings(context)
+
     /** Lifora has a calendar in Google: signing in again must ask for that permission as well. */
     val usesCalendar: Boolean get() = (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
+
+    /** Told when the person signed out (true) or erased everything (false), for what a device keeps beside the data. */
+    var onGone: (signedOut: Boolean) -> Unit = {}
 
     /** True once after an update from the old, account-based Lifora: the app then says where the data is now. */
     var justMoved: Boolean
@@ -95,7 +101,7 @@ class Session(
     /** Changes reach Google Calendar a few seconds after the last edit, once they are saved in Drive; [sync] looks after the rest. */
     @OptIn(FlowPreview::class)
     private fun watchCalendar(s: StateStore, email: String) {
-        val c = CalendarSync(s, openCalendar({ google.calendarToken(email) }, { google.forget(it) }))
+        val c = CalendarSync(s, openCalendar({ google.calendarToken(email) }, { google.forget(it) }), rings)
         calendar = c
         calendarWatch?.cancel()
         calendarWatch = scope.launch { s.state.drop(1).debounce(CALENDAR_DELAY_MS).collect { c.run() } }
@@ -166,12 +172,13 @@ class Session(
     suspend fun signOut(force: Boolean = false): Boolean {
         val s = _auth.value as? Auth.SignedIn ?: return true
         if (!force && (s.user.email.isEmpty() || !sync())) return false
-        calendarWatch?.cancel(); calendar = null
+        calendarWatch?.cancel(); calendar = null; rings.clear()
         s.store.clearCache()
         files.clear()
         drive = null
         old.forget(s.user)
         google.leave()
+        onGone(true)
         prefs.edit().clear().apply()
         deviceFile.delete()
         _auth.value = Auth.SignedOut
@@ -185,6 +192,7 @@ class Session(
         files.clear()
         s.store.update(CalendarSync::removeAll)
         s.store.erase(fresh())
+        onGone(false)
         calendar?.let { c -> scope.launch { c.run() } }
     }
 

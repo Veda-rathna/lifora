@@ -34,7 +34,9 @@ Actions, as `LIFORA_GOOGLE_IOS_CLIENT_ID`. It is no secret (every copy of the ap
 | `ios/xcode` | Swift, and `project.yml`, from which [XcodeGen](https://github.com/yonaskolb/XcodeGen) makes the Xcode project. |
 
 - **Checking the code needs no Mac:** `./gradlew :ios:compileTestKotlinIosArm64` compiles all of the Kotlin on Linux and Windows too. Do that after every change in `shared/` or `phone/`.
-- **Building needs one:** the GitHub workflow "iPhone app" runs the tests of the rules on a simulator, walks through the app and takes pictures (artifact `pictures`), and makes the `.ipa`.
+- **Building needs one:** the GitHub workflow "iPhone app" runs the tests of the rules on a simulator, walks through the app and takes pictures (artifacts `pictures-pages` and `pictures-rest`), and makes the `.ipa`.
+  The app is built once; two Macs then walk through it at the same time (`.github/iphone/walk.sh`). A new test in `WalkTest.swift` runs by itself in the group `rest`. Start it with `start()`, because each Mac
+  begins with an empty iPhone. When GitHub runs all this: [BUILD.md](BUILD.md), "Tests on GitHub".
 - **Reminders** are handed to the iPhone in advance (`PhoneNotes`), two weeks and at most 60: an iPhone gives an app no sure time to work while it is closed.
 - **Widgets** read one file the app writes (`PhoneWidgets`, `Snapshot.swift`), seven days ahead. They only open the app, they do not tick.
 - **The focus timer** is a Live Activity (`FocusActivity.swift`, iOS 16.2): in the Dynamic Island from iPhone 14 Pro on, on the lock screen of the others. It is started by the app itself, not by

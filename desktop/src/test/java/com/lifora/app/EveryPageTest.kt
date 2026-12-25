@@ -23,6 +23,7 @@ import com.lifora.app.ui.theme.contrast
 import com.lifora.app.ui.track.PROGRESS
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -34,7 +35,7 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     for ((id, _) in MONEY_VIEWS) if (id != "overview") add("money-$id" to { it.go(Tab.MONEY, id) })
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
-    for (p in SPage.entries) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
+    for (p in SPage.shown) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
     add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenOpen = true })
     add("locked" to { AppLock.lock() })
     // one asset, account and group opened from their lists
@@ -49,25 +50,28 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
 
 /**
  * The rules of docs/ARCHITECTURE.md, "Every page is checked", on every page of the computer app, in a usual and in a small window
- * and on a light page. What is found is in build/pages-*.txt, with LIFORA_PAGE_PICTURES=1 the pictures are build/shots/page-*. The phone's half is EveryPageTest in app/.
+ * and on a light page. LIFORA_PAGES=money,add opens only the pages with these words in their name (tools/quick-check). What is found is in build/pages-*.txt, with LIFORA_PAGE_PICTURES=1 the pictures are build/shots/page-*. The phone's half is EveryPageTest in app/.
  */
 class EveryPageTest {
     private val found = LinkedHashSet<String>()
 
-    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun back() { AppLock.open(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
+    @Before fun pin() { waitingUpdate(); Dates.clock = { LocalDate.of(2026, 12, 18) } }
+    @After fun back() { noUpdate(); AppLock.open(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
 
     @Test fun usualWindow() = check("usual", 1240, 820)
     @Test fun smallWindow() = check("small", 720, 520)
     @Test fun lightPage() = check("light", 1240, 820) { Appearance.set(it.prefs, Shade.LIGHT) }
 
     private fun check(size: String, w: Int, h: Int, before: (AppController) -> Unit = {}) {
+        val only = System.getenv("LIFORA_PAGES")?.split(",")?.filter { it.isNotBlank() }.orEmpty()
+        val places = everyPlace().filter { (name, _) -> only.isEmpty() || only.any { name.contains(it, ignoreCase = true) } }
+        assertTrue("no page is called $only", places.isNotEmpty())
         Shot(w, h).use { s ->
             s.onUi { before(s.app) }
             // one task and one habit are hidden, so their page has something to show
             s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = st.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) } }
             val look = Look(s)
-            for ((name, go) in everyPlace()) {
+            for ((name, go) in places) {
                 s.onUi { s.app.add = null; s.app.modal = null; AppLock.open(); go(s.app) }; s.quick(16)
                 if (System.getenv("LIFORA_PAGE_PICTURES") != null) s.save("page-$size-$name")
                 look.controls { n, words -> control(name, n, words, w) }

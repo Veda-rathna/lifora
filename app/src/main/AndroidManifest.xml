@@ -13,10 +13,15 @@
     <!-- exact reminder times when the person allows "Alarms and reminders"; without it alarms are inexact. USE_EXACT_ALARM is not requested -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- installs new versions of Lifora itself (platform/Updater.kt), once the person allowed it; from Android 12 on without a question each time. Not in the Play Store's version (src/play) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- to see whether Google Calendar is there and reminds (data/GoogleRings) -->
+        <package android:name="com.google.android.calendar" />
     </queries>
 
     <application
@@ -61,6 +66,8 @@
 
         <receiver android:name=".notify.ReminderReceiver" android:exported="false" />
         <receiver android:name=".notify.FocusReceiver" android:exported="false" />
+        <!-- Android tells it how the installation of a new version went -->
+        <receiver android:name=".platform.UpdateReceiver" android:exported="false" />
         <receiver android:name=".notify.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
