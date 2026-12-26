@@ -15,12 +15,21 @@ class SettingsMapTest {
     @Test fun everyOptionIsWhereTheSearchSays() = Shot(1240, 620).use { s ->
         for (o in OPTIONS) {
             s.onUi { s.app.go(Tab.SETTINGS, SettingFound(o.page, o.label).focus) }; s.quick(6)
-            if (o.page == null) { assertTrue("the account", Look(s).find("Account and overview") != null); continue }
+            if (o.page == null) { assertTrue("the account", Look(s).find("Your name in Lifora") != null || Look(s).find("Add your name") != null); continue }
             // the page scrolls there by itself, after a moment
             fun there() = Look(s).find(o.label)?.let { it.height > 0 && it.top >= 0 && it.bottom <= 620 } == true
             var tries = 0
             while (!there() && tries++ < 40) s.quick(3)
             assertTrue("${o.page.label} has no \"${o.label}\" in sight", there())
+        }
+    }
+
+    /** Beside the list of pages the first page holds the account alone; without the list its cards are the only way to the pages. */
+    @Test fun everyPageIsOfferedOnce() {
+        for ((w, h) in listOf(1600 to 1400, 800 to 1400, 700 to 2000)) Shot(w, h).use { s ->
+            s.onUi { s.app.open(Place.SETTINGS) }; s.settle(); s.save("settings-once-$w")
+            // the bell of the app itself says how many are unread
+            for (p in SPage.shown) assertEquals("${p.label} at $w", 1, Look(s).buttons().count { it.name.startsWith(p.label) && "unread" !in it.name })
         }
     }
 
