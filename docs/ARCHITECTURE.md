@@ -318,6 +318,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   Done (Done/Archived).
 - Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has
   a line that says what it is for (`about`), and the first one, How to use Lifora, says what each page of the app is for (`Place.about`) and opens it.
+  A page is offered once: where the list of pages stands at the left (a computer window with room), the first page holds the account alone; elsewhere its cards are that list.
   A link opens a page with its key as focus, for example `tab=settings&focus=backup`; `backup:Erase all data` also scrolls to that option and marks it (`Modifier.found`).
 - The search on top of Settings finds options by name and by other words people use (`OPTIONS`, for one kind of device `DEVICE_OPTIONS`); the search over everything finds them by name.
   A new option goes into that list, onto the page of its subject, and gets a line under its name when the name does not say it all.
