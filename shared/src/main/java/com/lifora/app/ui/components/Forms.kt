@@ -122,7 +122,7 @@ internal fun FlowRowScope.FormFooter(
     SideEffect { enter?.save = onPrimary.takeIf { primaryEnabled } }
     val second = secondaryLabel != null && onSecondary != null
     val tight = screen().screenWidthDp < 340 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
-    if (!primaryEnabled && missing != null) Text(missing, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End)
+    if (!primaryEnabled && missing != null) MissingLine(missing)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (second) GhostButton(secondaryLabel!!, onSecondary!!, danger = secondaryDanger)
         Spacer(Modifier.weight(1f))
@@ -130,6 +130,11 @@ internal fun FlowRowScope.FormFooter(
         PrimaryButton(primaryLabel, onPrimary, enabled = primaryEnabled)
     }
 }
+
+/** What is still needed before the main button works, above the buttons of a form. */
+@Composable
+internal fun MissingLine(text: String) =
+    Text(text, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End)
 
 /** Label above, control, then a hint (muted) or an error (red) below. Like the web Field. */
 @Composable

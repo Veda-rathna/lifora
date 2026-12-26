@@ -293,12 +293,12 @@ Order of content (top to bottom):
    sub line: "Buffer used" (task in buffer per `bufferState`) / "Overdue" / "Task" / item detail, " · <amount>", " · <relative date>",
    " · Pushed N times" (≥2 pushes); critical reason line. Tap → open item (task → `go('tasks',id)`; subscription/income/budget →
    `go('money',id)`; maintenance → `go('assets', assetId)`; others → `go('assets', id)`).
-   Actions — touch devices: ⋯ menu "Snooze until tomorrow", "Snooze 3 days", "Snooze 1 week" (hidden for warranty/budget), "Edit" (open item),
+   Actions — touch devices: ⋯ menu, for a task `TaskMenu`, else "Snooze until tomorrow", "Snooze 3 days", "Snooze 1 week" (hidden for warranty/budget), "Edit" (open item),
    <done label>; mouse: clock icon popup (Tomorrow / In 3 days / In 1 week) + check icon.
    Done label by kind: maintenance "Record service", subscription "Keep" (trial) / "Paid", warranty "Dismiss", income "Received",
-   budget "View", waiting follow-up "Got it", else "Done".
+   budget "View", waiting follow-up "No longer waiting", else "Done".
    Done effects:
-   - follow-up (`key` starts with `waiting:`): clear `task.waiting`; toast "Got it, back on your lists" / Undo.
+   - follow-up (`key` starts with `waiting:`): clear `task.waiting`; toast "Back on your lists" / Undo.
    - task: `completeTask(task, today)`; toast "Done. Next occurrence scheduled." (recurring) or "Marked done" / Undo (`undoComplete`);
      then `notifyDone` → toast "Now you can start: <title> (+N more)" when it unblocked tasks.
    - maintenance: opens RecordServiceModal (§7.6).
@@ -338,14 +338,8 @@ Hidden if nothing planned. Text: over → "Next 7 days: <h> more than your free 
 Button "Spread it" → Auto-plan (§1.8). Bar = planned / (planned+free).
 
 ### 2.6 BriefCard (src/pages/Brief.tsx; right panel "Today"; lib `dailyBrief`, `completeTask`, `checkIn`)
-- Evening = after 17:00. If the Today sheet was already seen today and it is not evening: compact card "Your day", "<N> left"
-  (+ " · <money> left this month" if briefMoney on and income exists), link "Full summary".
-- Full: kicker "Your day" / "What's left today"; meta "D of T done" · "N min focus".
-  Empty: "All done for today. Rest well." (evening) / "Nothing planned yet. Pick something from your tasks."
-  "Schedule" (timed items; evening only those not ended; first 4 + "N more"/"Show less"); each row time, title, check button (`completeTask`, toast "Marked done").
-  "Tasks": "N due today" → `go('tasks')`; "N overdue" / "Plan them into the next 3 days" → Auto-plan(taskIds=overdue, days=3).
-  "Habits left": first 3 with check-in button (`checkIn`), "N more" → `go('track')`.
-  "Bills this week" (morning only): first 3 (date/"Today", label, "Autopay", amount), "N more" → `go('money','bills')`.
+- The app shows here only what Home itself does not: "Your day so far" with Tasks and Habits ("D of T done", a bar each), focus time, and
+  "Habits left" (first 6 with check-in button, "N more"). The day's tasks and bills stand on Home beside it.
   Button "Full summary" → Today sheet.
 
 ---
@@ -384,8 +378,9 @@ Done = status done; Archived = status archived.
   "Starts after: <title> (+N more)".
 - Pill: "Paused" (plan paused) / "Buffer used" / "Overdue".
 - Tap row → TaskForm (edit).
-- ⋯ "More actions for <title>" (not in Inbox): "Skip to next" (active recurring; `completeTask(..., {skipped:true})`, toast "Skipped to next occurrence");
-  "Waiting for…" (opens WaitingDialog) / "Got it" (clear waiting; toast "Got it, back on your lists" / Undo) — only if `canWait`;
+- ⋯ "More actions for <title>": `TaskMenu` (ui/tasks/TaskMenu.kt), the same on Tasks, Home, the summary and the hidden ones: "Tomorrow", "Pick date" (`TaskFlow.putOff`), "Edit",
+  "Done with details", "Hide", "Delete" (Undo); "Skip to next" (active recurring; `completeTask(..., {skipped:true})`, toast "Skipped to next occurrence");
+  "Waiting for…" (opens WaitingDialog) / "No longer waiting" (clear waiting; toast "Back on your lists" / Undo) — only if `canWait`;
   "Bring back" (Someday tab; `bringBack`: undated → inbox); "Reopen" (done → active); "Archive" (toast "Archived" / Undo); "Restore" (archived → active).
 - Inbox rows show **InboxTools** (src/pages/Inbox.tsx; lib `sortToDate`, `setArea`, `sortToSomeday`, `doneSorting`):
   "Today" (dueDate today, leaves inbox; toast "Sorted" / Undo), "Pick date" (inline DateInput → same), area select (placeholder "Area"; keeps it in inbox),
@@ -605,7 +600,7 @@ Custom: From/To DateInputs (default last 30 days).
 
 ### 5.3 Overview
 - Empty (no income and no spend in range): TIPS `money-overview` "Nothing here yet" / "Add your salary and what you spend, and this page shows where your money goes." / "Petrol 500" / "Add expense".
-- Stat cards: "Income", "Spent", "Saved"/"Overspent", "Savings rate" ring + "%" (tone ok ≥20%, warn ≥0, over <0).
+- Stat cards: "Income", "Spent", "Left"/"Overspent" with "N% of income" (tone ok ≥20%, warn ≥0, over <0).
 - "Cash flow, last 6 months": paired bars income/spending per month, legend "Income", "Spending"; empty "No income or spending in the last 6 months yet."
 - "Where the money went": donut of the categories with their amounts and percentages (Android and computer; bars on the web); empty "No spending in this period."
 - "Next 30 days": merged expected income (+) and upcoming obligations (−), first 10 by date; empty "No bills or income due in the next 30 days."
@@ -744,11 +739,11 @@ lib: `groupBalances`, `settleUp`, `groupTotal`, `myGroupShare`, `memberSummary`,
 ### 5.15 Trading (src/pages/Trading.tsx `TradingView`, `TradeForm`, `CloseForm`, `PriceForm`)
 lib: `tradeStats`, `tradePnl`, `tradeReturn`, `closeTrade`, `invested`, `isOpen` (ledger.ts). Markets: Stocks, F&O, Crypto, Forex, Commodity, Mutual fund, Other.
 - Empty: TIPS `money-trading` title "No trades yet", text "Keep a journal of your trades in stocks, F&O or crypto. Add the buy, then close it when you sell, to see your profit and win rate.", example "Bought 10 Infosys at 1,450", button "New trade".
-- Stats: "Booked profit" (±; "N closed trade(s)"), "On paper" ("N open · <invested> invested · N without a price"), "Win rate" ("N%"/"—"; "W won, L lost"), "Charges paid".
+- Stats: "Closed trades" (±; "N closed trade(s)"), "Open trades" ("N open · <invested> invested · N without a price"), "Win rate" ("N%"/"—"; "W won, L lost"), "Charges paid".
 - Filter tabs "Open (N)" | "Closed (N)" | "All" (default Open if any open, else All). Sorted newest (entry date for open, exit for closed).
 - Row: "<SYMBOL> Buy|Sell" (+ "Open" tag in All), "<qty> at <price> · now <last>" / " · out <exit>", "<market> · <date> · <strategy>"; P&L ± or invested amount + "%"/"invested";
   open rows: "Price" → PriceForm, "Close" → CloseForm. Empty filtered: "No open trades." / "No closed trades yet."
-- Insights (if any closed): "Booked profit by month" bars (last 12; up/down); "How you trade": "Average win", "Average loss", "Best trade", "Worst trade", "Profit factor (won ÷ lost)" ("No losses" when ∞);
+- Insights (if any closed): "Profit of closed trades by month" bars (last 12; up/down); "How you trade": "Average win", "Average loss", "Best trade", "Worst trade", "Profit factor (won ÷ lost)" ("No losses" when ∞);
   "By symbol" (top 3 + bottom 2; "N trade(s)").
 - Footer hint "Prices are what you type in; Lifora does not fetch live prices. Profit is after the charges you enter."
 - **TradeForm** ("New trade"/"Edit trade"): "Symbol or name" placeholder "e.g. RELIANCE, NIFTY 24500 CE, BTC" (saved upper-case); "Direction" "Buy (long)" | "Sell (short)"; market chips;

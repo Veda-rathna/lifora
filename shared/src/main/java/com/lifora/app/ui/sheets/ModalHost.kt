@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
 
-/** Shows the global sheet for `LocalApp.current.modal` (search, quick add, today summary, auto-plan) and the "This keeps slipping" offer. */
+/** Shows the global sheet for `LocalApp.current.modal` (search, quick add, today summary, auto-plan) what a task's menu opened, and the "This keeps slipping" offer. */
 @Composable
 fun ModalHost() {
     val app = LocalApp.current
@@ -17,5 +17,6 @@ fun ModalHost() {
         is ShellModal.Quick -> QuickSheet(m.text, close)
         is ShellModal.AutoPlan -> AutoPlanSheet(m.taskIds, m.days, close)
     }
+    com.lifora.app.ui.tasks.TaskAskHost()
     app.pushOffer?.let { PushOfferSheet(it) { app.pushOffer = null } }
 }

@@ -18,6 +18,17 @@ object TaskFlow {
     fun snoozeTask(t: Task, until: String, at: String = nowIsoString()): Task =
         t.copy(snoozedUntil = until, pushes = (t.pushes ?: emptyList()) + Push(t.dueDate ?: Dates.today(), until, at, "snooze"))
 
+    /**
+     * "Tomorrow" and "Pick date" in the menu of a task: a task that waits for someone gets a new follow-up day, one that repeats keeps its days and is left
+     * alone until [to], any other one moves to [to] and off the unsorted ones.
+     */
+    fun putOff(t: Task, to: String, at: String = nowIsoString()): Task = when {
+        t.waiting != null -> t.copy(waiting = t.waiting.copy(followUp = to))
+        t.recurrence != null && !t.dueDate.isNullOrEmpty() && t.inbox != true -> snoozeTask(t, to, at)
+        t.inbox == true -> Inbox.sortToDate(t, to)
+        else -> moveTask(t, to, if (to == Dates.addDays(Dates.today(), 1)) "tomorrow" else "edit", at).copy(snoozedUntil = null, someday = null)
+    }
+
     fun pushCount(t: Task): Int = t.pushes?.size ?: 0
 
     /** T7: open blockers (active, non-recurring tasks this one waits on). */

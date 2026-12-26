@@ -31,7 +31,7 @@ class ArrangeTest {
 
     /** Every tile, in walls of many shapes, held over many places: the order settles, or the tiles would jump back and forth under a finger that rests. */
     @Test fun aFingerThatRestsLetsTheTilesRest() {
-        val r = java.util.Random(7)
+        val r = kotlin.random.Random(7)
         repeat(1500) {
             val heights = List(4 + r.nextInt(6)) { listOf(60, 90, 140, 220, 320, 420)[r.nextInt(6)] }
             val columns = 1 + r.nextInt(3); val held = r.nextInt(heights.size).toString()

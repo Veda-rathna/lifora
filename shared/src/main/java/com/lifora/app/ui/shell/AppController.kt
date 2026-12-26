@@ -93,6 +93,9 @@ class AppController(
     /** The look, colours, tiles and other choices this device has in common with the person's other ones. */
     val choices = SharedChoices(prefs, context?.prefs(CalPrefs.FILE), user.id) { Appearance.load(prefs); tiles.load(); focus.loadSaved() }
 
+    /** What the menu of a task opened over the page (its form, a date, who it waits for), or null. */
+    var taskAsk by mutableStateOf<com.lifora.app.ui.tasks.TaskAsk?>(null)
+
     /** The task the "This keeps slipping" sheet is about, or null. */
     var pushOffer by mutableStateOf<com.lifora.app.model.Task?>(null)
 

@@ -63,7 +63,7 @@ internal fun buildMonthReportPdf(st: State, month: String, ref: String = Dates.t
         grey.textSize = 10f; page.canvas.drawText("Made on ${Dates.nice(ref, true)}", m, y + 8, grey); y += 22
         bold.textSize = 9f
         table(listOf("Summary", "Amount"), buildList {
-            add(listOf("Income", cur.full(r.income))); add(listOf("Spent", cur.full(r.spent))); add(listOf("Saved", cur.full(r.income - r.spent)))
+            add(listOf("Income", cur.full(r.income))); add(listOf("Spent", cur.full(r.spent))); add(listOf(if (r.income >= r.spent) "Left" else "Overspent", cur.full(Math.abs(r.income - r.spent))))
             if (r.netWorth != null) add(listOf("Net worth", cur.full(r.netWorth)))
         }, listOf(m + 4, 340f), setOf(1))
         heading("Spending by category")

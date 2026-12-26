@@ -55,8 +55,6 @@ fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingVal
     val state = appState()
     val ref = Dates.today()
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
-    var completeId by rememberSaveable { mutableStateOf<String?>(null) }
-    var waitId by rememberSaveable { mutableStateOf<String?>(null) }
     val stepsOpen = remember { mutableStateListOf<String>() }
     val paused = state.plans.filter { it.paused }.map { it.id }.toSet()
     val crit = remember(state, ref) { Critical.criticalTasks(state, ref).associate { it.task.id to it.reasons.firstOrNull() } }
@@ -83,8 +81,6 @@ fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingVal
                 t, tab, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id), areaLabel = "",
                 stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) }, onOpen = { editId = t.id },
                 onDone = { app.finishAsking(t) },
-                onDetails = { app.whenFree(t) { completeId = t.id } },
-                onWait = { waitId = t.id },
             )
         }
         if (s.openTasks.size > 8 && !all) item { ListRow("Show all", onClick = { all = true }, amount = "${s.openTasks.size}", amountColor = Lc.muted) }
@@ -96,6 +92,4 @@ fun AreaPage(areaId: String, onBack: () -> Unit, pad: PaddingValues = PaddingVal
         }
     }
     state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }
-    state.tasks.find { it.id == waitId }?.let { WaitingDialog(it) { waitId = null } }
-    state.tasks.find { it.id == completeId }?.let { CompleteModal(it) { completeId = null } }
 }

@@ -35,7 +35,7 @@ fun PushOfferSheet(task: Task, onClose: () -> Unit) {
             GhostButton("Keep it", onClose)
         }
     }) {
-        Text("${task.title} has been pushed ${task.pushes?.size ?: 0} times. What would help?", style = MaterialTheme.typography.bodyLarge)
+        Text("${task.title} has been moved ${task.pushes?.size ?: 0} times. What would help?", style = MaterialTheme.typography.bodyLarge)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             PrimaryButton("Break into steps", { open() }, Modifier.fillMaxWidth())
             SecondaryButton("Mark waiting", { open() }, Modifier.fillMaxWidth())

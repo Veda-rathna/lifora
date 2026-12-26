@@ -84,7 +84,7 @@ internal fun TradeForm(trade: Trade?, onClose: () -> Unit) {
         if (closed) {
             AmountField(t.exitPrice, { t = t.copy(exitPrice = it) }, label = if (long) "Sell price" else "Buy back price", currency = cur)
             DateField(t.exitDate, { v -> if (v != null) t = t.copy(exitDate = v) }, label = "Closed on", min = t.entryDate, max = today())
-        } else AmountField(t.lastPrice, { t = t.copy(lastPrice = it) }, label = "Price now (optional)", hint = "To see profit on paper. Update it any time.", currency = cur)
+        } else AmountField(t.lastPrice, { t = t.copy(lastPrice = it) }, label = "Price now (optional)", hint = "To see your profit so far. Update it any time.", currency = cur)
         if (preview != null) ResultLine("Profit after charges: ${signed(preview, cur)}", preview)
         LTextField(t.strategy ?: "", { t = t.copy(strategy = it) }, label = "Setup (optional)", placeholder = "e.g. Breakout, swing")
         LTextField(t.notes ?: "", { t = t.copy(notes = it) }, label = "Notes (optional)", placeholder = "Why you took it, what you learnt")
@@ -142,6 +142,6 @@ internal fun PriceForm(trade: Trade, onClose: () -> Unit) {
         app.toast("Price updated"); onClose()
     }, saveEnabled = price != null && price != 0.0, missing = "Add the price now") {
         AmountField(price, { price = it }, label = "Price now", hint = "Lifora does not fetch live prices", currency = cur)
-        if (pnl != null) ResultLine("On paper: ${signed(pnl, cur)} (${pctText(Ledger.tradeReturn(trade.copy(lastPrice = price)))})", pnl)
+        if (pnl != null) ResultLine("So far: ${signed(pnl, cur)} (${pctText(Ledger.tradeReturn(trade.copy(lastPrice = price)))})", pnl)
     }
 }

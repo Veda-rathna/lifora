@@ -24,6 +24,8 @@ import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.LocalFormEnter
+import com.lifora.app.ui.components.MissingLine
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SelectField
@@ -47,6 +49,7 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
     var a by remember { mutableStateOf(account?.copy(balance = shown) ?: Account(Ids.uid(), if (kind == "cash") "Wallet cash" else "", kind, 0.0, Dates.today(), false, createdAt = Dates.today())) }
     val ok = a.name.trim().isNotEmpty()
     TSheet(if (account != null) "Edit account" else "New account", onClose, footer = {
+        if (!ok) MissingLine("Add a name")
         if (account != null) {
             GhostButton("Delete", {
                 scope.launch {
@@ -64,7 +67,7 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
             })
         }
         Spacer(Modifier.weight(1f))
-        GhostButton("Cancel", onClose)
+        GhostButton("Cancel", LocalFormEnter.current?.leave ?: onClose)
         PrimaryButton("Save", {
             val named = a.copy(name = a.name.trim())
             // a new figure, date or side starts the count again; a new name alone leaves the balance as it is

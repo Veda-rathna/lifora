@@ -204,7 +204,7 @@ private fun weekMinutes(state: State): Int {
     return state.focusSessions.filter { LocalDay.of(it.start) >= from }.sumOf { it.minutes }
 }
 
-private val KINDS = listOf(Focus.TIMER to "Timer", Focus.POMODORO to "Pomodoro", Focus.FLOW to "Flowtime")
+private val KINDS = listOf(Focus.TIMER to "Timer", Focus.POMODORO to "Pomodoro", Focus.FLOW to "Count up")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
