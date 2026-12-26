@@ -25,7 +25,7 @@ import java.time.LocalDate
 @Config(sdk = [35])
 class DriveShots {
     @Before fun pin() { com.lifora.app.domain.Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun unpin() { com.lifora.app.domain.Dates.clock = { LocalDate.now() } }
+    @After fun unpin() { com.lifora.app.domain.Dates.clock = { LocalDate.now() }; com.lifora.app.ui.theme.Appearance.load(com.lifora.app.ui.shell.UiPrefs(null)) }
 
     private fun settings(name: String, shown: SyncStatus) {
         for (d in Device.entries) {
@@ -49,7 +49,10 @@ class DriveShots {
         Harness.shoot(d, "after_update") { com.lifora.app.ui.shell.AppShell(session, Harness.user.copy(email = ""), st) }
     } }
 
-    @Test fun first() { for (d in Device.entries) Harness.shoot(d, "first_screen") { LoginScreen(Harness.session()) } }
+    /** A new installation starts flat. */
+    private fun flat() = com.lifora.app.ui.theme.Appearance.set(com.lifora.app.ui.shell.UiPrefs(null), com.lifora.app.ui.theme.Look.FLAT)
+    @Test fun first() { flat(); for (d in Device.entries) Harness.shoot(d, "first_screen") { LoginScreen(Harness.session()) } }
+    @Test fun firstLook() { flat(); for (d in Device.entries) { val st = Harness.store(com.lifora.app.domain.StateRules.emptyState()); Harness.shoot(d, "first_look") { com.lifora.app.ui.login.LookStep(st) } } }
     @Test fun firstProblem() {
         val e = com.lifora.app.data.PlayGoogleAccess.explain(10, null).message
         for (d in Device.entries) Harness.shoot(d, "first_screen_problem") { LoginScreen(Harness.session(), e) }

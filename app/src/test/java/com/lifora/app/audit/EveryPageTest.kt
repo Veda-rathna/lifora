@@ -1,5 +1,10 @@
 package com.lifora.app.audit
 
+import com.lifora.app.ui.login.LookStep
+import com.lifora.app.ui.login.LoginScreen
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
@@ -113,8 +118,11 @@ class EveryPageTest {
         val store = Harness.store(Sample.sampleState().let { s -> s.copy(tasks = s.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = s.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) }, true)
         val session = Harness.session()
         Harness.online()
-        rule.setContent { LiforaTheme { LockGate(session) { AppShell(session, Harness.user, store) } } }
-        rule.waitForIdle(); closeAll()
+        // the two pages before the app, then the app
+        var start by mutableStateOf("First start")
+        rule.setContent { LiforaTheme { when (start) { "First start" -> LoginScreen(session); LOOK_STEP -> LookStep(store); else -> LockGate(session) { AppShell(session, Harness.user, store) } } } }
+        for (p in listOf("First start", LOOK_STEP)) { rule.runOnUiThread { start = p }; rule.waitForIdle(); if (wanted(p)) look(p) }
+        rule.runOnUiThread { start = "" }; rule.waitForIdle(); closeAll()
         bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         if (wanted("Home")) look("Home")
         if (wanted("Add")) step("Add") {
@@ -140,6 +148,7 @@ class EveryPageTest {
     /** The last section tab, which opens the ones that have no room. */
     private val MORE = listOf("More sections", "All money pages")
 
+    private val LOOK_STEP = "First start, the look"
     private fun wanted(name: String) = ONLY == null || ONLY.any { name.contains(it, ignoreCase = true) }
 
     /** One place: all its sections, the two sides some of them have, and what its add button opens. */

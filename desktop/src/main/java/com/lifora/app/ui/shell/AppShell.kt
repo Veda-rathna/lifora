@@ -136,6 +136,8 @@ object SideMenu {
     val shown: Boolean get() = if (small) over else open
 
     fun load(prefs: UiPrefs) { open = prefs.get(KEY) == "open"; over = false }
+    /** On a new installation, so the names of the pages are seen before their signs are known. */
+    fun startOpen(prefs: UiPrefs) = prefs.set(KEY, "open")
     fun toggle(prefs: UiPrefs) { if (small) over = !over else { open = !open; prefs.set(KEY, if (open) "open" else null) } }
 }
 

@@ -228,7 +228,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
                 "accounts" -> item("accounts") { AccountsView(at.open, { accountId = it }) }
                 "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }, columns) }
-                "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, budCols)
+                "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, { editing = Editing.Budget(null) }, budCols)
                 "bills" -> billsItems(state, ref, editBill, { app.add = AddKind.BILL }, columns, { id -> state.tasks.find { it.id == id }?.let { editing = Editing.Bill(it) } })
                 "repeats" -> repeatItems(state, ref, editBill, { app.add = AddKind.REPEAT }, columns)
                 "subs" -> subsItems(state, ref, { editing = Editing.Sub(it) }, { app.add = AddKind.SUB }, columns)

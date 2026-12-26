@@ -24,7 +24,7 @@ Settings, About and updates. One press downloads, checks and installs it. Data a
 
 ## What's new
 After every update, however it came, "What's new in Lifora" shows once what changed (`ui/shell/WhatsNew.kt`): all versions since the last one read on this device. It waits for the lock and for open forms, comes
-again until it is closed, and says nothing where Lifora is new. Settings > What's new keeps the notes of every version. The words are in `data/ReleaseNotes.kt`, part of the app, so no connection is needed.
+again until it is closed, and says nothing where Lifora is new. Settings > About and updates keeps the notes of every version. The words are in `data/ReleaseNotes.kt`, part of the app, so no connection is needed.
 
 ## When publishing
 - A new version number needs its notes at the top of `data/ReleaseNotes.kt`, or WhatsNewTest fails.

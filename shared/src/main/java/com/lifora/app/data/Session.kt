@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -118,6 +119,9 @@ class Session(
 
     /** "Use without Google": the data stays on this phone. */
     fun startOnPhone() { if (user == null) { val u = User(Ids.uid(), ""); save(u); open(u) } }
+
+    /** A backup file on a new device: the data stays on this device with everything that was in the file ([raw] is checked already, BackupFile.readRaw). */
+    fun startFromBackup(raw: JsonObject) { if (user == null) { startOnPhone(); (_auth.value as? Auth.SignedIn)?.store?.replaceRaw(raw) } }
 
     /**
      * Connects the Google account [token] belongs to: signs in on a new phone, adds Google Drive to data that was only on this phone, or renews

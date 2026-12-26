@@ -57,6 +57,7 @@ import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Offline
+import com.lifora.app.domain.Sample
 import com.lifora.app.model.Category
 import com.lifora.app.model.Settings
 import com.lifora.app.platform.APP_VERSION
@@ -210,13 +211,13 @@ private fun AboutSettings() {
         ActionRow("Privacy policy", { runCatching { web.openUri(PRIVACY) } }, desc = "What Lifora keeps, and where")
         DeviceLastRows()
     }
+    News()
 }
 
 @Composable
 private fun SettingsPage(page: SPage) {
     when (page) {
         SPage.GUIDE -> GuidePage()
-        SPage.NEWS -> NewsPage()
         SPage.NOTIFY -> NotifySettings()
         SPage.PLANNING -> PlanSettings()
         SPage.GOOGLE_CALENDAR -> GoogleCalendarSettings()
@@ -358,6 +359,14 @@ private fun BackupSection(onExport: (String) -> Unit) {
     }
     SHead("Start again")
     SCard {
+        if (Sample.has(state)) ActionRow("Remove sample data", {
+            app.scope.launch {
+                if (app.ask("Remove the sample data?", "Everything that came with \"Try with sample data\" goes, also what you changed in it. What you added yourself stays. This cannot be undone.", ok = "Remove sample", danger = true)) {
+                    app.update(Sample::remove)
+                    app.toast("Sample data removed")
+                }
+            }
+        }, desc = "Keeps everything you added yourself. Asks first")
         ActionRow("Erase all data", {
             app.scope.launch {
                 if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in Lifora is erased from this $DEVICE." else "Everything in Lifora is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The Lifora calendar in Google Calendar goes too.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {

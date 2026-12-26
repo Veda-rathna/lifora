@@ -48,6 +48,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Goals
+import com.lifora.app.domain.Guide
 import com.lifora.app.domain.Inbox
 import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.domain.money
@@ -259,9 +260,9 @@ private fun HomeBody() {
         val collapsed = narrow && sections.size > 2 && !more
         val further = sections.map { (k, show) -> k to @Composable { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { show() } } }
         if (IS_COMPUTER) {
-            MoveWall("home", blocks, 1, gap = Space.sm, bare = true)
-            if (further.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth()) { MoveWall("home-further", further, if (maxWidth >= 1080.dp) 3 else if (maxWidth >= 640.dp) 2 else 1, bare = true) }
-        } else MoveWall("home", blocks + further, 1, gap = Space.sm, bare = true, most = if (collapsed) blocks.size + 2 else Int.MAX_VALUE)
+            MoveWall("home", Guide.homeOrder(state, blocks), 1, gap = Space.sm, bare = true)
+            if (further.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth()) { MoveWall("home-further", Guide.homeOrder(state, further), if (maxWidth >= 1080.dp) 3 else if (maxWidth >= 640.dp) 2 else 1, bare = true) }
+        } else MoveWall("home", Guide.homeOrder(state, blocks + further), 1, gap = Space.sm, bare = true, most = if (collapsed) blocks.size + 2 else Int.MAX_VALUE)
         if (!IS_COMPUTER && narrow && sections.size > 2) SecondaryButton(if (more) "Show less" else "Show more", {
             more = !more; app.prefs.set("home-more", if (more) "1" else "0")
         }, Modifier.fillMaxWidth().padding(top = Space.sm))

@@ -346,7 +346,10 @@ class TapThroughTest {
     }
 
     @Test fun `the page stays put when the connection goes and comes back`() {
-        Harness.online(); start(synced = false)
+        Harness.online()
+        // a new installation has its first look written down and passes it on as soon as the data is in Drive, which would be one more thing to save here
+        com.lifora.app.ui.shell.UiPrefs(rule.activity).set("look", null)
+        start(synced = false)
         fun status(s: com.lifora.app.data.SyncStatus, waiting: Int) {
             fun <T> set(name: String, v: T) { @Suppress("UNCHECKED_CAST") (com.lifora.app.data.StateStore::class.java.getDeclaredField(name).apply { isAccessible = true }.get(store) as kotlinx.coroutines.flow.MutableStateFlow<T>).value = v }
             rule.runOnUiThread { set("_pending", waiting); set("_status", s) }

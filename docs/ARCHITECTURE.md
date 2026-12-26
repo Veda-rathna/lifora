@@ -297,12 +297,27 @@ How a sum splits (spending by category, income by source, what is owned) is a `D
 - A limit that is being used up (a budget, a goal) is a bar, not a donut. Parts that can be negative, or that overlap, are no donut either.
 - Pictures of all of them: `./gradlew :app:recordRoborazziDebug --tests '*DonutShots*'`, and `DonutTest` for the computer.
 
+## The first start
+
+`ui/login/Setup.kt`. Every app calls `Setup.begin` once at its start, after `Appearance.load`. Only a new installation (nobody signed in, no look saved, no release notes read) goes this way:
+
+1. `LoginScreen`: what Lifora is, then Google Drive, only this device, or a backup file (`Session.startFromBackup`).
+2. `SetupGate` keeps the app behind the page `LookStep` (the same `LookChoices` as in Settings) until "Open Lifora" is pressed, also after a restart. Data from Google Drive or a file brings its look along, and the page
+   starts with that. The choice made here never goes to the person's other devices: `Setup.finish` notes in the data what they never chose. Later choices are shared as usual (`SharedChoices`).
+3. The app opens with the guide (`GuideHost`): currency, what to track, the first thing, reminders. What the person wants to track puts those sections of Home first (`Guide.homeOrder`), until they move the tiles.
+   The guide goes on when anything at all was added (`Guide.entries`).
+
+On a computer the menu starts open for a new installation. `Sample.sampleState` keeps the ids of everything it made (`settings.sampleIds`), and Settings > Backup and export > Remove sample data takes away exactly that.
+People who took the sample before that list existed do not see the row.
+
 ## Looks and colours
 
 Settings > Themes and colours: three themes (`Look` in the code: Glass, Flat, Lines), each dark and light or following the device (`Shade`), an optional main colour (`Accent`) and a page that is plain or a
 gradient (`Appearance.gradient`). `ui/theme/Looks.kt`.
 
-- A look is only a set of `LiforaColors`. The one people start with, Glass in the dark, is `LiforaColors()` itself. Shapes and places are the same in every look.
+- A look is only a set of `LiforaColors`. Glass in the dark is `LiforaColors()` itself. Shapes and places are the same in every look.
+- A new installation starts with Flat, dark, without a colour. Where no look is saved it is Glass: that is what people had who never chose one, so an update changes nothing for them. `Setup` below
+  writes Flat down for a new installation.
 - All three are grey until the person picks a main colour, which then colours everything, words and lines too (`tinted` in `ui/theme/Tint.kt`). Each part takes the hue but stays as
   light as it was (`dyed`), so what could be read before can still be read. Grey, black and white have no hue and leave the page grey.
 - Gradient: two lights behind the page (`glowA`, `glowB`), in the main colour and in the one beside it on the wheel (`beside`). Plain: no lights, and a little more of the colour in the page itself. Until the person
@@ -338,6 +353,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has
   a line that says what it is for (`about`), and the first one, How to use Lifora, is a guide to read: lessons of numbered steps (`GuidePage.kt`), never rows that open pages.
   Words between `**` in a lesson are the names on the screen; `GuideTextTest` looks each one up in the code, so rename both together.
+  The release notes (`News`) are the last part of About and updates.
   A page is offered once: where the list of pages stands at the left (a computer window with room), the first page holds the account alone; elsewhere its cards are that list.
   A link opens a page with its key as focus, for example `tab=settings&focus=backup`; `backup:Erase all data` also scrolls to that option and marks it (`Modifier.found`).
 - The search on top of Settings finds options by name and by other words people use (`OPTIONS`, for one kind of device `DEVICE_OPTIONS`); the search over everything finds them by name.

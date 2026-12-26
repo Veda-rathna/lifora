@@ -50,8 +50,8 @@ private val PERIOD_LABEL = linkedMapOf("week" to "Weekly", "month" to "Monthly",
 
 // ---------- list (5.6) ----------
 
-internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, cols: Int) {
-    item("bud-suggest-host") { SuggestHost(state.budgets.isEmpty()) }
+internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, onNew: () -> Unit, cols: Int) {
+    item("bud-suggest-host") { SuggestHost(state, onNew) }
     if (state.budgets.isEmpty()) return
     val sorted = state.budgets.sortedByDescending { Finance.budgetInfo(state, it).pct }
     item("bud-wall") { MoveWall("budgets", sorted.map { b -> b.id to { BudgetCard(b, state, onEdit) } }, cols, gap = Space.sm, across = Space.md, lines = true) }
@@ -61,11 +61,13 @@ internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, 
 
 /** The empty state or the "Budgets" heading with its menu; owns the suggest sheet. */
 @Composable
-private fun SuggestHost(empty: Boolean) {
+private fun SuggestHost(state: State, onNew: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    if (empty) {
+    if (state.budgets.isEmpty()) {
         val tip = Tips.TIPS.getValue("money-budgets")
-        EmptyState(tip.title, tip.text, tip.example, "Set up from my spending", { open = true }, tipIcon(tip.icon))
+        // Lifora can only suggest after a full month of spending; until then the button makes a budget by hand
+        val known = remember(state.manualExpenses, state.tasks, state.subscriptions) { Finance.suggestBudgets(state).rows.isNotEmpty() }
+        EmptyState(tip.title, tip.text, tip.example, if (known) "Set up from my spending" else tip.actionLabel, if (known) ({ open = true }) else onNew, tipIcon(tip.icon))
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CardTitle("Budgets", Modifier.weight(1f))
         MoreMenu("More for budgets", listOf(MoreItem("Set up from my spending", Icons.Outlined.AutoFixHigh, { open = true })))

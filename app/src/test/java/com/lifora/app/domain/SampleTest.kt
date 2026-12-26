@@ -105,4 +105,20 @@ class SampleTest {
         assertEquals(a.habits.map { it.log }, b.habits.map { it.log })
         assertEquals(a.tasks.first { it.title == "Morning walk" }.history.map { it.skipped to it.actualMin }, b.tasks.first { it.title == "Morning walk" }.history.map { it.skipped to it.actualMin })
     }
+
+    /** "Remove sample data" takes all of the sample and nothing of the person's. */
+    @Test fun canBeTakenAwayAgain() {
+        val s = Sample.sampleState()
+        assertTrue(Sample.has(s))
+        val empty = Sample.remove(s)
+        assertFalse(Sample.has(empty)); assertTrue(Guide.isEmptyAccount(empty)); assertEquals(StateRules.emptyState().templates, empty.templates)
+        assertEquals(StateRules.emptyState().copy(settings = empty.settings), empty)
+
+        val mine = s.tasks.first().copy(id = "mine", title = "Wash the bike", assetId = s.assets.first().id, goalId = s.goals.first().id, sample = null)
+        val spent = s.manualExpenses.first().copy(id = "spent", accountId = s.accounts.first().id)
+        val left = Sample.remove(s.copy(tasks = s.tasks + mine, manualExpenses = s.manualExpenses + spent))
+        assertEquals(listOf(mine.copy(assetId = null, goalId = null, planId = null, blockedBy = null)), left.tasks.map { it.copy(accountId = mine.accountId) })
+        assertEquals(listOf(spent.copy(accountId = null)), left.manualExpenses)
+        assertEquals("nothing to do without a sample", left, Sample.remove(left))
+    }
 }

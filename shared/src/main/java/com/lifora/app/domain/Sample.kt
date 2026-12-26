@@ -382,10 +382,49 @@ object Sample {
             Goal(uid(), "Pay off the bike loan", "#f2b134", done = true, doneAt = addDays(t, -3), areaId = "money", createdAt = addMonths(t, -8)),
             Goal(learn, "Get better at AutoCAD", "#a78bfa", areaId = "growth", createdAt = addMonths(t, -2)),
         )
-        return s.copy(
+        val all = s.copy(
             assets = assets, schedules = schedules, tasks = tasks, plans = listOf(plan), templates = templates, habits = habits, focusSessions = focusSessions, reviews = reviews,
             subscriptions = subscriptions, incomes = linkedIncomes, received = linkedReceived, manualExpenses = linkedExpenses, transfers = transfers, budgets = budgets, people = people, groups = groups,
             trades = trades, accounts = accounts, netWorthSnaps = netWorthSnaps, renewals = renewals, savingsGoals = savingsGoals, goals = goals,
+        )
+        val usual = ids(StateRules.emptyState()).toSet()
+        return all.copy(settings = all.settings.copy(sampleIds = ids(all).filter { it !in usual }))
+    }
+
+    /** The ids of everything a person can add. */
+    private fun ids(s: State): List<String> = s.tasks.map { it.id } + s.assets.map { it.id } + s.schedules.map { it.id } + s.subscriptions.map { it.id } + s.incomes.map { it.id } +
+        s.manualExpenses.map { it.id } + s.received.map { it.id } + s.budgets.map { it.id } + s.plans.map { it.id } + s.habits.map { it.id } + s.focusSessions.map { it.id } +
+        s.savingsGoals.map { it.id } + s.people.map { it.id } + s.groups.map { it.id } + s.trades.map { it.id } + s.reviews.map { it.id } + s.renewals.map { it.id } +
+        s.accounts.map { it.id } + s.transfers.map { it.id } + s.netWorthSnaps.map { it.id } + s.goals.map { it.id } + s.templates.map { it.id }
+
+    fun has(s: State): Boolean = !s.settings.sampleIds.isNullOrEmpty()
+
+    /**
+     * The data without the sample. What the person added stays, also when it named something of the sample (a task for the sample's bike): only that link goes.
+     * A service schedule goes with its asset, as when the asset is deleted.
+     */
+    fun remove(s: State): State {
+        val gone = s.settings.sampleIds.orEmpty().toSet()
+        if (gone.isEmpty()) return s
+        fun String?.left() = this?.takeIf { it !in gone }
+        return s.copy(
+            tasks = s.tasks.filter { it.id !in gone }.map { t ->
+                t.copy(accountId = t.accountId.left(), assetId = t.assetId.left(), goalId = t.goalId.left(), planId = t.planId.left(), blockedBy = t.blockedBy?.filter { it !in gone }?.ifEmpty { null })
+            },
+            assets = s.assets.filter { it.id !in gone }, schedules = s.schedules.filter { it.id !in gone && it.assetId !in gone },
+            subscriptions = s.subscriptions.filter { it.id !in gone }.map { it.copy(accountId = it.accountId.left()) },
+            incomes = s.incomes.filter { it.id !in gone }.map { i -> i.copy(accountId = i.accountId.left(), receipts = i.receipts.map { it.copy(accountId = it.accountId.left()) }) },
+            manualExpenses = s.manualExpenses.filter { it.id !in gone }.map { it.copy(accountId = it.accountId.left()) },
+            received = s.received.filter { it.id !in gone }.map { it.copy(accountId = it.accountId.left()) },
+            budgets = s.budgets.filter { it.id !in gone }, plans = s.plans.filter { it.id !in gone },
+            habits = s.habits.filter { it.id !in gone }.map { it.copy(goalId = it.goalId.left()) }, focusSessions = s.focusSessions.filter { it.id !in gone },
+            savingsGoals = s.savingsGoals.filter { it.id !in gone }.map { it.copy(accountId = it.accountId.left()) },
+            people = s.people.filter { it.id !in gone }, groups = s.groups.filter { it.id !in gone }, trades = s.trades.filter { it.id !in gone },
+            reviews = s.reviews.filter { it.id !in gone }, renewals = s.renewals.filter { it.id !in gone }.map { it.copy(assetId = it.assetId.left()) },
+            accounts = s.accounts.filter { it.id !in gone }, transfers = s.transfers.filter { it.id !in gone }, netWorthSnaps = s.netWorthSnaps.filter { it.id !in gone },
+            goals = s.goals.filter { it.id !in gone }.map { it.copy(savingsGoalId = it.savingsGoalId.left()) }, templates = s.templates.filter { it.id !in gone },
+            notifications = s.notifications.filter { it.ref.id !in gone },
+            settings = s.settings.copy(sampleIds = null),
         )
     }
 }

@@ -1,0 +1,98 @@
+package com.lifora.app
+
+import com.lifora.app.core.toJson
+import com.lifora.app.data.Session
+import com.lifora.app.domain.Sample
+import com.lifora.app.model.Choice
+import com.lifora.app.model.State
+import com.lifora.app.platform.PlatformContext
+import com.lifora.app.ui.login.Setup
+import com.lifora.app.ui.shell.SharedChoices
+import com.lifora.app.ui.shell.SideMenu
+import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.shell.WhatsNew
+import com.lifora.app.ui.theme.Accent
+import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.Look
+import com.lifora.app.ui.theme.Shade
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.nio.file.Files
+
+/** The first start of a new installation: where the data is, then the look, then the app. And that nobody who had Lifora before loses their look to it. */
+class SetupTest {
+    @After fun back() { UiPrefs(null).let { Appearance.load(it) }; if (Setup.waiting) fresh().let { (ctx, s) -> UiPrefs(ctx).set("setup", "done"); Setup.begin(UiPrefs(ctx), s) } }
+
+    private fun <T> onUi(f: () -> T): T { var r: Result<T>? = null; java.awt.EventQueue.invokeAndWait { r = runCatching(f) }; return r!!.getOrThrow() }
+    private fun fresh() = PlatformContext(Files.createTempDirectory("lifora").toFile()).let { it to onUi { Session(it) } }
+    /** What Main does at a start. */
+    private fun begin(ctx: PlatformContext, s: Session) = UiPrefs(ctx).let { p -> Appearance.load(p); Setup.begin(p, s).also { if (it) SideMenu.startOpen(p) } }
+    private fun Shot.press(name: String) = Look(this).buttons().first { it.name == name }.box.center.let { click(it.x.toInt(), it.y.toInt()) }
+    private fun Shot.sees(text: String) = Look(this).words().any { text in it }
+
+    @Test fun asksForTheLookBeforeTheAppOpens() {
+        val (ctx, session) = fresh()
+        assertTrue(begin(ctx, session))
+        assertEquals(listOf(Look.FLAT, Shade.DARK, null, false), listOf(Appearance.look, Appearance.shade, Appearance.accent, Appearance.gradient))
+        Shot(state = null, ctx = ctx, session = session, menu = false).use { s ->
+            s.save("setup-1-data"); assertTrue(s.sees("in one place")); assertTrue(s.sees("Do you have a backup?"))
+            s.press("Use without Google")
+            assertTrue(s.sees("Make Lifora yours")); assertNull("the app is not open yet", s.handle.app); s.save("setup-2-look")
+            s.press("Teal"); s.press("Light"); s.save("setup-2-look-light")
+        }
+        // closed there: the next start asks again and keeps what was picked
+        val again = onUi { Session(ctx) }
+        assertFalse(begin(ctx, again)); assertTrue(Setup.waiting); assertEquals(Accent.TEAL, Appearance.accent)
+        Shot(state = null, ctx = ctx, session = again, menu = false).use { s ->
+            assertTrue(s.sees("Make Lifora yours")); assertEquals("what was picked stays", Accent.TEAL, Appearance.accent)
+            s.press("Open Lifora"); s.save("setup-3-guide")
+            assertTrue(s.sees("Welcome to Lifora")); assertTrue("the names in the menu show", s.onUi { SideMenu.open })
+        }
+        assertFalse(begin(ctx, onUi { Session(ctx) })); assertFalse("asked once", Setup.waiting)
+        assertEquals(listOf(Look.FLAT, Shade.LIGHT), listOf(Appearance.look, Appearance.shade))
+    }
+
+    @Test fun whoHadLiforaBeforeKeepsTheLook() {
+        val (ctx, session) = fresh()
+        UiPrefs(ctx).set(WhatsNew.SEEN, "1.11.0") // signed out, never chose a theme
+        assertFalse(begin(ctx, session)); assertFalse(Setup.waiting); assertEquals(Look.GLASS, Appearance.look)
+        val (ctx2, s2) = fresh(); onUi { s2.startOnPhone() }
+        assertFalse(begin(ctx2, s2)); assertFalse(Setup.waiting); assertEquals(Look.GLASS, Appearance.look)
+    }
+
+    private fun restored(data: State): Triple<PlatformContext, Session, Session.Auth.SignedIn> {
+        val (ctx, session) = fresh(); begin(ctx, session)
+        onUi { session.startFromBackup(data.toJson()) }
+        return Triple(ctx, session, session.auth.value as Session.Auth.SignedIn)
+    }
+
+    @Test fun aBackupBringsItsLookAndItsData() {
+        val (ctx, session, a) = restored(Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true), choices = listOf(Choice("look.accent", "teal"))) })
+        assertTrue(a.store.state.value.tasks.isNotEmpty())
+        Shot(state = null, ctx = ctx, session = session, menu = false).use { s ->
+            assertTrue(s.sees("the look you had before")); s.save("setup-2-look-from-backup")
+            assertEquals(listOf(Look.GLASS, Accent.TEAL), listOf(Appearance.look, Appearance.accent))
+            s.press("Open Lifora"); assertFalse(s.sees("Welcome to Lifora")); assertTrue(s.onUi { s.app.state.tasks.isNotEmpty() })
+        }
+    }
+
+    /** The other device never chose a look. What is picked here must not go to it. */
+    @Test fun theOtherDeviceKeepsItsLook() {
+        val (ctx, _, a) = restored(Sample.sampleState())
+        val here = UiPrefs(ctx); val there = UiPrefs(null)
+        assertFalse(Setup.arrived(here, a.store.state.value)); assertEquals(Look.FLAT, Appearance.look)
+        onUi {
+            Appearance.setAccent(here, Accent.PINK); Setup.finish(here, a.store)
+            SharedChoices(here, null, "a") {}.compare(a.store, true)
+            SharedChoices(there, null, "b") {}.compare(a.store, true)
+        }
+        assertNull(there.get("look")); assertNull(there.get("look.accent")); assertEquals("flat", here.get("look")); assertEquals("pink", here.get("look.accent"))
+        // from then on a new choice goes to both, as the switch in Settings says
+        onUi { Appearance.setAccent(here, Accent.BLUE); SharedChoices(here, null, "a") {}.compare(a.store, true); SharedChoices(there, null, "b") {}.compare(a.store, true) }
+        assertEquals("blue", there.get("look.accent"))
+    }
+}
