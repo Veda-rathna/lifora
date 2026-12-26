@@ -100,7 +100,7 @@ avoids Maven Central's rate limits on busy networks.
 LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*ReadmeShots*'   # the screens, about a minute
 LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --tests '*GoogleCalendarShots*' --tests '*UpdateShots*'   # Settings > Google Calendar, the Update button
 LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*ReadmeShots*'          # the computer pages
-./gradlew :desktop:test --tests '*FocusWindowTest.pictures' --tests '*UpdateTest*'   # the floating timer, the Update button
+./gradlew :desktop:test --tests '*FocusWindowTest.pictures' --tests '*UpdateTest*' --tests '*AssistTest*'   # the floating timer, the Update button, AI assistants
 for l in glass-dark-teal-gradient flat-light-pink-plain lines-dark-green-plain glass-light-purple-gradient flat-dark-orange-plain lines-dark-blue-gradient; do   # Home in the three themes
   LIFORA_LOOK=$l LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --no-build-cache --tests '*ReadmeShots.home'; done
 node tools/readme-images/compose.cjs                                          # frames them, writes docs/screenshots/*.webp
