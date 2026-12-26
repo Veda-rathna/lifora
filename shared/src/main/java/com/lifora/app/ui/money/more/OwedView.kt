@@ -161,7 +161,7 @@ internal fun PersonForm(onClose: () -> Unit, onSaved: ((String) -> Unit)? = null
         onClose()
         id?.let { onSaved?.invoke(it) }
     }
-    AddSheet("Add money owed", onClose, save, saveEnabled = ok) {
+    AddSheet("Add money owed", onClose, save, saveEnabled = ok, missing = if (name.isBlank()) "Add a person" else "Add an amount") {
         Segmented(listOf(true to "They owe me", false to "I owe them"), owesMe, { owesMe = it })
         LTextField(name, { name = it }, label = "Person", placeholder = "e.g. Ravi",
             hint = if (match != null) "Already in your list (${balanceText(match.name, Ledger.personBalance(match), cur)}). This adds to it." else null)
@@ -200,13 +200,13 @@ internal fun EntryForm(person: MoneyPerson, entry: PersonEntry?, startKind: Stri
         app.toast(if (entry != null) "Saved" else "${ENTRY_LINE[kind]} ${fmtMoney(amount, cur)}")
         onClose()
     }
-    AddSheet(if (entry != null) "Edit entry" else person.name, onClose, save, saveEnabled = ok,
+    AddSheet(if (entry != null) "Edit entry" else person.name, onClose, save, saveEnabled = ok, missing = "Add an amount",
         deleteLabel = if (entry != null) "Delete" else null,
         onDelete = if (entry != null) ({
             scope.launch {
                 if (!app.ask("Delete this entry?", ok = "Delete", danger = true)) return@launch
-                app.update { st -> st.copy(people = st.people.map { p -> if (p.id == person.id) p.copy(entries = p.entries.filter { it.id != entry.id }) else p }) }
-                app.toast("Entry deleted"); onClose()
+                app.delete("Entry deleted") { st -> st.copy(people = st.people.map { p -> if (p.id == person.id) p.copy(entries = p.entries.filter { it.id != entry.id }) else p }) }
+                onClose()
             }
         }) else null) {
         SelectField(KINDS.map { it to ENTRY_LABEL.getValue(it) }, kind, { kind = it }, label = "Type")
@@ -227,11 +227,11 @@ internal fun PersonEdit(person: MoneyPerson, onClose: () -> Unit, onDeleted: () 
     AddSheet("Edit person", onClose, {
         app.update { st -> st.copy(people = st.people.map { if (it.id == person.id) it.copy(name = name.trim(), dueDate = due?.ifEmpty { null }, note = note.trim().ifEmpty { null }) else it }) }
         app.toast("Saved"); onClose()
-    }, saveEnabled = name.isNotBlank(), deleteLabel = "Delete", onDelete = {
+    }, saveEnabled = name.isNotBlank(), missing = "Add a name", deleteLabel = "Delete", onDelete = {
         scope.launch {
             if (!app.ask("Delete ${person.name}?", "All their entries are deleted too.", ok = "Delete", danger = true)) return@launch
-            app.update { st -> st.copy(people = st.people.filter { it.id != person.id }) }
-            app.toast("${person.name} deleted"); onDeleted()
+            app.delete("${person.name} deleted") { st -> st.copy(people = st.people.filter { it.id != person.id }) }
+            onDeleted()
         }
     }) {
         LTextField(name, { name = it }, label = "Name")

@@ -89,7 +89,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
         if (habit != null) GhostButton("Delete", {
             app.scope.launch {
                 if (app.ask("Delete this habit?", "Its check-ins and streaks are deleted too.", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(habits = st.habits.filter { it.id != h.id }) }
+                    app.delete("Habit deleted") { st -> st.copy(habits = st.habits.filter { it.id != h.id }) }
                     onClose()
                 }
             }

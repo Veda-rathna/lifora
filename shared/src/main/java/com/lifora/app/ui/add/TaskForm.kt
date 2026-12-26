@@ -143,14 +143,13 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
     }
 
     AddSheet(
-        title = if (task != null) "Edit task" else "New task", onClose = onClose, onSave = { save() }, saveEnabled = t.title.trim().isNotEmpty(),
+        title = if (task != null) "Edit task" else "New task", onClose = onClose, onSave = { save() }, saveEnabled = t.title.trim().isNotEmpty(), missing = "Add what needs doing",
         deleteLabel = if (task != null) "Delete" else null,
         onDelete = if (task != null) ({
             scope.launch {
                 if (app.ask("Delete this task?", "Its history is deleted too.", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != t.id }, t.id)) }
-                    app.dropFiles(task.attachments)
-                app.toast("Task deleted"); onClose()
+                    app.delete("Task deleted", task.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != t.id }, t.id)) }
+                    onClose()
                 }
             }
         }) else null,
@@ -303,7 +302,7 @@ private fun SaveAsTemplate(task: Task, onClose: () -> Unit) {
         app.toast("Template saved")
         onClose()
     }
-    FormSheet("Save as template", onClose, "Save template", { save() }, name.trim().isNotEmpty()) {
+    FormSheet("Save as template", onClose, "Save template", { save() }, name.trim().isNotEmpty(), missing = "Add a template name") {
         LTextField(name, { name = it }, label = "Template name")
     }
 }

@@ -52,7 +52,7 @@ fun TemplateForm(template: TaskTemplate?, onClose: () -> Unit) {
     }
 
     AddSheet(
-        if (template != null) "Edit template" else "New template", onClose, { save() }, named,
+        if (template != null) "Edit template" else "New template", onClose, { save() }, named, missing = "Add a template name",
         deleteLabel = if (template != null) "Delete" else null,
         onDelete = if (template != null) ({ deleteTemplate(app, template, onClose) }) else null,
     ) {
@@ -84,8 +84,7 @@ fun TemplateForm(template: TaskTemplate?, onClose: () -> Unit) {
 internal fun deleteTemplate(app: AppController, tpl: TaskTemplate, onDeleted: () -> Unit = {}) {
     app.scope.launch {
         if (!app.ask("Delete \"${tpl.name}\"?", "Tasks already made from it are not changed.", ok = "Delete", danger = true)) return@launch
-        app.update { Templates.remove(it, tpl.id) }
-        app.toast("Template deleted")
+        app.delete("Template deleted") { Templates.remove(it, tpl.id) }
         onDeleted()
     }
 }

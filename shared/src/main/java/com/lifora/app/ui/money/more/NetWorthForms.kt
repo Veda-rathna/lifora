@@ -51,7 +51,7 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
             GhostButton("Delete", {
                 scope.launch {
                     if (!app.ask("Delete this account?", "What you spent and earned is kept, and so are past months in the chart.", ok = "Delete", danger = true)) return@launch
-                    app.update { st -> st.copy(accounts = st.accounts.filter { it.id != a.id }, savingsGoals = st.savingsGoals.map { if (it.accountId == a.id) it.copy(accountId = null) else it }) }
+                    app.delete("Account deleted") { st -> st.copy(accounts = st.accounts.filter { it.id != a.id }, savingsGoals = st.savingsGoals.map { if (it.accountId == a.id) it.copy(accountId = null) else it }) }
                     onClose()
                 }
             }, danger = true)
@@ -93,7 +93,7 @@ internal fun UpdateModal(account: Account, onClose: () -> Unit) {
     AddSheet("Update ${account.name}", onClose, onSave = {
         app.update { st -> st.copy(accounts = st.accounts.map { if (it.id == account.id) Accounts.withBalance(st, it, bal ?: 0.0, date) else it }) }
         app.toast("Balance updated"); onClose()
-    }, saveEnabled = bal != null) {
+    }, saveEnabled = bal != null, missing = if (account.liability) "Add the amount owed" else "Add the balance") {
         AmountField(bal, { bal = it }, label = if (account.liability) "Amount owed" else "Balance", currency = cur)
         DateField(date, { v -> if (v != null) date = v }, label = "As of", max = Dates.today())
     }
@@ -135,7 +135,7 @@ internal fun OlderFigure(onClose: () -> Unit) {
             app.update { st -> if (st.netWorthSnaps.any { it.id == id }) st.copy(netWorthSnaps = st.netWorthSnaps.map { if (it.id == id) snap else it }) else st.copy(netWorthSnaps = st.netWorthSnaps + snap) }
             app.toast("Figure saved"); onClose()
         }
-    }, saveEnabled = amt != null && !future) {
+    }, saveEnabled = amt != null && !future, missing = if (amt == null) "Add the net worth" else "Pick an earlier month") {
         Note("What you owned minus what you owed at the end of that month, as best you remember.")
         SelectField(FULL_MONTHS.mapIndexed { i, n -> (i + 1).toString() to n }, m.toString(), { m = it.toInt() }, label = "Month")
         SelectField((0 until 10).map { (year - it).toString().let { s -> s to s } }, y.toString(), { y = it.toInt() }, label = "Year")

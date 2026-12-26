@@ -25,9 +25,8 @@ fun PushOfferSheet(task: Task, onClose: () -> Unit) {
     val open = { onClose(); app.go(Tab.TASKS, task.id) }
     fun delete() = app.scope.launch {
         if (app.ask("Delete this task?", "Its history is deleted too.", ok = "Delete", danger = true)) {
-            app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != task.id }, task.id)) }
-            app.dropFiles(task.attachments)
-            app.toast("Task deleted"); onClose()
+            app.delete("Task deleted", task.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != task.id }, task.id)) }
+            onClose()
         }
     }
     SheetFrame("This keeps slipping", onClose, footer = {

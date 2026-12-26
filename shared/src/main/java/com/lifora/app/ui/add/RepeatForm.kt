@@ -55,6 +55,7 @@ fun RepeatForm(item: Subscription?, onClose: () -> Unit) {
     val paid = remember(state.manualExpenses) { state.manualExpenses.filter { it.repeatId == s.id }.sortedByDescending { it.date }.take(24) }
     AddSheet(
         title = if (item != null) "Edit repeating expense" else "New repeating expense", onClose = onClose, saveEnabled = s.name.isNotBlank() && s.amount > 0,
+        missing = if (s.name.isBlank()) "Add a name" else "Add an amount",
         onSave = {
             val out = s.copy(name = s.name.trim(), anchorDay = if (item != null && item.nextRenewal == s.nextRenewal) s.anchorDay else Engine.anchorDayOf(s.nextRenewal))
             app.update { st -> st.copy(subscriptions = st.subscriptions.replaceOrAddFirst({ it.id == out.id }, formEdit(item, out, st.subscriptions.find { it.id == out.id }))) }
@@ -64,7 +65,7 @@ fun RepeatForm(item: Subscription?, onClose: () -> Unit) {
         onDelete = {
             app.scope.launch {
                 if (app.ask("Delete this repeating expense?", "What was already spent stays in your expenses.", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(subscriptions = st.subscriptions.filter { it.id != s.id }) }; onClose()
+                    app.delete("Repeating expense deleted") { st -> st.copy(subscriptions = st.subscriptions.filter { it.id != s.id }) }; onClose()
                 }
             }
         },

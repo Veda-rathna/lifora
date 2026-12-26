@@ -107,7 +107,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
     fun remove() {
         app.scope.launch {
             if (!app.ask("Delete this goal?", "Its tasks, habits and savings goal are kept, just no longer linked.", ok = "Delete", danger = true)) return@launch
-            app.update { st ->
+            app.delete("Goal deleted") { st ->
                 st.copy(
                     goals = st.goals.filter { it.id != g.id },
                     tasks = st.tasks.map { if (it.goalId == g.id) it.copy(goalId = null) else it },

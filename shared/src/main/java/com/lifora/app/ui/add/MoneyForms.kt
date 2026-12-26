@@ -57,7 +57,7 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
     val catName = state.categories.find { it.id == e.categoryId }?.name ?: hint?.name
 
     AddSheet(
-        title = if (expense != null) "Edit expense" else "Add expense", onClose = onClose, saveEnabled = e.amount > 0,
+        title = if (expense != null) "Edit expense" else "Add expense", onClose = onClose, saveEnabled = e.amount > 0, missing = "Add an amount",
         onSave = {
             val rule = again?.copy(name = e.note?.trim()?.ifEmpty { null } ?: state.categories.find { it.id == e.categoryId }?.name ?: "Expense")
             app.update { st ->
@@ -68,9 +68,8 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
         },
         deleteLabel = if (expense != null) "Delete" else null,
         onDelete = {
-            val old = expense!!
-            app.update { st -> st.copy(manualExpenses = st.manualExpenses.filter { it.id != old.id }) }
-            app.toast("Expense deleted") { app.update { st -> st.copy(manualExpenses = listOf(old) + st.manualExpenses) } }
+            val id = expense!!.id
+            app.delete("Expense deleted") { st -> st.copy(manualExpenses = st.manualExpenses.filter { it.id != id }) }
             onClose()
         },
     ) {
@@ -140,6 +139,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
 
     AddSheet(
         title = if (income != null) "Edit income" else "Add income", onClose = onClose, saveEnabled = ok,
+        missing = if (i.name.trim().isEmpty()) "Add a name" else "Add an amount",
         onSave = {
             var out = if (repeat) i.copy(name = i.name.trim(), anchorDay = i.nextDate?.takeIf { it.isNotEmpty() }?.let { Engine.anchorDayOf(it) })
             else i.copy(name = i.name.trim(), every = null, unit = null, nextDate = null, active = false)
@@ -151,7 +151,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
         onDelete = {
             app.scope.launch {
                 if (app.ask("Delete this income?", "Its history is deleted too.", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(incomes = st.incomes.filter { it.id != i.id }) }; onClose()
+                    app.delete("Income deleted") { st -> st.copy(incomes = st.incomes.filter { it.id != i.id }) }; onClose()
                 }
             }
         },
@@ -204,7 +204,7 @@ fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMon
     val state = appState()
     var r by remember { mutableStateOf(item ?: (initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ReceivedMoney(Ids.uid(), today(), 0.0, "onetime", createdAt = today())).let { it.copy(accountId = it.accountId ?: Accounts.defaultInto(state)) }) }
     AddSheet(
-        title = if (item != null) "Edit received money" else "Add received money", onClose = onClose, saveEnabled = r.amount > 0,
+        title = if (item != null) "Edit received money" else "Add received money", onClose = onClose, saveEnabled = r.amount > 0, missing = "Add an amount",
         onSave = {
             val out = r.copy(from = r.from?.trim()?.ifEmpty { null }, note = r.note?.trim()?.ifEmpty { null })
             app.update { st -> st.copy(received = st.received.replaceOrAddFirst({ it.id == out.id }, out)) }
@@ -212,9 +212,7 @@ fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMon
         },
         deleteLabel = if (item != null) "Delete" else null,
         onDelete = {
-            val old = item!!
-            app.update { st -> st.copy(received = st.received.filter { it.id != r.id }) }
-            app.toast("Received money deleted") { app.update { st -> st.copy(received = listOf(old) + st.received) } }
+            app.delete("Received money deleted") { st -> st.copy(received = st.received.filter { it.id != r.id }) }
             onClose()
         },
     ) {
@@ -249,6 +247,7 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
     val ok = s.name.trim().isNotEmpty() && s.amount >= 0 && s.nextRenewal.isNotEmpty()
     AddSheet(
         title = if (sub != null) "Edit subscription" else "New subscription", onClose = onClose, saveEnabled = ok,
+        missing = if (s.name.trim().isEmpty()) "Add a name" else if (s.amount < 0) "Enter zero or more" else "Pick the next renewal date",
         onSave = {
             val out = s.copy(name = s.name.trim(), anchorDay = Engine.anchorDayOf(s.nextRenewal))
             app.update { st -> st.copy(subscriptions = st.subscriptions.replaceOrAddFirst({ it.id == out.id }, formEdit(sub, out, st.subscriptions.find { it.id == out.id }))) }
@@ -258,7 +257,7 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
         onDelete = {
             app.scope.launch {
                 if (app.ask("Delete this subscription?", "Its payment history is deleted too.", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(subscriptions = st.subscriptions.filter { it.id != s.id }) }; onClose()
+                    app.delete("Subscription deleted") { st -> st.copy(subscriptions = st.subscriptions.filter { it.id != s.id }) }; onClose()
                 }
             }
         },

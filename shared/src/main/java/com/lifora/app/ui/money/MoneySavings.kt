@@ -115,6 +115,7 @@ internal fun GoalForm(goal: SavingsGoal?, onClose: () -> Unit) {
     val accounts = state.accounts.filter { it.archived != true && !it.liability }
     AddSheet(
         title = if (goal != null) "Edit goal" else "New savings goal", onClose = onClose, saveEnabled = g.name.trim().isNotEmpty() && g.target > 0,
+        missing = if (g.name.trim().isEmpty()) "Say what you save for" else "Add a target",
         onSave = {
             val out = g.copy(name = g.name.trim(), deposits = if (goal == null && (start ?: 0.0) != 0.0) listOf(Payment(Ids.uid(), Dates.today(), start!!)) else g.deposits)
             app.update { st ->
@@ -127,7 +128,7 @@ internal fun GoalForm(goal: SavingsGoal?, onClose: () -> Unit) {
         onDelete = {
             app.scope.launch {
                 if (app.ask("Delete this goal?", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(savingsGoals = st.savingsGoals.filter { it.id != g.id }) }; onClose()
+                    app.delete("Savings goal deleted") { st -> st.copy(savingsGoals = st.savingsGoals.filter { it.id != g.id }) }; onClose()
                 }
             }
         },
@@ -171,7 +172,7 @@ internal fun DepositForm(goal: SavingsGoal, withdraw: Boolean, onClose: () -> Un
     var amt by remember { mutableStateOf<Double?>(null) }
     var date by remember { mutableStateOf(Dates.today()) }
     AddSheet(
-        title = "${if (withdraw) "Take out of" else "Add to"} ${goal.name}", onClose = onClose, saveEnabled = (amt ?: 0.0) != 0.0,
+        title = "${if (withdraw) "Take out of" else "Add to"} ${goal.name}", onClose = onClose, saveEnabled = (amt ?: 0.0) != 0.0, missing = "Add an amount",
         onSave = {
             val v = amt ?: return@AddSheet
             app.update { st ->
