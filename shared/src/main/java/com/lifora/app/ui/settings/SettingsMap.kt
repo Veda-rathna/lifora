@@ -33,7 +33,7 @@ internal enum class SGroup(private val text: String?) {
  * who has never opened it, and [words] are other words a person may look for ([findSettings]).
  */
 internal enum class SPage(val key: String, val label: String, val about: String, val icon: ImageVector, val group: SGroup, val words: String = "", private val computer: Boolean = false) {
-    GUIDE("guide", "How to use Lifora", "What each page does", Icons.AutoMirrored.Outlined.HelpOutline, SGroup.START, "help learn start guide tips tutorial features"),
+    GUIDE("guide", "How to use Lifora", "Learn it step by step", Icons.AutoMirrored.Outlined.HelpOutline, SGroup.START, "help learn start guide tips tutorial features"),
     NEWS("news", "What's new", "What each update brought", Icons.Outlined.NewReleases, SGroup.START, "release notes changes changelog update versions history"),
     NOTIFY("notifications", "Notifications", "Reminders and summaries", Icons.Outlined.Notifications, SGroup.DAY, "reminders alerts sound"),
     PLANNING("planning", "Planning", "Hours, breaks and days off", Icons.Outlined.Schedule, SGroup.DAY, "work hours auto-plan schedule weekend"),
@@ -68,7 +68,7 @@ internal class Option(val page: SPage?, val label: String, val words: String = "
 internal val OPTIONS: List<Option> get() = listOf(
     Option(null, "Your name", "account profile"),
     Option(null, "Google Drive", "account sync login sign in out logout cloud save devices"),
-    Option(SPage.GUIDE, "Quick guide", "tour introduction"),
+    Option(SPage.GUIDE, "First steps", "quick guide tour introduction set up again"),
     Option(SPage.NOTIFY, "Alerts on this device", "turn off on reminders permission test"),
     Option(SPage.NOTIFY, "Morning brief", "daily summary time"),
     Option(SPage.NOTIFY, "Evening nudge", "daily summary time"),

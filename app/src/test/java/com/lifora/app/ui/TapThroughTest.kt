@@ -486,7 +486,7 @@ class TapThroughTest {
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Finish early", "Use my real task lengths"),
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
             "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate asset values"),
-            "How to use Lifora" to listOf("Quick guide", "Under More", "Good to know"),
+            "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill", "First steps"),
             "Widgets and voice" to listOf("Home screen widgets", "Quick Settings buttons", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )
