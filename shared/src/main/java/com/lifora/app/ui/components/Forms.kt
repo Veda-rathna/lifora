@@ -59,7 +59,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.theme.Corners
@@ -92,8 +95,9 @@ fun FormSheet(
     onSecondary: (() -> Unit)? = null,
     secondaryDanger: Boolean = true,
     cancelLabel: String = "Cancel",
+    missing: String? = null,
     content: @Composable ColumnScope.() -> Unit,
-) = GlassForm(title, onDismiss, footer = { FormFooter(onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel) }, content = content)
+) = GlassForm(title, onDismiss, footer = { FormFooter(onDismiss, primaryLabel, onPrimary, primaryEnabled, secondaryLabel, onSecondary, secondaryDanger, cancelLabel, missing) }, asks = true, content = content)
 
 /** The inside of [FormSheet] (header, scrolling body, footer). Public so galleries and previews can show it inline. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -106,25 +110,31 @@ fun FormSheetBody(
 
 /**
  * Always one line: Delete on the left, Cancel and the main action on the right. With Delete on a tiny phone or with large
- * text Cancel is left out (the X in the header does the same).
+ * text Cancel is left out (the X in the header does the same). While the main action is off, [missing] says above it what is still needed ("Add a name").
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FlowRowScope.FormFooter(
     onDismiss: () -> Unit, primaryLabel: String, onPrimary: () -> Unit, primaryEnabled: Boolean,
-    secondaryLabel: String?, onSecondary: (() -> Unit)?, secondaryDanger: Boolean, cancelLabel: String,
+    secondaryLabel: String?, onSecondary: (() -> Unit)?, secondaryDanger: Boolean, cancelLabel: String, missing: String? = null,
 ) {
     val enter = LocalFormEnter.current
     SideEffect { enter?.save = onPrimary.takeIf { primaryEnabled } }
     val second = secondaryLabel != null && onSecondary != null
     val tight = screen().screenWidthDp < 340 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+    if (!primaryEnabled && missing != null) MissingLine(missing)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (second) GhostButton(secondaryLabel!!, onSecondary!!, danger = secondaryDanger)
         Spacer(Modifier.weight(1f))
-        if (!(second && tight)) GhostButton(cancelLabel, onDismiss)
+        if (!(second && tight)) GhostButton(cancelLabel, enter?.leave ?: onDismiss)
         PrimaryButton(primaryLabel, onPrimary, enabled = primaryEnabled)
     }
 }
+
+/** What is still needed before the main button works, above the buttons of a form. */
+@Composable
+internal fun MissingLine(text: String) =
+    Text(text, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.End)
 
 /** Label above, control, then a hint (muted) or an error (red) below. Like the web Field. */
 @Composable
@@ -158,10 +168,11 @@ fun LTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None, pill: Boolean = false,
 ) {
+    val tell = tellsForm(value)
     val box: @Composable () -> Unit = {
         InputBox(bad = error != null, pill = pill) {
             BasicTextField(
-                value, onChange, enabled = enabled, singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
+                value, { tell(it); onChange(it) }, enabled = enabled, singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
                 keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, visualTransformation = visualTransformation,
                 modifier = Modifier.fillMaxWidth().then((description ?: label)?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier),
@@ -255,6 +266,7 @@ fun SelectField(
     dots: Map<String, Color> = emptyMap(),
 ) {
     var open by remember { mutableStateOf(false) }
+    val tell = tellsForm(value)
     val shown = options.firstOrNull { it.first == value }?.second
     val box: @Composable () -> Unit = {
         InputBox(bad = error != null, onClick = { open = true }, modifier = Modifier.semantics {
@@ -268,7 +280,7 @@ fun SelectField(
         }
     }
     if (label != null) Field(label, modifier, hint, error, box) else Column(modifier) { box() }
-    if (open) OptionSheet(sheetTitle, options, value, { open = false }, dots) { onChange(it); open = false }
+    if (open) OptionSheet(sheetTitle, options, value, { open = false }, dots) { tell(it); onChange(it); open = false }
 }
 
 /** The colour of a choice, before its name. */

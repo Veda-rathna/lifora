@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import com.lifora.app.core.StateMerge
 import com.lifora.app.data.ApiError
 import com.lifora.app.data.CalendarSync
 import com.lifora.app.data.Session
@@ -91,6 +92,9 @@ class AppController(
 
     /** The look, colours, tiles and other choices this device has in common with the person's other ones. */
     val choices = SharedChoices(prefs, context?.prefs(CalPrefs.FILE), user.id) { Appearance.load(prefs); tiles.load(); focus.loadSaved() }
+
+    /** What the menu of a task opened over the page (its form, a date, who it waits for), or null. */
+    var taskAsk by mutableStateOf<com.lifora.app.ui.tasks.TaskAsk?>(null)
 
     /** The task the "This keeps slipping" sheet is about, or null. */
     var pushOffer by mutableStateOf<com.lifora.app.model.Task?>(null)
@@ -211,12 +215,26 @@ class AppController(
     }
 
     /** A short message at the bottom; with [undo] it offers an Undo button for 6 seconds. Outside the app it is Android's own, which stays when the box has closed. */
-    fun toast(msg: String, undo: (() -> Unit)? = null) {
-        if (!inApp) { systemToast(context, msg); return }
+    fun toast(msg: String, undo: (() -> Unit)? = null) = toast(msg, undo) {}
+
+    /**
+     * Deletes something: [change] takes it out of the data, [msg] says so and offers Undo, which puts back exactly what was taken out and keeps what was changed
+     * meanwhile. Its [files] go once Undo is no longer offered. Every delete uses this.
+     */
+    fun delete(msg: String, files: List<com.lifora.app.model.Attachment>? = null, change: (State) -> State) {
+        val before = state
+        update(change)
+        val after = state
+        toast(msg, { update { StateMerge.back(before, after, it) } }) { dropFiles(files) }
+    }
+
+    /** [gone] runs once the message has left without Undo being pressed. */
+    private fun toast(msg: String, undo: (() -> Unit)?, gone: () -> Unit) {
+        if (!inApp) { systemToast(context, msg); gone(); return }
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             val r = snackbar.showSnackbar(msg, actionLabel = if (undo != null) "Undo" else null, duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (r == SnackbarResult.ActionPerformed) undo?.invoke()
+            if (r == SnackbarResult.ActionPerformed) undo?.invoke() else gone()
         }
     }
 

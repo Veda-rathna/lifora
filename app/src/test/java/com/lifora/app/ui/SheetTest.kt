@@ -1,9 +1,14 @@
 package com.lifora.app.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -75,6 +80,26 @@ class SheetTest {
         rule.onNode(hasText("More sections")).performTouchInput { swipeDown(startY = 10f, endY = 1200f, durationMillis = 150) }
         rule.waitForIdle()
         assertTrue(closed)
+    }
+
+    /** A form with something in it stays when it is pushed down, and asks; an untouched one goes. */
+    @Test fun draggingAFilledFormDownAsks() {
+        rule.setContent { LiforaTheme { com.lifora.app.ui.shell.AppShell(com.lifora.app.shots.Harness.session(), com.lifora.app.shots.Harness.user, com.lifora.app.shots.Harness.store(com.lifora.app.domain.Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }), "tasks") } }
+        fun rest() { rule.waitForIdle(); rule.mainClock.advanceTimeBy(1500); rule.waitForIdle() }
+        fun there(t: String) = rule.onAllNodes(hasText(t)).fetchSemanticsNodes().isNotEmpty()
+        fun open() { rule.onAllNodes(hasContentDescription("New task") and hasClickAction()).onFirst().performClick(); rest(); assertTrue(there("New task")) }
+        fun push() { rule.onAllNodes(hasText("New task")).onLast().performTouchInput { swipeDown(startY = 10f, endY = 1400f, durationMillis = 150) }; rest() }
+        rest(); open(); push()
+        assertTrue("untouched: goes at once", !there("New task") && !there("Close without saving?"))
+        val onPage = rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().size
+        open()
+        rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[onPage].performTextInput("Call the bank"); rest()
+        push()
+        assertTrue(there("Close without saving?"))
+        rule.onNode(hasText("Keep writing")).performClick(); rest()
+        assertTrue(there("Call the bank") && there("New task"))
+        push(); rule.onNode(hasText("Close") and hasClickAction()).performClick(); rest()
+        assertTrue(!there("New task"))
     }
 
     @Test fun shortList() = check(5)

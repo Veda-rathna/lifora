@@ -90,7 +90,7 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
     }
     val suggestions = state.people.map { it.name }.filter { n -> g.members.none { it.name.lowercase() == n.lowercase() } }.take(8)
     val ok = g.name.isNotBlank() && (solo || g.members.size >= 2 || who.isNotBlank())
-    AddSheet(if (group != null) "Edit group" else "New group", onClose, saveLabel = if (group != null) "Save" else "Create group", saveEnabled = ok, onSave = {
+    AddSheet(if (group != null) "Edit group" else "New group", onClose, saveLabel = if (group != null) "Save" else "Create group", saveEnabled = ok, missing = if (g.name.isBlank()) "Add a group name" else "Add a friend", onSave = {
         val extra = if (!solo && who.isNotBlank()) who.split(SPLIT_RE).map { it.trim() }.filter { n -> n.isNotEmpty() && g.members.none { it.name.lowercase() == n.lowercase() } } else emptyList()
         val out = g.copy(name = g.name.trim(), members = if (solo) g.members.filter { it.id == Ledger.ME } else g.members + extra.map { GroupMember(Ids.uid(), it) })
         app.update { st ->
@@ -101,8 +101,8 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
     }, deleteLabel = if (group != null) "Delete" else null, onDelete = if (group != null) ({
         scope.launch {
             if (!app.ask("Delete ${group.name}?", "All its expenses are deleted too.", ok = "Delete", danger = true)) return@launch
-            app.update { st -> st.copy(groups = st.groups.filter { it.id != group.id }) }
-            app.toast("Group deleted"); onClose(); onSaved("")
+            app.delete("Group deleted") { st -> st.copy(groups = st.groups.filter { it.id != group.id }) }
+            onClose(); onSaved("")
         }
     }) else null) {
         Segmented(listOf(false to "With others", true to "Just me"), solo, { if (!(it && othersInUse)) solo = it })
@@ -172,11 +172,12 @@ internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start
             })
         }
         app.toast(if (expense != null) "Saved" else if (settle) "Payment recorded" else "Expense added"); onClose()
-    }, saveEnabled = ok, deleteLabel = if (expense != null) "Delete" else null, onDelete = if (expense != null) ({
+    }, saveEnabled = ok, missing = if (x.amount <= 0) "Add an amount" else if (settle) "Choose who was paid" else if (exact) "Make the parts add up" else "Choose who to split with",
+        deleteLabel = if (expense != null) "Delete" else null, onDelete = if (expense != null) ({
         scope.launch {
             if (!app.ask(if (settle) "Delete this payment?" else "Delete this expense?", ok = "Delete", danger = true)) return@launch
-            app.update { st -> st.copy(groups = st.groups.map { gg -> if (gg.id == group.id) gg.copy(expenses = gg.expenses.filter { it.id != expense.id }) else gg }) }
-            app.toast("Deleted"); onClose()
+            app.delete(if (settle) "Payment deleted" else "Expense deleted") { st -> st.copy(groups = st.groups.map { gg -> if (gg.id == group.id) gg.copy(expenses = gg.expenses.filter { it.id != expense.id }) else gg }) }
+            onClose()
         }
     }) else null) {
         if (expense == null && ids.size > 1) Segmented(listOf(false to "Expense", true to "Payment between people"), settle, { s ->

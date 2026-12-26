@@ -154,6 +154,8 @@ private fun HomeBody() {
         Triple(p, done, mine.size)
     }
     val bills = remember(state, ref) { Engine.upcomingObligations(state, 30, ref) }
+    // a bill that already stands under Today or Due this week is not said twice
+    val ahead = bills.filter { b -> attention.none { it.kind == "subscription" && it.title == b.label && it.date == b.date } }
     val nudge = remember(state, ref) { Balance.nudgeArea(state, ref) }
     var nudgeGone by remember(ref) { mutableStateOf(app.prefs.get("bal-nudge-$ref") != null) }
     var more by remember { mutableStateOf(app.prefs.get("home-more") == "1") }
@@ -251,9 +253,9 @@ private fun HomeBody() {
                     amount = "${if (total > 0) Math.round(done.toDouble() / total * 100) else 0}%",
                 ) { ProgressBar(if (total > 0) done.toFloat() / total else 0f, height = 6.dp, description = "$done of $total done") }
             })
-            if (bills.isNotEmpty()) add("bills" to {
-                ShelfHeader("Bills coming up", bills.size) { GhostButton("All bills", { app.go(Tab.MONEY, "bills") }) }
-                for (b in bills.take(5)) ListRow(b.label, meta = whenText(b.date, null, ref, weekday = true), amount = fmtMoney(b.amount, cur), onClick = { app.go(Tab.MONEY, "bills") })
+            if (ahead.isNotEmpty()) add("bills" to {
+                ShelfHeader("Bills coming up", ahead.size) { GhostButton("All bills", { app.go(Tab.MONEY, "bills") }) }
+                for (b in ahead.take(5)) ListRow(b.label, meta = whenText(b.date, null, ref, weekday = true), amount = fmtMoney(b.amount, cur), onClick = { app.go(Tab.MONEY, "bills") })
             })
             if (state.plans.isNotEmpty() || state.tasks.any { !it.dueTime.isNullOrEmpty() && it.status == TaskStatus.ACTIVE }) add("health" to { Box(Modifier.padding(top = Space.md)) { HealthCard() } })
         }
@@ -278,7 +280,7 @@ private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<
     StatPanel(listOfNotNull(
         StatItem("Income", fmtMoney(inc, cur)),
         StatItem("Spent", fmtMoney(out, cur)),
-        StatItem(if (inc - out >= 0) "Left" else "Over", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
+        StatItem(if (inc - out >= 0) "Left" else "Overspent", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
         budget?.let { StatItem("Budget used", "${Math.round(it.first * 100)}%", it.second, if (it.first > 1) Lc.bad else Color.Unspecified) },
     ), Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = "Open Money") { app.go(Tab.MONEY, budget?.third) })
 }

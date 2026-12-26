@@ -314,9 +314,7 @@ private fun CategorySettings() {
                     MoreItem("Rename", Icons.Outlined.Edit, { renaming = c.id }),
                     MoreItem("Colour", Icons.Outlined.Palette, { colouring = c.id }),
                     MoreItem("Delete", Icons.Outlined.Delete, {
-                        val at = state.categories.indexOf(c)
-                        app.update { s -> s.copy(categories = s.categories.filter { it.id != c.id }) }
-                        app.toast("${c.name} deleted") { app.update { s -> s.copy(categories = s.categories.toMutableList().also { it.add(at.coerceIn(0, it.size), c) }) } }
+                        app.delete("${c.name} deleted") { s -> s.copy(categories = s.categories.filter { it.id != c.id }) }
                     }, danger = true),
                 ))
         }

@@ -59,7 +59,7 @@ fun popupColor(): Color = Lc.sheet
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassSheet(
-    onDismissRequest: () -> Unit, @Suppress("UNUSED_PARAMETER") sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    onDismissRequest: () -> Unit, @Suppress("UNUSED_PARAMETER") stays: () -> Boolean = { false }, @Suppress("UNUSED_PARAMETER") sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     @Suppress("UNUSED_PARAMETER") dragHandle: (@Composable () -> Unit)? = null, @Suppress("UNUSED_PARAMETER") fullHeight: Boolean = false, content: @Composable ColumnScope.() -> Unit,
 ) = GlassDialog(onDismissRequest, Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(max = (screen().screenHeightDp * .85f).dp)) { Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), content = content) }
 

@@ -41,7 +41,7 @@ class CriticalTest {
 
     @Test fun countsPushesWithACap() {
         val st = empty()
-        assertEquals(Critical.Scored(18, listOf("Pushed 3 times")), Critical.scoreTask(task { it.copy(pushes = push(3)) }, st, REF))
+        assertEquals(Critical.Scored(18, listOf("Moved 3 times")), Critical.scoreTask(task { it.copy(pushes = push(3)) }, st, REF))
         assertEquals(24, Critical.scoreTask(task { it.copy(pushes = push(9)) }, st, REF).score)
     }
 

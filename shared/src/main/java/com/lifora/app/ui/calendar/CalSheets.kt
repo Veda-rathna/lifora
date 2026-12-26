@@ -82,7 +82,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CalSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
-    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalCalInline.current, footer = footer, content = content)
+    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalCalInline.current, footer = footer, asks = footer != null, content = content)
 
 
 /* =====================================================================

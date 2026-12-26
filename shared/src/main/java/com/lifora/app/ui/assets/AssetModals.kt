@@ -46,7 +46,7 @@ fun ReadingModal(asset: Asset, onClose: () -> Unit) {
         app.toast("Reading saved")
         onClose()
     }
-    AddSheet(title = "Log reading: ${asset.name}", onClose = onClose, onSave = { save(warn != null) }, saveLabel = if (warn != null) "Yes, save it" else "Save", saveEnabled = v != null) {
+    AddSheet(title = "Log reading: ${asset.name}", onClose = onClose, onSave = { save(warn != null) }, saveLabel = if (warn != null) "Yes, save it" else "Save", saveEnabled = v != null, missing = "Add a reading") {
         Grid2(
             { MeterField(v, { v = it; warn = null }, asset.meterUnit, "Reading", hint = last?.let { "Last: ${JsCompat.num(it.value)} on ${Dates.nice(it.date)}" }) },
             { DateField(date, { x -> if (x != null) { date = x; warn = null } }, label = "Date", max = Dates.today()) },
@@ -70,11 +70,12 @@ fun ScheduleForm(assetId: String, schedule: Schedule?, onClose: () -> Unit) {
     val ok = s.title.trim().isNotEmpty() && ((s.timeEvery ?: 0) != 0 || (s.meterEvery ?: 0.0) != 0.0)
     AddSheet(
         title = if (schedule != null) "Edit maintenance schedule" else "New maintenance schedule", onClose = onClose, saveEnabled = ok,
+        missing = if (s.title.trim().isEmpty()) "Add a service name" else "Choose how often it is due",
         deleteLabel = if (schedule != null) "Delete" else null,
         onDelete = if (schedule != null) ({
             app.scope.launch {
                 if (app.ask("Delete this schedule?", "Its service history is deleted too.", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(schedules = st.schedules.filter { it.id != s.id }) }
+                    app.delete("Schedule deleted") { st -> st.copy(schedules = st.schedules.filter { it.id != s.id }) }
                     onClose()
                 }
             }

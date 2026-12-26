@@ -52,6 +52,7 @@ import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.habitKey
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.tasks.TaskMenu
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -69,14 +70,6 @@ fun TodaySheet(onClose: () -> Unit) {
     val cur = state.settings.money
     val m = b.money
     val tasksById = state.tasks.associateBy { it.id }
-    fun tomorrow(id: String) {
-        val cur0 = tasksById[id] ?: return
-        val n = TaskFlow.moveTask(cur0, Dates.addDays(ref, 1), "tomorrow")
-        app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) n else it }) }
-        app.toast("Moved to tomorrow") { app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == id) cur0 else it }) } }
-        app.offerAfterPush(n)
-    }
-    fun canMove(id: String) = tasksById[id]?.let { it.recurrence == null } == true
     val timed = b.timed.filter { it.done != true }
     val due = b.dueToday.filter { it.done != true }
     val habits = state.habits.filter { h -> b.habitsLeft.any { it.id == h.id } }
@@ -93,12 +86,7 @@ fun TodaySheet(onClose: () -> Unit) {
         title, leaving = id in app.finishing, meta = meta.ifEmpty { null }, metaColor = metaColor, onClick = { go2(Tab.TASKS, id) },
         leading = { GlassCheck(id in app.finishing, Modifier.rowCheck().semantics { contentDescription = "Mark $title done" }, onChange = { app.finishTask(id) }) },
         amount = tasksById[id]?.amount?.takeIf { it != 0.0 }?.let { fmtMoney(it, cur) },
-        trailing = {
-            MoreMenu("More actions for $title", listOf(
-                MoreItem("Tomorrow", Icons.Outlined.Event, { tomorrow(id) }, hidden = !canMove(id)),
-                MoreItem("Edit", Icons.Outlined.Edit, { go2(Tab.TASKS, id) }),
-            ))
-        },
+        trailing = { tasksById[id]?.let { TaskMenu(it) } },
     )
 
     SheetFrame("Today's summary", onClose, subtitle = Dates.nice(ref, true), maxWidth = 720, messages = true) {
@@ -128,7 +116,7 @@ fun TodaySheet(onClose: () -> Unit) {
         }
         if (showMoney) Block("Money this month") {
             StatPanel(listOfNotNull(
-                if (m.hasIncome) StatItem("Left", fmtMoney(m.left, cur), m.perDay?.let { "${fmtMoney(Math.floor(it + 0.5), cur)} a day" }, if (m.left < 0) Lc.bad else Color.Unspecified) else null,
+                if (m.hasIncome) StatItem("Left after bills", fmtMoney(m.left, cur), m.perDay?.let { "${fmtMoney(Math.floor(it + 0.5), cur)} a day" }, if (m.left < 0) Lc.bad else Color.Unspecified) else null,
                 if (m.hasIncome) StatItem("Income", fmtMoney(m.income, cur)) else null,
                 StatItem("Spent", fmtMoney(m.spent, cur), if (m.hasIncome) null else m.perDay?.let { "${fmtMoney(Math.floor(it + 0.5), cur)} a day left" }),
                 StatItem("Bills to pay", fmtMoney(m.billsLeft, cur)),

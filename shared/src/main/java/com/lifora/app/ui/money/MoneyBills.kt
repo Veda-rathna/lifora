@@ -181,7 +181,7 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
         val stats = listOfNotNull(
             if (r.income != 0.0) StatItem("Income", f(r.income)) else null,
             if (r.spent != 0.0) StatItem("Spent", f(r.spent), if (r.prevSpent != 0.0) "${signedPercent(pct(r.spent, r.prevSpent))} vs ${Dates.nice(Dates.addDays("$m-01", -1)).substringAfter(' ').substringBefore(' ')}" else "No data last month", if (up) Lc.bad else Color.Unspecified) else null,
-            if (r.saved != 0.0) StatItem(if (r.saved >= 0) "Saved" else "Overspent", f(Math.abs(r.saved)), "${Math.round(r.rate * 100)}% of income", if (r.saved < 0) Lc.bad else Color.Unspecified) else null,
+            if (r.saved != 0.0) StatItem(if (r.saved >= 0) "Left" else "Overspent", f(Math.abs(r.saved)), "${Math.round(Math.abs(r.rate) * 100)}% of income", if (r.saved < 0) Lc.bad else Color.Unspecified) else null,
             if (r.avg3 != 0.0) StatItem("3-month average", f(r.avg3), "${if (r.spent <= r.avg3) "Below" else "Above"} average") else null,
         )
         if (stats.isNotEmpty()) StatPanel(stats)

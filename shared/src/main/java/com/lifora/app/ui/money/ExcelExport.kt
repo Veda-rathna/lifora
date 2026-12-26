@@ -166,6 +166,7 @@ internal fun ExcelDialog(initial: String = "all", onClose: () -> Unit) {
     val bad = k == "custom" && (from == null || to == null || from!! > to!!)
     AddSheet(
         title = "Download Excel", onClose = onClose, saveLabel = if (busy) "Making the file\u2026" else "Download", saveEnabled = !busy && !bad,
+        missing = if (!bad) null else if (from == null) "Pick a From date" else if (to == null) "Pick a To date" else "Pick a later To date",
         onSave = {
             busy = true
             app.scope.launch {

@@ -64,7 +64,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             listOf(
                 "Read the list under **Today**. What is late is red.",
                 "$press the circle in front of a task when it is done.",
-                "No time today? Open the three dots beside it and choose **Snooze until tomorrow**.",
+                "No time today? Open the three dots beside it and choose **Tomorrow**.",
                 "$press **Summary** for the whole day on one page.",
             ),
             "Ticked the wrong one? Press **Undo** in the message that comes up.",

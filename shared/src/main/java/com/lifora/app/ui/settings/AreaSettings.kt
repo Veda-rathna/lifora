@@ -45,8 +45,7 @@ fun AreaSettings() {
                     MoreItem("Delete", Icons.Outlined.Delete, {
                         app.scope.launch {
                             if (app.ask("Delete ${a.name.ifEmpty { "this area" }}?", "Tasks, habits, goals and plans in it stay, but lose this area.", ok = "Delete", danger = true)) {
-                                app.update { Areas.deleteArea(it, a.id) }
-                                app.toast("Area deleted")
+                                app.delete("Area deleted") { Areas.deleteArea(it, a.id) }
                             }
                         }
                     }, danger = true),

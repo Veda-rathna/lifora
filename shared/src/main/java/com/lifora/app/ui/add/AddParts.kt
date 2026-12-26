@@ -40,16 +40,16 @@ import com.lifora.app.ui.theme.pressRow
 /** Screenshots draw the sheets inline (a real sheet is a separate window). Set true there. */
 internal val LocalInlineSheets = compositionLocalOf { false }
 
-/** The web Modal for every add/edit form: a sheet with title, scrolling body and Cancel / Save footer (optional Delete). [actions] sit beside the title. */
+/** The web Modal for every add/edit form: a sheet with title, scrolling body and Cancel / Save footer (optional Delete). [actions] sit beside the title. [missing]: what is still needed while Save is off. */
 @Composable
 internal fun AddSheet(
     title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true,
     deleteLabel: String? = null, onDelete: (() -> Unit)? = null, saveLabel: String = "Save",
-    actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+    actions: (@Composable () -> Unit)? = null, missing: String? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     com.lifora.app.ui.components.GlassForm(title, onClose, inline = LocalInlineSheets.current, footer = {
-        FormFooter(onClose, saveLabel, onSave, saveEnabled, deleteLabel, onDelete, true, "Cancel")
-    }, actions = actions, content = content)
+        FormFooter(onClose, saveLabel, onSave, saveEnabled, deleteLabel, onDelete, true, "Cancel", missing)
+    }, actions = actions, asks = true, content = content)
 }
 
 /** Two fields side by side from 600dp, stacked below it (the web's .grid2). */

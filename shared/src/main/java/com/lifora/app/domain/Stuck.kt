@@ -28,7 +28,7 @@ object Stuck {
             }
             val pc = TaskFlow.pushCount(t)
             val late = if (!t.dueDate.isNullOrEmpty()) Dates.diffDays(t.dueDate, ref) else 0
-            if (pc >= 3) out.add(Ranked(StuckItem(t, "pushed", "Pushed $pc times"), 10000 + pc))
+            if (pc >= 3) out.add(Ranked(StuckItem(t, "pushed", "Moved $pc times"), 10000 + pc))
             else if (late > 14) out.add(Ranked(StuckItem(t, "overdue", "Overdue $late days"), 5000 + late))
             else {
                 val age = Dates.diffDays(t.createdAt.take(10), ref)

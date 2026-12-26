@@ -122,8 +122,6 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     var areaOpen by rememberSaveable { mutableStateOf(openArea != null) }
     var sort by rememberSaveable { mutableStateOf("date") }
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
-    var completeId by rememberSaveable { mutableStateOf<String?>(null) }
-    var waitId by rememberSaveable { mutableStateOf<String?>(null) }
     var filtering by rememberSaveable { mutableStateOf(false) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     val stepsOpen = remember { mutableStateListOf<String>() }
@@ -236,8 +234,6 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                         areaLabel = areaLabel(t), stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) },
                         onOpen = { editId = t.id },
                         onDone = { app.finishAsking(t) },
-                        onDetails = { app.whenFree(t) { completeId = t.id } },
-                        onWait = { waitId = t.id },
                     ) }
                 } } }
             }
@@ -246,8 +242,6 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     }
 
     state.tasks.find { it.id == editId }?.let { TaskForm(it, { editId = null }) }
-    state.tasks.find { it.id == waitId }?.let { WaitingDialog(it) { waitId = null } }
-    state.tasks.find { it.id == completeId }?.let { CompleteModal(it) { completeId = null } }
     if (exporting) TaskListPdfDialog { exporting = false }
     if (filtering) FilterSheet(
         tab, cat, { cat = it }, plan, { plan = it }, sort, { sort = it }, tag, { tag = it }, area, { area = it },

@@ -25,9 +25,8 @@ fun PushOfferSheet(task: Task, onClose: () -> Unit) {
     val open = { onClose(); app.go(Tab.TASKS, task.id) }
     fun delete() = app.scope.launch {
         if (app.ask("Delete this task?", "Its history is deleted too.", ok = "Delete", danger = true)) {
-            app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != task.id }, task.id)) }
-            app.dropFiles(task.attachments)
-            app.toast("Task deleted"); onClose()
+            app.delete("Task deleted", task.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != task.id }, task.id)) }
+            onClose()
         }
     }
     SheetFrame("This keeps slipping", onClose, footer = {
@@ -36,7 +35,7 @@ fun PushOfferSheet(task: Task, onClose: () -> Unit) {
             GhostButton("Keep it", onClose)
         }
     }) {
-        Text("${task.title} has been pushed ${task.pushes?.size ?: 0} times. What would help?", style = MaterialTheme.typography.bodyLarge)
+        Text("${task.title} has been moved ${task.pushes?.size ?: 0} times. What would help?", style = MaterialTheme.typography.bodyLarge)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             PrimaryButton("Break into steps", { open() }, Modifier.fillMaxWidth())
             SecondaryButton("Mark waiting", { open() }, Modifier.fillMaxWidth())

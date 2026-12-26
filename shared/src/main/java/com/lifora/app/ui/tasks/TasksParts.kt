@@ -70,7 +70,7 @@ internal val PageMaxWidth = pageWidth(760.dp)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
-    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalInlineSheets.current, footer = footer, content = content)
+    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalInlineSheets.current, footer = footer, asks = footer != null, content = content)
 
 
 /** A selectable pill (48dp touch area, 40dp look) with an optional colour dot in front, like the web filter chips. */

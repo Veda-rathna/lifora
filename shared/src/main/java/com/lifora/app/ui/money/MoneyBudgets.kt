@@ -100,6 +100,7 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
     val warn = Math.round((b.warnAt ?: 0.8) * 100).toInt()
     AddSheet(
         title = if (budget != null) "Edit budget" else "New budget", onClose = onClose, saveEnabled = ok,
+        missing = if (b.amount <= 0) "Add a limit" else if (b.start.isNullOrEmpty()) "Pick a From date" else if (b.end.isNullOrEmpty()) "Pick a To date" else "Pick a later To date",
         onSave = {
             val cat = state.categories.find { it.id == b.categoryId }
             val out = b.copy(name = b.name.trim().ifEmpty { cat?.name ?: "All spending" })
@@ -112,8 +113,7 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
         deleteLabel = if (budget != null) "Delete" else null,
         onDelete = {
             val old = budget!!
-            app.update { st -> st.copy(budgets = st.budgets.filter { it.id != old.id }) }
-            app.toast("Budget deleted") { app.update { st -> st.copy(budgets = st.budgets + old) } }
+            app.delete("Budget deleted") { st -> st.copy(budgets = st.budgets.filter { it.id != old.id }) }
             onClose()
         },
     ) {
@@ -158,6 +158,7 @@ private fun SuggestBudgets(onClose: () -> Unit) {
     val picked = sug.rows.filter { on[it.categoryId] == true && (amt[it.categoryId] ?: 0.0) > 0 }
     AddSheet(
         title = "Set up from my spending", onClose = onClose, saveEnabled = sug.fullMonths >= 1 && picked.isNotEmpty(),
+        missing = if (sug.fullMonths < 1) "Add a month of expenses first" else if (sug.rows.isEmpty()) "Add more expenses first" else "Tick a category with an amount",
         saveLabel = "Create ${picked.size} ${if (picked.size == 1) "budget" else "budgets"}",
         onSave = {
             app.update { st ->

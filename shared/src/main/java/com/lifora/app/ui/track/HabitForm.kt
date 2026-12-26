@@ -38,6 +38,7 @@ import com.lifora.app.ui.add.Grid2
 import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.components.DurationField
 import com.lifora.app.ui.components.Field
+import com.lifora.app.ui.components.FormFooter
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.NumberField
@@ -86,17 +87,14 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
     }
 
     TSheet(if (habit != null) "Edit habit" else "New habit", onClose, footer = {
-        if (habit != null) GhostButton("Delete", {
+        FormFooter(onClose, "Save", { save() }, h.name.trim().isNotEmpty(), if (habit != null) "Delete" else null, {
             app.scope.launch {
                 if (app.ask("Delete this habit?", "Its check-ins and streaks are deleted too.", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(habits = st.habits.filter { it.id != h.id }) }
+                    app.delete("Habit deleted") { st -> st.copy(habits = st.habits.filter { it.id != h.id }) }
                     onClose()
                 }
             }
-        }, danger = true)
-        Spacer(Modifier.weight(1f))
-        GhostButton("Cancel", onClose)
-        PrimaryButton("Save", { save() }, enabled = h.name.trim().isNotEmpty())
+        }, true, "Cancel", "Add a name")
     }) {
         LTextField(h.name, { h = h.copy(name = it) }, label = "Habit", placeholder = "e.g. Gym, Reading 20 pages, Water")
         WeekdaysField(days, { n -> if (n.isNotEmpty()) h = h.copy(days = n) }, label = "Which days")

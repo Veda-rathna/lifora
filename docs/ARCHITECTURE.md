@@ -222,7 +222,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Everything that can be ticked goes through `ui/shell/Ticks.kt` (`finishTask`, `tickStep`, `checkHabit`, `paySub`, `receiveIncome`): the row
   strikes its name out (`StrikeText`, `ListRow(done=)`, or `leaving=` when the row goes away), then the data changes, then a message offers
   Undo, which puts the old object back. Never change the data from a tick directly.
-  Deleting is the same: `deleteTask`, `archiveHabit` and every other delete end in a message with Undo that restores only what was removed. "Done with details" (cost, notes, date) is in the "..." menu.
+  Deleting is the same: every delete goes through `AppController.delete(message, files) { change }`, whose Undo restores only what was removed (`StateMerge.back`).
+  The "..." of a task is `TaskMenu`, the same on every page; what it opens is shown by `TaskAskHost`. A new action of a task goes in there. "Done with details" (cost, notes, date) is in the "..." menu.
 - Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
@@ -237,6 +238,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
   The hours at the left and the hour at the top stay still. A view that can scroll today out of sight reports it (`onSeen`), and the Today button comes back. Tests: `SlideTest` (finger), `CalendarSlideTest` (mouse).
 - Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
+- A form with something entered in it asks "Close without saving?" (`GlassForm(asks = true)`; `AddSheet`, `FormSheet` and a `TSheet` with a footer do). The fields tell it
+  (`tellsForm`), so an input of a new kind has to call that too. Its Cancel is `FormFooter`, and `missing` says there what is still needed while Save is off.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
 - `GlassPage`: a page whose content scrolls under its header. Add its padding to the scrolling content.
 - Page changes (`ui/components/Motion.kt`): every page fades into the next, all with `pageEnter`/`pageExit`. Tabs do it in the `NavHost`, sections under
@@ -364,7 +367,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 
 - Tasks, Money and other rows keep extra actions behind "...", and labels in the Add menu are shorter than on the web.
 
-- Focus: the web has only Pomodoro. The app adds Timer (one session, own length, no break) and Flowtime (counts up, then a
+- Focus: the web has only Pomodoro. The app adds Timer (one session, own length, no break) and Count up ("Flowtime" in the code: counts up, then a
   break of a fifth of the time). `Focus.Timer.kind`, the Timer length, saved lengths and the chosen life area stay on the
   phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.

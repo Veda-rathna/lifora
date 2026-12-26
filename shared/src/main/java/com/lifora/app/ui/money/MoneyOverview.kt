@@ -81,8 +81,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
         val stats = listOfNotNull(
             if (totalIn != 0.0) StatItem("Income", fm(totalIn, state)) else null,
             if (totalSpent != 0.0) StatItem("Spent", fm(totalSpent, state)) else null,
-            if (saved != 0.0) StatItem(if (saved >= 0) "Saved" else "Overspent", fm(Math.abs(saved), state), color = if (saved < 0) Lc.bad else Color.Unspecified) else null,
-            if (totalIn > 0) StatItem("Savings rate", "${Math.round(rate * 100)}%", color = if (rate < 0) Lc.bad else Color.Unspecified) else null,
+            if (saved != 0.0) StatItem(if (saved >= 0) "Left" else "Overspent", fm(Math.abs(saved), state), if (totalIn > 0) "${Math.round(Math.abs(rate) * 100)}% of income" else null, color = if (saved < 0) Lc.bad else Color.Unspecified) else null,
         )
         if (stats.isNotEmpty()) StatPanel(stats)
         TwoCol("money", listOf<WallTile>(
@@ -144,7 +143,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                     LinkRow("People owe you", fm(totals.owedToMe, state)) { goTo("owed") }
                     LinkRow("You owe", fm(totals.iOwe, state), bad = totals.iOwe != 0.0) { goTo("owed") }
                     LinkRow("In savings goals", fm(inSavings, state)) { goTo("goals") }
-                    LinkRow("Trading, booked", (if (realized < 0) MINUS else if (realized > 0) "+" else "") + fm(Math.abs(realized), state)) { goTo("trading") }
+                    LinkRow("Closed trades", (if (realized < 0) MINUS else if (realized > 0) "+" else "") + fm(Math.abs(realized), state)) { goTo("trading") }
                 }
             },
             "budgets" to {
