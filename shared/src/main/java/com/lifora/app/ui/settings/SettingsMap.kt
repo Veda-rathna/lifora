@@ -74,6 +74,7 @@ internal val OPTIONS: List<Option> get() = listOf(
     Option(SPage.NOTIFY, "Evening nudge", "daily summary time"),
     Option(SPage.NOTIFY, "Monthly review", "report summary"),
     Option(SPage.NOTIFY, "What Lifora reminds you of", "habits bills budgets renewals warranties tasks backups"),
+    Option(SPage.NOTIFY, "Quiet hours", "night silent sleep do not disturb no reminders"),
     Option(SPage.NOTIFY, "How early", "remind before days minutes tasks bills"),
     Option(SPage.PLANNING, "Day starts", "work hours morning"),
     Option(SPage.PLANNING, "Day ends", "work hours evening"),

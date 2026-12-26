@@ -360,5 +360,9 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
+- Quiet hours are the person's own (Settings > Notifications, `Reminders.quietHours`). What falls into them waits until they end. A summary at a time chosen inside them still comes, and so do tasks and habits with a time
+  until the person switches that off.
+- A reminder on a phone has buttons (`notify/ReminderActions`, for both phones): Done, Paid, Keep or Received where one tap can finish it, and Snooze (10 minutes for something with a time, 1 hour for the others). Snooze is only on
+  this device and leaves the task as it is. Android then shows Undo for 10 seconds. The messages of a computer have no buttons.
 - Accounts and Google Calendar: the web's sign-in, server and Google Calendar sync do not exist here since 3.0.0. Tasks that once came from Google Calendar stay as ordinary tasks.
 - Install banners, service worker and keyboard shortcuts do not apply.

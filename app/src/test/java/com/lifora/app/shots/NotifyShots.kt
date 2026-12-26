@@ -81,6 +81,12 @@ class NotifyShots {
         for (d in DEVICES) Harness.shoot(d, "notify_settings_brief_off") { Host(s) { SettingsPage() } }
     }
 
+    @Test fun quietHours() {
+        for (d in DEVICES) Harness.shoot(d, "notify_settings_quiet") {
+            Host(state) { Column(Modifier.fillMaxSize().background(Lc.bg).verticalScroll(rememberScrollState()).padding(Space.pageX)) { com.lifora.app.ui.settings.QuietHoursSection() } }
+        }
+    }
+
     /** The app's own explanation before Android's permission box. */
     @Test fun explainNotifications() {
         for (d in DEVICES) Harness.shoot(d, "notify_permission_explain") {

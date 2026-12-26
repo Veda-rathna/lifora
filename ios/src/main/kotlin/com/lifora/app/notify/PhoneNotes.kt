@@ -3,6 +3,7 @@ package com.lifora.app.notify
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.lifora.app.core.LiforaJson
 import com.lifora.app.data.Session
 import com.lifora.app.domain.Focus
 import com.lifora.app.model.Settings
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import platform.UIKit.UIApplication
+import platform.UIKit.UIBackgroundTaskInvalid
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -30,6 +33,10 @@ import platform.UserNotifications.UNAuthorizationStatusEphemeral
 import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotification
+import platform.UserNotifications.UNNotificationAction
+import platform.UserNotifications.UNNotificationActionOptionNone
+import platform.UserNotifications.UNNotificationCategory
+import platform.UserNotifications.UNNotificationCategoryOptionNone
 import platform.UserNotifications.UNNotificationPresentationOptionBanner
 import platform.UserNotifications.UNNotificationPresentationOptionList
 import platform.UserNotifications.UNNotificationPresentationOptionSound
@@ -71,12 +78,59 @@ object PhoneNotes {
         override fun userNotificationCenter(center: UNUserNotificationCenter, willPresentNotification: UNNotification, withCompletionHandler: (UNNotificationPresentationOptions) -> Unit) =
             withCompletionHandler(UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound)
         override fun userNotificationCenter(center: UNUserNotificationCenter, didReceiveNotificationResponse: UNNotificationResponse, withCompletionHandler: () -> Unit) {
-            (didReceiveNotificationResponse.notification.request.content.userInfo["open"] as? String)?.let(OpenLinks::offer)
+            val info = didReceiveNotificationResponse.notification.request.content.userInfo
+            val button = didReceiveNotificationResponse.actionIdentifier
+            if (button == DONE || button == SNOOZE) {
+                val r = (info["reminder"] as? String)?.let { runCatching { LiforaJson.decodeFromString(Reminders.Reminder.serializer(), it) }.getOrNull() }
+                scope.launch { try { if (r != null) pressed(button, r) } finally { withCompletionHandler() } }
+                return
+            }
+            // a swipe away is not reported, so everything else is a tap on the notification itself
+            (info["open"] as? String)?.let(OpenLinks::offer)
             withCompletionHandler()
         }
     }
 
     private val listener = Listener()
+
+    private const val DONE = "done"
+    private const val SNOOZE = "snooze"
+
+    /** The iPhone wants to know every set of buttons in advance; a notification then names its set. */
+    private fun buttons(done: String?, minutes: Int) = "$done|$minutes"
+    private fun tellButtons() = center.setNotificationCategories(listOf(null, "Done", "Paid", "Keep", "Received").flatMap { done ->
+        listOf(10, 60).map { min ->
+            UNNotificationCategory.categoryWithIdentifier(buttons(done, min), listOfNotNull(done?.let { DONE to it }, SNOOZE to ReminderActions.snoozeLabel(min)).map { (id, word) ->
+                UNNotificationAction.actionWithIdentifier(id, word, UNNotificationActionOptionNone)
+            }, emptyList<String>(), UNNotificationCategoryOptionNone)
+        }
+    }.toSet())
+
+    /** A button on a reminder ([ReminderActions]). Lifora may have been started only for this and sleeps again afterwards, so all is written down before this returns. */
+    private suspend fun pressed(button: String, r: Reminders.Reminder) {
+        val c = ctx ?: return
+        val s = session ?: return
+        val store = (s.auth.value as? Session.Auth.SignedIn)?.store ?: return
+        if (button == SNOOZE) ReminderActions.snooze(ReminderLog(c), r, zone = Reminders.zoneOf(store.seen.value))
+        else {
+            val did = if (ReminderActions.holds(store.seen.value, r, sameTime = false)) ReminderActions.done(store.state.value, r) else null
+            if (did == null) { show(r.title, "This has changed or is already done. Tap to see it.", r.url, "r-changed"); return }
+            store.update { did.first }
+            withContext(Dispatchers.Default) { store.finishWriting() }
+            send(s, store)
+        }
+        plan(store.seen.value)
+    }
+
+    /** Sends the change to Google Drive: the iPhone gives about half a minute for that when asked. */
+    private fun send(s: Session, store: com.lifora.app.data.StateStore) {
+        if (store.pending.value == 0) return
+        val phone = UIApplication.sharedApplication
+        var task = UIBackgroundTaskInvalid
+        fun end() { if (task != UIBackgroundTaskInvalid) { phone.endBackgroundTask(task); task = UIBackgroundTaskInvalid } }
+        task = phone.beginBackgroundTaskWithExpirationHandler { end() }
+        scope.launch { try { s.sync() } finally { end() } }
+    }
 
     /** Once, at the start of the app: before that a tapped notification would be lost. */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -84,6 +138,7 @@ object PhoneNotes {
         if (ctx != null) return
         ctx = context; session = s
         center.delegate = listener
+        tellButtons()
         look()
         scope.launch {
             s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) combine(a.store.seen, s.rings.changes) { st, _ -> st }.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { plan(it) }
@@ -117,15 +172,16 @@ object PhoneNotes {
         if (log.enabled && !allowed && !denied) { /* not asked yet: nothing would come */ }
         val google = if (st == null) null else session?.rings?.of(st, Reminders.zoneOf(st))
         val list = if (st == null || !log.enabled || !allowed) emptyList()
-        else withContext(Dispatchers.Default) { runCatching { Reminders.compute(st, now, log.firedKeys(now), days = DAYS, google = google).take(MAX) }.getOrDefault(emptyList()) }
+        else withContext(Dispatchers.Default) { runCatching { ReminderActions.coming(st, now, log, days = DAYS, google = google).take(MAX) }.getOrDefault(emptyList()) }
         center.removePendingNotificationRequestsWithIdentifiers((ahead + past).map { "r|" + it.substringAfter('|') })
-        for (r in list) add("r|" + (listOf(r.key) + r.alsoMark).joinToString("|"), r.title, r.body, r.url, r.atMs - now)
+        for (r in list) add("r|" + (listOf(r.key) + r.alsoMark).joinToString("|"), r.title, r.body, r.url, r.atMs - now, r)
         log.scheduled = list.map { r -> "${r.atMs}|" + (listOf(r.key) + r.alsoMark).joinToString("|") }.toSet()
     }
 
-    private fun add(id: String, title: String, body: String, url: String, inMs: Long) {
+    private fun add(id: String, title: String, body: String, url: String, inMs: Long, r: Reminders.Reminder? = null) {
         val n = UNMutableNotificationContent()
-        n.setTitle(title); n.setBody(body); n.setSound(UNNotificationSound.defaultSound); n.setUserInfo(mapOf<Any?, Any>("open" to url))
+        n.setTitle(title); n.setBody(body); n.setSound(UNNotificationSound.defaultSound); n.setUserInfo(mapOf<Any?, Any>("open" to url) + if (r == null) emptyMap() else mapOf("reminder" to LiforaJson.encodeToString(Reminders.Reminder.serializer(), r)))
+        r?.let(ReminderActions::snoozeMin)?.let { n.setCategoryIdentifier(buttons(r.done, it)) }
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(id, n, UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(maxOf(inMs, 500L) / 1000.0, false)), null)
     }
 

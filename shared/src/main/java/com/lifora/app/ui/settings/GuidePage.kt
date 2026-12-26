@@ -153,7 +153,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             "Let Lifora remind you, and keep your data safe", "Do this once.",
             listOf(
                 "Open **Settings**, then **Notifications**, and turn on **Alerts on this device**.",
-                "Under **How early**, choose how many days before a task or a bill you want to know.",
+                "Under **How early**, choose how many days before a task or a bill you want to know. Under **Quiet hours**, choose when Lifora stays silent.",
                 "In **Settings**, press **Connect Google Drive**. Your data is then safe if this device breaks, and the same on your phone and computer.",
             ),
         ),

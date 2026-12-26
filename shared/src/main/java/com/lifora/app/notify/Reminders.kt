@@ -6,7 +6,10 @@ import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Insights
 import com.lifora.app.domain.ScheduleRules
+import com.lifora.app.model.ItemRef
+import com.lifora.app.model.Settings
 import com.lifora.app.model.State
+import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -20,9 +23,12 @@ import java.time.ZoneId
  *  1. timed tasks and habits: from `leadMin` before the start until 10 minutes after it;
  *  2. the morning brief: from the brief time for 4 hours;
  *  3. day reminders (`Engine.generateNotifications`: due, overdue, bills, renewals, service, budgets, backup): from the
- *     brief time (not before 7:00, 8:00 without a brief) until 10 PM, at most 3 shown (2 and "N more reminders" when there are more);
+ *     brief time (8:00 without a brief) until the day ends, at most 3 shown (2 and "N more reminders" when there are more);
  *  4. the evening nudge: from its time for 3 hours, only when something is left;
  *  5. the month review on the 1st: from the brief time (9:00 without one) for 4 hours.
+ *
+ * In the quiet hours ([Quiet]) nothing comes: what is still worth saying afterwards waits until they end. Two things pass, because the person chose the
+ * time: a summary set to a time inside them, and tasks and habits with a time, unless Settings says otherwise.
  *
  * Every reminder has the same `key` the server records in push_log. A key that has already fired is not scheduled again
  * ([ReminderLog] keeps them on the device). Pure Kotlin: no Android classes, so the rules are unit-tested.
@@ -54,8 +60,11 @@ object Reminders {
     /**
      * One notification to show at [atMs]. [url] is the web app's link (`/?tab=tasks&focus=ID`) the tap opens.
      * [alsoMark] are keys that count as shown when this one fires (day reminders the brief already covers).
+     * @property item what it is about ("habit" too), null for summaries; [day] is the day it was made for
+     * @property done the word on its first button, null without one ([ReminderActions.doneLabel])
+     * @property first the key of the reminder this one shows again after Snooze
      */
-    data class Reminder(
+    @Serializable data class Reminder(
         val key: String,
         val kind: Kind,
         val atMs: Long,
@@ -64,7 +73,32 @@ object Reminders {
         val url: String,
         val tag: String,
         val alsoMark: List<String> = emptyList(),
+        val item: ItemRef? = null,
+        val day: String = "",
+        val done: String? = null,
+        val first: String? = null,
     )
+
+    /** The hours without reminders, in minutes of the day; [to] may be the next morning. */
+    data class Quiet(val from: Int, val to: Int) {
+        operator fun contains(min: Int): Boolean = (min % DAY_MIN).let { if (from < to) it in from until to else it >= from || it < to }
+    }
+
+    const val QUIET_FROM = "22:00"
+    const val QUIET_TO = "07:00"
+
+    /** Null when they are switched off, or start and end at the same time. */
+    fun quietHours(s: Settings): Quiet? {
+        val from = s.quietFrom ?: QUIET_FROM
+        if (from.isEmpty()) return null
+        return Quiet(ScheduleRules.toMin(from), ScheduleRules.toMin(s.quietTo?.takeIf { it.isNotEmpty() } ?: QUIET_TO)).takeIf { it.from != it.to }
+    }
+
+    fun momentOf(d: LocalDate, min: Int, zone: ZoneId): Long =
+        LocalDateTime.of(d, LocalTime.MIDNIGHT).plusMinutes(min.toLong()).atZone(zone).toInstant().toEpochMilli()
+
+    /** What a reminder of a task or habit with a time says. */
+    fun startText(habit: Boolean, started: Boolean, clock: String): String = "${if (habit) "Habit \u00B7 " else ""}${if (started) "Started" else "Starts"} at $clock"
 
     /** How soon a reminder whose time has already come (inside its window) is shown. */
     const val SOON_MS = 5_000L
@@ -72,7 +106,7 @@ object Reminders {
     /** Minutes before a task with a time, until the person picks another number. */
     const val LEAD_MIN = 15
 
-    private const val DAY_END_MIN = 22 * 60
+    private const val DAY_MIN = 24 * 60
 
     /** The month review goes out on the 1st from the brief time (09:00 without one) for 4 hours (server `monthReportDue`). */
     fun monthReportDue(monthReport: Boolean?, briefMorning: String?, localDate: String, localMin: Int, alreadySent: Boolean): Boolean {
@@ -108,14 +142,20 @@ object Reminders {
         val morning = s.briefMorning ?: "07:30"
         val evening = s.briefEvening ?: ""
 
-        fun at(d: LocalDate, min: Int): Long =
-            LocalDateTime.of(d, LocalTime.MIDNIGHT).plusMinutes(min.toLong()).atZone(zone).toInstant().toEpochMilli()
+        val quiet = quietHours(s)
+        fun at(d: LocalDate, min: Int): Long = momentOf(d, min, zone)
         fun minuteOf(ms: Long): Int = LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), zone).let { it.hour * 60 + it.minute }
-        /** When something whose window is [from, to) minutes of day d goes off; null when the window is over. */
-        fun fireAt(d: LocalDate, from: Int, to: Int): Long? {
+        /** When something whose window is [from, to) minutes of day d goes off, not in [silent] hours; null when the window is over. */
+        fun fireAt(d: LocalDate, from: Int, to: Int, silent: Quiet?): Long? {
             if (nowMs >= at(d, to)) return null
-            return maxOf(at(d, from), nowMs + SOON_MS)
+            val t = maxOf(at(d, from), nowMs + SOON_MS)
+            if (silent == null || minuteOf(t) !in silent) return t
+            val on = LocalDateTime.ofInstant(Instant.ofEpochMilli(t), zone).toLocalDate()
+            val over = at(on, silent.to).let { if (it > t) it else at(on.plusDays(1), silent.to) }
+            return over.takeIf { it < at(d, to) }
         }
+        /** A summary comes at the time the person chose, also in the quiet hours; one that is late (the computer was off) keeps to them. */
+        fun forSummary(min: Int) = quiet?.takeIf { min !in it }
 
         for (i in 0 until days) {
             val d = today.plusDays(i.toLong())
@@ -128,13 +168,14 @@ object Reminders {
                 val key = "start:${e.refId}:$ref:$start"
                 if (key in fired) continue
                 val from = maxOf(0, start - lead)
-                val t = fireAt(d, from, start + 10) ?: continue
+                val t = fireAt(d, from, start + 10, quiet.takeIf { s.quietTimed == true }) ?: continue
                 if (e.kind == "task" && google != null && google(e.refId, d, start, at(d, from))) continue
                 val clock = ScheduleRules.niceTime(ScheduleRules.fromMin(start))
                 out += Reminder(
                     key, Kind.START, t, e.title,
-                    "${if (e.kind == "habit") "Habit \u00B7 " else ""}${if (t < at(d, start)) "Starts" else "Started"} at $clock",
+                    startText(e.kind == "habit", t >= at(d, start), clock),
                     if (e.kind == "habit") "/?tab=track&focus=${e.refId}" else "/?tab=calendar", "start:${e.refId}",
+                    item = ItemRef(e.kind, e.refId), day = ref, done = ReminderActions.doneLabel(st, e.kind, e.refId, key),
                 )
             }
 
@@ -142,22 +183,25 @@ object Reminders {
             var brief: Reminder? = null
             if (morning.isNotEmpty() && "brief:$ref" !in fired) {
                 val m = ScheduleRules.toMin(morning)
-                fireAt(d, m, m + 240)?.let { t ->
+                fireAt(d, m, m + 240, forSummary(m))?.let { t ->
                     val txt = Brief.briefText(Brief.dailyBrief(st, ref), "morning", minuteOf(t), s.money, s.briefMoney != false)
                     if (txt != null) brief = Reminder("brief:$ref", Kind.BRIEF, t, txt.title, txt.body, "/?view=today", "brief")
                 }
             }
 
-            // 3. day reminders, from the brief time until 10 PM
-            val dayStart = maxOf(7 * 60, if (morning.isNotEmpty()) ScheduleRules.toMin(morning) else 8 * 60)
-            val dayAt = if (dayStart < DAY_END_MIN) fireAt(d, dayStart, DAY_END_MIN) else null
+            // 3. day reminders, from the brief time until the day ends
+            val wish = if (morning.isNotEmpty()) ScheduleRules.toMin(morning) else 8 * 60
+            // quiet hours that end only tomorrow leave nothing of today
+            val dayStart = if (quiet == null || wish !in quiet) wish else if (quiet.to > wish) quiet.to else DAY_MIN
+            val dayAt = if (dayStart < DAY_MIN) fireAt(d, dayStart, DAY_MIN, quiet) else null
             val dayReminders = ArrayList<Reminder>()
             if (dayAt != null) {
                 val fresh = Engine.generateNotifications(st.copy(notifications = emptyList()), ref, nowIso).filter { "n:${it.key}" !in fired && wanted(About.of(it.ref.kind)) }
                 val b = brief
                 val briefCovers = b != null && b.atMs >= dayAt
                 val show = if (briefCovers) emptyList() else fresh.take(if (fresh.size > 3) 2 else 3)
-                for (n in show) dayReminders += Reminder("n:${n.key}", Kind.DAY, dayAt, n.title, s.money.inSentence(n.body), "/?tab=${tabFor(n.ref.kind)}&focus=${n.ref.id}", n.key)
+                for (n in show) dayReminders += Reminder("n:${n.key}", Kind.DAY, dayAt, n.title, s.money.inSentence(n.body), "/?tab=${tabFor(n.ref.kind)}&focus=${n.ref.id}", n.key,
+                    item = n.ref, day = ref, done = ReminderActions.doneLabel(st, n.ref.kind, n.ref.id, "n:${n.key}"))
                 val rest = fresh.drop(show.size)
                 if (briefCovers && b != null) brief = b.copy(alsoMark = rest.map { "n:${it.key}" })
                 else if (rest.isNotEmpty() && !briefCovers) {
@@ -173,7 +217,7 @@ object Reminders {
             // 4. evening nudge
             if (evening.isNotEmpty() && "eve:$ref" !in fired) {
                 val m = ScheduleRules.toMin(evening)
-                fireAt(d, m, m + 180)?.let { t ->
+                fireAt(d, m, m + 180, forSummary(m))?.let { t ->
                     Brief.briefText(Brief.dailyBrief(st, ref), "evening", minuteOf(t), s.money)?.let {
                         out += Reminder("eve:$ref", Kind.EVENING, t, it.title, it.body, "/?tab=home", "evening")
                     }
@@ -186,7 +230,7 @@ object Reminders {
                 val key = "month-report-${prev.from.take(7)}"
                 if (s.monthReport != false && key !in fired) {
                     val m = if (morning.isNotEmpty()) ScheduleRules.toMin(morning) else 9 * 60
-                    fireAt(d, m, m + 240)?.let { t ->
+                    fireAt(d, m, m + 240, forSummary(m))?.let { t ->
                         val r = Insights.insights(st, prev.from, prev.to, ref)
                         val h = Math.round(r.focusMin / 6.0) / 10.0
                         val parts = mutableListOf("${r.tasks.done} task${if (r.tasks.done == 1) "" else "s"} done")

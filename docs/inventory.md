@@ -994,7 +994,7 @@ Order of sections on the page (top → bottom):
 - Switch "Evening nudge" desc "What is still left for today" → `briefEvening` = '20:30' / '' (default off). When on: "Nudge time" TimeInput.
 - "Finish early" desc "Days before a deadline to aim for" → NumberInput 0–30 "days" → `bufferDays` (default 2).
 - "Alert before timed tasks" desc "How early the alert comes" → NumberInput 0–240 step 5 "min" → `leadMin` (default 15).
-- Note below card: "Quiet hours: no alerts from 10 PM to 7 AM (<timezone or 'your time zone'>)."
+- Own section "Quiet hours" (native only): switch "No reminders in these hours", "Quiet from" → `quietFrom` (null = 22:00, "" = off), "Quiet until" → `quietTo` (null = 07:00), switch "Except tasks with a time" (on by default; off → `quietTimed` true).
 
 ### 8.3 Planning (`PlanSettings`)
 - "Day starts" TimeInput → `workStart` (default 09:00).

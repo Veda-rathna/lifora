@@ -314,6 +314,11 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val leadMin: JInt? = null,
     /** what Lifora sends no reminder of: names of [com.lifora.app.notify.Reminders.About] */
     val quiet: List<String>? = null,
+    /** The hours without reminders, "HH:mm"; null = 22:00 and 07:00. An empty [quietFrom] = no quiet hours. */
+    val quietFrom: String? = null,
+    val quietTo: String? = null,
+    /** true = tasks and habits with a time are silent in the quiet hours too */
+    val quietTimed: Boolean? = null,
     val workStart: String? = null,
     val workEnd: String? = null,
     val workDays: List<JInt>? = null,

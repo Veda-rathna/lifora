@@ -67,7 +67,8 @@ object Notifier {
     fun openIntent(context: Context, url: String): Intent =
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_OPEN, url)
 
-    fun show(context: Context, channel: String, tag: String, title: String, body: String, url: String) {
+    /** [silent]: takes the place of the one with the same [tag] without a sound; [forMs]: goes away by itself after that time. */
+    fun show(context: Context, channel: String, tag: String, title: String, body: String, url: String, buttons: List<NotificationCompat.Action> = emptyList(), silent: Boolean = false, forMs: Long = 0) {
         if (!allowed(context)) return
         createChannels(context)
         val pi = PendingIntent.getActivity(
@@ -83,9 +84,13 @@ object Notifier {
             .setAutoCancel(true)
             .setPriority(if (channel == CH_BRIEF) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setSilent(silent)
+            .apply { buttons.forEach(::addAction); if (forMs > 0) setTimeoutAfter(forMs) }
             .build()
         try { NotificationManagerCompat.from(context).notify(tag, 1, n) } catch (_: SecurityException) { /* permission taken away meanwhile */ }
     }
+
+    fun hide(context: Context, tag: String) = NotificationManagerCompat.from(context).cancel(tag, 1)
 
     /** "Send test" in Settings: the test is shown on this phone, like every reminder. */
     fun showTest(context: Context) =
