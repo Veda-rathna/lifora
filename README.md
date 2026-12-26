@@ -39,8 +39,8 @@ Home shows what matters today: what is due, what is late, and how full the week 
 
 - **Tasks** with steps, repeats, an inbox for later sorting, and templates you can make yourself
 - **Calendar** by day, three days, week, month or year. Drag over an empty time to plan something there
-- **Reminders** in time, on the days before that you pick, and a short brief in the morning
-- **Undo** for everything you tick
+- **Reminders** in time, on the days before that you pick, and a short brief in the morning. You choose the quiet hours
+- **Undo** for everything you tick or delete, and forms that ask before they close
 
 #### In Google Calendar too
 
@@ -91,7 +91,7 @@ or on the Lock Screen of a model without one.
 - **Three themes**, each dark, light or following your device: Glass, Flat and Lines
 - **Your colour in the whole app**: pages, cards and bars, not only the buttons
 - **Plain or gradient**: one even colour behind your pages, or one that runs softly into the next
-- **Your own colours** from a colour wheel, beside the ready ones
+- **Your own colours** from a colour wheel, beside the ready ones. Lifora asks for your theme and colour at the first start
 - **The same theme on every device**, carried by your own Google Drive if you connect it. You can switch this off
 - **Tiles you can move** into your own order on every page
 - **A lock** with fingerprint, face or PIN, and **hidden** tasks and habits that only you can bring back
