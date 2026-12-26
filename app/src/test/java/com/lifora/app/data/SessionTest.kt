@@ -67,7 +67,9 @@ class SessionTest {
     }
     @After fun stop() { drive.server.shutdown(); old.shutdown() }
 
-    private fun session() = Session(ctx, google, OldAccount(ctx, old.url("/").toString())) { t, e -> drive.drive(t, e) }
+    private var before: Session? = null
+    /** A start of the app. The one before has been left by then, and leaving waits for the file. */
+    private fun session(): Session { before?.finishWriting(); return Session(ctx, google, OldAccount(ctx, old.url("/").toString())) { t, e -> drive.drive(t, e) }.also { before = it } }
     private fun Session.store() = (auth.value as Session.Auth.SignedIn).store
     private fun Session.user() = (auth.value as Session.Auth.SignedIn).user
     private fun Session.titles() = store().state.value.tasks.map { it.title }

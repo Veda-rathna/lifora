@@ -54,7 +54,8 @@ press() {
 }
 data="$HOME/Library/Application Support/Lifora"; agent="$HOME/Library/LaunchAgents/com.lifora.app.plist"
 ditto "$app" /Applications/Lifora.app; mkdir -p "$(dirname "$agent")"; touch "$agent"
-open /Applications/Lifora.app; sleep 15
+open --env _JAVA_OPTIONS=-Xlog:class+load:file=/tmp/classes.log /Applications/Lifora.app; sleep 15
+[ "$(grep -c 'com.lifora.*shared objects file' /tmp/classes.log)" -gt 20 ]; check 'it opens quickly from there, with the ready-made classes' $?
 if [ "$arch" = arm64 ]; then
   open "$remover"
   press Remove remove-1

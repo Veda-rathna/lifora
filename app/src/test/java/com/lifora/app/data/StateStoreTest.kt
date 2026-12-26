@@ -96,6 +96,33 @@ class StateStoreTest {
         a.load(); b.load(); assertTrue(a.flush() && b.flush()); assertEquals("and then it is quiet", before, drive.files.size)
     }
 
+    @Test fun `the file is written beside the screen, and leaving the app waits for the last edit`() {
+        val scope = CoroutineScope(Job() + Dispatchers.Default); val cache = file()
+        try {
+            val s = StateStore(cache, scope).apply { startEmpty() }
+            repeat(300) { s.add("t$it") }
+            s.finishWriting()
+            assertEquals(300, StateStore(cache, still).ids().size)
+            // without anybody waiting it gets there too
+            s.add("last")
+            val end = System.currentTimeMillis() + 10_000
+            while ("last" !in StateStore(cache, still).ids() && System.currentTimeMillis() < end) Thread.sleep(20)
+            assertTrue("last" in StateStore(cache, still).ids())
+        } finally { scope.coroutineContext[Job]!!.cancel() }
+    }
+
+    @Test fun `a write that still waits does not bring the data back after signing out`() {
+        val scope = CoroutineScope(Job() + Dispatchers.Default)
+        try {
+            repeat(50) {
+                val cache = file()
+                StateStore(cache, scope).apply { startEmpty(); add("t"); clearCache() }
+                Thread.sleep(4)
+                assertFalse(cache.exists() || File(cache.path + ".tmp").exists())
+            }
+        } finally { scope.coroutineContext[Job]!!.cancel() }
+    }
+
     @Test fun `nothing is written again after signing out`() = runTest(StandardTestDispatcher()) {
         val cache = file()
         val s = joined("a", cache); s.add("t")

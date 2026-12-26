@@ -138,10 +138,14 @@ class Session(
         try { s.connect(DriveCopy(d, device()), oldAccountWaits = prefs.contains("moving") && !prefs.getBoolean("movedData", false)) } catch (e: ApiError) { if (now == null) s.clearCache(); throw e }
         drive = d
         watchCalendar(s, email)
+        s.finishWriting()
         save(u)
         _auth.value = Auth.SignedIn(u, s)
         files.sync(d, s.state.value)
     }
+
+    /** Waits until the last edits are in the file on this device. For the moment the app is left: the system may end it any time after. */
+    fun finishWriting() { (_auth.value as? Auth.SignedIn)?.store?.finishWriting() }
 
     /** Brings everything in step: the data, the attached files, and what is left of the move from the old account. Returns true when nothing is waiting. */
     suspend fun sync(): Boolean = withContext(Dispatchers.Main.immediate) {
@@ -208,6 +212,7 @@ class Session(
         val waiting = old.waitingFiles()
         for (a in DriveFiles.all(s.state.value)) waiting[a.id]?.let { files.keep(a, it) }
         s.update(::withoutPending)
+        s.finishWriting() // from the next line on the old copy is not read any more
         prefs.edit().putInt("v", 2).putString("user", LiforaJson.encodeToString(User.serializer(), u)).putBoolean("moved", true).putString("moving", Instant.now().toString()).commit()
         _auth.value = Auth.SignedIn(u, s)
     }

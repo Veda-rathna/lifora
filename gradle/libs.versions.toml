@@ -28,6 +28,7 @@ orgJson = "20250517"
 [libraries]
 compose-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeDesktop" }
 desktop-material3 = { module = "org.jetbrains.compose.material3:material3", version = "1.9.0" }
+desktop-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version = "1.7.3" }
 desktop-icons = { module = "org.jetbrains.compose.material:material-icons-extended", version = "1.7.3" }
 desktop-navigation = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "desktopNavigation" }
 desktop-lifecycle = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "desktopLifecycle" }

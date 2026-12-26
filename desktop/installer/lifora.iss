@@ -29,8 +29,6 @@ OutputBaseFilename=Lifora-{#Version}-setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
-; the program starts quickly only while its files keep their exact dates (JarTimes.kt)
-TimeStampsInUTC=yes
 ; QuitLifora below does it, and knows how Lifora wants to be asked
 CloseApplications=no
 ShowLanguageDialog=no
@@ -63,6 +61,10 @@ ExitSetupMessage=Lifora is not installed yet. Leave the setup?
 ; files of the version before, which the new one may not have any more
 Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\runtime"
+
+[UninstallDelete]
+; what Lifora made there itself for a quick start (QuickStart.kt)
+Type: filesandordirs; Name: "{app}\app"
 
 [Files]
 Source: "{#Program}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
