@@ -87,9 +87,7 @@ internal fun AppController.tickStep(taskId: String, stepId: String) {
 /** Deletes a task. Undo also lets the tasks that started after it wait for it again. */
 internal fun AppController.deleteTask(id: String) {
     val old = state.tasks.find { it.id == id } ?: return
-    val waited = Blocking.dependents(state.tasks, id).mapTo(HashSet()) { it.id }
-    update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != id }, id)) }
-    toast("Deleted") { update { st -> st.copy(tasks = listOf(old) + st.tasks.map { if (it.id in waited) Blocking.addBlocker(it, id) else it }) } }
+    delete("Task deleted", old.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != id }, id)) }
 }
 
 /** Puts a habit away, or takes it out again. */

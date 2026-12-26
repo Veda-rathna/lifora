@@ -29,7 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -44,31 +46,53 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Space
+import kotlinx.coroutines.launch
 
 /**
  * Every form and pop-up page of the app: phones get a bottom sheet, 600dp and wider a centred panel. Glass over a blurred
  * page, a title with a round close button, a scrolling body and an optional row of actions. Only as tall as it needs to be.
- * [actions] sit beside the title (a MoreMenu). [inline] draws it inside the page (screenshots: a real sheet is its own window).
+ * [asks]: once something was typed or picked, closing it asks first. [actions] sit beside the title (a MoreMenu). [inline] draws it inside the page (screenshots: a real sheet is its own window).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassForm(
     title: String, onClose: () -> Unit, inline: Boolean = false, subtitle: String? = null, maxWidth: Int = 560,
-    footer: (@Composable FlowRowScope.() -> Unit)? = null, actions: (@Composable () -> Unit)? = null, messages: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable FlowRowScope.() -> Unit)? = null, actions: (@Composable () -> Unit)? = null, messages: Boolean = false, asks: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val wide = isWide()
+    val form = remember { FormEnter() }
+    val leave = if (asks) askBeforeLeaving(form, onClose) else onClose
+    form.leave = leave
     val h = screen().screenHeightDp
     androidx.compose.runtime.DisposableEffect(Unit) { com.lifora.app.ui.shell.Updates.forms++; onDispose { com.lifora.app.ui.shell.Updates.forms-- } }
     when {
         inline -> Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
-            GlassPanel(Modifier.widthIn(max = if (wide) maxWidth.dp else 10_000.dp).fillMaxWidth().heightIn(max = (h * (if (wide) .9f else .96f)).dp)) { GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content) }
+            GlassPanel(Modifier.widthIn(max = if (wide) maxWidth.dp else 10_000.dp).fillMaxWidth().heightIn(max = (h * (if (wide) .9f else .96f)).dp)) { GlassFormBody(title, subtitle, leave, footer, actions = actions, form = form, content = content) }
         }
-        wide -> GlassDialog(onClose, Modifier.widthIn(max = maxWidth.dp).fillMaxWidth(0.92f).heightIn(max = (h * 0.9f).dp).imePadding()) {
-            WithMessages(messages) { GlassFormBody(title, subtitle, onClose, footer, actions = actions, content = content) }
+        wide -> GlassDialog(leave, Modifier.widthIn(max = maxWidth.dp).fillMaxWidth(0.92f).heightIn(max = (h * 0.9f).dp).imePadding()) {
+            WithMessages(messages) { GlassFormBody(title, subtitle, leave, footer, actions = actions, form = form, content = content) }
         }
-        else -> GlassSheet(onClose, dragHandle = null, fullHeight = true) {
-            WithMessages(messages) { GlassFormBody(title, subtitle, onClose, footer, Modifier.heightIn(max = (h * .94f).dp), actions, content) }
+        else -> GlassSheet(leave, dragHandle = null, fullHeight = true, stays = { asks && form.changed }) {
+            WithMessages(messages) { GlassFormBody(title, subtitle, leave, footer, Modifier.heightIn(max = (h * .94f).dp), actions, form, content) }
+        }
+    }
+}
+
+/** Closes a form that was not touched; one that was asks first. */
+@Composable
+private fun askBeforeLeaving(form: FormEnter, onClose: () -> Unit): () -> Unit {
+    val app = LocalApp.current
+    val close by rememberUpdatedState(onClose)
+    return remember(app, form) {
+        {
+            if (!form.changed) close()
+            // the question is there already: a second tap does not ask twice
+            else if (app.asking == null) app.scope.launch {
+                if (app.ask("Close without saving?", "What you entered here will be lost.", ok = "Close", cancel = "Keep writing", danger = true)) close()
+            }
         }
     }
 }
@@ -101,10 +125,10 @@ fun SheetHeader(title: String, onClose: () -> Unit, subtitle: String? = null, ac
 @Composable
 fun GlassFormBody(
     title: String, subtitle: String?, onClose: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)?, modifier: Modifier = Modifier,
-    actions: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
+    actions: (@Composable () -> Unit)? = null, form: FormEnter? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val enter = remember { FormEnter() }
+    val enter = form ?: remember { FormEnter() }
     CompositionLocalProvider(LocalFormEnter provides enter) { Column(modifier.fillMaxWidth().imePadding().enterSaves(enter)) {
         SheetHeader(title, onClose, subtitle, actions)
         Box(Modifier.weight(1f, fill = false)) {

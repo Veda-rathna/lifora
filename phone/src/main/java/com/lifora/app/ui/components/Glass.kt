@@ -27,12 +27,14 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,6 +158,15 @@ private val StayPut = object : NestedScrollConnection {
     override suspend fun onPostFling(consumed: Velocity, available: Velocity) = if (available.y < 0) Velocity(0f, available.y) else Velocity.Zero
 }
 
+/** While [stays] the sheet does not go when it is pushed down or tapped beside: [ask] is called instead, and decides. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun stayingSheet(stays: () -> Boolean, ask: () -> Unit): SheetState {
+    val held by rememberUpdatedState(stays)
+    val asks by rememberUpdatedState(ask)
+    return rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { to -> (to != SheetValue.Hidden || !held()).also { if (!it) asks() } })
+}
+
 /**
  * The app's bottom sheet: glass over a blurred page. Same use as Material's ModalBottomSheet, which bounces when a sheet is
  * nearly as tall as the screen: its gap for the status bar depends on where it stands, and where it stands on its height.
@@ -164,7 +175,7 @@ private val StayPut = object : NestedScrollConnection {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassSheet(
-    onDismissRequest: () -> Unit, sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    onDismissRequest: () -> Unit, stays: () -> Boolean = { false }, sheetState: SheetState = stayingSheet(stays, onDismissRequest),
     dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle(color = Lc.line2) }, fullHeight: Boolean = false, content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = Corners.Sheet

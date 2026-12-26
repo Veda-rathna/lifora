@@ -104,7 +104,9 @@ fun MoveWall(
         val w = ((room.maxWidth - a * (n - 1)) / n).coerceAtLeast(0)
         val put = drawn.indices.associate { drawn[it].first to boxes[it].measure(Constraints.fixedWidth(w)) }
         fun spots(o: List<String>) = Arrange.spots(o.map { put.getValue(it).height }, w, n, a, d, lines)
-        val (at, height) = spots(order)
+        val (at, needs) = spots(order)
+        // while a tile is in the hand the wall never gets shorter: the page would move under the finger, and the tiles jump back and forth
+        val height = m.tall(needs)
         m.oneColumn = n == 1
         m.slack = 6.dp.toPx()
         m.spotOf = { o, name -> spots(o).first[o.indexOf(name)] }
@@ -153,6 +155,8 @@ private class Mover(private val scope: CoroutineScope) {
     private var began = Offset.Zero
     /** -1 at the top of the wall, 1 at its bottom: the page need not go further */
     private var end = 0
+    /** the tallest the wall was since the tile was taken */
+    private var most = 0
     /** the order before the tile was taken */
     private var before: List<String> = emptyList()
 
@@ -163,6 +167,8 @@ private class Mover(private val scope: CoroutineScope) {
     private var roll: Job? = null
 
     fun spot(name: String, to: IntOffset): IntOffset = if (name == held) at.round() else from[name]?.takeIf { way < 1f }?.let { lerp(it, to, way) } ?: to
+
+    fun tall(needs: Int): Int { most = if (held == null) needs else maxOf(most, needs); return most }
 
     fun tileAt(p: Offset): String? = if (names.size < 2) null else drawn.entries.firstOrNull { it.value.contains(p.round()) }?.key
 
@@ -199,7 +205,8 @@ private class Mover(private val scope: CoroutineScope) {
         end = if (p.y < at.y) -1 else if (p.y > at.y) 1 else 0
         // a tile that is gone, or one that came, is in the names first
         if (now.toSet() != names.toSet() || names.any { it !in drawn }) { order = names; return }
-        val next = Arrange.nearest(now, name, at.x, at.y, slack) { spotOf(it, name) }
+        // the place comes from the finger alone, not from the edges of the wall: they move with the order, and would call for the next one
+        val next = Arrange.nearest(now, name, at.x, p.y, 3 * slack) { spotOf(it, name) }
         if (next != now) { order = next; go(); tick(false) }
     }
 

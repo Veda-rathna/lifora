@@ -28,4 +28,22 @@ class ArrangeTest {
         assertEquals("resting on the line changes nothing", s("bac"), near(s("bac"), 104f))
         assertEquals(s("bca"), near(s("bac"), 250f))
     }
+
+    /** Every tile, in walls of many shapes, held over many places: the order settles, or the tiles would jump back and forth under a finger that rests. */
+    @Test fun aFingerThatRestsLetsTheTilesRest() {
+        val r = java.util.Random(7)
+        repeat(1500) {
+            val heights = List(4 + r.nextInt(6)) { listOf(60, 90, 140, 220, 320, 420)[r.nextInt(6)] }
+            val columns = 1 + r.nextInt(3); val held = r.nextInt(heights.size).toString()
+            val x = r.nextInt(columns * 412).toFloat(); val y = r.nextInt(1200).toFloat()
+            var order = heights.indices.map { it.toString() }
+            val seen = HashSet<List<String>>()
+            while (true) {
+                assertEquals("$heights in $columns columns, $held at $x,$y", true, seen.add(order))
+                val next = Arrange.nearest(order, held, x, y, 18f) { o -> Arrange.spots(o.map { heights[it.toInt()] }, 400, columns, 12, 12, false).first[o.indexOf(held)] }
+                if (next == order) break
+                order = next
+            }
+        }
+    }
 }
