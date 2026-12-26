@@ -144,7 +144,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val areaId: String? = null,
     val someday: Boolean? = null,
     val stuckOkUntil: String? = null,
-    /** kept out of every page, reminder and widget; only the page behind the lock shows it (domain/Hidden.kt) */
+    /** kept out of every page, reminder and widget; only the pages behind the lock show it (domain/Hidden.kt) */
     val hidden: Boolean? = null,
 )
 

@@ -12,6 +12,7 @@ import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.settings.SPage
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppLock
+import com.lifora.app.ui.shell.HiddenAt
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.SHORTCUT_PAGES
 import com.lifora.app.ui.shell.ShellModal
@@ -36,7 +37,9 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
     for (p in SPage.shown) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
-    add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenOpen = true })
+    add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenAt = HiddenAt.SETTINGS })
+    add("tasks-hidden" to { it.go(Tab.TASKS); AppLock.hiddenAt = HiddenAt.TASKS })
+    add("habits-hidden" to { it.go(Tab.TRACK, "habits"); AppLock.hiddenAt = HiddenAt.HABITS })
     add("locked" to { AppLock.lock() })
     // one asset, account and group opened from their lists
     add("one-asset" to { it.go(Tab.ASSETS, it.state.assets.first().id) })

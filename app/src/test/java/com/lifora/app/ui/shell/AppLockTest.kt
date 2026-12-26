@@ -38,7 +38,7 @@ class AppLockTest {
         AppLock.open(); AppLock.errand(); AppLock.left(t); AppLock.back(t + 6 * min); assertTrue(AppLock.locked)
     }
 
-    @Test fun `the hidden things close when the app is left`() { AppLock.hiddenOpen = true; AppLock.left(t); assertFalse(AppLock.hiddenOpen); assertFalse(AppLock.locked) }
+    @Test fun `the hidden things close when the app is left`() { AppLock.hiddenAt = HiddenAt.TASKS; AppLock.left(t); assertFalse(AppLock.hiddenOpen); assertFalse(AppLock.locked) }
 
     @Test fun `a computer locks when nobody uses it and not while somebody does`() {
         on(5)

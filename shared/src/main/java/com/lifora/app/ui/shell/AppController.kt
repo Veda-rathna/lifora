@@ -272,7 +272,7 @@ fun Showing(place: Place?) {
     androidx.compose.runtime.LaunchedEffect(place) { app.showing = place }
 }
 
-/** True on the page behind the lock, where hidden tasks and habits are shown as well. */
+/** True on the pages behind the lock (ui/tasks/HiddenPage.kt), where hidden tasks and habits are shown as well. */
 val LocalShowHidden = staticCompositionLocalOf { false }
 
 /** The current data, refreshed on every change, without what the person hid (except on the page made for it). */

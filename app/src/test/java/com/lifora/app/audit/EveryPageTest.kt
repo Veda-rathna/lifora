@@ -142,6 +142,8 @@ class EveryPageTest {
         val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && "More sections" !in names(it) && names(it).none { n -> n in bar } }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
         if (exists(named("More sections"))) { tap(named("More sections")); sections += choices(); closeAll() }
         if (sections.isEmpty()) { look(name); adds(name); rows(name, open) }
+        val eye = SemanticsMatcher("the eye") { n -> names(n).any { it.startsWith("Show hidden") } } and hasClickAction()
+        if (exists(eye)) step("$name hidden") { tap(eye); look("$name hidden"); back() }
         for (s in sections.distinct()) step("$name $s") {
             fun go() { val direct = isTab and hasText(s); if (exists(direct)) tap(direct) else { tap(named("More sections")); tap(inDialog(hasText(s, substring = true) and hasClickAction())) } }
             go()

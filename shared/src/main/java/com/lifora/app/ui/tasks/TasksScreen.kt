@@ -73,6 +73,8 @@ import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.kept
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.AppLock
+import com.lifora.app.ui.shell.HiddenAt
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.ShellModal
@@ -96,6 +98,8 @@ private val TABS = listOf(
     TaskTab("Plans", Icons.Outlined.Map, listOf(Inbox.TAB_PLANS)),
     TaskTab("Done", Icons.Outlined.TaskAlt, listOf(Inbox.TAB_DONE, Inbox.TAB_ARCHIVED)),
 )
+/** Stands for the page of the hidden tasks where an open area has its id. */
+private const val HIDDEN = "/hidden"
 private val SORTS = listOf("date" to "Date", "importance" to "Importance")
 
 /**
@@ -125,6 +129,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     val stepsOpen = remember { mutableStateListOf<String>() }
 
     OnFocus(focus) { f ->
+        AppLock.hiddenAt = null
         when {
             f == "plans" -> tab = Inbox.TAB_PLANS
             f == "inbox" -> tab = Inbox.TAB_INBOX
@@ -163,14 +168,15 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     /** "Waiting 2": the number stands in the switch, where it says what is counted. */
     fun listLabel(l: String): String = l.replaceFirstChar { it.uppercase() } + (if (l == Inbox.TAB_WAITING) Inbox.waitingCount(state.tasks).let { if (it > 0) "  $it" else "" } else "")
 
-    PageFade(area.takeIf { areaOpen }) { atArea ->
+    PageFade(if (AppLock.hiddenAt == HiddenAt.TASKS) HIDDEN else area.takeIf { areaOpen }) { atArea ->
+    if (atArea == HIDDEN) { HiddenPage(HiddenAt.TASKS, PageMaxWidth); return@PageFade }
     val inArea = atArea != null
     GlassPage(tab, header = {
         PageHeader(
             if (inArea) state.lifeAreas.find { it.id == atArea }?.name ?: "Tasks" else "Tasks",
             if (tab == Inbox.TAB_PLANS && !inArea) "Import schedule" else "New task",
             { app.add = if (tab == Inbox.TAB_PLANS && !inArea) AddKind.IMPORT else AddKind.TASK },
-            onBack = if (inArea) ({ areaOpen = false }) else null, width = PageMaxWidth,
+            onBack = if (inArea) ({ areaOpen = false }) else null, width = PageMaxWidth, extra = if (inArea) null else ({ HiddenButton(HiddenAt.TASKS) }),
         )
         if (!inArea) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             OverflowTabs(

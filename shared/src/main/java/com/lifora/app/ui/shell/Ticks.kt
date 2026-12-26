@@ -100,20 +100,23 @@ internal fun AppController.archiveHabit(h: Habit) {
     toast(if (was) "${h.name} is back" else "${h.name} archived") { set(was) }
 }
 
-private fun hiddenToast(name: String, hide: Boolean) = if (hide) "Hidden. Find it in Settings, Lock and hidden" else "$name is back"
+/** What HiddenButton looks like: an eye on a phone, its word on a computer. */
+internal val EYE = if (com.lifora.app.platform.IS_COMPUTER) "\"Hidden\"" else "The eye"
+
+private fun hiddenToast(name: String, hide: Boolean, page: String) = if (hide) "Hidden. $EYE at the top of $page shows it" else "$name is back"
 
 /** Hides a task, or shows it again. */
 internal fun AppController.hideTask(t: Task, hide: Boolean = true) {
     fun set(v: Boolean) = update { st -> st.copy(tasks = st.tasks.map { if (it.id == t.id) it.copy(hidden = if (v) true else null) else it }) }
     set(hide)
-    toast(hiddenToast(t.title, hide)) { set(!hide) }
+    toast(hiddenToast(t.title, hide, "Tasks")) { set(!hide) }
 }
 
 /** Hides a habit, or shows it again. */
 internal fun AppController.hideHabit(h: Habit, hide: Boolean = true) {
     fun set(v: Boolean) = update { st -> st.copy(habits = st.habits.map { if (it.id == h.id) it.copy(hidden = if (v) true else null) else it }) }
     set(hide)
-    toast(hiddenToast(h.name, hide)) { set(!hide) }
+    toast(hiddenToast(h.name, hide, "Habits")) { set(!hide) }
 }
 
 /** One check-in of a habit (a second tap on a finished one takes it back). [leaves]: its row goes away once it is done. */
