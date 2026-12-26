@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -163,33 +165,35 @@ fun LegendDot(color: Color, text: String) {
 /** One day in the habit heatmap. [level] 0..4 (see web habits.ts heatmap). */
 data class HeatCell(val date: String, val level: Int, val ratio: Float = 0f, val planned: Boolean = true, val future: Boolean = false, val today: Boolean = false)
 
-/**
- * Habit heatmap: [columns] are weeks (Monday first, 7 cells each). Day letters M . W . F . S on the left,
- * a month name above the first column of every fourth week. Cell size follows the available width.
- */
 /** How much was done on a day, 0 to 4, as more or less of [tint]: the main colour, or one habit's own. */
 @Composable
 internal fun heatColor(level: Int, tint: Color = Lc.accent): Color = when (level) { 0 -> Lc.panel3; 1 -> tint.copy(alpha = .28f); 2 -> tint.copy(alpha = .5f); 3 -> tint.copy(alpha = .75f); else -> tint }
 
+/**
+ * Habit heatmap: [columns] are weeks (Monday first, 7 cells each, null leaves a gap). Day letters M . W . F . S on the left,
+ * a month name above the week in which the month begins. Cell size follows the available width, shared by [fit] columns.
+ */
 @Composable
-fun HeatmapGrid(columns: List<List<HeatCell>>, modifier: Modifier = Modifier, description: String = "Habit heatmap", tint: Color = Lc.accent) = FixedWords(1.1f) {
+fun HeatmapGrid(columns: List<List<HeatCell?>>, modifier: Modifier = Modifier, description: String = "Habit heatmap", tint: Color = Lc.accent, fit: Int = columns.size) = FixedWords(1.1f) {
     BoxWithConstraints(modifier.fillMaxWidth().semantics { contentDescription = description }) {
         val dayCol = 16.dp
         val gap = 3.dp
-        val n = columns.size.coerceAtLeast(1)
+        val n = fit.coerceAtLeast(1)
         val cell = ((maxWidth - dayCol - gap * n) / n).coerceIn(8.dp, 26.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             Column(Modifier.width(dayCol).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
-                for (l in listOf("M", "", "W", "", "F", "", "S")) Box(Modifier.height(cell), contentAlignment = Alignment.CenterStart) { Text(l, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false) }
+                for (l in listOf("M", "", "W", "", "F", "", "S")) Box(Modifier.height(cell), contentAlignment = Alignment.CenterStart) { Text(l, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentHeight(unbounded = true)) }
             }
-            columns.forEachIndexed { w, col ->
+            columns.forEach { col ->
                 Column(Modifier.width(cell), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    Box(Modifier.height(15.dp)) { if (w % 4 == 0 && columns.size - w >= 3 && col.isNotEmpty()) Text(Dates.nice(col[0].date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) }
+                    val first = col.firstOrNull { it?.date?.endsWith("-01") == true }
+                    Box(Modifier.height(15.dp)) { if (first != null) Text(Dates.nice(first.date).split(' ').getOrElse(1) { "" }, style = MaterialTheme.typography.labelSmall, color = Lc.faint, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) }
                     for (c in col) {
+                        if (c == null) { Spacer(Modifier.size(cell)); continue }
                         val base = heatColor(c.level, tint)
                         Box(
                             Modifier.size(cell).clip(RoundedCornerShape(3.dp)).background(if (c.future) Lc.panel2.copy(alpha = .5f) else if (!c.planned) Lc.panel2 else base)
-                                .then(if (c.today) Modifier.border(1.5.dp, Lc.ink, RoundedCornerShape(3.dp)) else Modifier)
+                                .then(if (c.today) Modifier.border(1.5.dp, Lc.ink, RoundedCornerShape(3.dp)) else if (c.future && c.planned) Modifier.border(1.dp, heatColor(2, tint), RoundedCornerShape(3.dp)) else Modifier)
                                 .clearAndSetSemantics { },
                         )
                     }

@@ -41,6 +41,24 @@ class HabitsTest {
         assertTrue(cols[3][6].future)
     }
 
+    @Test fun yearMapHoldsEveryDayOfTheYearOnceInEveryNumberOfRows() {
+        val h = habit { it.copy(createdAt = "2025-12-30", days = listOf(1, 3), log = mapOf(REF to 1)) }
+        for (year in 2024..2028) for ((rows, fit) in listOf(1 to 54, 2 to 28, 3 to 19, 4 to 14)) {
+            val map = Habits.yearMap(listOf(h), year, rows, REF)
+            assertEquals(rows, map.size)
+            assertTrue(map.all { row -> row.size <= fit && row.all { it.size == 7 } })
+            val days = map.flatMap { row -> row.flatMap { it.filterNotNull() } }.map { it.date }
+            assertEquals(if (year % 4 == 0) 366 else 365, days.size)
+            assertEquals("$year-01-01", days.first()); assertEquals("$year-12-31", days.last())
+            assertEquals(days.toSet().sorted(), days)
+            for (row in map) for (col in row) col.forEachIndexed { i, c -> if (c != null) assertEquals((i + 1) % 7, ScheduleRules.weekday(c.date)) }
+        }
+        val next = Habits.yearMap(listOf(h), 2027, 1, REF).flatten().flatten().filterNotNull()
+        assertTrue(next.all { it.future && it.level == 0 })
+        assertEquals(setOf(1, 3), next.filter { it.planned }.map { ScheduleRules.weekday(it.date) }.toSet())
+        assertEquals(4, Habits.yearMap(listOf(h), 2026, 1, REF).flatten().flatten().first { it?.date == REF }!!.level)
+    }
+
     @Test fun checkInRemovesTheDayWhenItReachesZero() {
         val h = habit()
         val on = Habits.checkIn(h, REF)

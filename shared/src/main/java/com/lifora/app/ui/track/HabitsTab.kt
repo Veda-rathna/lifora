@@ -4,6 +4,13 @@ import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.lifora.app.ui.components.PeriodBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,7 +58,6 @@ import com.lifora.app.domain.Habits
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.Habit
 import com.lifora.app.model.State
-import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.HeatCell
@@ -190,31 +196,57 @@ private fun WeekStrip(h: Habit, week: List<String>, onTap: (String) -> Unit) {
     }
 }
 
+/** The widest a group of months can be, in weeks, for a year in 1, 2, 3 or 4 rows. */
+private val YEAR_ROWS = listOf(1 to 54, 2 to 28, 3 to 19, 4 to 14)
+
+/** Habit map: one calendar year of check-ins, back to any earlier year and on to the next one, which shows what is planned. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeatCard(habits: List<Habit>, ref: String, pick: String?, setPick: (String?) -> Unit) {
-    val weeks = if (IS_COMPUTER) ((screen().screenWidthDp - 2 * Space.pageX.value - 48) / 30).toInt().coerceIn(12, 52) else if (screen().screenWidthDp >= 600) 18 else 12
-    val shown = if (pick != null && habits.any { it.id == pick }) pick else null
-    val heatFor = if (shown != null) habits.filter { it.id == shown } else habits
-    val cols = remember(heatFor, ref, weeks) {
-        Habits.heatmap(heatFor, ref, weeks).map { col -> col.map { HeatCell(it.date, it.level, it.ratio.toFloat(), it.planned, it.future, it.date == ref) } }
+    val thisYear = Dates.parse(ref).first
+    var offset by rememberSaveable { mutableStateOf(0) }
+    val year = thisYear + offset
+    val h = habits.find { it.id == pick }
+    // the archived list has a map too
+    val heatFor = remember(habits, h) { (if (h != null) listOf(h) else habits).map { it.copy(archived = null) } }
+    val rate = remember(heatFor, year, ref) { Habits.habitRate(heatFor, "$year-01-01", "$year-12-31", if (offset > 0) "$year-12-31" else ref) }
+    val sum = when {
+        rate.planned == 0 -> if (offset > 0) "Nothing planned in $year" else "Nothing recorded in $year"
+        offset > 0 -> "${rate.planned} check-in${if (rate.planned == 1) "" else "s"} planned"
+        else -> "${rate.done} of ${rate.planned} check-in${if (rate.planned == 1) "" else "s"} done"
     }
     // all habits together are in the main colour, one habit in its own
-    val h = habits.find { it.id == shown }
     val tint = if (h != null) parseHexColor(h.color) else Lc.accent
     val dots = mapOf("" to Lc.accent) + habits.associate { it.id to parseHexColor(it.color) }
     LCard(Modifier.fillMaxWidth()) {
-        CardTitle("Last $weeks weeks", Modifier.padding(bottom = Space.md))
-        SelectField(listOf("" to "All habits") + habits.map { it.id to it.name }, shown ?: "", { setPick(it.ifEmpty { null }) }, Modifier.fillMaxWidth(), placeholder = "All habits", sheetTitle = "Habit", dots = dots)
-        Box(Modifier.padding(top = Space.md)) { HeatmapGrid(cols, description = "Habit heatmap for the last $weeks weeks", tint = tint) }
-        FlowRow(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text("Less", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            for (l in 0..4) Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(heatColor(l, tint)))
-            Text("More", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-            if (h != null) {
-                val s = Habits.streak(h, ref)
-                Text("   Current streak ${s.current} \u00b7 best ${s.best}", style = MaterialTheme.typography.bodySmall, color = Lc.ink)
+        CardTitle("Habit map", Modifier.padding(bottom = Space.md))
+        SelectField(listOf("" to "All habits") + habits.map { it.id to it.name }, h?.id ?: "", { setPick(it.ifEmpty { null }) }, Modifier.fillMaxWidth(), placeholder = "All habits", sheetTitle = "Habit", dots = dots)
+        PeriodBar("$year", { offset-- }, { offset++ }, "Previous year", "Next year", canNext = offset < 1)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // the whole year is always in view: in one row where it fits, else in two, three or four
+            val (rows, fit) = YEAR_ROWS.firstOrNull { (_, weeks) -> (maxWidth - 16.dp) / weeks >= 14.dp } ?: YEAR_ROWS.last()
+            val map = remember(heatFor, year, rows, ref) {
+                Habits.yearMap(heatFor, year, rows, ref).map { row -> row.map { col -> col.map { c -> c?.let { HeatCell(it.date, it.level, it.ratio.toFloat(), it.planned, it.future, it.date == ref) } } } }
             }
+            Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "Habit map for $year, $sum" }, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                for (row in map) HeatmapGrid(row, Modifier.clearAndSetSemantics { }, tint = tint, fit = fit)
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (offset <= 0) {
+                Text("Less", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                for (l in 0..4) Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(heatColor(l, tint)))
+                Text("More", Modifier.padding(end = Space.sm), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
+            if (offset >= 0) {
+                Box(Modifier.size(12.dp).border(1.dp, heatColor(2, tint), RoundedCornerShape(3.dp)))
+                Text("Planned", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
+        }
+        Text(sum, Modifier.padding(top = Space.sm), style = MaterialTheme.typography.bodySmall, color = Lc.ink)
+        if (h != null && offset == 0) {
+            val s = Habits.streak(h, ref)
+            Text("Current streak ${s.current} \u00b7 best ${s.best}", style = MaterialTheme.typography.bodySmall, color = Lc.ink)
         }
     }
 }

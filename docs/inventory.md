@@ -792,7 +792,7 @@ lib: `checkIn`, `countOn`, `doneOn`, `heatmap`, `plannedOn`, `streak` (habits.ts
   name; sub: area dot · "c of target today" / "Done today" / "Not yet today" / "Rest day" · time · days ("Mon Wed …") · goal chip; streak flame with current count (tooltip "Best: N days");
   ⋯ "One less" (target>1, count>0; step −1), "Edit", "Archive"/"Restore"; week strip of last 7 days (each day toggles check-in; on phones a compact strip opening a sheet
   "Tap a day to check it in or take it back.").
-- Heatmap card "Last 18 weeks" (12 on phones) with select "All habits" | each habit; legend "Less … More"; when a habit selected "Current streak N · best M".
+- "Habit map" card: one calendar year, "Previous year" and "Next year" (up to next year, which shows the planned days outlined), select "All habits" | each habit; the whole year in one row, or 2 to 4 rows on narrow screens; legend "Less … More", "Planned"; "N of M check-ins done" (next year "N check-ins planned"); when a habit is selected, this year also "Current streak N · best M".
 - Empty: TIPS `track-habits` "Build a habit" / "Add something you want to do regularly. Tap it each day to keep your streak going." / "Gym 6am daily" / "New habit";
   archived empty "No archived habits" / "Habits you archive are kept here."
 - **HabitForm** (exported; "New habit"/"Edit habit"; from header, QuickAdd full form): "Habit" placeholder "e.g. Gym, Reading 20 pages, Water"; "Which days" 7 toggles S M T W T F S (at least one; all 7 saved as undefined);

@@ -61,15 +61,35 @@ object Habits {
         for (w in 0 until weeks) {
             val col = ArrayList<HeatCell>()
             for (i in 0 until 7) {
-                val date = Dates.addDays(start, w * 7 + i)
-                val live = habits.filter { it.archived != true && it.createdAt <= date && plannedOn(it, date) }
-                val ratio = if (live.isNotEmpty()) live.fold(0.0) { t, h -> t + minOf(1.0, countOn(h, date).toDouble() / maxOf(1, h.target)) } / live.size else 0.0
-                val level = if (ratio <= 0) 0 else if (ratio < 0.34) 1 else if (ratio < 0.67) 2 else if (ratio < 1) 3 else 4
-                col.add(HeatCell(date, ratio, level, live.isNotEmpty(), date > ref))
+                col.add(heatDay(habits, Dates.addDays(start, w * 7 + i), ref))
             }
             cols.add(col)
         }
         return cols
+    }
+
+    private fun heatDay(habits: List<Habit>, date: String, ref: String): HeatCell {
+        val live = habits.filter { it.archived != true && it.createdAt <= date && plannedOn(it, date) }
+        val ratio = if (live.isNotEmpty()) live.fold(0.0) { t, h -> t + minOf(1.0, countOn(h, date).toDouble() / maxOf(1, h.target)) } / live.size else 0.0
+        val level = if (ratio <= 0) 0 else if (ratio < 0.34) 1 else if (ratio < 0.67) 2 else if (ratio < 1) 3 else 4
+        return HeatCell(date, ratio, level, live.isNotEmpty(), date > ref)
+    }
+
+    /**
+     * A calendar year as [rows] equal groups of months (1, 2, 3 or 4), each a list of Monday-first week columns.
+     * Days of the first and last week that belong to other months are null.
+     */
+    fun yearMap(habits: List<Habit>, year: Int, rows: Int = 1, ref: String = Dates.today()): List<List<List<HeatCell?>>> {
+        val months = 12 / rows
+        fun two(n: Int) = n.toString().padStart(2, '0')
+        return (0 until rows).map { r ->
+            val last = (r + 1) * months
+            val from = "$year-${two(r * months + 1)}-01"
+            val to = "$year-${two(last)}-${two(Dates.daysInMonth(year, last))}"
+            val before = (ScheduleRules.weekday(from) + 6) % 7
+            val days = generateSequence(from) { Dates.addDays(it, 1) }.takeWhile { it <= to }.map { heatDay(habits, it, ref) }.toList()
+            (List<HeatCell?>(before) { null } + days).chunked(7) { it + List<HeatCell?>(7 - it.size) { null } }
+        }
     }
 
     data class Rate(val planned: Int, val done: Int)
