@@ -1,0 +1,121 @@
+package com.lifora.app.data
+
+import com.lifora.app.platform.Updater
+
+/** The three apps. Each counts its versions by itself; [tags] is what stands before the number on GitHub. */
+enum class Edition(val tags: String) {
+    ANDROID("v"), COMPUTER("computer-"), IPHONE("iphone-");
+
+    companion object { val here get() = entries.first { it.tags == Updater.TAGS } }
+}
+
+/** One new thing: its name, and a sentence for a person who has never heard of it. [on]: only these apps have it. */
+class NewThing(val name: String, val about: String? = null, val on: Set<Edition> = Edition.entries.toSet())
+
+/** One day's release, with the number it has in each app it came out for. */
+class ReleaseNote(val date: String, val android: String? = null, val computer: String? = null, val iphone: String? = null, val things: List<NewThing>) {
+    fun version(e: Edition) = when (e) { Edition.ANDROID -> android; Edition.COMPUTER -> computer; Edition.IPHONE -> iphone }
+}
+
+/** A release as one app sees it. */
+class VersionNews(val version: String, val date: String, val things: List<NewThing>)
+
+/**
+ * What is new in each version, shown once after an update and in Settings > What's new (ui/shell/WhatsNew.kt). It is part of the app, so it needs no connection.
+ * A new version number needs its notes here, at the top: WhatsNewTest fails without them.
+ */
+object ReleaseNotes {
+    /** The versions of one app, newest first. */
+    fun of(e: Edition = Edition.here): List<VersionNews> = ALL.mapNotNull { r ->
+        r.version(e)?.let { v -> VersionNews(v, r.date, r.things.filter { e in it.on }) }
+    }
+
+    /** What came after [seen], up to [now]. Without [seen] only [now], because nobody knows where the person comes from. */
+    fun since(seen: String?, now: String, all: List<VersionNews> = of()): List<VersionNews> =
+        all.filter { if (seen == null) it.version == now else Versions.newer(it.version, seen) && !Versions.newer(it.version, now) }
+
+    private val A = setOf(Edition.ANDROID)
+    private val C = setOf(Edition.COMPUTER)
+    private val I = setOf(Edition.IPHONE)
+
+    private val ALL = listOf(
+        ReleaseNote("2026-12-26", "3.12.0", "1.10.0", "1.7.0", listOf(
+            NewThing("Three themes", "Glass, Flat and Lines, in any colour, plain or as a gradient. They are in Settings > Themes and colours."),
+            NewThing("Clearer Settings", "The pages stand in groups, and you can search for an option by everyday words such as \"dark\" or \"sign out\"."),
+            NewThing("How to use Lifora", "A page in Settings that says what every page does and what is easily missed."),
+            NewThing("Habit map in its own colour", "Pick one habit and the squares take its colour."),
+            NewThing("AI assistants made easier", "Claude connects with one press, and Grok Bot can use Lifora too. They still see only what you allow.", C),
+            NewThing("One list of notifications", "With tabs for tasks, money, assets and other things.", C),
+        )),
+        ReleaseNote("2026-12-25", "3.11.0", "1.9.0", "1.6.0", listOf(
+            NewThing("Lifora updates itself", "When a new version is out you see \"Update\". One press downloads and installs it.", A + C),
+            NewThing("New versions are announced", "Lifora tells you when a new version is out and opens its page.", I),
+            NewThing("AI assistants", "Claude, ChatGPT and Gemini can work with Lifora if you let them. You choose what they see, and you can undo what they did.", C),
+            NewThing("Your colour everywhere", "The main colour fills pages, cards and bars, not only the buttons."),
+            NewThing("One reminder per task", "With Google Calendar on, Google reminds you of what has a time and Lifora of everything else."),
+            NewThing("Your own name", "Change how Lifora greets you in Settings."),
+            NewThing("Saved or not", "You always see where your data is and whether the last change is saved."),
+            NewThing("Smoother focus timer", "It grows into its card and shrinks back."),
+        )),
+        ReleaseNote("2026-12-25", "3.10.0", "1.8.0", "1.5.0", listOf(
+            NewThing("Every change is kept on Windows", "Without Google Drive, some changes were lost after a restart. That is repaired.", C),
+            NewThing("Google Calendar", "See your plans there too, in a calendar of their own. One button takes them all out again."),
+            NewThing("Colours of your own", "Pick them from a colour wheel."),
+            NewThing("The same on all your devices", "Your theme, colours and order of tiles go along through your Google Drive."),
+            NewThing("Reminder days from a list", "Pick \"7 days, 1 day\" instead of typing it."),
+            NewThing("Focus timer over other apps", "The first timer you start asks if it may stay in sight.", A),
+            NewThing("A small focus timer", "It opens into a card with a click, and both can be dragged.", C),
+        )),
+        ReleaseNote("2026-12-25", "3.9.0", "1.7.0", "1.4.0", listOf(
+            NewThing("Lock Lifora", "With your fingerprint or face.", A),
+            NewThing("Lock Lifora", "With a PIN, Windows Hello or Touch ID.", C),
+            NewThing("Lock Lifora", "With Face ID or Touch ID.", I),
+            NewThing("Hidden tasks and habits", "They are only on a page behind the lock."),
+            NewThing("Repeating expenses", "Rent, EMI, fees and others that come again and are not subscriptions."),
+            NewThing("Donut charts", "The Money pages show how a sum splits into its parts."),
+        )),
+        ReleaseNote("2026-12-24", "3.8.0", "1.6.0", "1.3.0", listOf(
+            NewThing("Focus timer as a pill", "It stays at the top and opens into a card.", A + I),
+            NewThing("New Dynamic Island", "The timer there has the colours of your theme.", I),
+            NewThing("A clearer focus timer window", "Larger, with pause, stop and the time it ends.", C),
+        )),
+        ReleaseNote("2026-12-24", "3.7.0", "1.5.0", "1.2.0", listOf(
+            NewThing("Tiles you can move", "Drag them into your own order on every page."),
+            NewThing("Floating focus timer", "With a live notification while it runs.", A),
+            NewThing("Floating focus timer", "It stays above every program.", C),
+            NewThing("Focus timer in the Dynamic Island", on = I),
+            NewThing("A calendar that follows your finger", on = A + I),
+            NewThing("Sideways scrolling in the calendar", on = C),
+            NewThing("A menu behind the Lifora sign", "Open or close it with Ctrl+B.", C),
+            NewThing("Week notes with Save", "And Insights in percent."),
+        )),
+        ReleaseNote("2026-12-24", "3.6.0", "1.4.0", "1.1.0", listOf(NewThing("Your own task templates", "Make new ones and edit every one of them."))),
+        ReleaseNote("2026-12-24", iphone = "1.0.0", things = listOf(NewThing("The first Lifora for iPhone", "With every page of the Android app."))),
+        ReleaseNote("2026-12-24", "3.5.0", "1.3.0", things = listOf(
+            NewThing("Themes, dark or light", "And your own main colour."),
+            NewThing("Drag on the calendar to plan", "\"+2 more\" opens in place."),
+            NewThing("Wide windows filled with useful cards", on = C),
+            NewThing("Repaired", "The calendar filters no longer close Lifora.", C),
+        )),
+        ReleaseNote("2026-12-23", computer = "1.2.0", things = listOf(
+            NewThing("Smooth scrolling"), NewThing("Mouse wheel and keys on the Focus timer"), NewThing("A better way to pick a task"), NewThing("A new Windows setup"),
+        )),
+        ReleaseNote("2026-12-23", computer = "1.1.0", things = listOf(
+            NewThing("Lifora for Mac"), NewThing("Google Drive", "Keep your data there and use it on all your devices."), NewThing("Opens in less than half the time"), NewThing("Pages that fill the window"),
+        )),
+        ReleaseNote("2026-12-23", "3.4.0", "1.0.0", things = listOf(
+            NewThing("Ready for the computer app", "Your phone's data can be used there too.", A),
+            NewThing("The first Lifora for computers", "For Windows and Linux.", C),
+        )),
+        ReleaseNote("2026-12-23", "3.3.0", things = listOf(
+            NewThing("Add by voice", "Say several money entries at once, in English or Tamil, check the list and save."),
+            NewThing("Lengths picked on a clock"), NewThing("A Summary button on Home"),
+        )),
+        ReleaseNote("2026-12-23", "3.2.2", things = listOf(NewThing("Many repairs", "Safer saving, Undo in more places, and forms that keep what you type."))),
+        ReleaseNote("2026-12-23", "3.2.1", things = listOf(NewThing("Calmer pages", "Every page fades in, and the open one no longer blinks."))),
+        ReleaseNote("2026-12-23", "3.2.0", things = listOf(NewThing("Add from the widgets", "Money, tasks and more, without opening Lifora."))),
+        ReleaseNote("2026-12-23", "3.1.0", things = listOf(NewThing("Every currency of the world", "Written the way you like."))),
+        ReleaseNote("2026-12-23", "3.0.1", things = listOf(NewThing("Saves by itself while Lifora is closed"))),
+        ReleaseNote("2026-12-23", "3.0.0", things = listOf(NewThing("Your data is yours", "It is on your phone and in your own Google Drive. There is no Lifora account or server any more."))),
+    )
+}

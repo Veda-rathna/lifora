@@ -14,6 +14,8 @@ Publish only when the owner has said so for this version. Merging is not publish
 | Computer | `appVersion` in `desktop/build.gradle.kts` (must grow, or Windows keeps the old one) | `computer-1.7.0` | Computer 1.7.0 |
 | iPhone | `MARKETING_VERSION` and the build number in `ios/xcode/project.yml` | `iphone-1.4.0` | iPhone 1.4.0 |
 
+Write what is new for these numbers at the top of `shared/.../data/ReleaseNotes.kt` (the apps show it after the update and in Settings > What's new): three to six things in plain words, `on` for what only some apps have. WhatsNewTest fails without it.
+
 New things: the middle number. Only repairs: the last number. Release only the apps that changed for the person.
 Several finished pull requests: keep each a draft (a draft uses no Mac), join them on one branch and make only that one ready, so the few Macs of GitHub build once.
 

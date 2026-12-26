@@ -104,6 +104,7 @@ class SettingsShots {
 
     @Test fun settingsHome() = shoot("settings_home", data) { SettingsScreen(null) }
     @Test fun settingsNotifications() = shoot("settings_notifications", data) { SettingsScreen("notifications") }
+    @Test fun settingsNews() = shoot("settings_news", data) { SettingsScreen("news") }
     @Test fun settingsPlanning() = shoot("settings_planning", data) { SettingsScreen("planning") }
     @Test fun settingsAreas() = shoot("settings_areas", data) { SettingsScreen("areas") }
     @Test fun settingsCategories() = shoot("settings_categories", data) { SettingsScreen("categories") }

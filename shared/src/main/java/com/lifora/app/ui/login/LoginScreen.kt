@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,11 +31,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lifora.app.data.ApiError
 import com.lifora.app.data.Session
+import com.lifora.app.platform.platformContext
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassPanel
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.isWide
+import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.shell.WhatsNew
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaLogo
 import com.lifora.app.ui.theme.Space
@@ -43,6 +47,9 @@ import com.lifora.app.ui.theme.Space
 @Composable
 fun LoginScreen(session: Session, problem: String? = null) {
     var error by rememberSaveable { mutableStateOf(problem) }
+    // a new device: what the data brings along later is not a sign that Lifora was updated here
+    val ctx = platformContext
+    LaunchedEffect(Unit) { WhatsNew.firstStart(UiPrefs(ctx)) }
     val google = rememberGoogleConnect(session) { e -> error = e?.takeIf { it.status != ApiError.CANCELLED }?.message }
     val choices: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
