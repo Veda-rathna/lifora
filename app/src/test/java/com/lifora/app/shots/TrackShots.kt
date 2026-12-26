@@ -69,6 +69,8 @@ class TrackShots {
     }
 
     @Test fun habits() = view("habits")
+    /** The habit map of this year, high enough to be in the picture. */
+    @Test fun habitMap() = shoot("track_habits_map", sample.copy(habits = sample.habits.take(1))) { TrackScreen(null, initialView = "habits") }
     @Test fun goals() = view("goals")
     @Test fun focus() = view("focus")
     @Test fun focusStates() {
