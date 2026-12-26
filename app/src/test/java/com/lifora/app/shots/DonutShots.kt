@@ -2,7 +2,9 @@ package com.lifora.app.shots
 
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.lifora.app.domain.Dates
+import com.lifora.app.ui.money.ChartCategories
 import com.lifora.app.ui.money.MoneyScreen
+import com.lifora.app.ui.money.spentByCategory
 import com.lifora.app.ui.theme.LiforaTheme
 import org.junit.After
 import org.junit.Before
@@ -30,6 +32,17 @@ class DonutShots {
             RuntimeEnvironment.setQualifiers("w${width}dp-h${height}dp-port-xhdpi")
             RuntimeEnvironment.setFontScale(words)
             captureRoboImage("build/outputs/roborazzi/donuts/$name-$v.png") { LiforaTheme { MoneyHost(state) { MoneyScreen(v) } } }
+        }
+    }
+
+    /** The box for choosing the categories, over the page. */
+    @Test fun choosing() {
+        val state = dataState().let { it.copy(settings = it.settings.copy(guideDone = true, chartCategories = it.categories.take(3).map { c -> c.id })) }
+        for ((name, width, words) in listOf(Triple("usual", 360, 1f), Triple("large", 320, 2f))) {
+            RuntimeEnvironment.setQualifiers("w${width}dp-h900dp-port-xhdpi"); RuntimeEnvironment.setFontScale(words)
+            captureRoboImage("build/outputs/roborazzi/donuts/$name-choosing.png") {
+                LiforaTheme { MoneyHost(state) { ChartCategories(spentByCategory(state, com.lifora.app.domain.Finance.periodRange("month", "2026-12-18")), state) {} } }
+            }
         }
     }
 

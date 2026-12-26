@@ -1,5 +1,10 @@
 package com.lifora.app.ui.add
 
+import androidx.compose.material.icons.outlined.DonutLarge
+import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.ShoppingCart
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,26 +71,33 @@ import com.lifora.app.ui.voice.VoiceButton
 
 private class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector)
 
+private val EXPENSE = AddItem(AddKind.EXPENSE, "Expense", "Groceries, fuel, shopping", Icons.Outlined.ShoppingCart)
+private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, school fees", Icons.Outlined.Receipt)
+private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, rent, business", Icons.Outlined.Payments)
+private val RECEIVED = AddItem(AddKind.RECEIVED, "Received money", "One-time money from anyone", Icons.Outlined.CardGiftcard)
+private val SUB = AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions)
+
+/** What is added most often first; the ways to bring in many things at once last. */
 private val ITEMS = listOf(
-    AddItem(AddKind.EXPENSE, "Expense", "Groceries, fuel, shopping", Icons.Outlined.Receipt),
-    AddItem(AddKind.INCOME, "Income", "Salary, rent, business", Icons.Outlined.Payments),
-    AddItem(AddKind.RECEIVED, "Received money", "One-time money from anyone", Icons.Outlined.CardGiftcard),
-    AddItem(AddKind.TASK, "Task or bill", "Rent, bills, chores", Icons.Outlined.CheckBox),
+    AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox), EXPENSE, BILL, INCOME, RECEIVED, SUB,
+    AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.LocalFireDepartment),
+    AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag),
+    AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew),
     AddItem(AddKind.ASSET, "Asset", "Service by km or date", Icons.Outlined.Inventory2),
-    AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions),
-    AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
     AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
+    AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
 )
 
 /** The Money overview's "+": what moves money, each one tap away. */
-private val MONEY_ITEMS = ITEMS.take(3) + listOf(
+private val MONEY_ITEMS = listOf(
+    EXPENSE, BILL, INCOME, RECEIVED, SUB,
     AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz),
-    AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions),
+    AddItem(AddKind.BUDGET, "Budget", "A limit for a week or month", Icons.Outlined.DonutLarge),
     AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance),
 )
 
 /**
- * The "Add new" sheet: a box to type it in plain words, then the 8 things you can add. [money] shows only the money ones. [onPick] opens one;
+ * The "Add new" sheet: a box to type it in plain words, then the things you can add. [money] shows only the money ones. [onPick] opens one;
  * [onQuick] gets the typed text.
  */
 @OptIn(ExperimentalMaterial3Api::class)

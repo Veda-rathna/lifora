@@ -137,17 +137,20 @@ class EveryPageTest {
         if (wanted("Asset page")) step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
     }
 
+    /** The last section tab, which opens the ones that have no room. */
+    private val MORE = listOf("More sections", "All money pages")
+
     private fun wanted(name: String) = ONLY == null || ONLY.any { name.contains(it, ignoreCase = true) }
 
     /** One place: all its sections, the two sides some of them have, and what its add button opens. */
     private fun page(name: String, open: () -> Unit) {
-        val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && "More sections" !in names(it) && names(it).none { n -> n in bar } }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
-        if (exists(named("More sections"))) { tap(named("More sections")); sections += choices(); closeAll() }
+        val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && names(it).none { n -> n in MORE } && names(it).none { n -> n in bar } }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
+        for (m in MORE) if (exists(named(m))) { tap(named(m)); sections += choices(); closeAll() }
         if (sections.isEmpty()) { look(name); adds(name); rows(name, open) }
         val eye = SemanticsMatcher("the eye") { n -> names(n).any { it.startsWith("Show hidden") } } and hasClickAction()
         if (exists(eye)) step("$name hidden") { tap(eye); look("$name hidden"); back() }
         for (s in sections.distinct()) step("$name $s") {
-            fun go() { val direct = isTab and hasText(s); if (exists(direct)) tap(direct) else { tap(named("More sections")); tap(inDialog(hasText(s, substring = true) and hasClickAction())) } }
+            fun go() { val direct = isTab and hasText(s); if (exists(direct)) tap(direct) else { tap(named(MORE.first { exists(named(it)) })); tap(inDialog(hasText(s, substring = true) and hasClickAction())) } }
             go()
             look("$name $s")
             adds("$name $s")

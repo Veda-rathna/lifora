@@ -158,6 +158,12 @@ more work. `domain/Bills.kt`, `ui/add/RepeatForm.kt`, `RepeatTest`.
 - Money, Bills, Repeating lists these and also the tasks with an amount that come back. "Repeats" in the expense form starts one (`Bills.startRepeating`).
 - A daily one stays out of the calendar, and lists of what is to come show it once (`Outlook.onceIfOften`).
 
+## Bills
+"New bill" (`ui/add/BillForm.kt`, `AddKind.BILL`) is one form for both kinds. One that repeats is kept as a repeating expense, one that comes once as a task with an amount and a date (`Bills.once`); on Bills > Upcoming it opens as a bill again. The circle for "paid" stands beside a bill or a subscription only in the week it is due and when it does not pay itself.
+
+## Groups
+Each expense in a group can have its own category (`GroupExpense.categoryId`); without one it counts as the group's. Always ask `ExpenseGroup.categoryOf(x)`.
+
 ## Currency
 
 `domain/Money.kt`. One currency for the whole app (`Settings.currency`) plus four optional choices about how amounts look; changing it never converts
@@ -284,6 +290,7 @@ Cards that have no order of their own stand in a `MoveWall` (`ui/components/Move
 How a sum splits (spending by category, income by source, what is owned) is a `Donut` (`ui/components/Donut.kt`). The ones in Money are all in `ui/money/MoneyDonuts.kt`: one function each, null when there are not two parts to compare.
 
 - `domain/Shares.kt` cuts the sum: six slices at most, the smallest ones go together as "4 others" and unfold; the percentages add up to 100 (`SharesTest`).
+- In the two charts of spending by category (Overview, Expenses) the person can choose up to five categories (`settings.chartCategories`, null = the largest); all others go together (`Shares.splitChosen`). The phone's spending widget follows the same choice.
 - The list beside the ring says everything the ring shows. A tap or the mouse on a slice only points it out; nothing may be told by colour or by the ring alone.
 - Categories and savings goals keep the colour the person gave them. Everything else takes `Lc.slices` in its order, which people who see colours differently can tell apart too. Do not add a seventh.
 - A list that is a diary of a period (Expenses, Received) has its chart on top; a page with things to do (Bills, Income, Savings) has it under the list; a wide window has it among the cards.

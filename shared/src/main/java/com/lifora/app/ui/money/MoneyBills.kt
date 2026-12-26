@@ -71,7 +71,7 @@ internal fun dueText(date: String, ref: String, word: String = "Due"): String {
     return if (late > 0) "Overdue $late ${if (late == 1) "day" else "days"}" else "$word ${Dates.nice(date)}"
 }
 
-internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit, columns: Int = 1) {
+internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit, columns: Int = 1, onEditOnce: (String) -> Unit) {
     val list = Bills.bills(state)
     val weekEnd = Dates.addDays(ref, 7)
     if (list.isEmpty()) { item("bill-empty") { TipEmpty("money-bills", onAddBill) }; return }
@@ -86,7 +86,7 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
         if (items.isNotEmpty()) StatPanel(items)
     }
     val anyCheck = list.any { checkable(it, weekEnd) }
-    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
+    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub, onEditOnce) }
     if (hasRoom(columns)) item("bill-room") { BillsRoom(state, ref, columns) }
     else billsDonut(state)?.let { (_, chart) -> item("bill-donut") { chart() } }
 }
@@ -119,11 +119,11 @@ internal fun LazyListScope.repeatItems(state: State, ref: String, onEdit: (Strin
 private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd
 
 @Composable
-private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit) {
+private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit, onEditOnce: ((String) -> Unit)? = null) {
     val app = LocalApp.current
     val late = b.next != null && b.next < ref
     val key = "pay:${b.id}"
-    val open = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) }
+    val open = { if (b.kind == "sub") onEditSub(b.id) else if (!b.repeats && onEditOnce != null) onEditOnce(b.id) else app.go(Tab.TASKS, b.id) }
     ListRow(
         b.name,
         meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),

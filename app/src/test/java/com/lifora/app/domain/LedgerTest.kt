@@ -105,6 +105,12 @@ class LedgerTest {
         assertTrue(Ledger.memberInUse(g, "a"))
         assertFalse(Ledger.memberInUse(g, "b"))
     }
+    @Test fun anExpenseInAGroupKeepsItsOwnCategory() {
+        val g = com.lifora.app.model.ExpenseGroup(id = "g", name = "Trip", members = listOf(com.lifora.app.model.GroupMember(Ledger.ME, "You")), categoryId = "entertainment",
+            expenses = listOf(GroupExpense("a", "2026-12-10", "Petrol", 300.0, Ledger.ME, categoryId = "transport"), GroupExpense("b", "2026-12-11", "Boat", 200.0, Ledger.ME)))
+        assertEquals(mapOf("a" to "transport", "b" to "entertainment"), Engine.expenses(com.lifora.app.model.State(groups = listOf(g))).associate { it.id to it.categoryId })
+    }
+
     @Test fun myShareCountsAsSpendingOnlyWhenTheGroupSays() {
         var st = StateRules.emptyState().copy(groups = listOf(grp(listOf(x(3000.0, "a")))))
         assertEquals(listOf(1000.0), Engine.expenses(st).filter { it.source == "group" }.map { it.amount })

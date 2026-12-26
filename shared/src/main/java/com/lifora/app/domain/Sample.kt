@@ -305,8 +305,8 @@ object Sample {
                 members = listOf(GroupMember(me, "You"), GroupMember(arun, "Arun"), GroupMember(priya, "Priya"), GroupMember(karthik, "Karthik")),
                 expenses = listOf(
                     GroupExpense(uid(), ooty, "Hotel, 2 nights", 9600.0, me, "expense", listOf(me, arun, priya, karthik)),
-                    GroupExpense(uid(), ooty, "Fuel and toll", 3200.0, arun, "expense", listOf(me, arun, priya, karthik)),
-                    GroupExpense(uid(), addDays(ooty, 1), "Dinner", 2400.0, priya, "expense", listOf(me, arun, priya, karthik)),
+                    GroupExpense(uid(), ooty, "Fuel and toll", 3200.0, arun, "expense", listOf(me, arun, priya, karthik), categoryId = "transport"),
+                    GroupExpense(uid(), addDays(ooty, 1), "Dinner", 2400.0, priya, "expense", listOf(me, arun, priya, karthik), categoryId = "food"),
                     GroupExpense(uid(), addDays(ooty, 1), "Boat ride", 900.0, karthik, "expense", listOf(arun, priya, karthik)),
                     GroupExpense(uid(), addDays(ooty, 5), "Settled up", 2000.0, karthik, "settle", to = me),
                 )),

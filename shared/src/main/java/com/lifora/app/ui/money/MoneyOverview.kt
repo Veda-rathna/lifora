@@ -118,7 +118,7 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
                 }
             },
             "categories" to {
-                if (byCat.isNotEmpty()) DonutCard("Where the money went", null, "Spent", byCat, state)
+                if (byCat.isNotEmpty()) SpentCard("Where the money went", byCat, state)
                 else LCard(Modifier.fillMaxWidth()) {
                     SubTitle("Where the money went")
                     Text("No spending in this period.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)

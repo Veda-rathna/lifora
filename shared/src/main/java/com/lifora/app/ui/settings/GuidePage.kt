@@ -101,9 +101,9 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             "Never miss a bill", "Rent, EMI, school fees, mobile and everything else that comes back.",
             listOf(
                 if (computer) "Open **Money**, then **Bills**, and click **New bill** at the top." else "Open **Money**, then **Bills**, and tap + at the top.",
-                "Write the name, the amount, how often it comes and the next date.",
-                "Is it paid by itself? Leave **Autopay** on. Do you pay it yourself? Turn it off, and Lifora reminds you.",
-                "In the week a bill is due, a circle stands beside it. ${press} it when you have paid: the bill goes into your expenses and moves to its next date.",
+                "Write the name, the amount and the day it is due. Choose **Once** or **Repeats**.",
+                "Is it paid by itself? Turn **Autopay** on. If not, Lifora reminds you.",
+                "In the week a bill is due, a circle stands beside it. ${press} it when you have paid: the bill goes into your expenses and, if it repeats, moves to its next date.",
             ),
         ),
         Lesson(

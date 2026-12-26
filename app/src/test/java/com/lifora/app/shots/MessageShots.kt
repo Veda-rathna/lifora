@@ -97,7 +97,7 @@ class MessageShots {
 
     private fun tickOn(route: String, what: String, name: String, section: String? = null) {
         open(route)
-        if (section != null) { rule.onAllNodes(hasContentDescription("More sections") and hasClickAction()).onFirst().performClick(); rule.waitForIdle(); rule.onAllNodes(hasText(section, substring = true) and hasClickAction()).onLast().performClick(); rule.waitForIdle() }
+        if (section != null) { rule.onAllNodes(hasContentDescription("All money pages") and hasClickAction()).onFirst().performClick(); rule.waitForIdle(); rule.onAllNodes(hasText(section, substring = true) and hasClickAction()).onLast().performClick(); rule.waitForIdle() }
         rule.mainClock.autoAdvance = false
         rule.onAllNodes(hasContentDescription(what, substring = true) and hasClickAction()).onFirst().performClick()
         rule.mainClock.advanceTimeBy(130); save("${name}_0"); rule.mainClock.advanceTimeBy(250); save("${name}_1"); rule.mainClock.advanceTimeBy(1200); save("${name}_2")

@@ -337,6 +337,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val hiddenStarters: List<String>? = null,
     /** What Lifora calls the person, typed in Settings; null = the name of their Google account. */
     val myName: String? = null,
+    /** Ids of the categories that have a slice of their own in the spending charts, at most five; null = the largest ones. */
+    val chartCategories: List<String>? = null,
 )
 
 @Serializable data class Habit(
@@ -389,10 +391,13 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val members: List<GroupMember> = emptyList(),
     val expenses: List<GroupExpense> = emptyList(),
     val countMyShare: Boolean = true,
+    /** for the expenses in it that have no category of their own */
     val categoryId: String? = null,
     val archived: Boolean? = null,
     val createdAt: String = "",
-)
+) {
+    fun categoryOf(x: GroupExpense): String? = x.categoryId ?: categoryId
+}
 @Serializable data class GroupMember(val id: String, val name: String)
 @Serializable data class GroupExpense(
     val id: String,
@@ -405,6 +410,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val among: List<String>? = null,
     val shares: Map<String, Double>? = null,
     val to: String? = null,
+    /** what this one was for; null = the category of its group. Ask [ExpenseGroup.categoryOf]. */
+    val categoryId: String? = null,
 )
 
 @Serializable data class Trade(
