@@ -11,7 +11,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +37,7 @@ enum class SyncStatus { LOADING, PHONE, SAVED, SAVING, OFFLINE, SIGN_IN, ERROR }
  * if another phone saved first, both sides are merged (StateMerge).
  *
  * Fields this app does not know are kept: edits are laid over the JSON we read (JsonOverlay).
- * Use it from the main thread only.
+ * Use it from the main thread only. The file is written beside it, a moment after each edit ([finishWriting] waits for it).
  */
 class StateStore(
     private val cacheFile: File,
@@ -77,8 +82,20 @@ class StateStore(
     /** Why the last save or load did not work, in the person's words; null when it did. */
     val problem: StateFlow<String?> = _problem.asStateFlow()
 
-    /** the full JSON of this phone's copy, including fields this app does not know */
-    private var local = JsonObject(emptyMap())
+    /**
+     * The full JSON of this phone's copy, including fields this app does not know: [state] laid over the JSON it came from. Made when it is first needed,
+     * which after an edit is beside the main thread ([writeNow]).
+     */
+    private class Doc(private val over: JsonObject, private val state: State? = null) {
+        private val made = lazy { if (state == null) over else JsonOverlay.overlay(over, state.toJson(), State.serializer().descriptor) as JsonObject }
+        val json: JsonObject by made
+        /** Not waiting for one that is being made: an older one below has the same unknown fields. */
+        fun edited(next: State) = Doc(if (made.isInitialized()) made.value else over, next)
+    }
+    private var doc = Doc(JsonObject(emptyMap()))
+    private var local: JsonObject
+        get() = doc.json
+        set(v) { doc = Doc(v) }
     private var base = JsonObject(emptyMap())
     private var rev: String? = null
     private var dirty = false
@@ -144,7 +161,7 @@ class StateStore(
         if (unreadable) return
         val next = fn(_state.value)
         if (next == _state.value) return
-        put(local, next)
+        put(doc.edited(next), next)
     }
 
     /** Replaces everything (sample data). */
@@ -159,7 +176,7 @@ class StateStore(
      */
     fun replaceRaw(raw: JsonObject) {
         val made = _state.value.googleCalendars
-        put(raw, decode(raw))
+        decode(raw).let { put(Doc(raw, it), it) }
         // whatever comes instead, the calendars Lifora made in Google must stay known, or nobody could take them away again; the one in use now stays the one in use
         if (made.isNotEmpty()) update { s -> s.copy(googleCalendars = made + s.googleCalendars.filter { c -> made.none { it.id == c.id } }.map { it.copy(on = false, remove = true) }) }
     }
@@ -167,9 +184,9 @@ class StateStore(
     /** "Erase all data": empty here, and at the next save the older copies in Google Drive are deleted as well. */
     fun erase(empty: State) { forget = true; replaceRaw(empty.toJson()) }
 
-    private fun put(over: JsonObject, next: State) {
+    private fun put(edited: Doc, next: State) {
         set(next)
-        local = JsonOverlay.overlay(over, next.toJson(), State.serializer().descriptor) as JsonObject
+        doc = edited
         dirty = true
         if (remote != null) _pending.value += 1
         writeCache()
@@ -306,16 +323,35 @@ class StateStore(
         return read(lastGood)
     }
 
+    /** The newest copy that is not in the file yet; one that comes before it was written takes its place. */
+    private class Unwritten(val copy: () -> Cache)
+    private val unwritten = MutableStateFlow<Unwritten?>(null)
+    private val writing = Mutex()
+
+    /** Puts the data as it is now in the file, at once but beside the main thread: with years of data it takes longer than the screen may wait. */
     private fun writeCache() {
         if (closed) return
+        val d = doc; val b = base; val r = rev; val di = dirty; val p = _pending.value; val at = _lastSynced.value; val o = origin; val f = forget; val old = oldBase
+        unwritten.value = Unwritten { Cache(d.json, b, r, di, p, at, o, f, old) }
+        if (scope.isActive) scope.launch(Dispatchers.IO) { writeNow() } else finishWriting()
+    }
+
+    private suspend fun writeNow() = writing.withLock {
+        val c = unwritten.getAndUpdate { null }?.copy?.invoke() ?: return@withLock
         runCatching {
             val tmp = waiting
-            tmp.writeText(LiforaJson.encodeToString(Cache.serializer(), Cache(local, base, rev, dirty, _pending.value, _lastSynced.value, origin, forget, oldBase)))
+            tmp.writeText(LiforaJson.encodeToString(Cache.serializer(), c))
             moveOver(tmp, cacheFile)
         }
     }
 
-    /** Removes the data from this phone. A save that is still running must not write the file again. */
-    fun clearCache() { closed = true; saveJob?.cancel(); remote = null; for (f in listOf(cacheFile, lastGood, waiting)) f.delete() }
+    /** Comes back when everything is in the file: before the app is left, and before anything is noted down that relies on the file. */
+    fun finishWriting() = runBlocking { writeNow() }
+
+    /** Removes the data from this phone. A save or a write that is still running must not make the file again. */
+    fun clearCache() {
+        closed = true; saveJob?.cancel(); remote = null; unwritten.value = null
+        runBlocking { writing.withLock { for (f in listOf(cacheFile, lastGood, waiting)) f.delete() } }
+    }
     private var closed = false
 }

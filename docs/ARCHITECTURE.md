@@ -75,7 +75,8 @@ flowchart LR
 
 - A screen reads `appState()` and changes data with `LocalApp.current.update { state -> state.copy(...) }`.
   Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that. For Google Calendar a screen uses `app.withCalendar { }`, which asks for the permission when it is missing.
-- `update` is immediate on screen and on the phone; Google Drive follows a moment later. Offline edits are kept and sent later.
+- `update` is immediate on screen. The file on the device follows within a moment, written beside the main thread (`StateStore.writeNow`): with years of data that takes longer than a frame. Whoever leaves
+  the app, or notes down something that relies on the file, calls `finishWriting()` first. Google Drive follows a moment later. Offline edits are kept and sent later.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).
 - A form saves with `formEdit(opened, edited, live)` (`ui/add/AddParts.kt`), never the whole object it opened: only the fields changed in the

@@ -17,8 +17,11 @@ check 'and the installed icon too' "$(icons | xargs -r grep -l '^Name=Remove Lif
 rpm -qpl "$2" | grep -qx "$do"; check 'the .rpm has it as well' $? 0
 export DISPLAY=:79 XDG_CONFIG_HOME=/tmp/lifora-config; Xvfb :79 -screen 0 1400x900x24 >/dev/null 2>&1 & sleep 2
 mkdir -p $XDG_CONFIG_HOME/autostart /tmp/shim; touch $XDG_CONFIG_HOME/autostart/lifora.desktop
-/opt/lifora/bin/Lifora >/dev/null 2>&1 &
+_JAVA_OPTIONS=-Xlog:class+load:file=/tmp/classes.log /opt/lifora/bin/Lifora >/dev/null 2>&1 &
 sleep 12; check 'Lifora runs' "$(pgrep -cx Lifora)" 1
+[ "$(grep -c 'com.lifora.*shared objects file' /tmp/classes.log)" -gt 20 ]; check 'it opens quickly, with the ready-made classes' $? 0
+dates() { sort -u | tr '\n' ' '; }
+check 'and the .rpm has the same dates' "$(rpm -qp --qf '[%{FILEMTIMES} %{FILENAMES}\n]' "$2" | sed -n 's/ .*\.jar$//p' | dates)" "$(stat -c %Y /opt/lifora/lib/app/*.jar | dates)"
 # nobody types a password here, so another program answers for the system: first no, then yes
 printf '#!/bin/sh\nexit 126\n' > /tmp/shim/pkexec; chmod +x /tmp/shim/pkexec
 PATH=/tmp/shim:$PATH "$do"; sleep 10

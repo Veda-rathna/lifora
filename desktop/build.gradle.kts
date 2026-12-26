@@ -1,6 +1,9 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.nio.file.Files
 import java.util.Properties
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -10,7 +13,7 @@ plugins {
 }
 
 val appVersion = "1.10.0"
-// the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (JarTimes.kt)
+// the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (platform/QuickStart.kt)
 val jarTime = 1_767_225_600_000L
 
 // The Google client of type "Desktop app" (docs/GOOGLE_DRIVE.md). Never committed; without it the app works, but cannot connect to Google.
@@ -40,10 +43,37 @@ sourceSets["main"].resources.srcDir(buildInfo)
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
+// The library of all icons, cut down to the ones the program names. Found in its finished classes, so an icon that is used cannot be forgotten.
+val allIcons = configurations.create("allIcons") { isTransitive = false; isCanBeConsumed = false }
+val usedIcons = tasks.register("usedIcons") {
+    val code = files(tasks.named("compileKotlin"), tasks.named("compileJava"))
+    val library: FileCollection = allIcons
+    val out = layout.buildDirectory.file("used-icons/icons.jar")
+    inputs.files(code).withPropertyName("code")
+    inputs.files(library).withPropertyName("library")
+    outputs.file(out)
+    doLast {
+        val name = Regex("androidx/compose/material/icons/[A-Za-z0-9_/$]+")
+        val used = code.asFileTree.filter { it.name.endsWith(".class") }.flatMapTo(HashSet()) { f -> name.findAll(f.readText(Charsets.ISO_8859_1)).map { it.value } }
+        ZipFile(library.singleFile).use { zip ->
+            ZipOutputStream(out.get().asFile.outputStream()).use { to ->
+                for (e in zip.entries().asSequence().filter { it.name.removeSuffix(".class") in used }) {
+                    to.putNextEntry(ZipEntry(e.name).apply { time = jarTime }); zip.getInputStream(e).use { it.copyTo(to) }; to.closeEntry()
+                }
+            }
+        }
+    }
+}
+
 dependencies {
+    allIcons(libs.desktop.icons)
     implementation(compose.desktop.currentOs)
     implementation(libs.desktop.material3)
-    implementation(libs.desktop.icons)
+    // all icons are 38 MB; the program gets the ones it draws (usedIcons)
+    compileOnly(libs.desktop.icons)
+    testCompileOnly(libs.desktop.icons)
+    runtimeOnly(files(usedIcons))
+    runtimeOnly(libs.desktop.icons.core)
     implementation(libs.desktop.navigation)
     implementation(libs.desktop.lifecycle)
     implementation(libs.kotlinx.coroutines.swing)
@@ -85,6 +115,8 @@ compose.desktop {
         mainClass = "com.lifora.app.MainKt"
         jvmArgs += listOf("-Xmx512m", "-Dfile.encoding=UTF-8")
         // opens in less than half the time with less memory: the classes come ready-made (prepareStart below), and the quick compiler is enough
+        // what Java has to say about them must not land between the answers to an AI assistant (Bridge.kt)
+        jvmArgs += listOf("-Xlog:disable", "-Xlog:all=warning:stderr")
         jvmArgs += listOf("-XX:SharedArchiveFile=\$APPDIR/lifora.jsa", "-XX:TieredStopAtLevel=1", "-Dlifora.jars=$jarTime")
         // lets Main.kt give the window its name on Linux and LinuxFrame.kt hand it to the window manager
         if (org.gradle.internal.os.OperatingSystem.current().isLinux) jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED", "--add-opens=java.desktop/sun.awt=ALL-UNNAMED")
@@ -149,18 +181,30 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         val jars = app.resolve(if (mac) "Contents/app" else if (os.isWindows) "app" else "lib/app")
         val runtime = app.resolve(if (mac) "Contents/runtime/Contents/Home" else if (os.isWindows) "runtime" else "lib/runtime")
         jars.listFiles { f -> f.name.endsWith(".jar") }!!.forEach { check(it.setLastModified(jarTime)) { "no date for $it" } }
+        // Java 21 looks for the jars where they were when the classes were made ready, not where they are. So they are made ready for the place Lifora is installed in: the
+        // packages for Linux have only one, and nearly every Mac has the same. On Windows it is a folder of the person, so there Lifora does it itself after its first start (QuickStart.kt)
+        val home = File(if (mac) "/Applications/Lifora.app" else "/opt/lifora")
+        val linked = !os.isWindows && !home.exists() && runCatching { Files.createSymbolicLink(home.toPath(), app.toPath()) }.isSuccess
+        if (!os.isWindows && !linked) logger.warn("$home cannot be made here: Lifora will work, but open slowly once installed (docs/BUILD.md)")
+        val placed = if (linked) home.resolve(jars.relativeTo(app)) else jars
         // the program carries no "java" of its own; it borrows one for this
         val name = if (os.isWindows) "java.exe" else "java"
         val bin = runtime.resolve("bin")
         val hadBin = bin.exists()
         val java = File(System.getProperty("java.home"), "bin/$name").copyTo(bin.resolve(name), overwrite = true).apply { setExecutable(true) }
-        val path = jars.resolve("Lifora.cfg").readLines().filter { it.startsWith("app.classpath=") }.joinToString(File.pathSeparator) { jars.resolve(it.substringAfter('=').replace('\\', '/').substringAfter("\$APPDIR/")).path }
+        val path = jars.resolve("Lifora.cfg").readLines().filter { it.startsWith("app.classpath=") }.joinToString(File.pathSeparator) { placed.resolve(it.substringAfter('=').replace('\\', '/').substringAfter("\$APPDIR/")).path }
         // tells the setup of a later version that this one can be asked to end (desktop/installer/lifora.iss)
         jars.resolve("quits.txt").writeText("Lifora.exe --quit\n")
         // "Remove Lifora" in the menu of the icon (installer/linux/Lifora.desktop)
         if (os.isLinux) project.file("installer/linux/remove.sh").copyTo(jars.resolve("remove.sh"), overwrite = true).setExecutable(true, false)
         val ready = jars.resolve("lifora.jsa")
-        run(java.path, "-XX:SharedClassListFile=$classes", "-XX:SharedArchiveFile=$ready", "-cp", path, "-Xshare:dump")
+        if (os.isWindows) {
+            // empty, so that the .msi knows them and takes them away again
+            ready.writeText(""); jars.resolve("lifora.jsa.txt").writeText("")
+            classes.copyTo(jars.resolve("startup-classes.txt"), overwrite = true)
+        } else try {
+            run(java.path, "-XX:SharedClassListFile=$classes", "-XX:SharedArchiveFile=$ready", "-cp", path, "-Xshare:dump")
+        } finally { if (linked) Files.delete(home.toPath()) }
         // which Java the program carries, for the workflow
         layout.buildDirectory.file("java-inside.txt").get().asFile.writeText(run(java.path, "-Xshare:off", "-version"))
         java.delete(); if (!hadBin) bin.delete()

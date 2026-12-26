@@ -42,7 +42,7 @@ import com.lifora.app.platform.WindowFrame
 import com.lifora.app.platform.WindowsFrame
 import com.lifora.app.platform.Zoom
 import com.lifora.app.platform.IS_MAC
-import com.lifora.app.platform.JarTimes
+import com.lifora.app.platform.QuickStart
 import com.lifora.app.platform.LocalPlatform
 import com.lifora.app.platform.LocalScreen
 import com.lifora.app.platform.OneCopy
@@ -82,6 +82,8 @@ fun showWindow() = onShow()
 fun quitLifora() = onQuit()
 
 fun main(args: Array<String>) {
+    // Java should have made the classes ready and ended before it came here
+    if (QuickStart.ONLY in args) return
     val ctx = PlatformContext.ofSystem()
     // an assistant started this: no window, only its questions and the answers (docs/ASSISTANTS.md)
     Bridge.key(args)?.let { key ->
@@ -96,10 +98,11 @@ fun main(args: Array<String>) {
     if (QUIT in args) return OneCopy.quit(ctx.filesDir)
     val only = OneCopy.claim(ctx.filesDir, onQuit = { java.awt.EventQueue.invokeLater { onQuit() } }) { java.awt.EventQueue.invokeLater { showWindow() } } ?: return
     if (!IS_WINDOWS && !IS_MAC) nameWindows()
-    if (IS_WINDOWS) kotlin.concurrent.thread(isDaemon = true, name = "jar times") { JarTimes.setRight() }
+    kotlin.concurrent.thread(isDaemon = true, name = "quick start") { QuickStart.prepare() }
     com.lifora.app.platform.SystemUnlock.look()
     application(exitProcessOnExit = true) {
-        val session = remember { Session(ctx) }
+        // also when the computer is shut down with Lifora open
+        val session = remember { Session(ctx).also { s -> Runtime.getRuntime().addShutdownHook(Thread { s.finishWriting() }) } }
         val prefs = remember { UiPrefs(ctx).also { Zoom.load(it); Appearance.load(it); AppLock.load(it); if (Appearance.shade == Shade.AUTO) SystemShade.ask() } }
         val scope = rememberCoroutineScope()
         val handle = remember { ShellHandle() }
@@ -113,6 +116,7 @@ fun main(args: Array<String>) {
             scope.launch {
                 // what was just changed is safe on this computer already; give Drive a moment too
                 withTimeoutOrNull(4_000) { runCatching { session.sync() } }
+                session.finishWriting()
                 WindowMemory.save(prefs, window); only.close(); end()
             }
         }
