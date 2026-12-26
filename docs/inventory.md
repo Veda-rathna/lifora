@@ -1024,6 +1024,7 @@ Order of sections on the page (top → bottom):
 - "Lock Lifora": opens with fingerprint, face or the phone's screen lock; on a computer with a PIN, Windows Hello or Touch ID. "Lock after" chooses when. Turning it on and off asks too.
 - Computer: "Set a PIN" / "Change the PIN" (4 to 12 digits, waits after 5 wrong tries); "Forgot PIN?" on the lock page signs out, or erases this computer when there is no Google Drive.
 - "Hide" in the menu of every task and habit, with Undo. "Show them" (asks first) lists what is hidden; "Show again" brings it back.
+- An eye ("Hidden" on a computer) at the top of Tasks and of Habits, only while something there is hidden: asks first, then "Hidden tasks" / "Hidden habits" with Back.
 
 ### 8.8b AI assistants (`AssistantSettings`, computer app only, not in the web app)
 - Until one is connected: what it is good for, and the assistants to choose from. Then also the switch "Let AI assistants use Lifora" (off stops all at once) and what they did.

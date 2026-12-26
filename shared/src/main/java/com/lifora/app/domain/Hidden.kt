@@ -6,7 +6,7 @@ import com.lifora.app.model.State
 
 /**
  * Tasks and habits the person hid. They are saved like all others, but every page, reminder, widget, search and export works on [without],
- * so nothing has to remember to leave them out. Only the page behind the lock (Settings, Lock and hidden) shows them.
+ * so nothing has to remember to leave them out. Only the pages behind the lock (ui/tasks/HiddenPage.kt) show them.
  */
 object Hidden {
     /** What stands for a hidden task where its cost must stay in the money totals. */

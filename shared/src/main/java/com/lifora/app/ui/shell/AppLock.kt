@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.first
 /**
  * The lock of the whole app, kept for this device only. It covers the pages; it does not encrypt the data.
  * A phone calls [left] and [back] when Lifora goes behind other apps and returns. A computer, where a window stays open all day, calls [used] and [look]
- * instead and [left] when its window is closed or minimised. The page behind the lock with the hidden things is [hiddenOpen].
+ * instead and [left] when its window is closed or minimised. Where the hidden things are shown is [hiddenAt].
  */
 object AppLock {
     var on by mutableStateOf(false)
@@ -54,8 +54,9 @@ object AppLock {
         private set
     var locked by mutableStateOf(false)
         private set
-    /** The hidden tasks and habits are on screen. Closes when the person leaves the page or the app. */
-    var hiddenOpen by mutableStateOf(false)
+    /** The page that shows the hidden tasks or habits now. Closes when the person leaves the page or the app. */
+    var hiddenAt by mutableStateOf<HiddenAt?>(null)
+    val hiddenOpen: Boolean get() = hiddenAt != null
     /** Goes up each time the lock page should ask by itself, so that saying no is not followed by the same question again. */
     var asks by mutableIntStateOf(0)
         private set
@@ -74,7 +75,7 @@ object AppLock {
     /** At the start of the app: closed, it is always locked. */
     fun load(prefs: UiPrefs) {
         on = prefs.get(ON) == "1"; after = prefs.get(AFTER)?.toIntOrNull() ?: 0
-        hiddenOpen = false; errand = false; trip = false; since = 0L; locked = false
+        hiddenAt = null; errand = false; trip = false; since = 0L; locked = false
         if (on) lock()
     }
 
@@ -83,7 +84,7 @@ object AppLock {
     /** Signed out: the next person starts without a lock. */
     fun clear(prefs: UiPrefs) { set(prefs, false); prefs.set(AFTER, null); load(prefs) }
 
-    fun lock() { locked = true; hiddenOpen = false; asks++ }
+    fun lock() { locked = true; hiddenAt = null; asks++ }
     fun open() { locked = false; since = 0L; errand = false }
 
     /** Lifora itself opens a page of the phone (files, Google, the fingerprint): coming back from it is not coming back to Lifora. */
@@ -94,7 +95,7 @@ object AppLock {
     fun left(now: Long = System.currentTimeMillis()) {
         since = now; trip = errand; errand = false
         if (trip) return
-        hiddenOpen = false
+        hiddenAt = null
         if (on && (after == 0 || locked)) lock()
     }
 
@@ -116,6 +117,9 @@ object AppLock {
     /** Goes on once Lifora is open: a link, a notification or a shortcut waits for it. */
     suspend fun awaitOpen() { snapshotFlow { locked }.first { !it } }
 }
+
+/** The three pages that can show hidden things: Tasks its tasks, Habits its habits, Settings all of them. */
+enum class HiddenAt(val what: String) { TASKS("Hidden tasks"), HABITS("Hidden habits"), SETTINGS("Hidden tasks and habits") }
 
 /** What asks this device's owner to show who they are; made by rememberUnlock of each app. */
 interface DeviceUnlock {

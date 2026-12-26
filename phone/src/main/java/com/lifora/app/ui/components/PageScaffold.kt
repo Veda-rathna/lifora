@@ -40,10 +40,11 @@ import androidx.compose.runtime.getValue
  * The header every page shares (App.tsx app-head): title, sync chip, search, bell with unread
  * count, and the page's own add button (a round "+" with [addLabel] as its accessible name).
  * [voice]: a mic for money entries beside it.
+ * [extra]: a button only this page has, before the shared ones.
  * [width]: how wide the page below is at most, so that on a tablet the title and the buttons stand over its two edges.
  */
 @Composable
-fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, showBell: Boolean = true, onBack: (() -> Unit)? = null, voice: Boolean = false, width: Dp = Dp.Infinity) {
+fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = null, showBell: Boolean = true, onBack: (() -> Unit)? = null, voice: Boolean = false, width: Dp = Dp.Infinity, extra: (@Composable () -> Unit)? = null) {
     val app = LocalApp.current
     val state = appState()
     val status by app.store.status.collectAsState()
@@ -63,6 +64,7 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
         val offline = com.lifora.app.ui.shell.isOffline(app)
         com.lifora.app.ui.shell.OfflineCloud()
         if (chip != null && !offline) Box(Modifier.heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = "Open Settings") { app.go(Tab.SETTINGS) }, contentAlignment = Alignment.Center) { Pill(chip, color = Lc.warn) }
+        extra?.invoke()
         // a page opened from another one keeps to Back, its name and its own action
         if (onBack == null) GlassIconButton(Icons.Outlined.Search, "Search everything", { app.modal = ShellModal.Search })
         if (showBell && onBack == null) GlassIconButton(Icons.Outlined.Notifications, "Notifications, $unread unread", { app.go(Tab.NOTIFICATIONS) }, badge = if (unread > 0) { {

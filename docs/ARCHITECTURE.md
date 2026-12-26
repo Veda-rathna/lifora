@@ -96,7 +96,8 @@ flowchart LR
   `appState()`, `app.seen` or `store.seen`; what is **found by id and saved** uses `app.state`, `store.state` and `app.update`. Never save `seen`. A new feature that
   uses `appState()` is right without doing anything.
 - Costs of hidden tasks stay in the totals under the name "Hidden" (`State.hiddenCosts`, never saved). Time focused on them stays too, as "Focus".
-- Settings, **Lock and hidden** (`ui/settings/LockSettings.kt`) is the only page that shows them: inside it `LocalShowHidden` is true.
+- Three pages show them, after asking who is there: the eye at the top of Tasks and of Habits (`ui/tasks/HiddenPage.kt`, there only while something is hidden) and Settings,
+  **Lock and hidden**. Inside them `LocalShowHidden` is true. `AppLock.hiddenAt` says which one is open; leaving the page or the app closes it.
 - **The lock** is `ui/shell/AppLock.kt`, for each device by itself (`UiPrefs`, keys `lock.*`). `LockGate` lies around the app; links and notifications wait in
   `awaitScreens()`. Whoever opens another page of the phone (files, Google) calls `AppLock.errand()` first, so that coming back does not lock.
 - `platform/Unlock.kt` of each app asks who is there: Android's BiometricPrompt, the iPhone's LocalAuthentication, and on a computer Windows Hello or Touch ID

@@ -74,6 +74,35 @@ class HideAndLockTest {
         assertTrue(store.seen.value.tasks.any { it.id == "a" && it.hidden == null })
     }
 
+    @Test fun `the eye on Tasks opens the hidden tasks and is only there when there are some`() {
+        start("tasks")
+        val eye = hasContentDescription("Show hidden tasks")
+        assertTrue(rule.onAllNodes(eye).fetchSemanticsNodes().isEmpty())
+        menu("Zebra", "Hide")
+        rule.onNode(eye).performClick(); rule.waitForIdle()
+        assertTrue(seen("Hidden tasks") && seen("Zebra") && !seen("Giraffe") && AppLock.hiddenOpen)
+        rule.onNode(hasContentDescription("Back")).performClick(); rule.waitForIdle()
+        assertTrue(!seen("Zebra") && seen("Giraffe") && !AppLock.hiddenOpen)
+        // leaving Lifora closes it too
+        rule.onNode(eye).performClick(); rule.waitForIdle()
+        rule.runOnUiThread { AppLock.left() }; rule.waitForIdle()
+        assertTrue(!seen("Zebra") && seen("Giraffe"))
+        rule.onNode(eye).performClick(); rule.waitForIdle()
+        menu("Zebra", "Show again")
+        assertTrue(seen("Nothing is hidden."))
+        rule.onNode(hasContentDescription("Back")).performClick(); rule.waitForIdle()
+        assertTrue(seen("Zebra") && rule.onAllNodes(eye).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun `the eye on Habits opens the hidden habits and another page closes them`() {
+        start("track?focus=habits")
+        menu("Stretch", "Hide")
+        rule.onNode(hasContentDescription("Show hidden habits")).performClick(); rule.waitForIdle()
+        assertTrue(seen("Hidden habits") && seen("Stretch") && !seen("Zebra"))
+        rule.runOnUiThread { rule.activity.launchInbox!!.post(LaunchRequest(tab = "home")) }; rule.waitForIdle()
+        assertTrue(!seen("Stretch") && !AppLock.hiddenOpen)
+    }
+
     @Test fun `a hidden habit leaves its list and Undo brings it back`() {
         start("track?focus=habits")
         menu("Stretch", "Hide")
