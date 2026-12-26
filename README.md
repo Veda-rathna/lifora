@@ -7,8 +7,8 @@
 **Your day, your money and your habits, in one calm app.**<br>
 Native on Android, iPhone, Windows, Mac and Linux. No account, no ads, and your data stays yours.
 
-<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.11.0/Lifora-3.11.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
-<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.12.0/Lifora-3.12.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.10.0/Lifora-1.10.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Mac-1e1e22?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Linux-1e1e22?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
 <a href="#iphone"><img src="https://img.shields.io/badge/iPhone-1e1e22?style=for-the-badge&logo=ios&logoColor=white" alt="Download for iPhone"></a>
@@ -147,13 +147,13 @@ You can back up, restore, export or erase everything in Settings at any time. Re
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | [`Lifora-3.11.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.11.0/Lifora-3.11.0.apk) | Android 8 or newer, phones and tablets |
-| **Windows** | [`Lifora-1.9.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Windows.exe) | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | [`Lifora-1.9.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | [`Lifora-1.9.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Mac-Intel.dmg) | macOS 12 or newer |
-| **Ubuntu, Mint** | [`Lifora-1.9.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | [`Lifora-1.9.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.9.0/Lifora-1.9.0-Linux.rpm) | 64-bit |
-| **iPhone** | [`Lifora-1.6.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.6.0/Lifora-1.6.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
+| **Android** | [`Lifora-3.12.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.12.0/Lifora-3.12.0.apk) | Android 8 or newer, phones and tablets |
+| **Windows** | [`Lifora-1.10.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.10.0/Lifora-1.10.0-Windows.exe) | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | [`Lifora-1.10.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.10.0/Lifora-1.10.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | [`Lifora-1.10.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.10.0/Lifora-1.10.0-Mac-Intel.dmg) | macOS 12 or newer |
+| **Ubuntu, Mint** | [`Lifora-1.10.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.10.0/Lifora-1.10.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | [`Lifora-1.10.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.10.0/Lifora-1.10.0-Linux.rpm) | 64-bit |
+| **iPhone** | [`Lifora-1.7.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.7.0/Lifora-1.7.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
 
 Everything else, with older versions, is on the [releases page](https://github.com/Veda-rathna/lifora/releases).
 
