@@ -18,6 +18,7 @@ const panels = {
   habits: { glow: '#7c4dff', phones: ['habits', 'focus', 'goals', 'insights'] },
   'lock-repeat-donuts': { glow: '#4a55c9', phones: ['lock', 'repeating', 'expenses'] },
   assets: { glow: '#d9822b', phones: ['asset', 'renewals', 'add-menu'] },
+  'new-in-3.13': { glow: '#2f8f6b', phones: ['../galaxy_360/track_habits_map', '../galaxy_360/tile-settings', '../galaxy_360/news_one'] }, // the release pages; TrackShots, HomeWidgetShots, NewsShots
 }
 
 /** Home side by side in these looks, from left to right. */
