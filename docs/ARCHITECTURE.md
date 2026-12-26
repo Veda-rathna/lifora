@@ -16,6 +16,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
 | `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
 | `widget/` | Home screen widgets (see below). |
+| `tile/` | Buttons for the phone's Quick Settings (see below). |
 | `notify/` | Reminders as Android notifications (WorkManager + alarms), computed on the device. |
 
 ```mermaid
@@ -127,6 +128,15 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 - `FocusRemote`: start and pause without the app. The open app's timer does it when there is one, else the timer kept by `FocusStore`.
 - Give a shape a fill, or use a vector: a shape with only an outline is painted solid once it gets a colour filter.
 - Pictures for the picker (`drawable-nodpi/w_preview_*.webp`) come from `HomeWidgetShots`, folder `home-widgets/preview`, at 75%.
+
+## Quick Settings buttons
+
+Six buttons for the panel at the top of the phone, in `tile/Tiles.kt`: `TileKind` lists them with what a tap and what touching and holding open. Settings > Widgets and voice has a page that asks the phone to add
+them (Android 13 and newer; older ones only from the panel itself).
+- A new button needs: a class and `TileKind`, a name in `values/tiles.xml` and a service in the manifest. Never rename a class: Android knows a placed button by it.
+- The add buttons open `WidgetAddActivity`, so the form stands over whatever app is open. The timer's goes through `FocusRemote` and opens nothing. A locked phone shows the panel to anybody, so no button says
+  what is in the data.
+- The iPhone has the same six as controls (iOS 18): `ios/xcode/Widgets/Controls.swift`, [IPHONE.md](IPHONE.md).
 
 ## Accounts (cash, banks, cards)
 

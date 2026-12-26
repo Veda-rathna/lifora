@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the buttons for the phone's Quick Settings (tile/Tiles.kt), as the phone lists them -->
+    <string name="t_add">Add to Lifora</string>
+    <string name="t_voice">Speak to Lifora</string>
+    <string name="t_expense">Add expense</string>
+    <string name="t_task">New task</string>
+    <string name="t_focus">Focus timer</string>
+    <string name="t_today">Today</string>
+</resources>

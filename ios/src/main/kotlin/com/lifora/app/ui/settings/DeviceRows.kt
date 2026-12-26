@@ -11,6 +11,7 @@ import com.lifora.app.ui.components.ExplainDialog
 /** The options only this kind of device has, for the search of Settings ([OPTIONS]). */
 internal val DEVICE_OPTIONS: List<Option> get() = listOf(
     Option(SPage.GENERAL, "Home screen widgets", "widget"),
+    Option(SPage.GENERAL, "Control Center buttons", "quick settings panel lock screen action button swipe"),
     Option(SPage.GENERAL, "Voice language", "speak speech microphone tamil english"),
     Option(SPage.ABOUT, "Remove Lifora", "uninstall delete app"),
 )
@@ -24,6 +25,13 @@ internal fun DeviceRows() {
         "Done", null, { widgets = false }, { widgets = false },
     )
     ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more")
+    var controls by remember { mutableStateOf(false) }
+    if (controls) ExplainDialog(
+        "Control Center buttons", "They need iOS 18 or newer. Swipe down from the top right corner, hold an empty place, tap Add a Control and search for Lifora. " +
+            "They also fit at the bottom of the lock screen: hold it, tap Customize, then a button there.",
+        "Done", null, { controls = false }, { controls = false },
+    )
+    ActionRow("Control Center buttons", { controls = true }, desc = "Add an expense or start the timer from any app")
 }
 
 /** The last row. An iPhone removes an app only from its home screen, so this says how. */
