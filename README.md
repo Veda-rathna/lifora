@@ -126,6 +126,9 @@ shortcuts (Ctrl+N adds, Ctrl+K searches) and reminders while its window is close
 22 widgets for Android, each with its own options. Add an expense, tick a task or start the timer without opening Lifora.
 On iPhone, widgets show your day and open the app.
 
+The panel you pull down from the top can have Lifora's buttons too: add an expense or a task, speak, or start the focus
+timer from any app. On iPhone they are in the Control Center (iOS 18).
+
 ### On your tablet
 
 <img src="docs/screenshots/tablet.webp" alt="Calendar and Money on a tablet" width="100%">

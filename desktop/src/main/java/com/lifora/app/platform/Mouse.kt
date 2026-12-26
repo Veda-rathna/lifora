@@ -104,7 +104,7 @@ fun Modifier.resizeCursor(): Modifier = pointerHoverIcon(UP_DOWN)
 private val UP_DOWN = PointerIcon(java.awt.Cursor(java.awt.Cursor.N_RESIZE_CURSOR))
 
 /**
- * Turns of the wheel over this element, up counting as more: whole notches, and [fine] while Shift is held. The page does not scroll then. While the page is
+ * Turns of the wheel over this element, down counting as more: whole notches, and [fine] while Shift is held. The page does not scroll then. While the page is
  * already gliding and this only passes under the mouse, the page goes on.
  */
 fun Modifier.onWheel(enabled: Boolean, on: (steps: Int, fine: Boolean) -> Unit): Modifier = if (!enabled) this else composed {
@@ -127,7 +127,7 @@ fun Modifier.onWheel(enabled: Boolean, on: (steps: Int, fine: Boolean) -> Unit):
                         if (turn * part < 0) part = 0f
                         part += turn
                         val steps = (part + .001f * kotlin.math.sign(part)).toInt()
-                        if (steps != 0) { part -= steps; now.value(-steps, e.keyboardModifiers.isShiftPressed) }
+                        if (steps != 0) { part -= steps; now.value(steps, e.keyboardModifiers.isShiftPressed) }
                         e.changes.forEach { it.consume() }
                     }
                 }

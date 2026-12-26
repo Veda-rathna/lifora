@@ -39,9 +39,13 @@ class ComfortTest {
     @Test fun focusDial() = Shot(1240, 820).use { s ->
         s.onUi { s.app.go(Tab.TRACK, "timer") }; s.settle()
         val before = (s.onUi { s.app.focus.length } / 60_000).toInt()
-        s.wheel(475, 210, -2f); s.save("comfort-dial-turning")
+        // down is more, up is less
+        s.wheel(475, 210, 2f); s.save("comfort-dial-turning")
         Thread.sleep(500); s.settle()
         assertEquals(Focus.wheelMinutes(before, 2, false), (s.onUi { s.app.focus.length } / 60_000).toInt())
+        s.wheel(475, 210, -1f); Thread.sleep(500); s.settle()
+        assertEquals(Focus.wheelMinutes(before, 1, false), (s.onUi { s.app.focus.length } / 60_000).toInt())
+        s.wheel(475, 210, 1f); Thread.sleep(500); s.settle()
         // the dial counts its 400 ms from the first picture after the key, so that comes before the wait
         s.key(java.awt.event.KeyEvent.VK_DOWN); s.settle(12); Thread.sleep(500); s.settle()
         assertEquals(Focus.wheelMinutes(before, 1, false), (s.onUi { s.app.focus.length } / 60_000).toInt())

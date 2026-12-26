@@ -792,7 +792,7 @@ lib: `checkIn`, `countOn`, `doneOn`, `heatmap`, `plannedOn`, `streak` (habits.ts
   name; sub: area dot · "c of target today" / "Done today" / "Not yet today" / "Rest day" · time · days ("Mon Wed …") · goal chip; streak flame with current count (tooltip "Best: N days");
   ⋯ "One less" (target>1, count>0; step −1), "Edit", "Archive"/"Restore"; week strip of last 7 days (each day toggles check-in; on phones a compact strip opening a sheet
   "Tap a day to check it in or take it back.").
-- Heatmap card "Last 18 weeks" (12 on phones) with select "All habits" | each habit; legend "Less … More"; when a habit selected "Current streak N · best M".
+- "Habit map" card: one calendar year, "Previous year" and "Next year" (up to next year, which shows the planned days outlined), select "All habits" | each habit; the whole year in one row, or 2 to 4 rows on narrow screens; legend "Less … More", "Planned"; "N of M check-ins done" (next year "N check-ins planned"); when a habit is selected, this year also "Current streak N · best M".
 - Empty: TIPS `track-habits` "Build a habit" / "Add something you want to do regularly. Tap it each day to keep your streak going." / "Gym 6am daily" / "New habit";
   archived empty "No archived habits" / "Habits you archive are kept here."
 - **HabitForm** (exported; "New habit"/"Edit habit"; from header, QuickAdd full form): "Habit" placeholder "e.g. Gym, Reading 20 pages, Water"; "Which days" 7 toggles S M T W T F S (at least one; all 7 saved as undefined);
@@ -1024,6 +1024,7 @@ Order of sections on the page (top → bottom):
 - "Lock Lifora": opens with fingerprint, face or the phone's screen lock; on a computer with a PIN, Windows Hello or Touch ID. "Lock after" chooses when. Turning it on and off asks too.
 - Computer: "Set a PIN" / "Change the PIN" (4 to 12 digits, waits after 5 wrong tries); "Forgot PIN?" on the lock page signs out, or erases this computer when there is no Google Drive.
 - "Hide" in the menu of every task and habit, with Undo. "Show them" (asks first) lists what is hidden; "Show again" brings it back.
+- An eye ("Hidden" on a computer) at the top of Tasks and of Habits, only while something there is hidden: asks first, then "Hidden tasks" / "Hidden habits" with Back.
 
 ### 8.8b AI assistants (`AssistantSettings`, computer app only, not in the web app)
 - Until one is connected: what it is good for, and the assistants to choose from. Then also the switch "Let AI assistants use Lifora" (off stops all at once) and what they did.

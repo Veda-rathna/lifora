@@ -28,6 +28,8 @@ import java.io.File
 
 /** Renders screens offline with given data and saves PNGs under app/build/outputs/roborazzi/. */
 object Harness {
+    // else every test begins with the release notes; WhatsNewTest turns them on
+    init { com.lifora.app.ui.shell.WhatsNew.shows = false }
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     val user = User("shot-user", "asha@example.com", "Asha")
 

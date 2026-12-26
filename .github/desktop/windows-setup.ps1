@@ -26,14 +26,25 @@ Check 'Windows lists only the new one' ($l.Count -eq 1 -and $l[0].DisplayVersion
 Check 'the old program is gone' (-not (Test-Path $was) -and (Test-Path $new))
 Check 'it is on the desktop and in the Start menu' ((Test-Path $desk) -and (Test-Path $menu))
 Check 'it still starts with Windows, from its new place' ((Get-ItemProperty $run -ErrorAction SilentlyContinue).Lifora -eq "`"$new`" --quiet")
-$jar = Get-ChildItem (Split-Path $new) -Recurse -Filter *.jar | Select-Object -First 1
-Check 'its files kept their date, so it opens quickly' ($jar.LastWriteTimeUtc -eq [DateTime]'2026-01-01')
 Start-Sleep 12; Check 'and it opens by itself' ((Running) -gt 0)
 Run $new '--quit' | Out-Null; Start-Sleep 1
 Check 'it ends when a setup asks it to' ((Running) -eq 0)
 
 # with a dot: what it defines for windows, clicks and pictures is used further down
 $before = $failed; . ./.github/desktop/windows.ps1 $new; $failed = $before
+
+# the first start after a setup makes its classes ready, 20 seconds in; the ones after it are quick (QuickStart.kt)
+$ready = "$(Split-Path $new)\app\lifora.jsa"; $log = "$env:TEMP\classes.log"
+function Window { $c = [Diagnostics.Stopwatch]::StartNew(); Start-Process $new; while (-not (Get-Process Lifora -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Lifora') -and $c.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 20 }; $c.ElapsedMilliseconds }
+Set-Content "$ready.txt" ''; [IO.File]::WriteAllText($ready, '')
+$slow = Window
+foreach ($n in 1..120) { if ((Get-Content "$ready.txt" -Raw).Length -gt 100) { break }; Start-Sleep 1 }
+Check 'the first start makes the classes ready' ((Get-Item $ready).Length -gt 10MB)
+Run $new '--quit' | Out-Null; Start-Sleep 2; Window | Out-Null; Start-Sleep 3; Run $new '--quit' | Out-Null; Start-Sleep 2
+$quick = Window; Start-Sleep 5; Write-Host "window after $slow ms before, $quick ms with them"; Run $new '--quit' | Out-Null; Start-Sleep 2
+$env:_JAVA_OPTIONS = "-Xlog:class+load:file=`"$log`""; Start-Process $new; Start-Sleep 12; $env:_JAVA_OPTIONS = $null
+Run $new '--quit' | Out-Null; Start-Sleep 2
+Check 'and the next one uses them' (@(Select-String $log -Pattern 'com\.lifora.*shared objects file').Count -gt 20)
 
 # "Update" inside Lifora: a program on this machine plays GitHub, offers the same setup as version 99.0.0, and the button beside the minimise button is pressed
 $env:LIFORA_UPDATE_FEED = 'http://127.0.0.1:8123'

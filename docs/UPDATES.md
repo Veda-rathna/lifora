@@ -22,7 +22,12 @@ Settings, About and updates. One press downloads, checks and installs it. Data a
 - `ui/shell/Updates.kt` is the state of it all, the button and the messages. While a form is open or week notes are not saved, the update waits.
 - `platform/Updater.kt` of each app installs. Nothing is replaced before the whole file is there and checked.
 
+## What's new
+After every update, however it came, "What's new in Lifora" shows once what changed (`ui/shell/WhatsNew.kt`): all versions since the last one read on this device. It waits for the lock and for open forms, comes
+again until it is closed, and says nothing where Lifora is new. Settings > What's new keeps the notes of every version. The words are in `data/ReleaseNotes.kt`, part of the app, so no connection is needed.
+
 ## When publishing
+- A new version number needs its notes at the top of `data/ReleaseNotes.kt`, or WhatsNewTest fails.
 - The tag must be the app's letters and the version (`computer-1.9.0`), and the names of the files must end as they do now: `.apk`, `-Windows.exe`, `-Linux.deb`, `-Linux.rpm`, `-Mac-Apple-chip.dmg`, `-Mac-Intel.dmg`.
   Publish with all files at once: everybody is offered it within 6 hours.
 - The first version with this has to be installed by hand once. From then on it goes by itself.

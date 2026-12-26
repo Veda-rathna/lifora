@@ -30,7 +30,11 @@ import com.lifora.app.ui.components.PageFade
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.kept
 import com.lifora.app.ui.components.pageColumns
+import com.lifora.app.ui.shell.AppLock
+import com.lifora.app.ui.shell.HiddenAt
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.tasks.HiddenButton
+import com.lifora.app.ui.tasks.HiddenPage
 import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.Place
 import com.lifora.app.ui.shell.Showing
@@ -65,18 +69,21 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     var from by rememberSaveable { mutableStateOf(CalendarRules.weekStart(Dates.today())) }
     var picking by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     OnFocus(focus) { f ->
+        AppLock.hiddenAt = null
         view = viewFor(f)
         if (state.habits.any { it.id == f }) pick = f
         state.goals.find { it.id == f }?.let { g -> if (g.done == true) showDone = true }
     }
     val place = when (view) { "habits" -> Place.HABITS; "goals" -> Place.GOALS; "focus" -> Place.FOCUS; else -> Place.PROGRESS }
-    Showing(place.takeIf { if (view == "habits") !showArchived else view != "balance" && view != "insights" })
+    val hidden = view == "habits" && AppLock.hiddenAt == HiddenAt.HABITS
+    Showing(place.takeIf { if (view == "habits") !showArchived && !hidden else view != "balance" && view != "insights" })
 
-    PageFade(place) { onPlace ->
+    PageFade(place.takeIf { !hidden }) { onPlace ->
+    if (onPlace == null) { HiddenPage(HiddenAt.HABITS, TrackMaxWidth); return@PageFade }
     val shownView = kept(onPlace == place, view)
     GlassPage(shownView, header = {
         when {
-            onPlace == Place.HABITS && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW }, width = TrackMaxWidth)
+            onPlace == Place.HABITS && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW }, width = TrackMaxWidth, extra = { HiddenButton(HiddenAt.HABITS) })
             onPlace == Place.GOALS -> PageHeader("Goals", "New goal", { editGoal = NEW }, width = TrackMaxWidth)
             onPlace == Place.HABITS -> PageHeader("Habits", width = TrackMaxWidth)
             onPlace == Place.FOCUS -> PageHeader("Focus", width = TrackMaxWidth)

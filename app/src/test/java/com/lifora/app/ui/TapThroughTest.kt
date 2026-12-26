@@ -487,7 +487,7 @@ class TapThroughTest {
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
             "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate asset values"),
             "How to use Lifora" to listOf("Quick guide", "Under More", "Good to know"),
-            "Widgets and voice" to listOf("Home screen widgets", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
+            "Widgets and voice" to listOf("Home screen widgets", "Quick Settings buttons", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )
         for ((page, has) in pages) {

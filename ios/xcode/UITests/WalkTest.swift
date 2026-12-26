@@ -278,6 +278,43 @@ final class WalkTest: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
+    /// A button of Lifora is put into the Control Center, and opens its form from there.
+    func testControls() {
+        start()
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 3)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func at(_ x: Double, _ y: Double) -> XCUICoordinate { home.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        func find(_ part: String) -> XCUIElement { home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", part)).firstMatch }
+        func press(_ part: String) {
+            let e = find(part)
+            guard e.waitForExistence(timeout: 20) else { return XCTFail("no \(part) in the Control Center: \(home.debugDescription.prefix(6000))") }
+            e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 3)
+        }
+        at(0.93, 0.005).press(forDuration: 0.1, thenDragTo: at(0.93, 0.6))
+        Thread.sleep(forTimeInterval: 4)
+        picture("70-control-center")
+        at(0.5, 0.9).press(forDuration: 2)
+        Thread.sleep(forTimeInterval: 3)
+        picture("71-control-center-edit")
+        press("Add a Control")
+        picture("72-controls")
+        let search = home.searchFields.firstMatch
+        if search.waitForExistence(timeout: 10) { search.tap(); search.typeText("Lifora") }
+        Thread.sleep(forTimeInterval: 4)
+        picture("73-controls-of-lifora")
+        press("Add expense")
+        picture("74-control-added")
+        // the first press ends the changing, the second is the button's own
+        at(0.5, 0.95).tap()
+        Thread.sleep(forTimeInterval: 3)
+        press("Add expense")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), "the button did not open Lifora")
+        see("Add expense", wait: 30)
+        picture("75-opened-by-control")
+    }
+
     /// The data is still there after the app was ended, and a widget's link opens its page.
     func testRestartAndLink() {
         start()

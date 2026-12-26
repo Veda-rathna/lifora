@@ -5,6 +5,7 @@ import android.content.Intent
 import com.lifora.app.domain.Launch
 import com.lifora.app.domain.LaunchRequest
 import com.lifora.app.domain.UrlActions
+import com.lifora.app.tile.tileRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,11 +13,12 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Name of the string extra other parts of the app (reminder notifications) put on the MainActivity intent: a query like "tab=tasks&focus=ID" or a link. */
 const val EXTRA_OPEN = "lifora.open"
 
-/** What the main intent asks for: a link (ACTION_VIEW), a launcher shortcut (same links) or the [EXTRA_OPEN] extra. Null when it asks for nothing. */
+/** What the main intent asks for: a link (ACTION_VIEW), a launcher shortcut (same links), a button of Quick Settings that was held or the [EXTRA_OPEN] extra. Null when it asks for nothing. */
 fun Intent.toLaunchRequest(): LaunchRequest? {
     // reopened from the recent-apps list: Android hands back the intent that first started the task (a notification,
     // a shortcut, a link) and it was already opened then
     if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    tileRequest(this)?.let { return it }
     val fromExtra = Launch.fromOpenExtra(getStringExtra(EXTRA_OPEN))
     val d = data
     val fromLink = if (action == Intent.ACTION_VIEW && d != null) Launch.fromUri(d.scheme, d.host, d.encodedQuery) else null

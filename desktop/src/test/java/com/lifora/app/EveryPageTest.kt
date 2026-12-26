@@ -12,11 +12,14 @@ import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.settings.SPage
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppLock
+import com.lifora.app.ui.shell.HiddenAt
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.SHORTCUT_PAGES
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
+import com.lifora.app.data.ReleaseNotes
 import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.shell.WhatsNew
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.Shade
 import com.lifora.app.ui.theme.contrast
@@ -36,7 +39,9 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
     for (p in SPage.shown) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
-    add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenOpen = true })
+    add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenAt = HiddenAt.SETTINGS })
+    add("tasks-hidden" to { it.go(Tab.TASKS); AppLock.hiddenAt = HiddenAt.TASKS })
+    add("habits-hidden" to { it.go(Tab.TRACK, "habits"); AppLock.hiddenAt = HiddenAt.HABITS })
     add("locked" to { AppLock.lock() })
     // one asset, account and group opened from their lists
     add("one-asset" to { it.go(Tab.ASSETS, it.state.assets.first().id) })
@@ -46,6 +51,7 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     add("bar" to { it.go(Tab.HOME) })
     for (k in AddKind.entries) add("add-" + k.name.lowercase() to { it.add = k })
     add("box-search" to { it.modal = ShellModal.Search }); add("box-today" to { it.modal = ShellModal.Today }); add("box-autoplan" to { it.modal = ShellModal.AutoPlan() })
+    add("box-news" to { WhatsNew.open = ReleaseNotes.of().take(2) })
 }
 
 /**
@@ -56,7 +62,7 @@ class EveryPageTest {
     private val found = LinkedHashSet<String>()
 
     @Before fun pin() { waitingUpdate(); Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun back() { noUpdate(); AppLock.open(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
+    @After fun back() { noUpdate(); AppLock.open(); WhatsNew.open = emptyList(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
 
     @Test fun usualWindow() = check("usual", 1240, 820)
     @Test fun smallWindow() = check("small", 720, 520)
@@ -72,7 +78,7 @@ class EveryPageTest {
             s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = st.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) } }
             val look = Look(s)
             for ((name, go) in places) {
-                s.onUi { s.app.add = null; s.app.modal = null; AppLock.open(); go(s.app) }; s.quick(16)
+                s.onUi { s.app.add = null; s.app.modal = null; WhatsNew.open = emptyList(); AppLock.open(); go(s.app) }; s.quick(16)
                 if (System.getenv("LIFORA_PAGE_PICTURES") != null) s.save("page-$size-$name")
                 look.controls { n, words -> control(name, n, words, w) }
                 var title = false

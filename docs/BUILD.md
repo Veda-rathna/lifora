@@ -40,9 +40,12 @@ Install on a phone with USB debugging on: `adb install -r app/build/outputs/apk/
 
 Installers land in `desktop/build/compose/binaries/main/`. The GitHub workflow "Computer app" (`.github/workflows/desktop.yml`) makes all of them, one Mac installer for each kind of processor, and starts each program on its own system (`.github/desktop`).
 The version is `appVersion` in `desktop/build.gradle.kts`; it must grow for Windows to replace the old one. Connecting to Google needs `google-desktop.properties` ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)).
-The program opens quickly because its classes come ready-made (`lifora.jsa`, made by `createDistributable` from the list in `desktop/startup-classes.txt`). The list only makes it quicker: a class that is not
+The program opens quickly because its classes come ready-made (`lifora.jsa`, made from the list in `desktop/startup-classes.txt`). Java 21 takes that file only when the jars lie at the path where it was made, with the same size and date.
+So `createDistributable` makes it for `/opt/lifora` and `/Applications/Lifora.app` (it needs to write in `/opt` or `/Applications` for a moment, and Lifora may not be installed there), the Linux packages keep the dates with
+`SOURCE_DATE_EPOCH` (see the workflow), and on Windows Lifora makes it itself 20 seconds into the first start after a setup (`platform/QuickStart.kt`). Always measure the start of an installed Lifora, never in the build folder. The list only makes it quicker: a class that is not
 there is loaded the usual way. After large changes make it again: start the built program with `java-options=-Xshare:off` and `java-options=-XX:DumpLoadedClassList=/tmp/classes.txt` at the end of its `Lifora.cfg`
 (and without the `SharedArchiveFile` line).
+The library with all icons is cut down to the ones Lifora draws (`usedIcons` in `desktop/build.gradle.kts`); a new icon needs nothing more than its use.
 The Mac app is not signed with an Apple account. Drag it to Applications and open it; at the warning press Done, then System Settings, Privacy & Security, Open Anyway. Once for each version.
 The Windows installers are not signed, so Windows shows "Windows protected your PC" at the first start: More info, Run anyway.
 

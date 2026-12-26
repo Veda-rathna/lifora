@@ -13,6 +13,14 @@ struct LiforaWidgets: WidgetBundle {
         AddWidget()
         GlanceWidget()
         if #available(iOS 16.2, *) { FocusActivity() }
+        if #available(iOS 18.0, *) {
+            AddControl()
+            VoiceControl()
+            ExpenseControl()
+            TaskControl()
+            FocusControl()
+            TodayControl()
+        }
     }
 }
 

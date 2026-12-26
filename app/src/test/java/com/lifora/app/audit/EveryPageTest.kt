@@ -39,6 +39,8 @@ import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.LockGate
 import com.lifora.app.ui.shell.Updates
+import com.lifora.app.ui.shell.WhatsNew
+import com.lifora.app.data.ReleaseNotes
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.ui.theme.contrast
@@ -142,6 +144,8 @@ class EveryPageTest {
         val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && "More sections" !in names(it) && names(it).none { n -> n in bar } }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
         if (exists(named("More sections"))) { tap(named("More sections")); sections += choices(); closeAll() }
         if (sections.isEmpty()) { look(name); adds(name); rows(name, open) }
+        val eye = SemanticsMatcher("the eye") { n -> names(n).any { it.startsWith("Show hidden") } } and hasClickAction()
+        if (exists(eye)) step("$name hidden") { tap(eye); look("$name hidden"); back() }
         for (s in sections.distinct()) step("$name $s") {
             fun go() { val direct = isTab and hasText(s); if (exists(direct)) tap(direct) else { tap(named("More sections")); tap(inDialog(hasText(s, substring = true) and hasClickAction())) } }
             go()
@@ -162,6 +166,10 @@ class EveryPageTest {
     private fun settings() {
         look("Settings")
         for (p in SPage.shown) step("Settings ${p.label}") { tap(hasText(p.label) and hasClickAction()); look("Settings ${p.label}"); back() }
+        step("What's new, the pop-up") {
+            rule.runOnUiThread { WhatsNew.open = ReleaseNotes.of().take(2) }; rule.waitForIdle()
+            assertTrue("nothing opened", dialogs() > 0); look("What's new, the pop-up"); closeAll()
+        }
         step("Settings colour wheel") { tap(hasText(SPage.LOOK.label) and hasClickAction()); form("Settings colour wheel", named("Add a colour of your own")); back() }
         step("Settings hidden things") { tap(hasText(SPage.LOCK.label) and hasClickAction()); tap(hasText("Show them") and hasClickAction()); look("Settings hidden things"); back() }
         step("Locked") {

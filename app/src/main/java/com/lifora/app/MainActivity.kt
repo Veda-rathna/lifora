@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // turning the phone makes the page anew, which is not leaving it
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations) AppLock.left() }
+    override fun onStop() { super.onStop(); session.finishWriting(); if (!isChangingConfigurations) AppLock.left() }
     override fun onStart() { super.onStart(); AppLock.back() }
 
     /** A link, launcher shortcut or notification opened the running app. */

@@ -16,6 +16,7 @@ separate product; the app began as a port of it, which is why names and rules be
 | `ui/shell` | `AppShell` (bottom bar / rail, navigation, More sheet, dialogs, toasts), `AppController` (`LocalApp`). |
 | `ui/<feature>/` | One package per tab: `home`, `calendar`, `tasks`, `money`, `track`, `assets`, `settings`, `notifications`, `search`, `add` (Add menu and forms), `guide`. |
 | `widget/` | Home screen widgets (see below). |
+| `tile/` | Buttons for the phone's Quick Settings (see below). |
 | `notify/` | Reminders as Android notifications (WorkManager + alarms), computed on the device. |
 
 ```mermaid
@@ -75,7 +76,8 @@ flowchart LR
 
 - A screen reads `appState()` and changes data with `LocalApp.current.update { state -> state.copy(...) }`.
   Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that. For Google Calendar a screen uses `app.withCalendar { }`, which asks for the permission when it is missing.
-- `update` is immediate on screen and on the phone; Google Drive follows a moment later. Offline edits are kept and sent later.
+- `update` is immediate on screen. The file on the device follows within a moment, written beside the main thread (`StateStore.writeNow`): with years of data that takes longer than a frame. Whoever leaves
+  the app, or notes down something that relies on the file, calls `finishWriting()` first. Google Drive follows a moment later. Offline edits are kept and sent later.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).
 - A form saves with `formEdit(opened, edited, live)` (`ui/add/AddParts.kt`), never the whole object it opened: only the fields changed in the
@@ -96,7 +98,8 @@ flowchart LR
   `appState()`, `app.seen` or `store.seen`; what is **found by id and saved** uses `app.state`, `store.state` and `app.update`. Never save `seen`. A new feature that
   uses `appState()` is right without doing anything.
 - Costs of hidden tasks stay in the totals under the name "Hidden" (`State.hiddenCosts`, never saved). Time focused on them stays too, as "Focus".
-- Settings, **Lock and hidden** (`ui/settings/LockSettings.kt`) is the only page that shows them: inside it `LocalShowHidden` is true.
+- Three pages show them, after asking who is there: the eye at the top of Tasks and of Habits (`ui/tasks/HiddenPage.kt`, there only while something is hidden) and Settings,
+  **Lock and hidden**. Inside them `LocalShowHidden` is true. `AppLock.hiddenAt` says which one is open; leaving the page or the app closes it.
 - **The lock** is `ui/shell/AppLock.kt`, for each device by itself (`UiPrefs`, keys `lock.*`). `LockGate` lies around the app; links and notifications wait in
   `awaitScreens()`. Whoever opens another page of the phone (files, Google) calls `AppLock.errand()` first, so that coming back does not lock.
 - `platform/Unlock.kt` of each app asks who is there: Android's BiometricPrompt, the iPhone's LocalAuthentication, and on a computer Windows Hello or Touch ID
@@ -126,6 +129,15 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 - `FocusRemote`: start and pause without the app. The open app's timer does it when there is one, else the timer kept by `FocusStore`.
 - Give a shape a fill, or use a vector: a shape with only an outline is painted solid once it gets a colour filter.
 - Pictures for the picker (`drawable-nodpi/w_preview_*.webp`) come from `HomeWidgetShots`, folder `home-widgets/preview`, at 75%.
+
+## Quick Settings buttons
+
+Six buttons for the panel at the top of the phone, in `tile/Tiles.kt`: `TileKind` lists them with what a tap and what touching and holding open. Settings > Widgets and voice has a page that asks the phone to add
+them (Android 13 and newer; older ones only from the panel itself).
+- A new button needs: a class and `TileKind`, a name in `values/tiles.xml` and a service in the manifest. Never rename a class: Android knows a placed button by it.
+- The add buttons open `WidgetAddActivity`, so the form stands over whatever app is open. The timer's goes through `FocusRemote` and opens nothing. A locked phone shows the panel to anybody, so no button says
+  what is in the data.
+- The iPhone has the same six as controls (iOS 18): `ios/xcode/Widgets/Controls.swift`, [IPHONE.md](IPHONE.md).
 
 ## Accounts (cash, banks, cards)
 
@@ -318,6 +330,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   Done (Done/Archived).
 - Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has
   a line that says what it is for (`about`), and the first one, How to use Lifora, says what each page of the app is for (`Place.about`) and opens it.
+  A page is offered once: where the list of pages stands at the left (a computer window with room), the first page holds the account alone; elsewhere its cards are that list.
   A link opens a page with its key as focus, for example `tab=settings&focus=backup`; `backup:Erase all data` also scrolls to that option and marks it (`Modifier.found`).
 - The search on top of Settings finds options by name and by other words people use (`OPTIONS`, for one kind of device `DEVICE_OPTIONS`); the search over everything finds them by name.
   A new option goes into that list, onto the page of its subject, and gets a line under its name when the name does not say it all.

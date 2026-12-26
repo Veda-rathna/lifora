@@ -150,7 +150,7 @@ private fun SettingsBeside(page: SPage?, query: String, onQuery: (String) -> Uni
                     Text(label, style = MaterialTheme.typography.labelLarge, color = if (p == page) Lc.ink else Lc.quiet)
                 }
                 if (query.isNotBlank()) Results(query, pick) else {
-                    name(null, "Account and overview", Icons.Outlined.AccountCircle)
+                    name(null, "Account", Icons.Outlined.AccountCircle)
                     for ((group, pages) in SPage.shown.groupBy { it.group }) {
                         group.label?.let { Text(it, Modifier.padding(start = Space.md, top = Space.sm, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Lc.quiet) }
                         for (p in pages) name(p, p.label, p.icon)
@@ -163,19 +163,18 @@ private fun SettingsBeside(page: SPage?, query: String, onQuery: (String) -> Uni
             Box(Modifier.fillMaxSize()) {
                 ScrollBar(scroll)
                 Column(Modifier.padding(end = Space.pageX).widthIn(max = 860.dp).fillMaxWidth().verticalScroll(scroll).padding(bottom = pad.calculateBottomPadding() + 32.dp)) {
-                    if (at == null) SettingsHome(open) else {
-                        // the names at the left do not say what a page is for, so the page does
-                        Text(at.label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                        Text(at.about, Modifier.padding(top = 2.dp, bottom = Space.md), style = MaterialTheme.typography.bodyMedium, color = Lc.quiet)
-                        SettingsPage(at)
-                    }
+                    // the names at the left do not say what a page is for, so the page does
+                    Text(at?.label ?: "Account", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    Text(at?.about ?: "Your name, and where Lifora keeps your data", Modifier.padding(top = 2.dp, bottom = Space.md), style = MaterialTheme.typography.bodyMedium, color = Lc.quiet)
+                    // only the account: the list at the left already has every page
+                    if (at == null) AccountCard() else SettingsPage(at)
                 }
             }
         }
     }
 }
 
-/** The first page: the account, then every page with what it is for. In two columns where there is room. */
+/** The first page where no list stands at the side: the account, then every page with what it is for. In two columns where there is room. */
 @Composable
 private fun SettingsHome(open: (SPage) -> Unit) {
     AccountCard()
@@ -217,6 +216,7 @@ private fun AboutSettings() {
 private fun SettingsPage(page: SPage) {
     when (page) {
         SPage.GUIDE -> GuidePage()
+        SPage.NEWS -> NewsPage()
         SPage.NOTIFY -> NotifySettings()
         SPage.PLANNING -> PlanSettings()
         SPage.GOOGLE_CALENDAR -> GoogleCalendarSettings()

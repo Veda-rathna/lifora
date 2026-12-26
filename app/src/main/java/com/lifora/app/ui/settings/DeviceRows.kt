@@ -17,6 +17,7 @@ import com.lifora.app.ui.voice.openAppSettings
 /** The options only this kind of device has, for the search of Settings ([OPTIONS]). */
 internal val DEVICE_OPTIONS: List<Option> get() = listOf(
     Option(SPage.GENERAL, "Home screen widgets", "widget"),
+    Option(SPage.GENERAL, "Quick Settings buttons", "tile panel notification shade pull down control"),
     Option(SPage.GENERAL, "Focus timer over other apps", "floating pill bubble"),
     Option(SPage.GENERAL, "Voice language", "speak speech microphone tamil english"),
     Option(SPage.ABOUT, "Remove Lifora", "uninstall delete app"),
@@ -28,6 +29,9 @@ internal fun DeviceRows() {
     var widgets by remember { mutableStateOf(false) }
     if (widgets) WidgetsSheet { widgets = false }
     ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more")
+    var tiles by remember { mutableStateOf(false) }
+    if (tiles) TilesSheet { tiles = false }
+    ActionRow("Quick Settings buttons", { tiles = true }, desc = "Add an expense or start the timer from the panel at the top")
     FocusOverRow()
 }
 

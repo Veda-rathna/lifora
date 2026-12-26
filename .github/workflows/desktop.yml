@@ -99,6 +99,14 @@ jobs:
           echo "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c  inno.exe" | sha256sum -c
           MSYS_NO_PATHCONV=1 ./inno.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER '/DIR=C:\inno'
           echo 'ISCC=C:\inno\ISCC.exe' >> "$GITHUB_ENV"
+      # Java takes the ready-made classes only when every jar has its date (desktop/build.gradle.kts), and the packages would give them the date of today.
+      # The build puts its program in /opt for a moment, where the packages install it
+      - name: The place and the dates of the Linux packages
+        if: matrix.name == 'linux'
+        run: |
+          sudo chmod a+w /opt
+          echo 'SOURCE_DATE_EPOCH=1767225600' >> "$GITHUB_ENV"
+          printf '%%clamp_mtime_to_source_date_epoch 1\n' >> ~/.rpmmacros
       - name: Build the installers
         run: |
           build() { ./gradlew $(for t in ${{ matrix.tasks }}; do echo ":desktop:$t"; done); }

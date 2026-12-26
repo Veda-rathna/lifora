@@ -32,6 +32,7 @@ fun ShellHooks() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { PhoneNotes.look { PhoneNotes.planNow() }; app.scope.launch { app.session.sync() } }
     // what was changed just before leaving is still sent: the iPhone gives about half a minute for that when asked
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        app.session.finishWriting()
         if (app.user.email.isEmpty() || (app.store.pending.value == 0 && app.session.files.waiting.value.isEmpty())) return@LifecycleEventEffect
         val phone = UIApplication.sharedApplication
         var task = UIBackgroundTaskInvalid

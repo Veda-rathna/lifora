@@ -22,6 +22,7 @@ final class Start: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         _ = phone
+        OpenPage.run = { [phone = self.phone] url in phone.open(url: url) }
         FocusPress.run = { @MainActor [phone = self.phone] end in
             guard #available(iOS 16.2, *) else { return }
             await FocusShow.press { await withCheckedContinuation { c in phone.focusButton(end: end) { c.resume() } } }

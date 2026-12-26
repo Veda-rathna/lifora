@@ -109,10 +109,11 @@ def api(path, jq):
     return [json.loads(l) for l in r.stdout.splitlines() if l.strip()]
 
 
-def passed(name, c):
-    """The run in which this part passed with the same files, or None."""
+def passed(name, c, only=None):
+    """The run in which this part passed with the same files, or None. With [only]: that run or None, also when another one passed after it."""
     a = api(f"actions/artifacts?name=passed-{name}-{c}&per_page=10", ".artifacts[] | select(.expired | not) | {run: .workflow_run.id}")
-    return a[0]["run"] if a else None
+    runs = [x["run"] for x in a if only in (None, x["run"])]
+    return runs[0] if runs else None
 
 
 def planned(run):
@@ -195,9 +196,7 @@ def result(workflow):
     me = int(os.environ["GITHUB_RUN_ID"])
     until = time.time() + 75 * 60
     while True:
-        done = {n: passed(n, codes[n]) for n in names}
-        if os.environ["GITHUB_EVENT_NAME"] != "pull_request":
-            done = {n: r if r == me else None for n, r in done.items()}
+        done = {n: passed(n, codes[n], None if os.environ["GITHUB_EVENT_NAME"] == "pull_request" else me) for n in names}
         missing = [n for n in names if not done[n]]
         busy = running(workflow, missing, codes) if missing and os.environ["GITHUB_EVENT_NAME"] == "pull_request" else {}
         if not busy or time.time() > until:
