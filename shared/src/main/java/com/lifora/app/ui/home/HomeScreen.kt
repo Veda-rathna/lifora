@@ -48,6 +48,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Goals
+import com.lifora.app.domain.Guide
 import com.lifora.app.domain.Inbox
 import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.domain.money
@@ -153,6 +154,8 @@ private fun HomeBody() {
         Triple(p, done, mine.size)
     }
     val bills = remember(state, ref) { Engine.upcomingObligations(state, 30, ref) }
+    // a bill that already stands under Today or Due this week is not said twice
+    val ahead = bills.filter { b -> attention.none { it.kind == "subscription" && it.title == b.label && it.date == b.date } }
     val nudge = remember(state, ref) { Balance.nudgeArea(state, ref) }
     var nudgeGone by remember(ref) { mutableStateOf(app.prefs.get("bal-nudge-$ref") != null) }
     var more by remember { mutableStateOf(app.prefs.get("home-more") == "1") }
@@ -250,18 +253,18 @@ private fun HomeBody() {
                     amount = "${if (total > 0) Math.round(done.toDouble() / total * 100) else 0}%",
                 ) { ProgressBar(if (total > 0) done.toFloat() / total else 0f, height = 6.dp, description = "$done of $total done") }
             })
-            if (bills.isNotEmpty()) add("bills" to {
-                ShelfHeader("Bills coming up", bills.size) { GhostButton("All bills", { app.go(Tab.MONEY, "bills") }) }
-                for (b in bills.take(5)) ListRow(b.label, meta = whenText(b.date, null, ref, weekday = true), amount = fmtMoney(b.amount, cur), onClick = { app.go(Tab.MONEY, "bills") })
+            if (ahead.isNotEmpty()) add("bills" to {
+                ShelfHeader("Bills coming up", ahead.size) { GhostButton("All bills", { app.go(Tab.MONEY, "bills") }) }
+                for (b in ahead.take(5)) ListRow(b.label, meta = whenText(b.date, null, ref, weekday = true), amount = fmtMoney(b.amount, cur), onClick = { app.go(Tab.MONEY, "bills") })
             })
             if (state.plans.isNotEmpty() || state.tasks.any { !it.dueTime.isNullOrEmpty() && it.status == TaskStatus.ACTIVE }) add("health" to { Box(Modifier.padding(top = Space.md)) { HealthCard() } })
         }
         val collapsed = narrow && sections.size > 2 && !more
         val further = sections.map { (k, show) -> k to @Composable { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { show() } } }
         if (IS_COMPUTER) {
-            MoveWall("home", blocks, 1, gap = Space.sm, bare = true)
-            if (further.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth()) { MoveWall("home-further", further, if (maxWidth >= 1080.dp) 3 else if (maxWidth >= 640.dp) 2 else 1, bare = true) }
-        } else MoveWall("home", blocks + further, 1, gap = Space.sm, bare = true, most = if (collapsed) blocks.size + 2 else Int.MAX_VALUE)
+            MoveWall("home", Guide.homeOrder(state, blocks), 1, gap = Space.sm, bare = true)
+            if (further.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth()) { MoveWall("home-further", Guide.homeOrder(state, further), if (maxWidth >= 1080.dp) 3 else if (maxWidth >= 640.dp) 2 else 1, bare = true) }
+        } else MoveWall("home", Guide.homeOrder(state, blocks + further), 1, gap = Space.sm, bare = true, most = if (collapsed) blocks.size + 2 else Int.MAX_VALUE)
         if (!IS_COMPUTER && narrow && sections.size > 2) SecondaryButton(if (more) "Show less" else "Show more", {
             more = !more; app.prefs.set("home-more", if (more) "1" else "0")
         }, Modifier.fillMaxWidth().padding(top = Space.sm))
@@ -277,7 +280,7 @@ private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<
     StatPanel(listOfNotNull(
         StatItem("Income", fmtMoney(inc, cur)),
         StatItem("Spent", fmtMoney(out, cur)),
-        StatItem(if (inc - out >= 0) "Left" else "Over", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
+        StatItem(if (inc - out >= 0) "Left" else "Overspent", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
         budget?.let { StatItem("Budget used", "${Math.round(it.first * 100)}%", it.second, if (it.first > 1) Lc.bad else Color.Unspecified) },
     ), Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = "Open Money") { app.go(Tab.MONEY, budget?.third) })
 }

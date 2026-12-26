@@ -2,8 +2,11 @@ package com.lifora.app.domain
 
 /** How a sum splits into parts, for the donut charts: what gets a slice of its own, what goes together, and percentages that add up. */
 object Shares {
-    /** One part of a sum. [color] is what the person gave it ("#8c564b"), or null for a colour of the chart's own. */
-    data class Share(val name: String, val amount: Double, val color: String? = null)
+    /** How many categories a person can choose for the spending charts; everything else is the sixth slice. */
+    const val CHOSEN = 5
+
+    /** One part of a sum. [color] is what the person gave it ("#8c564b"), or null for a colour of the chart's own. [id]: of a category. */
+    data class Share(val name: String, val amount: Double, val color: String? = null, val id: String? = null)
 
     /** [parts] have a slice each, the largest first; [rest] share the last slice. */
     data class Split(val parts: List<Share>, val rest: List<Share>) {
@@ -18,6 +21,14 @@ object Shares {
     fun split(rows: List<Share>, most: Int = 6): Split {
         val all = rows.filter { it.amount > 0 }.sortedByDescending { it.amount }
         return if (all.size <= most) Split(all, emptyList()) else Split(all.take(most - 1), all.drop(most - 1))
+    }
+
+    /** The parts the person chose, by their ids, and all others together. Nothing chosen: as [split]. */
+    fun splitChosen(rows: List<Share>, chosen: List<String>?): Split {
+        if (chosen.isNullOrEmpty()) return split(rows)
+        val ids = chosen.take(CHOSEN)
+        val (own, rest) = rows.filter { it.amount > 0 }.sortedByDescending { it.amount }.partition { it.id in ids }
+        return Split(own, rest)
     }
 
     /** Whole percentages that add up to 100: the ones that lost the most by rounding down get the points that are left. */

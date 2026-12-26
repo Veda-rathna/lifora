@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import androidx.compose.material.icons.outlined.Check
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
 import androidx.compose.foundation.layout.size
@@ -62,7 +63,7 @@ internal fun LazyListScope.expensesItems(
         val cat = categories[e.categoryId]
         val manual = byHand[e.id]
         val group = if (manual == null && e.source == "group") state.groups.firstOrNull { g -> g.expenses.any { it.id == e.id } } else null
-        val from = if (e.source == "group") "your share" else if (e.source == "repeat") listOfNotNull(cat?.name, "repeats").joinToString(" \u00B7 ") else if (e.source != "manual") "from ${e.source}" else cat?.name
+        val from = if (e.source == "group") listOfNotNull(cat?.name, "your share").joinToString(" \u00B7 ") else if (e.source == "repeat") listOfNotNull(cat?.name, "repeats").joinToString(" \u00B7 ") else if (e.source != "manual") "from ${e.source}" else cat?.name
         ListRow(
             e.label, meta = listOfNotNull(Dates.nice(e.date), from).joinToString(" \u00B7 "),
             onClick = if (manual != null) ({ onEdit(manual) }) else if (group != null) ({ openGroup(group.id) }) else null,
@@ -171,14 +172,18 @@ internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscri
         )
         if (items.isNotEmpty()) StatPanel(items)
     }
-    val anyCheck = subs.any { it.status == SubStatus.ACTIVE }
-    cardRows(subs, columns, { it.id }) { s -> SubRow(s, state, ref, anyCheck, onEdit) }
+    val weekEnd = Dates.addDays(ref, 7)
+    val anyCheck = subs.any { payable(it, weekEnd) }
+    cardRows(subs, columns, { it.id }) { s -> SubRow(s, state, ref, weekEnd, anyCheck, onEdit) }
     if (hasRoom(columns)) item("sub-room") { BillsRoom(state, ref, columns, state.copy(tasks = emptyList(), manualExpenses = emptyList(), subscriptions = subs), subsDonut(state)) }
     else subsDonut(state)?.let { (_, chart) -> item("sub-donut") { chart() } }
 }
 
+/** The circle stands beside a subscription only when it is due within a week and does not pay itself, as on the page of the bills. */
+internal fun payable(s: Subscription, weekEnd: String) = s.status == SubStatus.ACTIVE && s.autopay != true && s.nextRenewal <= weekEnd
+
 @Composable
-private fun SubRow(s: Subscription, state: State, ref: String, keepGap: Boolean, onEdit: (Subscription) -> Unit) {
+private fun SubRow(s: Subscription, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEdit: (Subscription) -> Unit) {
     val app = LocalApp.current
     val st = Engine.subStatus(s, ref)
     val due = Engine.subDue(s)
@@ -197,10 +202,12 @@ private fun SubRow(s: Subscription, state: State, ref: String, keepGap: Boolean,
         s.name, meta = meta, metaColor = if (live && st == "overdue") Lc.bad else if (s.status == SubStatus.TRIAL || (live && st != "ok")) Lc.warn else Lc.muted,
         onClick = { onEdit(s) }, amount = fm(s.amount, state), done = "pay:${s.id}" in app.finishing,
         trailing = {
-            if (s.status == SubStatus.ACTIVE) RowCheck("Mark ${s.name} paid", "pay:${s.id}" in app.finishing) { app.paySub(s.id, "pay:${s.id}") }
+            if (payable(s, weekEnd)) RowCheck("Mark ${s.name} paid", "pay:${s.id}" in app.finishing) { app.paySub(s.id, "pay:${s.id}") }
             else if (keepGap) CheckGap()
             MoreMenu("More for ${s.name}", listOf(
                 MoreItem("Edit", Icons.Outlined.Edit, { onEdit(s) }),
+                // paid before its time: no circle, but still possible
+                MoreItem("Mark paid", Icons.Outlined.Check, { app.paySub(s.id, "pay:${s.id}") }, hidden = s.status != SubStatus.ACTIVE || payable(s, weekEnd)),
                 MoreItem("Mark cancelled", Icons.Outlined.Close, {
                     app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) it.copy(status = SubStatus.CANCELLED, cancelledAt = ref) else it }) }
                     app.toast("Marked cancelled") { app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) s else it }) } }

@@ -61,6 +61,17 @@ class TaskFlowTest {
         assertEquals(listOf(Push("2026-12-10", "2026-12-12", "2026-12-10T08:00:00Z", "snooze")), o.pushes)
     }
 
+    @Test fun puttingOffMovesATaskButNotTheDaysOfOneThatRepeats() {
+        val moved = TaskFlow.putOff(task(dueDate = "2026-12-10").copy(snoozedUntil = "2026-12-30"), "2026-12-12", at)
+        assertEquals("2026-12-12", moved.dueDate); assertNull(moved.snoozedUntil); assertEquals(1, TaskFlow.pushCount(moved))
+        val daily = task(dueDate = "2026-12-10").copy(recurrence = com.lifora.app.model.Recurrence(every = 1, unit = "day"))
+        TaskFlow.putOff(daily, "2026-12-12", at).let { assertEquals("2026-12-10", it.dueDate); assertEquals("2026-12-12", it.snoozedUntil) }
+        val asked = task(dueDate = "2026-12-10", waiting = Waiting("Ravi", "2026-12-01", "2026-12-10"))
+        TaskFlow.putOff(asked, "2026-12-12", at).let { assertEquals("2026-12-12", it.waiting!!.followUp); assertEquals("2026-12-10", it.dueDate); assertNull(it.pushes) }
+        TaskFlow.putOff(task(inbox = true), "2026-12-12", at).let { assertNull(it.inbox); assertEquals("2026-12-12", it.dueDate) }
+        assertNull(TaskFlow.putOff(task(someday = true), "2026-12-12", at).someday)
+    }
+
     private val blocker = task(id = "a", title = "Blocker", status = "active")
     private val doneBlocker = task(id = "d", title = "Done", status = "done")
 

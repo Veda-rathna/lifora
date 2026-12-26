@@ -17,7 +17,7 @@ class StuckTest {
     @Test fun flagsPushed3Plus() {
         val r = run(task { it.copy(pushes = push(4), dueDate = "2026-12-20") }, task { it.copy(pushes = push(2)) })
         assertEquals(1, r.size)
-        assertEquals("pushed", r[0].why); assertEquals("Pushed 4 times", r[0].label)
+        assertEquals("pushed", r[0].why); assertEquals("Moved 4 times", r[0].label)
     }
 
     @Test fun flagsOverdueMoreThan14Days() {

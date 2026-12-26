@@ -118,6 +118,7 @@ object Appearance {
     val gradient: Boolean get() = gradient(look)
     private fun gradient(of: Look) = page ?: of.gradient
 
+    /** Without a saved look it is Glass: that is what everybody had who never chose. A new installation is given Flat ([com.lifora.app.ui.login.Setup]). */
     fun load(prefs: UiPrefs) {
         // also when it comes from another device that still has an older Lifora. A main colour the person had picked stays
         GONE[prefs.get(LOOK)]?.let { (near, color) -> set(prefs, near); if (Accent.of(prefs.get(ACCENT)) == null) setAccent(prefs, color) }
@@ -128,7 +129,7 @@ object Appearance {
         val kept = prefs.get(OWN).orEmpty().split(",").mapNotNull { Accent.of(it.trim()) }
         own = (kept + listOfNotNull(accent)).filter { it.own }.distinct().take(ROOM)
     }
-    fun set(prefs: UiPrefs, to: Look) { look = to; prefs.set(LOOK, to.id.takeIf { to != Look.GLASS }) }
+    fun set(prefs: UiPrefs, to: Look) { look = to; prefs.set(LOOK, to.id) }
     fun set(prefs: UiPrefs, to: Shade) { shade = to; prefs.set(SHADE, to.id.takeIf { to != Shade.DARK }) }
     fun setGradient(prefs: UiPrefs, to: Boolean) { page = to; prefs.set(PAGE, if (to) "gradient" else "plain") }
     fun setAccent(prefs: UiPrefs, to: Accent?) { accent = to; prefs.set(ACCENT, to?.id) }

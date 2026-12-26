@@ -409,7 +409,7 @@ internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refD
     TellSeen(scroll, top, end, onSeen)
     Column(modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.widthIn(max = 920.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (withEv.isEmpty()) EmptyDay(days.first(), onNew, "The next 30 days are free.")
+            if (withEv.isEmpty()) EmptyDay(days.first(), onNew, if (days.first() == refDate) "The next 30 days are free." else "Nothing from ${Dates.nice(days.first())} to ${Dates.nice(days.last())}.")
             for (d in withEv) Row(if (d == near) Modifier.onPlaced { top = it.positionInParent().y.toInt(); end = top!! + it.size.height } else Modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val today = d == refDate
                 Column(Modifier.width(if (narrow) 44.dp else 58.dp).padding(top = 12.dp)) {

@@ -42,14 +42,15 @@ object Arrange {
 
     /**
      * The order in which [held] stands nearest to ([x], [y]), when [spotOf] tells where it would stand in an order. A new place must be nearer by [slack], so that
-     * nothing jumps back and forth while the finger rests between two places.
+     * nothing jumps back and forth while the finger rests between two places. Of places as near as each other it takes the one with the fewest tiles moving.
      */
     fun nearest(order: List<String>, held: String, x: Float, y: Float, slack: Float, spotOf: (List<String>) -> Spot): List<String> {
         fun far(o: List<String>) = spotOf(o).let { kotlin.math.hypot(it.x - x, it.y - y) }
         val rest = order - held
         var best = order
         var least = far(order) - slack
-        for (i in 0..rest.size) {
+        val was = order.indexOf(held)
+        for (i in (0..rest.size).sortedBy { kotlin.math.abs(it - was) }) {
             val o = rest.take(i) + held + rest.drop(i)
             val d = far(o)
             if (o != order && d < least) { best = o; least = d }

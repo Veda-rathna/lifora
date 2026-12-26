@@ -519,7 +519,7 @@ object Engine {
             val ids = g.members.map { it.id }
             for (x in g.expenses) {
                 val mine = Ledger.expenseShares(x, ids)[Ledger.ME] ?: 0.0
-                if (mine != 0.0) out += Expense(x.date, mine, "${x.title} · ${g.name}", g.categoryId, "group", x.id)
+                if (mine != 0.0) out += Expense(x.date, mine, "${x.title} · ${g.name}", g.categoryOf(x), "group", x.id)
             }
         }
         return out.sortedByDescending { it.date }

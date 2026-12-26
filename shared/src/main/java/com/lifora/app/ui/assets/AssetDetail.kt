@@ -114,13 +114,12 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                             MoreItem("Delete", Icons.Outlined.Close, {
                                 app.scope.launch {
                                     if (!app.ask("Delete ${asset.name}?", "Its schedules and service history are deleted too. Linked tasks are kept.", ok = "Delete", danger = true)) return@launch
-                                    app.update { st ->
+                                    app.delete("Asset deleted") { st ->
                                         st.copy(
                                             assets = st.assets.filter { it.id != asset.id }, schedules = st.schedules.filter { it.assetId != asset.id },
                                             tasks = st.tasks.map { if (it.assetId == asset.id) it.copy(assetId = null) else it },
                                         )
                                     }
-                                    app.toast("Asset deleted")
                                     onBack()
                                 }
                             }, danger = true),
@@ -196,9 +195,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                         trailing = {
                             MoreMenu("More actions for reading of ${Dates.nice(r.date, true)}", listOf(
                                 MoreItem("Remove", Icons.Outlined.Close, {
-                                    fun put(f: (List<com.lifora.app.model.Reading>) -> List<com.lifora.app.model.Reading>) = app.update { st -> st.copy(assets = st.assets.map { a -> if (a.id == asset.id) a.copy(readings = f(a.readings)) else a }) }
-                                    put { l -> l.filter { it.id != r.id } }
-                                    app.toast("Reading removed") { put { it + r } }
+                                    app.delete("Reading deleted") { st -> st.copy(assets = st.assets.map { a -> if (a.id == asset.id) a.copy(readings = a.readings.filter { it.id != r.id }) else a }) }
                                 }, danger = true),
                             ))
                         },

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.add.BillForm
+import com.lifora.app.model.Task
 import com.lifora.app.ui.components.PeriodChoice
 import com.lifora.app.ui.components.PeriodBar
 import com.lifora.app.ui.components.pageColumns
@@ -75,7 +77,7 @@ import com.lifora.app.ui.theme.Space
 
 /**
  * The tabs of Money. The web has 14 sections (Money.tsx VIEWS); the ones that belong together share a tab here, with a switch at
- * the top of the page. The first three fit on every phone, the other six are the tiles under More.
+ * the top of the page. The first three fit on every phone, the others are in the tiles behind "All".
  */
 private class MoneyTab(val label: String, val icon: ImageVector, val views: List<String>)
 
@@ -91,9 +93,9 @@ private val MONEY_TABS = listOf(
     MoneyTab("Trading", Icons.AutoMirrored.Outlined.ShowChart, listOf("trading")),
 )
 
-/** Section ids and names, as on the web. */
+/** Section ids and names, as on the web; only the first page of Bills is called after what it shows, because the tab above it is Bills too. */
 internal val MONEY_VIEWS = listOf(
-    "overview" to "Overview", "expenses" to "Expenses", "accounts" to "Accounts", "budgets" to "Budgets", "bills" to "Bills", "repeats" to "Repeating", "subs" to "Subscriptions",
+    "overview" to "Overview", "expenses" to "Expenses", "accounts" to "Accounts", "budgets" to "Budgets", "bills" to "Upcoming", "repeats" to "Repeating", "subs" to "Subscriptions",
     "income" to "Income", "received" to "Received", "goals" to "Savings", "networth" to "Net worth", "report" to "Report",
     "owed" to "Owed", "groups" to "Groups", "trading" to "Trading",
 )
@@ -109,6 +111,7 @@ private data class MoneyPage(val view: String, val open: String?) { val wide get
 private sealed interface Editing {
     data class Sub(val sub: Subscription) : Editing
     data class Repeat(val expense: Subscription) : Editing
+    data class Bill(val task: Task) : Editing
     data class Income(val income: IncomeSource?) : Editing
     data class Received(val item: ReceivedMoney?) : Editing
     data class Expense(val expense: ManualExpense?) : Editing
@@ -175,7 +178,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             "income" -> app.add = AddKind.INCOME
             "received" -> app.add = AddKind.RECEIVED
             "subs" -> app.add = AddKind.SUB
-            "bills", "repeats" -> app.add = AddKind.REPEAT
+            "bills" -> app.add = AddKind.BILL
+            "repeats" -> app.add = AddKind.REPEAT
             "owed" -> com.lifora.app.ui.money.more.MoneyMoreAdd.owed()
             "groups" -> com.lifora.app.ui.money.more.MoneyMoreAdd.group()
             "trading" -> com.lifora.app.ui.money.more.MoneyMoreAdd.trade()
@@ -200,7 +204,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     GlassPage(page, header = {
         PageHeader("Money", addLabel, onAdd, voice = true, width = if (page.wide) WIDE else NARROW)
         // the tabs share the list's width and left edge on a tablet
-        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_TABS.map { it.views.first() to it.label }, tab.views.first(), onChange = show, icons = MONEY_TABS.associate { it.views.first() to it.icon }) }
+        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_TABS.map { it.views.first() to it.label }, tab.views.first(), onChange = show, icons = MONEY_TABS.associate { it.views.first() to it.icon }, all = "All money pages") }
     }) { at, pad ->
         val sameTab = tab.takeIf { at.view in it.views }
         val list = if (at.open != null) rememberLazyListState() else remember(at, scrolls[at.view]) { scrolls.getOrPut(at.view) { LazyListState() } }
@@ -224,8 +228,8 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
                 "accounts" -> item("accounts") { AccountsView(at.open, { accountId = it }) }
                 "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }, columns) }
-                "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, budCols)
-                "bills" -> billsItems(state, ref, editBill, { app.add = AddKind.REPEAT }, columns)
+                "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, { editing = Editing.Budget(null) }, budCols)
+                "bills" -> billsItems(state, ref, editBill, { app.add = AddKind.BILL }, columns, { id -> state.tasks.find { it.id == id }?.let { editing = Editing.Bill(it) } })
                 "repeats" -> repeatItems(state, ref, editBill, { app.add = AddKind.REPEAT }, columns)
                 "subs" -> subsItems(state, ref, { editing = Editing.Sub(it) }, { app.add = AddKind.SUB }, columns)
                 "income" -> incomeItems(state, ref, range, { editing = Editing.Income(it) }, { app.add = AddKind.INCOME }, columns)
@@ -244,6 +248,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     when (val e = editing) {
         is Editing.Sub -> SubscriptionForm(e.sub, { editing = null })
         is Editing.Repeat -> RepeatForm(e.expense, { editing = null })
+        is Editing.Bill -> BillForm(e.task, { editing = null })
         is Editing.Income -> IncomeForm(e.income, { editing = null })
         is Editing.Received -> ReceivedForm(e.item, { editing = null })
         is Editing.Expense -> ExpenseForm(e.expense, { editing = null })
@@ -254,11 +259,11 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
 
 /**
  * Section tabs (SubNav with `show`): as many tabs as fit on one line (at most 5 from 600dp, 7 from 1200dp), the rest behind a final
- * "More" tab. The open section always has a visible tab. Progress uses it too. Back returns to the section the page opened on.
+ * "More" tab, or with [all] an "All" tab. The open section always has a visible tab. Progress uses it too. Back returns to the section the page opened on.
  */
 @Composable
-internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7, icons: Map<String, ImageVector> = emptyMap()) =
-    com.lifora.app.ui.components.OverflowTabs(items, value, onChange, tabletCap = tabletCap, wideCap = wideCap, icons = icons)
+internal fun MoneySubNav(items: List<Pair<String, String>>, value: String, onChange: (String) -> Unit, tabletCap: Int = 5, wideCap: Int = 7, icons: Map<String, ImageVector> = emptyMap(), all: String? = null) =
+    com.lifora.app.ui.components.OverflowTabs(items, value, onChange, tabletCap = tabletCap, wideCap = wideCap, icons = icons, all = all)
 
 /** "December 2026", "14\u201320 Dec", "2026", "1 Dec \u2013 31 Dec" (rangeLabel.ts). */
 internal fun rangeLabel(from: String, to: String, mode: String): String {

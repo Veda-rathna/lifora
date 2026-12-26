@@ -47,7 +47,7 @@ class CalLayoutTest {
         val days = (14..20).map { "2026-12-$it" }
         assertEquals("14–20 Dec", CalLayout.title("week", "2026-12-18", days, true, 2026))
         assertEquals("14–20 Dec 2026", CalLayout.title("week", "2026-12-18", days, false, 2026))
-        assertEquals("Fri 18", CalLayout.title("day", "2026-12-18", listOf("2026-12-18"), true, 2026))
+        assertEquals("Fri 18 Dec", CalLayout.title("day", "2026-12-18", listOf("2026-12-18"), true, 2026))
         assertEquals("Fri, 18 Dec 2026", CalLayout.title("day", "2026-12-18", listOf("2026-12-18"), false, 2026))
         assertEquals("Dec 2026", CalLayout.title("month", "2026-12-18", emptyList(), true, 2026)); assertEquals("Jan 2027", CalLayout.title("month", "2027-01-05", emptyList(), true, 2026))
     }

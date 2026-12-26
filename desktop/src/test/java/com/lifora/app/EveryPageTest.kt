@@ -19,6 +19,7 @@ import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.data.ReleaseNotes
 import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.login.Setup
 import com.lifora.app.ui.shell.WhatsNew
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.Shade
@@ -72,24 +73,37 @@ class EveryPageTest {
         val only = System.getenv("LIFORA_PAGES")?.split(",")?.filter { it.isNotBlank() }.orEmpty()
         val places = everyPlace().filter { (name, _) -> only.isEmpty() || only.any { name.contains(it, ignoreCase = true) } }
         assertTrue("no page is called $only", places.isNotEmpty())
+        if (only.isEmpty() || only.any { "first start".contains(it, ignoreCase = true) }) for ((name, step) in listOf<Pair<String, (Shot) -> Unit>>(
+            "first start" to {}, "first start, the look" to { s -> s.onUi { Setup.ask(); s.session.startOnPhone() } },
+        )) Shot(w, h, state = null).use { s ->
+            try {
+                s.onUi { if (size == "light") Appearance.set(UiPrefs(s.ctx), Shade.LIGHT) }; step(s); s.quick(16)
+                if (System.getenv("LIFORA_PAGE_PICTURES") != null) s.save("page-$size-$name")
+                inspect(s, name, size, w)
+            } finally { s.onUi { Setup.asked() } }
+        }
         Shot(w, h).use { s ->
             s.onUi { before(s.app) }
             // one task and one habit are hidden, so their page has something to show
             s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = st.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) } }
-            val look = Look(s)
             for ((name, go) in places) {
                 s.onUi { s.app.add = null; s.app.modal = null; WhatsNew.open = emptyList(); AppLock.open(); go(s.app) }; s.quick(16)
                 if (System.getenv("LIFORA_PAGE_PICTURES") != null) s.save("page-$size-$name")
-                look.controls { n, words -> control(name, n, words, w) }
-                var title = false
-                // a small window has the same colours, and more that is half scrolled away
-                val picture = if (size == "small") null else s.picture()
-                look.pieces { n -> if (SemanticsProperties.Heading in n.config) title = true; words(name, n, picture) }
-                if (!title) found += "NO TITLE\t$name"
+                inspect(s, name, size, w)
             }
         }
         File("build/pages-$size.txt").writeText(found.joinToString("\n"))
         assertEquals("see docs/ARCHITECTURE.md, \"Every page is checked\"", "", found.joinToString("\n"))
+    }
+
+    private fun inspect(s: Shot, name: String, size: String, w: Int) {
+        val look = Look(s)
+        look.controls { n, words -> control(name, n, words, w) }
+        var title = false
+        // a small window has the same colours, and more that is half scrolled away
+        val picture = if (size == "small") null else s.picture()
+        look.pieces { n -> if (SemanticsProperties.Heading in n.config) title = true; words(name, n, picture) }
+        if (!title) found += "NO TITLE\t$name"
     }
 
     private fun control(page: String, n: SemanticsNode, words: String, width: Int) {

@@ -104,6 +104,10 @@ object StateMerge {
         return LiforaJson.decodeFromJsonElement(type, mergeItem(json(opened), json(edited), json(live)))
     }
 
+    /** Undo: [live] without the step from [before] to [after]. What came after that step stays. */
+    fun back(before: State, after: State, live: State): State =
+        if (live == after) before else merge(after.toJson(), before.toJson(), live.toJson()).toState()
+
     private fun mergeList(base: JsonArray, local: JsonArray, server: JsonArray): JsonArray {
         val b = base.associateBy(::id)
         val l = local.associateBy(::id)

@@ -164,7 +164,7 @@ private fun Parts(split: Shares.Split, colors: List<Color>, money: (Double) -> S
             if (split.rest.isNotEmpty()) add {
                 val i = split.parts.size
                 Box(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Hide" else "Show") { open = !open }.heightIn(min = if (IS_COMPUTER) 24.dp else Space.tap), contentAlignment = Alignment.CenterStart) {
-                    Part("${split.rest.size} others", colors[i], money(split.restAmount), Shares.percentText(split.percents[i], split.restAmount), under, quiet = picked != null && picked != i, open = open)
+                    Part(if (split.rest.size == 1) "1 other" else "${split.rest.size} others", colors[i], money(split.restAmount), Shares.percentText(split.percents[i], split.restAmount), under, quiet = picked != null && picked != i, open = open)
                 }
             }
         }

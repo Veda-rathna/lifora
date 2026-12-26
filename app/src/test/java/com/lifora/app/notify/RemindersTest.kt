@@ -256,4 +256,40 @@ class RemindersTest {
         assertEquals(out.map { it.atMs }.sorted(), out.map { it.atMs })
         assertNull(out.firstOrNull { it.kind == Kind.BRIEF })
     }
+
+    /* ---------- quiet hours ---------- */
+
+    private val walk = Habit(id = "h", name = "Walk", color = "#fff", time = "06:00")
+    private fun times(st: State, now: String = "00:00") = compute(st, ms("2026-12-18", now)).map { it.title to hm(it.atMs) }
+
+    @Test fun `a time the person gave still reminds at night until they switch that off`() {
+        val late = task("Call", "2026-12-18", "23:00", reminders = emptyList())
+        assertEquals(listOf("Walk" to "05:45", "Call" to "22:45"), times(state(late, settings = quiet, habits = listOf(walk))))
+        assertEquals(emptyList<Any>(), times(state(late, settings = quiet.copy(quietTimed = true), habits = listOf(walk))))
+    }
+
+    @Test fun `what starts just after the quiet hours reminds when they end`() {
+        val st = state(settings = quiet.copy(quietTimed = true), habits = listOf(walk.copy(time = "07:05")))
+        assertEquals(listOf("Walk" to "07:00"), times(st))
+    }
+
+    @Test fun `day reminders wait for the end of the chosen hours`() {
+        val milk = task("Milk", "2026-12-18")
+        fun at(from: String?, to: String?, now: String = "00:00") = times(state(milk, settings = quiet.copy(quietFrom = from, quietTo = to)), now)
+        assertEquals(listOf("Milk" to "08:00"), at(null, null))
+        assertEquals(listOf("Milk" to "10:30"), at("23:00", "10:30"))
+        assertEquals(listOf("Milk" to "16:00"), at("08:00", "16:00"))   // somebody who works at night
+        assertEquals(emptyList<Any>(), at(null, null, "22:30"))
+        assertEquals(listOf("Milk" to "22:30:05"), at("23:00", null, "22:30"))
+        assertEquals(listOf("Milk" to "23:30:05"), at("", null, "23:30"))
+        assertEquals(listOf("Milk" to "15:00"), at("13:00", "15:00", "14:00"))
+        assertEquals(listOf("Milk" to "08:00"), at("09:00", "09:00"))
+    }
+
+    @Test fun `a summary comes at the time chosen for it and a late one keeps to the quiet hours`() {
+        val st = state(task("Milk", "2026-12-18"), settings = Settings(timezone = "Asia/Kolkata", briefMorning = "06:00", briefEvening = "21:00"))
+        assertEquals("06:00", hm(compute(st, ms("2026-12-18", "00:00")).single { it.kind == Kind.BRIEF }.atMs))
+        assertEquals("21:00", hm(compute(st, ms("2026-12-18", "20:00")).single { it.kind == Kind.EVENING }.atMs))
+        assertTrue(compute(st, ms("2026-12-18", "22:30")).none { it.kind == Kind.EVENING })
+    }
 }

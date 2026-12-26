@@ -220,6 +220,7 @@ internal fun TransferForm(item: Transfer?, onClose: () -> Unit, from: String? = 
     val names = (live + state.accounts.filter { it.id == item?.from || it.id == item?.to }).distinctBy { it.id }.map { it.id to it.name }
     AddSheet(
         if (item != null) "Edit transfer" else "Transfer", onClose, saveEnabled = t.amount > 0 && t.from != t.to,
+        missing = if (t.amount <= 0) "Add an amount" else "Pick two different accounts",
         onSave = {
             val out = t.copy(note = t.note?.trim()?.ifEmpty { null })
             app.update { st -> st.copy(transfers = st.transfers.replaceOrAddFirst({ it.id == out.id }, out)) }
@@ -227,8 +228,7 @@ internal fun TransferForm(item: Transfer?, onClose: () -> Unit, from: String? = 
         },
         deleteLabel = if (item != null) "Delete" else null,
         onDelete = {
-            app.update { st -> st.copy(transfers = st.transfers.filter { it.id != t.id }) }
-            app.toast("Transfer deleted") { app.update { st -> st.copy(transfers = listOf(item!!) + st.transfers) } }
+            app.delete("Transfer deleted") { st -> st.copy(transfers = st.transfers.filter { it.id != t.id }) }
             onClose()
         },
     ) {

@@ -59,11 +59,14 @@ internal fun TradeForm(trade: Trade?, onClose: () -> Unit) {
         val out = if (closed) base.copy(lastPrice = null) else base.copy(exitPrice = null, exitDate = null)
         app.update { st -> if (st.trades.any { it.id == out.id }) st.copy(trades = st.trades.map { if (it.id == out.id) out else it }) else st.copy(trades = listOf(out) + st.trades) }
         app.toast(if (trade != null) "Trade saved" else "${out.symbol} added"); onClose()
-    }, saveEnabled = ok, deleteLabel = if (trade != null) "Delete" else null, onDelete = if (trade != null) ({
+    }, saveEnabled = ok,
+        missing = if (t.symbol.isBlank()) "Add a symbol or name" else if (t.qty <= 0) "Add a quantity" else if (t.entryPrice <= 0) (if (long) "Add a buy price" else "Add a sell price")
+        else if ((t.exitPrice ?: 0.0) <= 0) (if (long) "Add a sell price" else "Add a buy back price") else if (t.exitDate.isNullOrEmpty()) "Pick the closing date" else "Pick a later closing date",
+        deleteLabel = if (trade != null) "Delete" else null, onDelete = if (trade != null) ({
         scope.launch {
             if (!app.ask("Delete this ${trade.symbol} trade?", ok = "Delete", danger = true)) return@launch
-            app.update { st -> st.copy(trades = st.trades.filter { it.id != trade.id }) }
-            app.toast("Trade deleted"); onClose()
+            app.delete("Trade deleted") { st -> st.copy(trades = st.trades.filter { it.id != trade.id }) }
+            onClose()
         }
     }) else null) {
         LTextField(t.symbol, { t = t.copy(symbol = it) }, label = "Symbol or name", placeholder = "e.g. RELIANCE",
@@ -81,7 +84,7 @@ internal fun TradeForm(trade: Trade?, onClose: () -> Unit) {
         if (closed) {
             AmountField(t.exitPrice, { t = t.copy(exitPrice = it) }, label = if (long) "Sell price" else "Buy back price", currency = cur)
             DateField(t.exitDate, { v -> if (v != null) t = t.copy(exitDate = v) }, label = "Closed on", min = t.entryDate, max = today())
-        } else AmountField(t.lastPrice, { t = t.copy(lastPrice = it) }, label = "Price now (optional)", hint = "To see profit on paper. Update it any time.", currency = cur)
+        } else AmountField(t.lastPrice, { t = t.copy(lastPrice = it) }, label = "Price now (optional)", hint = "To see your profit so far. Update it any time.", currency = cur)
         if (preview != null) ResultLine("Profit after charges: ${signed(preview, cur)}", preview)
         LTextField(t.strategy ?: "", { t = t.copy(strategy = it) }, label = "Setup (optional)", placeholder = "e.g. Breakout, swing")
         LTextField(t.notes ?: "", { t = t.copy(notes = it) }, label = "Notes (optional)", placeholder = "Why you took it, what you learnt")
@@ -114,7 +117,8 @@ internal fun CloseForm(trade: Trade, onClose: () -> Unit) {
             }
         }
         app.toast("${trade.symbol} closed: ${signed(Ledger.tradePnl(r.closed) ?: 0.0, cur)}"); onClose()
-    }, saveEnabled = ok, saveLabel = "Close trade") {
+    }, saveEnabled = ok, saveLabel = "Close trade",
+        missing = if (q == null || q <= 0) "Add a quantity" else if (q > trade.qty) "Lower the quantity" else if (long) "Add a sell price" else "Add a buy back price") {
         AmountField(qty, { qty = it }, label = "Quantity (of ${qtyText(trade.qty)})", currency = MoneyStyle.NONE)
         AmountField(price, { price = it }, label = if (long) "Sell price" else "Buy back price", currency = cur)
         DateField(date, { v -> if (v != null) date = v }, label = "Date", min = trade.entryDate, max = today())
@@ -136,8 +140,8 @@ internal fun PriceForm(trade: Trade, onClose: () -> Unit) {
         if (p == 0.0) return@AddSheet
         app.update { st -> st.copy(trades = st.trades.map { if (it.id == trade.id) it.copy(lastPrice = p) else it }) }
         app.toast("Price updated"); onClose()
-    }, saveEnabled = price != null && price != 0.0) {
+    }, saveEnabled = price != null && price != 0.0, missing = "Add the price now") {
         AmountField(price, { price = it }, label = "Price now", hint = "Lifora does not fetch live prices", currency = cur)
-        if (pnl != null) ResultLine("On paper: ${signed(pnl, cur)} (${pctText(Ledger.tradeReturn(trade.copy(lastPrice = price)))})", pnl)
+        if (pnl != null) ResultLine("So far: ${signed(pnl, cur)} (${pctText(Ledger.tradeReturn(trade.copy(lastPrice = price)))})", pnl)
     }
 }

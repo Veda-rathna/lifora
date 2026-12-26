@@ -1,5 +1,9 @@
 package com.lifora.app.ui.money.more
 
+import androidx.compose.foundation.layout.Spacer
+import com.lifora.app.ui.money.groupCategoryDonut
+import com.lifora.app.ui.money.Dot
+import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.money.paidDonut
 import com.lifora.app.ui.components.tight
@@ -111,9 +115,10 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val idsKey = ids.joinToString(",")
     var text by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf<Double?>(null) }
+    var category by remember { mutableStateOf<String?>(null) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(group.expenses.size) { text = ""; amount = null }
+    LaunchedEffect(group.expenses.size) { text = ""; amount = null; category = null }
     val net = Ledger.groupBalances(group)
     val transfers = Ledger.settleUp(net)
     val total = Ledger.groupTotal(group)
@@ -135,12 +140,12 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
 
     fun quickAdd() {
         val p = parsed ?: return
-        val x = GroupExpense(Ids.uid(), Dates.today(), p.title, p.amount, Ledger.ME, "expense")
+        val x = GroupExpense(Ids.uid(), Dates.today(), p.title, p.amount, Ledger.ME, "expense", categoryId = category)
         app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses + x) else it }) }
         app.toast("${p.title} ${fmtMoney(p.amount, cur)} added") {
             app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses.filter { v -> v.id != x.id }) else it }) }
         }
-        text = ""; amount = null
+        text = ""; amount = null; category = null
     }
     fun record(t: Transfer) {
         val x = GroupExpense(Ids.uid(), Dates.today(), "Settled", t.amount, t.from, "settle", to = t.to)
@@ -195,6 +200,7 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                 }
                 if (tight()) { what(Modifier); AmountField(amount, { amount = it }, currency = cur, onDone = { quickAdd() }) }
                 else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) { what(Modifier.weight(1.3f)); AmountField(amount, { amount = it }, Modifier.weight(1f), currency = cur, onDone = { quickAdd() }) }
+                if (state.categories.isNotEmpty()) SelectField(listOf("" to usualCategory(state, group)) + state.categories.map { it.id to it.name }, category ?: "", { category = it.ifEmpty { null } }, sheetTitle = "Category")
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Row(
                         Modifier.weight(1f).heightIn(min = Space.tap).clickable(role = Role.Button, onClickLabel = "More options") { form = FormTarget.New },
@@ -252,6 +258,7 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                 }
             }
         }
+        val categories = state.categories.associateBy { it.id }
         val expensesCard: @Composable (Modifier) -> Unit = { mod ->
             MoreCard(mod) {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -262,10 +269,13 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                         for (x in items) {
                             val s = Ledger.expenseShares(x, ids)
                             val n = s.size
-                            val sub = if (x.kind == "settle") x.title else if (solo) "" else
+                            val cat = if (x.kind == "settle") null else categories[group.categoryOf(x)]
+                            val split = if (x.kind == "settle") x.title else if (solo) null else
                                 "${memberName(group, x.paidBy)} paid \u00B7 ${if (!x.shares.isNullOrEmpty()) "exact split" else if (n == ids.size) "everyone" else "$n of ${ids.size}"}" +
                                     (s[Ledger.ME]?.takeIf { it != 0.0 }?.let { " \u00B7 your part ${fmtMoney(it, cur)}" } ?: "")
+                            val sub = listOfNotNull(cat?.name, split).joinToString(" \u00B7 ")
                             Row(Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button) { form = FormTarget.Edit(x) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                                if (categories.isNotEmpty()) { if (x.kind == "settle") Spacer(Modifier.size(8.dp)) else Dot(cat?.color ?: "#888888") }
                                 Column(Modifier.weight(1f)) {
                                     Text(if (x.kind == "settle") "${memberName(group, x.paidBy)} paid ${memberName(group, x.to ?: "")}" else x.title, style = MaterialTheme.typography.bodyLarge)
                                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -278,16 +288,17 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
             }
         }
         val paid = if (solo) null else paidDonut(group, state)
-        if (solo) expensesCard(Modifier.fillMaxWidth())
+        val byCategory = groupCategoryDonut(group, state)
+        if (solo) { byCategory?.second?.invoke(); expensesCard(Modifier.fillMaxWidth()) }
         else if (MoreWide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.md)) { settleCard(Modifier); paid?.second?.invoke() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.md)) { settleCard(Modifier); byCategory?.second?.invoke(); paid?.second?.invoke() }
             expensesCard(Modifier.weight(1f))
-        } else { settleCard(Modifier.fillMaxWidth()); paid?.second?.invoke(); expensesCard(Modifier.fillMaxWidth()) }
+        } else { settleCard(Modifier.fillMaxWidth()); byCategory?.second?.invoke(); paid?.second?.invoke(); expensesCard(Modifier.fillMaxWidth()) }
     }
     when (val f = form) {
         null -> {}
         // the typed line goes along into the full form
-        FormTarget.New -> GroupExpenseForm(group, null, parsed?.let { GroupExpense(Ids.uid(), Dates.today(), it.title, it.amount, Ledger.ME, "expense", among = ids) }) { form = null }
+        FormTarget.New -> GroupExpenseForm(group, null, parsed?.let { GroupExpense(Ids.uid(), Dates.today(), it.title, it.amount, Ledger.ME, "expense", among = ids, categoryId = category) } ?: category?.let { GroupExpense(Ids.uid(), Dates.today(), text.trim(), 0.0, Ledger.ME, "expense", among = ids, categoryId = it) }) { form = null }
         is FormTarget.Edit -> GroupExpenseForm(group, f.x, null) { form = null }
         FormTarget.Payment -> GroupExpenseForm(group, null, GroupExpense(Ids.uid(), Dates.today(), "", 0.0, ids.firstOrNull { it != Ledger.ME } ?: Ledger.ME, "settle", to = Ledger.ME)) { form = null }
     }

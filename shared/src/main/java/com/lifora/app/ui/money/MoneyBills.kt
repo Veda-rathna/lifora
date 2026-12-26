@@ -71,7 +71,7 @@ internal fun dueText(date: String, ref: String, word: String = "Due"): String {
     return if (late > 0) "Overdue $late ${if (late == 1) "day" else "days"}" else "$word ${Dates.nice(date)}"
 }
 
-internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit, columns: Int = 1) {
+internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit, columns: Int = 1, onEditOnce: (String) -> Unit) {
     val list = Bills.bills(state)
     val weekEnd = Dates.addDays(ref, 7)
     if (list.isEmpty()) { item("bill-empty") { TipEmpty("money-bills", onAddBill) }; return }
@@ -86,7 +86,7 @@ internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (Str
         if (items.isNotEmpty()) StatPanel(items)
     }
     val anyCheck = list.any { checkable(it, weekEnd) }
-    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub) }
+    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub, onEditOnce) }
     if (hasRoom(columns)) item("bill-room") { BillsRoom(state, ref, columns) }
     else billsDonut(state)?.let { (_, chart) -> item("bill-donut") { chart() } }
 }
@@ -119,11 +119,11 @@ internal fun LazyListScope.repeatItems(state: State, ref: String, onEdit: (Strin
 private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd
 
 @Composable
-private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit) {
+private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit, onEditOnce: ((String) -> Unit)? = null) {
     val app = LocalApp.current
     val late = b.next != null && b.next < ref
     val key = "pay:${b.id}"
-    val open = { if (b.kind == "sub") onEditSub(b.id) else app.go(Tab.TASKS, b.id) }
+    val open = { if (b.kind == "sub") onEditSub(b.id) else if (!b.repeats && onEditOnce != null) onEditOnce(b.id) else app.go(Tab.TASKS, b.id) }
     ListRow(
         b.name,
         meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),
@@ -181,7 +181,7 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
         val stats = listOfNotNull(
             if (r.income != 0.0) StatItem("Income", f(r.income)) else null,
             if (r.spent != 0.0) StatItem("Spent", f(r.spent), if (r.prevSpent != 0.0) "${signedPercent(pct(r.spent, r.prevSpent))} vs ${Dates.nice(Dates.addDays("$m-01", -1)).substringAfter(' ').substringBefore(' ')}" else "No data last month", if (up) Lc.bad else Color.Unspecified) else null,
-            if (r.saved != 0.0) StatItem(if (r.saved >= 0) "Saved" else "Overspent", f(Math.abs(r.saved)), "${Math.round(r.rate * 100)}% of income", if (r.saved < 0) Lc.bad else Color.Unspecified) else null,
+            if (r.saved != 0.0) StatItem(if (r.saved >= 0) "Left" else "Overspent", f(Math.abs(r.saved)), "${Math.round(Math.abs(r.rate) * 100)}% of income", if (r.saved < 0) Lc.bad else Color.Unspecified) else null,
             if (r.avg3 != 0.0) StatItem("3-month average", f(r.avg3), "${if (r.spent <= r.avg3) "Below" else "Above"} average") else null,
         )
         if (stats.isNotEmpty()) StatPanel(stats)

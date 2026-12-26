@@ -101,9 +101,8 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
     if (nothingYet) item("rv-none") { Text("Nothing recorded this week.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
     else item("rv-stats") {
         StatPanel(listOf(
-            StatItem("Done of planned", "${JsCompat.round(r.rate * 100)}%", if (r.prevRate != 0.0 || delta != 0) "${if (delta >= 0) "+" else MINUS}${Math.abs(delta)} vs last week" else "${r.done} of ${r.planned}",
-                if (delta < 0 && (r.prevRate != 0.0 || delta != 0)) Lc.bad else Color.Unspecified),
-            StatItem("Done", "${r.done} / ${r.planned}", "${r.onTime} on time${if (r.skipped > 0) " \u00b7 ${r.skipped} skipped" else ""}"),
+            StatItem("Done", "${r.done} of ${r.planned}", "${JsCompat.round(r.rate * 100)}%" + if (r.prevRate != 0.0) ", last week ${JsCompat.round(r.prevRate * 100)}%" else "", if (delta < 0 && r.prevRate != 0.0) Lc.bad else Color.Unspecified),
+            StatItem("Done on time", "${r.onTime} of ${r.done}", if (r.skipped > 0) "${r.skipped} skipped" else null),
             StatItem("Focus time", Focus.fmtDuration(r.focusMin), "${r.sessions} session${if (r.sessions == 1) "" else "s"}"),
             StatItem("Habits", "${if (r.habits.planned > 0) JsCompat.round(r.habits.done.toDouble() / r.habits.planned * 100) else 0}%", "${r.habits.done} of ${r.habits.planned} check-ins"),
         ))

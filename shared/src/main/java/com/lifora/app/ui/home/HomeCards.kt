@@ -80,6 +80,7 @@ import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
+import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.StrikeText
@@ -107,8 +108,9 @@ fun WorkloadMeter(modifier: Modifier = Modifier) {
     // a few minutes too many is not worth a warning, and would read "0 h over"
     val over = w.overBy >= 15
     ListRow(
-        if (over) "${Workload.hoursText(w.overBy)} over your free time" else "${Workload.hoursText(w.plannedMin)} planned, ${Workload.hoursText(w.freeMin)} free",
-        modifier, meta = "Next 7 days", metaColor = if (over) Lc.warn else Color.Unspecified, onClick = { app.modal = ShellModal.AutoPlan() },
+        if (over) "Your next 7 days are too full" else "Your next 7 days have room", modifier,
+        meta = if (over) "${Workload.hoursText(w.overBy)} more than your free time. Spread the tasks out" else "${Workload.hoursText(w.plannedMin)} planned in ${Workload.hoursText(w.freeMin)} of free time. Spread them evenly",
+        metaColor = if (over) Lc.warn else Color.Unspecified, metaLines = 2, onClick = { app.modal = ShellModal.AutoPlan() },
         trailing = { MoreMenu("More for the next 7 days", listOf(MoreItem("Spread it", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }))) },
     )
 }
@@ -117,7 +119,7 @@ fun WorkloadMeter(modifier: Modifier = Modifier) {
 @Composable
 fun AreaNudge(nudge: Balance.NudgeArea, onAdd: () -> Unit, onDismiss: () -> Unit) {
     ListRow(
-        nudge.name, meta = if (nudge.days > 0) "Quiet for ${nudge.days} day${if (nudge.days == 1) "" else "s"}" else "Nothing done yet", onClick = onAdd,
+        if (nudge.days > 0) "Nothing done for ${nudge.name} in ${nudge.days} day${if (nudge.days == 1) "" else "s"}" else "Nothing done yet for ${nudge.name}", meta = "Add one small step", onClick = onAdd,
         trailing = {
             MoreMenu("More for ${nudge.name}", listOf(MoreItem("Add a step", Icons.Outlined.Add, onAdd), MoreItem("Dismiss for today", Icons.Outlined.Close, onDismiss)))
         },
@@ -188,110 +190,52 @@ fun HealthCard(modifier: Modifier = Modifier) {
     }
 }
 
-/* ---------- Brief (right panel "Today") ---------- */
+/* ---------- The day (right panel "Today") ---------- */
 
-@Composable
-private fun BriefSection(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.padding(top = Space.sm))
-        content()
-    }
-}
-
-@Composable
-private fun BriefRow(lead: @Composable () -> Unit, title: String, slim: Boolean = false, sub: String? = null, titleColor: androidx.compose.ui.graphics.Color = Lc.ink, dim: Boolean = false, done: Boolean = false, onClick: (() -> Unit)? = null, trail: @Composable () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp).then(if (onClick != null) Modifier.pressRow(Modifier.clickable(role = Role.Button, onClick = onClick)) else Modifier),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
-    ) {
-        // "10:30 AM" on one line, also when the words are a little larger
-        val time = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp * fontScale.coerceIn(1f, 1.3f) }
-        Box(Modifier.width(if (slim) 24.dp else time), contentAlignment = Alignment.CenterStart) { lead() }
-        Column(Modifier.weight(1f)) {
-            StrikeText(title, done, style = MaterialTheme.typography.bodyMedium, color = if (dim) Lc.faint else titleColor)
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        }
-        trail()
-    }
-}
-
-/** The daily brief: the morning plan, or after 5 PM what is left today (Brief.tsx). */
+/** Beside Home on a wide window: how far the day is and the habits that are left. The tasks and bills themselves stand on Home, so they are not said again here. */
 @Composable
 fun BriefCard(modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    val nowMin = minuteNow()
     val b = remember(state, ref) { Brief.dailyBrief(state, ref) }
-    val evening = nowMin >= 17 * 60
     var more by remember { mutableStateOf(false) }
-    val timed = if (evening) b.timed.filter { it.done != true && (it.end ?: 0) > nowMin } else b.timed
-    val due = b.dueToday.filter { it.done != true }
     val total = b.timed.size + b.dueToday.size
     val done = b.timed.count { it.done == true } + b.dueToday.count { it.done == true }
-    val cur = state.settings.money
-    val seen = remember(app.modal) { app.prefs.get(TODAY_SEEN_KEY) == ref }
-    val m = b.money
-    val showMoney = state.settings.briefMoney != false && m.hasIncome
-    val left = timed.count { it.done != true } + due.size + b.overdue.size
-    // room for a time before the names only while a row has one; an icon alone stands next to its name
-    val slim = timed.isEmpty() && (evening || b.bills.isEmpty())
-    val nothing = timed.isEmpty() && due.isEmpty() && b.overdue.isEmpty() && b.habitsLeft.isEmpty()
-    if (seen && !evening && !IS_COMPUTER) {
-        LCard(modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Column(Modifier.weight(1f)) {
-                    Text("Your day", style = MaterialTheme.typography.labelLarge, color = Lc.muted)
-                    Text("$left left" + if (showMoney) " · ${fmtMoney(m.left, cur)} left this month" else "", style = MaterialTheme.typography.bodyMedium)
-                }
-                GhostButton("Full summary", { app.modal = ShellModal.Today })
-            }
-        }
-        return
-    }
+    val kept = b.habitsPlanned - b.habitsLeft.size
     LCard(modifier.fillMaxWidth()) {
-        Text(if (evening) "What's left today" else "Your day", style = MaterialTheme.typography.labelLarge, color = Lc.muted)
-        if (total > 0 || b.focusMin > 0) Text(
-            (if (total > 0) "$done of $total done" else "") + (if (total > 0 && b.focusMin > 0) " · " else "") + (if (b.focusMin > 0) "${b.focusMin} min focus" else ""),
-            style = MaterialTheme.typography.bodySmall, color = Lc.muted,
-        )
-        if (nothing) Text(if (evening) "All done for today. Rest well." else "Nothing planned yet. Pick something from your tasks.", color = Lc.muted, modifier = Modifier.padding(vertical = Space.md))
-        else {
-            if (timed.isNotEmpty()) BriefSection("Schedule") {
-                val shown = if (more) timed else timed.take(4)
-                for (t in shown) BriefRow(
-                    { Text(ScheduleRules.niceTime(t.time), style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, t.title,
-                    dim = (t.end ?: 0) <= nowMin, done = t.done == true || t.id in app.finishing,
-                    trail = { if (t.done != true) GlassCheck(t.id in app.finishing, (if (IS_COMPUTER) Modifier.rowCheck() else Modifier).semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishTask(t.id) }) },
-                )
-                if (timed.size > 4) GhostButton(if (more) "Show less" else "${timed.size - 4} more", { more = !more })
-            }
-            if (due.isNotEmpty() || b.overdue.isNotEmpty()) BriefSection("Tasks") {
-                if (due.isNotEmpty()) BriefRow({ Icon(Icons.Outlined.CheckBox, null, Modifier.size(16.dp), tint = Lc.muted) }, "${due.size} due today", slim, onClick = { app.go(Tab.TASKS) }, trail = { Icon(Icons.Outlined.ChevronRight, null, Modifier.size(16.dp), tint = Lc.muted) })
-                if (b.overdue.isNotEmpty()) BriefRow(
-                    { Icon(Icons.Outlined.WarningAmber, null, Modifier.size(16.dp), tint = Lc.bad) }, "${b.overdue.size} overdue", slim, "Plan them into the next 3 days", titleColor = Lc.bad,
-                    onClick = { app.modal = ShellModal.AutoPlan(b.overdue.map { it.id }, 3) }, trail = { Icon(Icons.Outlined.ChevronRight, null, Modifier.size(16.dp), tint = Lc.muted) },
-                )
-            }
-            if (b.habitsLeft.isNotEmpty()) BriefSection("Habits left") {
-                for (h in b.habitsLeft.take(3)) BriefRow(
-                    { Icon(Icons.Outlined.LocalFireDepartment, null, Modifier.size(16.dp), tint = Lc.muted) }, h.name, slim,
-                    done = habitKey(h.id) in app.finishing,
-                    trail = { GlassCheck(habitKey(h.id) in app.finishing, (if (IS_COMPUTER) Modifier.rowCheck() else Modifier).semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) }) },
-                )
-                if (b.habitsLeft.size > 3) GhostButton("${b.habitsLeft.size - 3} more", { app.go(Tab.TRACK) })
-            }
-        }
-        if (!evening && b.bills.isNotEmpty()) BriefSection("Bills this week") {
-            for (x in b.bills.take(3)) BriefRow(
-                { Text(if (x.date == ref) "Today" else Dates.short(x.date), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium, color = Lc.muted) }, x.label, sub = if (x.autopay) "Autopay" else null,
-                trail = { Text(fmtMoney(x.amount, cur), style = MaterialTheme.typography.bodyMedium) },
-            )
-            if (b.bills.size > 3) GhostButton("${b.bills.size - 3} more", { app.go(Tab.MONEY, "bills") })
+        Text("Your day so far", style = MaterialTheme.typography.labelLarge, color = Lc.muted)
+        if (total > 0) DayLine("Tasks", "$done of $total done", done.toFloat() / total)
+        if (b.habitsPlanned > 0) DayLine("Habits", "$kept of ${b.habitsPlanned} done", kept.toFloat() / b.habitsPlanned)
+        if (b.focusMin > 0) DayLine("Focus", Focus.fmtDuration(b.focusMin))
+        if (total == 0 && b.habitsPlanned == 0 && b.focusMin == 0) Text("Nothing planned for today.", color = Lc.muted, modifier = Modifier.padding(vertical = Space.md))
+        if (b.habitsLeft.isNotEmpty()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Habits left", style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.padding(top = Space.md))
+            for (h in if (more) b.habitsLeft else b.habitsLeft.take(6)) androidx.compose.runtime.key(h.id) { HabitLine(h.id, h.name) }
+            if (b.habitsLeft.size > 6) GhostButton(if (more) "Show less" else "${b.habitsLeft.size - 6} more", { more = !more })
         }
         Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.Start) {
             SecondaryButton("Full summary", { app.modal = ShellModal.Today })
         }
+    }
+}
+
+@Composable
+private fun DayLine(name: String, how: String, part: Float? = null) = Column(Modifier.fillMaxWidth().padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(name, style = MaterialTheme.typography.bodyMedium)
+        Text(how, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    }
+    if (part != null) ProgressBar(part, height = 6.dp, description = "$name: $how")
+}
+
+@Composable
+private fun HabitLine(id: String, name: String) {
+    val app = LocalApp.current
+    val going = habitKey(id) in app.finishing
+    Row(Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        GlassCheck(going, Modifier.rowCheck().semantics { contentDescription = "Check in $name" }, onChange = { app.checkHabit(id, leaves = true) })
+        StrikeText(name, going, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

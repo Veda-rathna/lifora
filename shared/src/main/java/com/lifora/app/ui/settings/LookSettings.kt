@@ -57,6 +57,7 @@ import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.rainbow
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.theme.Accent
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.Corners
@@ -68,11 +69,23 @@ import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.cardFace
 import com.lifora.app.ui.theme.glass
 
-/** Settings > Themes and colours: one of the three themes (each drawn small, in the colours it would have), the colour, the page behind it, dark or light. Everything changes at once. */
+/** Settings > Themes and colours: one of the three themes (each drawn small, in the colours it would have), dark or light, the colour, the page behind it. Everything changes at once. */
 @Composable
 internal fun LookSettings() {
     val app = LocalApp.current
-    val prefs = app.prefs
+    LookChoices(app.prefs, { text, back -> app.toast(text, back) })
+    SHead("Tiles")
+    SCard { TilesRow() }
+    SHead("Your other devices")
+    SCard {
+        SwitchRow("Same on all my devices", app.choices.together, { app.choices.join(it, app.store) }, desc = "A new theme, colour or order of tiles also goes to your other devices, through your Google Drive.")
+    }
+    SNote("Off: this $DEVICE keeps its own. Home screen widgets have their own setting.".let { if (com.lifora.app.platform.IS_COMPUTER) it.substringBefore(" Home screen") else it })
+}
+
+/** Theme, light or dark, colour, background. Also the page a new installation asks with (ui/login/Setup.kt), where there is no app yet: [toast] says that a colour is gone and offers it back. */
+@Composable
+internal fun LookChoices(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)? = null) {
     SHead("Theme")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val small = maxWidth < 520.dp // three small ones beside each other, without the line that says what they are like
@@ -83,15 +96,6 @@ internal fun LookSettings() {
             }
         }
     }
-    SHead("Colour")
-    SCard {
-        SBlock { Accents(prefs) }
-        SBlock {
-            CardTitle("Background", Modifier.found("Background"))
-            SettingChoice(listOf(false to "Plain", true to "Gradient"), Appearance.gradient, { Appearance.setGradient(prefs, it) })
-            Text(if (!Appearance.gradient) "One even colour on the whole page." else if (Appearance.accent == null) "Soft lights at the top of the page." else "Your colour runs softly into the one beside it.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        }
-    }
     SHead("Light or dark")
     SCard {
         SBlock {
@@ -99,13 +103,15 @@ internal fun LookSettings() {
             if (Appearance.shade == Shade.AUTO) Text("Follows the setting of your $DEVICE.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
-    SHead("Tiles")
-    SCard { TilesRow() }
-    SHead("Your other devices")
+    SHead("Colour")
     SCard {
-        SwitchRow("Same on all my devices", app.choices.together, { app.choices.join(it, app.store) }, desc = "A new theme, colour or order of tiles also goes to your other devices, through your Google Drive.")
+        SBlock { Accents(prefs, toast) }
+        SBlock {
+            CardTitle("Background", Modifier.found("Background"))
+            SettingChoice(listOf(false to "Plain", true to "Gradient"), Appearance.gradient, { Appearance.setGradient(prefs, it) })
+            Text(if (!Appearance.gradient) "One even colour on the whole page." else if (Appearance.accent == null) "Soft lights at the top of the page." else "Your colour runs softly into the one beside it.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
     }
-    SNote("Off: this $DEVICE keeps its own. Home screen widgets have their own setting.".let { if (com.lifora.app.platform.IS_COMPUTER) it.substringBefore(" Home screen") else it })
 }
 
 /** How tiles are moved, and the way back to the usual order. */
@@ -167,10 +173,10 @@ private fun Preview(c: LiforaColors) {
     }
 }
 
-/** Two rows: no colour and the seven ready ones, and the colours the person made. Below each other, or side by side where there is room. */
+/** Two rows: the app without a colour (white on a dark page, black on a light one) and the seven ready ones, and the colours the person made. Below each other, or side by side where there is room. */
 @Composable
-private fun Accents(prefs: com.lifora.app.ui.shell.UiPrefs) {
-    val app = LocalApp.current
+private fun Accents(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)?) {
+    val none = if (Lc.light) "Black" else "White"
     val worn = Appearance.accent
     // the wheel: open for a new colour, or for the one with this id
     var wheel by rememberSaveable { mutableStateOf<String?>(null) }
@@ -178,8 +184,8 @@ private fun Accents(prefs: com.lifora.app.ui.shell.UiPrefs) {
         val beside = maxWidth >= 600.dp
         val cell = ((if (beside) (maxWidth - Space.xl) / 2 else maxWidth) / Appearance.ROOM).coerceAtMost(56.dp)
         val ready: @Composable () -> Unit = {
-            ColourRow("Default colours", if (worn?.own == true) null else worn?.label ?: NONE) {
-                for (a in listOf<Accent?>(null) + Accent.entries) Swatch(a, a?.label ?: NONE, worn == a, cell) { Appearance.setAccent(prefs, a) }
+            ColourRow("Default colours", if (worn?.own == true) null else worn?.label ?: none) {
+                for (a in listOf<Accent?>(null) + Accent.entries) Swatch(a, a?.label ?: none, worn == a, cell) { Appearance.setAccent(prefs, a) }
             }
         }
         val own: @Composable () -> Unit = {
@@ -201,13 +207,12 @@ private fun Accents(prefs: com.lifora.app.ui.shell.UiPrefs) {
         val old = Appearance.own.find { it.id == id }
         ColourDialog(
             if (old == null) "New colour" else "Change colour", old?.dark ?: Lc.accent, { wheel = null },
-            onRemove = old?.let { { val back = Appearance.remove(prefs, it); app.toast("Colour removed", back) } },
+            onRemove = old?.let { { val back = Appearance.remove(prefs, it); toast?.invoke("Colour removed", back) } },
         ) { Appearance.keep(prefs, it, old) }
     }
 }
 
 private const val NEW = "new"
-private const val NONE = "No colour"
 
 /** The name of a row, the name of the colour chosen in it, and its eight places. */
 @Composable

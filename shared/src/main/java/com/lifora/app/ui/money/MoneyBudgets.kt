@@ -50,8 +50,8 @@ private val PERIOD_LABEL = linkedMapOf("week" to "Weekly", "month" to "Monthly",
 
 // ---------- list (5.6) ----------
 
-internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, cols: Int) {
-    item("bud-suggest-host") { SuggestHost(state.budgets.isEmpty()) }
+internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, onNew: () -> Unit, cols: Int) {
+    item("bud-suggest-host") { SuggestHost(state, onNew) }
     if (state.budgets.isEmpty()) return
     val sorted = state.budgets.sortedByDescending { Finance.budgetInfo(state, it).pct }
     item("bud-wall") { MoveWall("budgets", sorted.map { b -> b.id to { BudgetCard(b, state, onEdit) } }, cols, gap = Space.sm, across = Space.md, lines = true) }
@@ -61,11 +61,13 @@ internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, 
 
 /** The empty state or the "Budgets" heading with its menu; owns the suggest sheet. */
 @Composable
-private fun SuggestHost(empty: Boolean) {
+private fun SuggestHost(state: State, onNew: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    if (empty) {
+    if (state.budgets.isEmpty()) {
         val tip = Tips.TIPS.getValue("money-budgets")
-        EmptyState(tip.title, tip.text, tip.example, "Set up from my spending", { open = true }, tipIcon(tip.icon))
+        // Lifora can only suggest after a full month of spending; until then the button makes a budget by hand
+        val known = remember(state.manualExpenses, state.tasks, state.subscriptions) { Finance.suggestBudgets(state).rows.isNotEmpty() }
+        EmptyState(tip.title, tip.text, tip.example, if (known) "Set up from my spending" else tip.actionLabel, if (known) ({ open = true }) else onNew, tipIcon(tip.icon))
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CardTitle("Budgets", Modifier.weight(1f))
         MoreMenu("More for budgets", listOf(MoreItem("Set up from my spending", Icons.Outlined.AutoFixHigh, { open = true })))
@@ -98,6 +100,7 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
     val warn = Math.round((b.warnAt ?: 0.8) * 100).toInt()
     AddSheet(
         title = if (budget != null) "Edit budget" else "New budget", onClose = onClose, saveEnabled = ok,
+        missing = if (b.amount <= 0) "Add a limit" else if (b.start.isNullOrEmpty()) "Pick a From date" else if (b.end.isNullOrEmpty()) "Pick a To date" else "Pick a later To date",
         onSave = {
             val cat = state.categories.find { it.id == b.categoryId }
             val out = b.copy(name = b.name.trim().ifEmpty { cat?.name ?: "All spending" })
@@ -110,8 +113,7 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
         deleteLabel = if (budget != null) "Delete" else null,
         onDelete = {
             val old = budget!!
-            app.update { st -> st.copy(budgets = st.budgets.filter { it.id != old.id }) }
-            app.toast("Budget deleted") { app.update { st -> st.copy(budgets = st.budgets + old) } }
+            app.delete("Budget deleted") { st -> st.copy(budgets = st.budgets.filter { it.id != old.id }) }
             onClose()
         },
     ) {
@@ -156,6 +158,7 @@ private fun SuggestBudgets(onClose: () -> Unit) {
     val picked = sug.rows.filter { on[it.categoryId] == true && (amt[it.categoryId] ?: 0.0) > 0 }
     AddSheet(
         title = "Set up from my spending", onClose = onClose, saveEnabled = sug.fullMonths >= 1 && picked.isNotEmpty(),
+        missing = if (sug.fullMonths < 1) "Add a month of expenses first" else if (sug.rows.isEmpty()) "Add more expenses first" else "Tick a category with an amount",
         saveLabel = "Create ${picked.size} ${if (picked.size == 1) "budget" else "budgets"}",
         onSave = {
             app.update { st ->

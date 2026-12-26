@@ -49,6 +49,7 @@ import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.Pill
 import com.lifora.app.ui.shell.AppController
+import com.lifora.app.ui.tasks.TaskMenu
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.paySub
@@ -79,29 +80,13 @@ internal fun doneLabel(app: AppController, item: Item): String {
         item.kind == "warranty" -> "Dismiss"
         item.kind == "income" -> "Received"
         item.kind == "budget" -> "View"
-        item.key.startsWith("waiting:") -> "Got it"
+        item.key.startsWith("waiting:") -> "No longer waiting"
         else -> "Done"
     }
 }
 
-/** Snooze: moves a follow-up date, records a push on a task (may open the push offer), or sets snoozedUntil. */
+/** Snooze of a bill, a service or an income (a task has its own menu, [com.lifora.app.ui.tasks.TaskMenu]). */
 internal fun snoozeItem(app: AppController, item: Item, until: String) {
-    val isFollow = item.key.startsWith("waiting:")
-    if (isFollow) {
-        app.update { st -> st.copy(tasks = st.tasks.map { t -> if (t.id == item.id && t.waiting != null) t.copy(waiting = t.waiting.copy(followUp = until)) else t }) }
-        app.toast("Follow up on ${Dates.nice(until)}")
-        return
-    }
-    if (item.kind == "task") {
-        val cur = app.state.tasks.find { it.id == item.id }
-        if (cur != null) {
-            val n = TaskFlow.snoozeTask(cur, until)
-            app.update { st -> st.copy(tasks = st.tasks.map { if (it.id == item.id) n else it }) }
-            app.toast("Snoozed until ${Dates.nice(until)}")
-            app.offerAfterPush(n)
-            return
-        }
-    }
     app.update { st ->
         when (item.kind) {
             "maintenance" -> st.copy(schedules = st.schedules.map { if (it.id == item.id) it.copy(snoozedUntil = until) else it })
@@ -116,7 +101,7 @@ internal fun snoozeItem(app: AppController, item: Item, until: String) {
 /** The main action of an item: finish a task, record a service, renew a subscription, receive income... */
 internal fun doneItem(app: AppController, item: Item, onRecord: (String) -> Unit = { app.go(Tab.ASSETS, app.state.schedules.find { s -> s.id == it }?.assetId) }) {
     if (item.key.startsWith("waiting:")) {
-        app.finish(item.key) { app.state.tasks.find { it.id == item.id }?.let { com.lifora.app.ui.tasks.gotIt(app, it) } }
+        app.finish(item.key) { app.state.tasks.find { it.id == item.id }?.let { com.lifora.app.ui.tasks.notWaiting(app, it) } }
         return
     }
     when (item.kind) {
@@ -160,8 +145,8 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compos
     val label = doneLabel(app, item)
     val meta = listOfNotNull(
         if (overdue && item.date != null) overdueText(item.date, ref) else item.date?.let { whenText(it, if (isFollow) null else task?.dueTime, ref, weekday = true) },
-        "Buffer used".takeIf { task != null && Buffer.bufferState(task, ref) == "buffer" },
-        "Pushed $pushed times".takeIf { pushed >= 2 },
+        "Using spare days".takeIf { task != null && Buffer.bufferState(task, ref) == "buffer" },
+        "Moved $pushed times".takeIf { pushed >= 2 },
         "High".takeIf { high && item.amount != null },
         crit?.reasons?.firstOrNull()?.takeIf { it != "High" },
         (if (item.date == null) item.detail else item.detail.substringBefore(" \u00b7 ")).takeIf { it.isNotEmpty() && !overdue && (task == null || isFollow) },
@@ -177,7 +162,7 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compos
         amount = item.amount?.let { fmtMoney(it, state.settings.money) }, amountColor = if (item.kind == "income") Lc.ok else Color.Unspecified,
         trailing = {
             if (high && item.amount == null) Pill("High")
-            MoreMenu(
+            if (task != null) TaskMenu(task) else MoreMenu(
                 "Actions for ${item.title}",
                 listOf(
                     MoreItem(label, when (item.kind) { "maintenance" -> Icons.Outlined.Build; "budget" -> Icons.Outlined.ChevronRight; else -> Icons.Outlined.CheckCircle }, { doneItem(app, item, onRecord = { recordId = it }) }),

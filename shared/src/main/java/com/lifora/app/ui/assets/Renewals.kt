@@ -45,6 +45,7 @@ import com.lifora.app.model.Renewal
 import com.lifora.app.ui.add.AddSheet
 import com.lifora.app.ui.add.AttachmentsField
 import com.lifora.app.ui.add.Grid2
+import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.Columns
@@ -74,9 +75,13 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
     val state = appState()
     val cur = state.settings.money
     var r by remember {
-        mutableStateOf(renewal ?: Renewal(id = Ids.uid(), title = "", kind = "insurance", assetId = presetAssetId, expires = Dates.today(), reminders = listOf(30, 7, 1), every = 1, unit = "year", history = emptyList(), createdAt = Dates.today()))
+        mutableStateOf(renewal ?: Renewal(id = Ids.uid(), title = "", kind = "insurance", assetId = presetAssetId, expires = "", reminders = listOf(30, 7, 1), every = 1, unit = "year", history = emptyList(), createdAt = Dates.today()))
     }
     var titled by remember { mutableStateOf(renewal != null) }
+    // optional fields sit under "More details"; it starts open when the renewal being edited has any of them filled in
+    var more by remember {
+        mutableStateOf(renewal != null && (!renewal.provider.isNullOrEmpty() || !renewal.number.isNullOrEmpty() || !renewal.notes.isNullOrEmpty() || !renewal.attachments.isNullOrEmpty() || !renewal.assetId.isNullOrEmpty()))
+    }
     fun assetName(id: String?) = state.assets.find { it.id == id }?.name
     fun pickKind(kind: String) {
         val k = Renewals.RENEWAL_KINDS.getValue(kind)
@@ -103,26 +108,31 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
         app.toast(if (renewal != null) "Renewal saved" else "Renewal added")
         onClose()
     }
-    AddSheet(title = if (renewal != null) "Edit renewal" else "New renewal", onClose = onClose, onSave = { save() }, saveEnabled = r.title.trim().isNotEmpty() && r.expires.isNotEmpty()) {
+    AddSheet(
+        title = if (renewal != null) "Edit renewal" else "New renewal", onClose = onClose, onSave = { save() }, saveEnabled = r.title.trim().isNotEmpty() && r.expires.isNotEmpty(),
+        missing = if (r.title.trim().isEmpty()) "Add a name" else "Pick the day it expires",
+    ) {
+        LTextField(r.title, { titled = true; r = r.copy(title = it.replace("\n", " ")) }, label = "Name", placeholder = "e.g. Activa insurance", singleLine = true)
         Grid2(
             { SelectField(Renewals.RENEWAL_KIND_LIST.map { it to Renewals.RENEWAL_KINDS.getValue(it).label }, r.kind, { pickKind(it) }, label = "Kind") },
-            { SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, r.assetId ?: "", { pickAsset(it) }, label = "Linked asset", placeholder = "None") },
-        )
-        LTextField(r.title, { titled = true; r = r.copy(title = it.replace("\n", " ")) }, label = "Title", placeholder = "e.g. Activa insurance", singleLine = false)
-        Grid2(
-            { LTextField(r.provider ?: "", { r = r.copy(provider = it.ifEmpty { null }) }, label = "Provider", placeholder = "Company or office") },
-            { LTextField(r.number ?: "", { r = r.copy(number = it.ifEmpty { null }) }, label = "Policy or document number") },
             { DateField(r.expires.ifEmpty { null }, { v -> if (v != null) r = r.copy(expires = v) }, label = "Expires on") },
-            { AmountField(r.cost, { r = r.copy(cost = it) }, label = "Cost", currency = cur) },
         )
-        IntervalField(
-            r.every ?: 1, { v -> r = r.copy(every = v, unit = r.unit ?: "year") }, if (r.every == null) "none" else r.unit ?: "year",
-            { u -> r = if (u == "none") r.copy(every = null) else r.copy(every = r.every ?: 1, unit = u) },
-            UNIT_OPTIONS + ("none" to "no fixed period"), label = "Renews every", hint = "Used to suggest the next expiry",
-        )
+        AmountField(r.cost, { r = r.copy(cost = it) }, label = "Cost", currency = cur)
         DaysBeforeField(r.reminders, { r = r.copy(reminders = it) }, label = "Remind me before")
-        LTextField(r.notes ?: "", { r = r.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 2)
-        AttachmentsField(r.attachments.orEmpty(), { r = r.copy(attachments = it?.ifEmpty { null }) })
+        MoreDetails(more, { more = it }) {
+            SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, r.assetId ?: "", { pickAsset(it) }, label = "Linked asset", placeholder = "None")
+            Grid2(
+                { LTextField(r.provider ?: "", { r = r.copy(provider = it.ifEmpty { null }) }, label = "Provider", placeholder = "Company or office") },
+                { LTextField(r.number ?: "", { r = r.copy(number = it.ifEmpty { null }) }, label = "Policy or document number") },
+            )
+            IntervalField(
+                r.every ?: 1, { v -> r = r.copy(every = v, unit = r.unit ?: "year") }, if (r.every == null) "none" else r.unit ?: "year",
+                { u -> r = if (u == "none") r.copy(every = null) else r.copy(every = r.every ?: 1, unit = u) },
+                UNIT_OPTIONS + ("none" to "no fixed period"), label = "Renews every", hint = "Used to suggest the next expiry",
+            )
+            LTextField(r.notes ?: "", { r = r.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 2)
+            AttachmentsField(r.attachments.orEmpty(), { r = r.copy(attachments = it?.ifEmpty { null }) })
+        }
     }
 }
 
@@ -160,7 +170,7 @@ fun RenewDialog(renewal: Renewal, onClose: () -> Unit) {
         }
         onClose()
     }
-    AddSheet(title = "Renew: ${renewal.title}", onClose = onClose, onSave = { save() }, saveEnabled = expires.isNotEmpty(), saveLabel = "Renew") {
+    AddSheet(title = "Renew: ${renewal.title}", onClose = onClose, onSave = { save() }, saveEnabled = expires.isNotEmpty(), saveLabel = "Renew", missing = "Pick the new expiry") {
         Text("Current expiry: ${Dates.nice(renewal.expires, true)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         Grid2(
             { DateField(expires.ifEmpty { null }, { v -> if (v != null) expires = v }, label = "New expiry") },
@@ -218,9 +228,7 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
                 MoreItem("Delete", Icons.Outlined.Close, {
                     app.scope.launch {
                         if (app.ask("Delete ${r.title}?", "Its renewal history is deleted too.", ok = "Delete", danger = true)) {
-                            app.update { st -> st.copy(renewals = st.renewals.filter { it.id != r.id }) }
-                            app.dropFiles(r.attachments)
-                            app.toast("Renewal deleted")
+                            app.delete("Renewal deleted", r.attachments) { st -> st.copy(renewals = st.renewals.filter { it.id != r.id }) }
                         }
                     }
                 }, danger = true),

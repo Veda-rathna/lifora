@@ -104,14 +104,12 @@ internal fun PlanCard(plan: Plan, state: State) {
                 MoreItem("Delete plan", Icons.Outlined.Delete, {
                     app.scope.launch {
                         if (!app.ask("Delete the plan \u201c${plan.name}\u201d?", "Its ${tasks.size} items are deleted too. You can undo this right after.", ok = "Delete plan", danger = true)) return@launch
-                        val snap = app.state
-                        app.update { st ->
+                        app.delete("Plan deleted") { st ->
                             val gone = st.tasks.filter { it.planId == plan.id }.map { it.id }
                             var left = st.tasks.filter { it.planId != plan.id }
                             for (id in gone) left = Blocking.dropBlocker(left, id)
                             st.copy(plans = st.plans.filter { it.id != plan.id }, tasks = left)
                         }
-                        app.toast("Plan deleted") { app.update { st -> st.copy(plans = snap.plans, tasks = snap.tasks) } }
                     }
                 }, danger = true),
             ))

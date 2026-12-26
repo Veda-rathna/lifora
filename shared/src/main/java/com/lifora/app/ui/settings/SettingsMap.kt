@@ -9,7 +9,6 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
@@ -21,7 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.platform.IS_COMPUTER
 
-/** The groups on the first page of Settings, in their order. The guide and the news stand alone, their names say enough. */
+/** The groups on the first page of Settings, in their order. The guide stands alone, its name says enough. */
 internal enum class SGroup(private val text: String?) {
     START(null), DAY("Your day"), LOOK("Look and money"), LISTS("Your lists"), SAFE("Privacy and data"), HERE("This");
 
@@ -33,8 +32,7 @@ internal enum class SGroup(private val text: String?) {
  * who has never opened it, and [words] are other words a person may look for ([findSettings]).
  */
 internal enum class SPage(val key: String, val label: String, val about: String, val icon: ImageVector, val group: SGroup, val words: String = "", private val computer: Boolean = false) {
-    GUIDE("guide", "How to use Lifora", "What each page does", Icons.AutoMirrored.Outlined.HelpOutline, SGroup.START, "help learn start guide tips tutorial features"),
-    NEWS("news", "What's new", "What each update brought", Icons.Outlined.NewReleases, SGroup.START, "release notes changes changelog update versions history"),
+    GUIDE("guide", "How to use Lifora", "Learn it step by step", Icons.AutoMirrored.Outlined.HelpOutline, SGroup.START, "help learn start guide tips tutorial features"),
     NOTIFY("notifications", "Notifications", "Reminders and summaries", Icons.Outlined.Notifications, SGroup.DAY, "reminders alerts sound"),
     PLANNING("planning", "Planning", "Hours, breaks and days off", Icons.Outlined.Schedule, SGroup.DAY, "work hours auto-plan schedule weekend"),
     GOOGLE_CALENDAR("google-calendar", "Google Calendar", "See your plans there too", Icons.Outlined.Event, SGroup.DAY, "sync connect gmail"),
@@ -44,11 +42,11 @@ internal enum class SPage(val key: String, val label: String, val about: String,
     CATEGORIES("categories", "Categories", "Like food, travel and bills", Icons.Outlined.Sell, SGroup.LISTS, "labels groups spending"),
     TEMPLATES("templates", "Templates", "Tasks ready to use again", Icons.Outlined.ContentCopy, SGroup.LISTS, "copy checklist repeat"),
     LOCK("lock", "Lock and hidden", "Lock Lifora, see hidden items", Icons.Outlined.Lock, SGroup.SAFE, "privacy password security fingerprint face pin secret"),
-    BACKUP("backup", "Backup and export", "Save a copy, Excel and PDF", Icons.Outlined.Backup, SGroup.SAFE, "file import save data"),
+    BACKUP("backup", "Backup and export", "Save a copy, Excel and PDF", Icons.Outlined.Backup, SGroup.SAFE, "file import save data remove sample example"),
     ASSISTANTS("assistants", "AI assistants", "Use Lifora from Claude and others", Icons.Outlined.AutoAwesome, SGroup.HERE, "ai chatgpt gemini grok connect", computer = true),
     GENERAL("general", if (IS_COMPUTER) "Window and shortcuts" else "Widgets and voice", if (IS_COMPUTER) "Size, start and keyboard" else "Home screen, spoken language",
         if (IS_COMPUTER) Icons.Outlined.Computer else Icons.Outlined.PhoneAndroid, SGroup.HERE, "general"),
-    ABOUT("about", "About and updates", if (IS_COMPUTER) "Version and privacy policy" else "Version, privacy, uninstall", Icons.Outlined.Info, SGroup.HERE, "general new version");
+    ABOUT("about", "About and updates", "Version, what's new, privacy", Icons.Outlined.Info, SGroup.HERE, "general new version");
 
     companion object {
         /** Those this device has. */
@@ -68,12 +66,13 @@ internal class Option(val page: SPage?, val label: String, val words: String = "
 internal val OPTIONS: List<Option> get() = listOf(
     Option(null, "Your name", "account profile"),
     Option(null, "Google Drive", "account sync login sign in out logout cloud save devices"),
-    Option(SPage.GUIDE, "Quick guide", "tour introduction"),
+    Option(SPage.GUIDE, "First steps", "quick guide tour introduction set up again"),
     Option(SPage.NOTIFY, "Alerts on this device", "turn off on reminders permission test"),
     Option(SPage.NOTIFY, "Morning brief", "daily summary time"),
     Option(SPage.NOTIFY, "Evening nudge", "daily summary time"),
     Option(SPage.NOTIFY, "Monthly review", "report summary"),
     Option(SPage.NOTIFY, "What Lifora reminds you of", "habits bills budgets renewals warranties tasks backups"),
+    Option(SPage.NOTIFY, "Quiet hours", "night silent sleep do not disturb no reminders"),
     Option(SPage.NOTIFY, "How early", "remind before days minutes tasks bills"),
     Option(SPage.PLANNING, "Day starts", "work hours morning"),
     Option(SPage.PLANNING, "Day ends", "work hours evening"),
@@ -98,6 +97,7 @@ internal val OPTIONS: List<Option> get() = listOf(
     Option(SPage.BACKUP, "Download PDF", "export report print"),
     Option(SPage.BACKUP, "Erase all data", "delete reset clear account"),
     Option(SPage.ABOUT, "Privacy policy", "data"),
+    Option(SPage.ABOUT, NEWS, "release notes changes changelog update versions history"),
 ) + DEVICE_OPTIONS
 
 /** A page or an option that fits what was typed. */
@@ -110,6 +110,8 @@ internal class SettingFound(val page: SPage?, val option: String?) {
 }
 
 internal const val ACCOUNT = "account"
+/** The part of "About and updates" with the release notes. */
+internal const val NEWS = "What's new"
 
 /** Words people type around what they look for. */
 private val FILLER = setOf("how", "to", "do", "i", "the", "a", "my", "change", "set", "where", "is", "can", "settings", "setting")

@@ -38,7 +38,7 @@ object Critical {
         dateBand(t.deadline, ref, "Deadline", 1.0)?.let { parts.add(it) }
         dateBand(t.dueDate, ref, "Due", 0.7)?.let { parts.add(it) }
         val pushes = TaskFlow.pushCount(t)
-        if (pushes > 0) parts.add(Band(minOf(24, pushes * 6), "Pushed ${plural(pushes, "time")}"))
+        if (pushes > 0) parts.add(Band(minOf(24, pushes * 6), "Moved ${plural(pushes, "time")}"))
         val waiting = st.tasks.count { it.status == TaskStatus.ACTIVE && it.id != t.id && it.blockedBy?.contains(t.id) == true }
         if (waiting > 0) parts.add(Band(minOf(30, waiting * 10), "${plural(waiting, "task")} wait${if (waiting == 1) "s" else ""} on this"))
         val goal = if (!t.goalId.isNullOrEmpty()) st.goals.find { it.id == t.goalId } else null

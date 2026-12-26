@@ -70,7 +70,7 @@ internal val PageMaxWidth = pageWidth(760.dp)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TSheet(title: String, onDismiss: () -> Unit, footer: (@Composable FlowRowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
-    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalInlineSheets.current, footer = footer, content = content)
+    com.lifora.app.ui.components.GlassForm(title, onDismiss, inline = LocalInlineSheets.current, footer = footer, asks = footer != null, content = content)
 
 
 /** A selectable pill (48dp touch area, 40dp look) with an optional colour dot in front, like the web filter chips. */
@@ -120,7 +120,7 @@ internal fun tipIcon(name: String): ImageVector = when (name) {
 @Composable
 internal fun TipEmpty(key: String, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val tip = Tips.TIPS.getValue(key)
-    EmptyState(tip.title, tip.text, null, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
+    EmptyState(tip.title, tip.text, tip.example, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
 }
 
 /** The empty place of a task list tab. Only Active offers a new task. */

@@ -158,6 +158,12 @@ more work. `domain/Bills.kt`, `ui/add/RepeatForm.kt`, `RepeatTest`.
 - Money, Bills, Repeating lists these and also the tasks with an amount that come back. "Repeats" in the expense form starts one (`Bills.startRepeating`).
 - A daily one stays out of the calendar, and lists of what is to come show it once (`Outlook.onceIfOften`).
 
+## Bills
+"New bill" (`ui/add/BillForm.kt`, `AddKind.BILL`) is one form for both kinds. One that repeats is kept as a repeating expense, one that comes once as a task with an amount and a date (`Bills.once`); on Bills > Upcoming it opens as a bill again. The circle for "paid" stands beside a bill or a subscription only in the week it is due and when it does not pay itself.
+
+## Groups
+Each expense in a group can have its own category (`GroupExpense.categoryId`); without one it counts as the group's. Always ask `ExpenseGroup.categoryOf(x)`.
+
 ## Currency
 
 `domain/Money.kt`. One currency for the whole app (`Settings.currency`) plus four optional choices about how amounts look; changing it never converts
@@ -216,7 +222,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Everything that can be ticked goes through `ui/shell/Ticks.kt` (`finishTask`, `tickStep`, `checkHabit`, `paySub`, `receiveIncome`): the row
   strikes its name out (`StrikeText`, `ListRow(done=)`, or `leaving=` when the row goes away), then the data changes, then a message offers
   Undo, which puts the old object back. Never change the data from a tick directly.
-  Deleting is the same: `deleteTask`, `archiveHabit` and every other delete end in a message with Undo that restores only what was removed. "Done with details" (cost, notes, date) is in the "..." menu.
+  Deleting is the same: every delete goes through `AppController.delete(message, files) { change }`, whose Undo restores only what was removed (`StateMerge.back`).
+  The "..." of a task is `TaskMenu`, the same on every page; what it opens is shown by `TaskAskHost`. A new action of a task goes in there. "Done with details" (cost, notes, date) is in the "..." menu.
 - Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
@@ -231,6 +238,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
   The hours at the left and the hour at the top stay still. A view that can scroll today out of sight reports it (`onSeen`), and the Today button comes back. Tests: `SlideTest` (finger), `CalendarSlideTest` (mouse).
 - Columns of dates or amounts take their width from `columnWidth(texts, style)`, never a fixed dp. A bare `TextStyle(` must name `Inter`.
 - `Modifier.glass()` (`Theme.kt`): painted glass for buttons, fields and chips inside a page. Cheap enough for long lists.
+- A form with something entered in it asks "Close without saving?" (`GlassForm(asks = true)`; `AddSheet`, `FormSheet` and a `TSheet` with a footer do). The fields tell it
+  (`tellsForm`), so an input of a new kind has to call that too. Its Cancel is `FormFooter`, and `missing` says there what is still needed while Save is off.
 - `GlassForm`, `GlassSheet`, `GlassDialog`, `GlassAsk`: every pop-up. The phone blurs the page behind (Android 12+, off in battery saver, then solid).
 - `GlassPage`: a page whose content scrolls under its header. Add its padding to the scrolling content.
 - Page changes (`ui/components/Motion.kt`): every page fades into the next, all with `pageEnter`/`pageExit`. Tabs do it in the `NavHost`, sections under
@@ -284,18 +293,34 @@ Cards that have no order of their own stand in a `MoveWall` (`ui/components/Move
 How a sum splits (spending by category, income by source, what is owned) is a `Donut` (`ui/components/Donut.kt`). The ones in Money are all in `ui/money/MoneyDonuts.kt`: one function each, null when there are not two parts to compare.
 
 - `domain/Shares.kt` cuts the sum: six slices at most, the smallest ones go together as "4 others" and unfold; the percentages add up to 100 (`SharesTest`).
+- In the two charts of spending by category (Overview, Expenses) the person can choose up to five categories (`settings.chartCategories`, null = the largest); all others go together (`Shares.splitChosen`). The phone's spending widget follows the same choice.
 - The list beside the ring says everything the ring shows. A tap or the mouse on a slice only points it out; nothing may be told by colour or by the ring alone.
 - Categories and savings goals keep the colour the person gave them. Everything else takes `Lc.slices` in its order, which people who see colours differently can tell apart too. Do not add a seventh.
 - A list that is a diary of a period (Expenses, Received) has its chart on top; a page with things to do (Bills, Income, Savings) has it under the list; a wide window has it among the cards.
 - A limit that is being used up (a budget, a goal) is a bar, not a donut. Parts that can be negative, or that overlap, are no donut either.
 - Pictures of all of them: `./gradlew :app:recordRoborazziDebug --tests '*DonutShots*'`, and `DonutTest` for the computer.
 
+## The first start
+
+`ui/login/Setup.kt`. Every app calls `Setup.begin` once at its start, after `Appearance.load`. Only a new installation (nobody signed in, no look saved, no release notes read) goes this way:
+
+1. `LoginScreen`: what Lifora is, then Google Drive, only this device, or a backup file (`Session.startFromBackup`).
+2. `SetupGate` keeps the app behind the page `LookStep` (the same `LookChoices` as in Settings) until "Open Lifora" is pressed, also after a restart. Data from Google Drive or a file brings its look along, and the page
+   starts with that. The choice made here never goes to the person's other devices: `Setup.finish` notes in the data what they never chose. Later choices are shared as usual (`SharedChoices`).
+3. The app opens with the guide (`GuideHost`): currency, what to track, the first thing, reminders. What the person wants to track puts those sections of Home first (`Guide.homeOrder`), until they move the tiles.
+   The guide goes on when anything at all was added (`Guide.entries`).
+
+On a computer the menu starts open for a new installation. `Sample.sampleState` keeps the ids of everything it made (`settings.sampleIds`), and Settings > Backup and export > Remove sample data takes away exactly that.
+People who took the sample before that list existed do not see the row.
+
 ## Looks and colours
 
 Settings > Themes and colours: three themes (`Look` in the code: Glass, Flat, Lines), each dark and light or following the device (`Shade`), an optional main colour (`Accent`) and a page that is plain or a
 gradient (`Appearance.gradient`). `ui/theme/Looks.kt`.
 
-- A look is only a set of `LiforaColors`. The one people start with, Glass in the dark, is `LiforaColors()` itself. Shapes and places are the same in every look.
+- A look is only a set of `LiforaColors`. Glass in the dark is `LiforaColors()` itself. Shapes and places are the same in every look.
+- A new installation starts with Flat, dark, without a colour. Where no look is saved it is Glass: that is what people had who never chose one, so an update changes nothing for them. `Setup` below
+  writes Flat down for a new installation.
 - All three are grey until the person picks a main colour, which then colours everything, words and lines too (`tinted` in `ui/theme/Tint.kt`). Each part takes the hue but stays as
   light as it was (`dyed`), so what could be read before can still be read. Grey, black and white have no hue and leave the page grey.
 - Gradient: two lights behind the page (`glowA`, `glowB`), in the main colour and in the one beside it on the wheel (`beside`). Plain: no lights, and a little more of the colour in the page itself. Until the person
@@ -329,7 +354,9 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
   Done (Done/Archived).
 - Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has
-  a line that says what it is for (`about`), and the first one, How to use Lifora, says what each page of the app is for (`Place.about`) and opens it.
+  a line that says what it is for (`about`), and the first one, How to use Lifora, is a guide to read: lessons of numbered steps (`GuidePage.kt`), never rows that open pages.
+  Words between `**` in a lesson are the names on the screen; `GuideTextTest` looks each one up in the code, so rename both together.
+  The release notes (`News`) are the last part of About and updates.
   A page is offered once: where the list of pages stands at the left (a computer window with room), the first page holds the account alone; elsewhere its cards are that list.
   A link opens a page with its key as focus, for example `tab=settings&focus=backup`; `backup:Erase all data` also scrolls to that option and marks it (`Modifier.found`).
 - The search on top of Settings finds options by name and by other words people use (`OPTIONS`, for one kind of device `DEVICE_OPTIONS`); the search over everything finds them by name.
@@ -340,7 +367,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 
 - Tasks, Money and other rows keep extra actions behind "...", and labels in the Add menu are shorter than on the web.
 
-- Focus: the web has only Pomodoro. The app adds Timer (one session, own length, no break) and Flowtime (counts up, then a
+- Focus: the web has only Pomodoro. The app adds Timer (one session, own length, no break) and Count up ("Flowtime" in the code: counts up, then a
   break of a fifth of the time). `Focus.Timer.kind`, the Timer length, saved lengths and the chosen life area stay on the
   phone; saved sessions and the Pomodoro lengths sync as before. Lengths are any whole minute, up to 11 h 59 min, set with
   `LengthDialog` (`ui/components/LengthPicker.kt`), the clock face for a length. Only the ring's handle takes a drag, so the page scrolls.
@@ -359,5 +386,9 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   `FocusHand`, which also works while the app is closed.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
+- Quiet hours are the person's own (Settings > Notifications, `Reminders.quietHours`). What falls into them waits until they end. A summary at a time chosen inside them still comes, and so do tasks and habits with a time
+  until the person switches that off.
+- A reminder on a phone has buttons (`notify/ReminderActions`, for both phones): Done, Paid, Keep or Received where one tap can finish it, and Snooze (10 minutes for something with a time, 1 hour for the others). Snooze is only on
+  this device and leaves the task as it is. Android then shows Undo for 10 seconds. The messages of a computer have no buttons.
 - Accounts and Google Calendar: the web's sign-in, server and Google Calendar sync do not exist here since 3.0.0. Tasks that once came from Google Calendar stay as ordinary tasks.
 - Install banners, service worker and keyboard shortcuts do not apply.

@@ -127,7 +127,7 @@ class FocusTest {
         rule.runOnIdle { app.focus.setLength(48) }
         rule.onNodeWithText("Start session \u00b7 48 min").performClick()
         rule.onNodeWithText("Pause").assertExists()
-        rule.onAllNodesWithText("Flowtime").assertCountEquals(0)
+        rule.onAllNodesWithText("Count up").assertCountEquals(0)
         rule.runOnIdle {
             // what the app reads back after it was closed
             val again = com.lifora.app.ui.shell.FocusController(app, app.prefs).timer

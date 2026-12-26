@@ -94,8 +94,6 @@ internal fun HiddenList(at: HiddenAt) {
     val habits = state.habits.filter { at != HiddenAt.TASKS && it.hidden == true }
     val stepsOpen = remember { mutableStateListOf<String>() }
     var task by remember { mutableStateOf<String?>(null) }
-    var wait by remember { mutableStateOf<String?>(null) }
-    var complete by remember { mutableStateOf<String?>(null) }
     var habit by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().padding(bottom = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         if (tasks.isEmpty() && habits.isEmpty()) Text("Nothing is hidden.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
@@ -103,14 +101,12 @@ internal fun HiddenList(at: HiddenAt) {
             TaskRow(
                 t, if (t.waiting != null) Inbox.TAB_WAITING else if (t.someday == true) Inbox.TAB_SOMEDAY else Inbox.TAB_ACTIVE, state, ref, paused = false, critReason = null, isCrit = false,
                 areaLabel = Areas.visibleAreas(state).find { it.id == t.areaId }?.name.orEmpty(), stepsOpen = t.id in stepsOpen, onToggleSteps = { if (!stepsOpen.remove(t.id)) stepsOpen.add(t.id) },
-                onOpen = { task = t.id }, onDone = { app.finishAsking(t) }, onDetails = { app.whenFree(t) { complete = t.id } }, onWait = { wait = t.id },
+                onOpen = { task = t.id }, onDone = { app.finishAsking(t) },
             )
         }
         val week = (6 downTo 0).map { Dates.addDays(ref, -it) }
         for (h in habits) androidx.compose.runtime.key(h.id) { HabitRow(h, ref, week) { habit = it } }
     }
     state.tasks.find { it.id == task }?.let { TaskForm(it, { task = null }) }
-    state.tasks.find { it.id == wait }?.let { WaitingDialog(it) { wait = null } }
-    state.tasks.find { it.id == complete }?.let { CompleteModal(it) { complete = null } }
     state.habits.find { it.id == habit }?.let { HabitForm(it, { habit = null }) }
 }

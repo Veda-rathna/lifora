@@ -5,7 +5,7 @@ import com.lifora.app.data.GoogleRings
 import com.lifora.app.model.State
 
 /**
- * Keeps the phone's alarms in step with the data: works out the coming reminders ([Reminders.compute]) and sets one
+ * Keeps the phone's alarms in step with the data: works out the coming reminders ([ReminderActions.coming]) and sets one
  * alarm for each, cancelling those that no longer apply. Safe to call as often as needed.
  */
 class ReminderScheduler(context: Context, private val now: () -> Long = System::currentTimeMillis) {
@@ -18,7 +18,7 @@ class ReminderScheduler(context: Context, private val now: () -> Long = System::
     private fun doReschedule(st: State?): List<Reminders.Reminder> {
         val am = Alarms.manager(ctx)
         val wanted = if (st == null || !log.enabled || !Notifier.allowed(ctx)) emptyList()
-        else Reminders.compute(st, now(), log.firedKeys(now()), google = GoogleRings(ctx).of(st, Reminders.zoneOf(st))).take(MAX_ALARMS)
+        else ReminderActions.coming(st, now(), log, google = GoogleRings(ctx).of(st, Reminders.zoneOf(st))).take(MAX_ALARMS)
         val keys = wanted.map { it.key }.toSet()
         for (old in log.scheduled - keys) cancel(am, old)
         for (r in wanted) {

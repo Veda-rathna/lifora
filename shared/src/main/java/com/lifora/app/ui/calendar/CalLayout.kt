@@ -71,7 +71,7 @@ internal object CalLayout {
         fun mon(d: String) = MONTHS[Dates.parse(d).second - 1].take(3)
         if (view == CalendarRules.CalView.YEAR) return y.toString()
         if (view == CalendarRules.CalView.MONTH) return if (short) "${MONTHS[m - 1].take(3)} $y" else "${MONTHS[m - 1]} $y"
-        if (view == CalendarRules.CalView.DAY) return if (short) "${wdName(cursor)} ${dayNum(cursor)}" else "${wdName(cursor)}, ${Dates.nice(cursor, true)}"
+        if (view == CalendarRules.CalView.DAY) return if (short) "${wdName(cursor)} ${dayNum(cursor)} ${mon(cursor)}" else "${wdName(cursor)}, ${Dates.nice(cursor, true)}"
         if (view == CalendarRules.CalView.AGENDA) return if (short) "${dayNum(cursor)} ${mon(cursor)}" else "From ${Dates.nice(cursor)}"
         val a = days.firstOrNull() ?: return ""
         val b = days.last()

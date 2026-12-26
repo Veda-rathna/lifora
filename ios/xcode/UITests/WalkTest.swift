@@ -73,12 +73,12 @@ final class WalkTest: XCTestCase {
     }
 
     /// The first press after Lifora's first start sometimes gets lost on GitHub's Mac, which is still busy with the new app: then it is pressed again, as a person
-    /// would, and the log says so.
+    /// would, and the log says so. Then comes the page that asks for the theme and colour, once on a new phone.
     private func useWithoutGoogle(file: StaticString = #filePath, line: UInt = #line) {
-        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Try with sample data")).firstMatch
+        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Open Lifora")).firstMatch
         for n in 1...3 {
             guard tap("Use without Google", file: file, line: line) else { return }
-            if next.waitForExistence(timeout: 15) { return }
+            if next.waitForExistence(timeout: 15) { picture("01-look"); tap("Open Lifora"); return }
             print("Test note: press \(n) on Use without Google did nothing")
         }
     }
@@ -257,7 +257,7 @@ final class WalkTest: XCTestCase {
         tap("Tasks")
         tap("Focus timer", part: true)
         tap("End and save")
-        colour("No colour")
+        colour("White")
     }
 
     /// With "Reduce Motion", which the workflow turns on for this one: pages, tabs and sheets open at once and still work.

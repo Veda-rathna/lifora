@@ -93,7 +93,7 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
         onClose()
     }
 
-    AddSheet(title = if (asset != null) "Edit asset" else "New asset", onClose = onClose, onSave = { save() }, saveEnabled = a.name.trim().isNotEmpty()) {
+    AddSheet(title = if (asset != null) "Edit asset" else "New asset", onClose = onClose, onSave = { save() }, saveEnabled = a.name.trim().isNotEmpty(), missing = "Add a name") {
         if (asset == null) SelectField(
             listOf("" to "No template") + ASSET_TEMPLATES.map { it.id to "${it.label}: ${it.items.joinToString(", ") { i -> i.title }}" }, tpl,
             { v ->

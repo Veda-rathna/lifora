@@ -32,6 +32,7 @@ import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.CheckRow
 import com.lifora.app.ui.components.ColorField
 import com.lifora.app.ui.components.DateField
+import com.lifora.app.ui.components.FormFooter
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
@@ -107,7 +108,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
     fun remove() {
         app.scope.launch {
             if (!app.ask("Delete this goal?", "Its tasks, habits and savings goal are kept, just no longer linked.", ok = "Delete", danger = true)) return@launch
-            app.update { st ->
+            app.delete("Goal deleted") { st ->
                 st.copy(
                     goals = st.goals.filter { it.id != g.id },
                     tasks = st.tasks.map { if (it.goalId == g.id) it.copy(goalId = null) else it },
@@ -119,10 +120,11 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
     }
 
     TSheet(if (goal != null) "Edit goal" else "New goal", onClose, footer = {
-        if (goal != null) GhostButton("Delete", { remove() }, danger = true)
-        Spacer(Modifier.weight(1f))
-        GhostButton("Cancel", onClose)
-        PrimaryButton("Save", { save() }, enabled = g.name.trim().isNotEmpty() && (saving != NEW_SAVING || (newTarget ?: 0.0) > 0))
+        val named = g.name.trim().isNotEmpty()
+        FormFooter(
+            onClose, "Save", { save() }, named && (saving != NEW_SAVING || (newTarget ?: 0.0) > 0), if (goal != null) "Delete" else null, { remove() }, true, "Cancel",
+            if (named) "Add how much to save" else "Name the goal",
+        )
     }) {
         LTextField(g.name, { g = g.copy(name = it) }, label = "Goal", placeholder = "e.g. Japan 2027")
         Grid2(

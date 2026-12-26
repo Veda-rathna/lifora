@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.lifora.app.data.Session
 import com.lifora.app.ui.login.LoginScreen
+import com.lifora.app.ui.login.SetupGate
 import com.lifora.app.platform.hidePreview
 import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
@@ -50,7 +51,7 @@ fun Root(session: Session) {
     val auth by session.auth.collectAsState()
     Box(Modifier.fillMaxSize().background(Lc.bg)) {
         when (val a = auth) {
-            is Session.Auth.SignedIn -> LockGate(session) { AppShell(session, a.user, a.store) }
+            is Session.Auth.SignedIn -> LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store) } }
             Session.Auth.SignedOut -> LoginScreen(session)
         }
     }

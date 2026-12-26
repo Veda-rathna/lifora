@@ -1,7 +1,9 @@
 package com.lifora.app.notify
 
+import com.lifora.app.core.LiforaJson
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.prefs
+import kotlinx.serialization.builtins.ListSerializer
 
 /**
  * What this phone remembers about reminders: which ones were already shown (the server's push_log, kept 45 days),
@@ -46,6 +48,11 @@ class ReminderLog(context: PlatformContext) {
     var scheduled: Set<String>
         get() = prefs.getStringSet("scheduled", emptySet()) ?: emptySet()
         set(v) { prefs.edit().putStringSet("scheduled", v.toSet()).apply() }
+
+    /** Reminders to show once more on this device ([ReminderActions.snooze]). */
+    var snoozed: List<Reminders.Reminder>
+        get() = prefs.getString("snoozed", null)?.let { runCatching { LiforaJson.decodeFromString(ListSerializer(Reminders.Reminder.serializer()), it) }.getOrNull() }.orEmpty()
+        set(v) { prefs.edit().putString("snoozed", LiforaJson.encodeToString(ListSerializer(Reminders.Reminder.serializer()), v)).apply() }
 
     companion object {
         const val KEEP_MS = 45L * 24 * 60 * 60 * 1000

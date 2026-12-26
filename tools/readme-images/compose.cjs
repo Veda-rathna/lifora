@@ -1,5 +1,5 @@
 // Puts the screens drawn by the two ReadmeShots (phone and computer) into phone, tablet and window frames and writes the README pictures.
-//   node tools/readme-images/compose.cjs        (needs Playwright with Chromium, see docs/BUILD.md)
+//   node tools/readme-images/compose.cjs        (needs Playwright with Chromium, see docs/BUILD.md); with names after it, only those pictures
 const fs = require('fs'), path = require('path')
 const { chromium } = require('playwright')
 
@@ -18,7 +18,7 @@ const panels = {
   habits: { glow: '#7c4dff', phones: ['habits', 'focus', 'goals', 'insights'] },
   'lock-repeat-donuts': { glow: '#4a55c9', phones: ['lock', 'repeating', 'expenses'] },
   assets: { glow: '#d9822b', phones: ['asset', 'renewals', 'add-menu'] },
-  'new-in-3.13': { glow: '#2f8f6b', phones: ['../galaxy_360/track_habits_map', '../galaxy_360/tile-settings', '../galaxy_360/news_one'] }, // the release pages; TrackShots, HomeWidgetShots, NewsShots
+  'new-in-3.14': { glow: '#2f8f6b', phones: ['../galaxy_360/first_look', '../donuts/usual-choosing', '../galaxy_360/news_one'] }, // the release pages; DriveShots, DonutShots, NewsShots
 }
 
 /** Home side by side in these looks, from left to right. */
@@ -74,7 +74,7 @@ async function main() {
   /** A few words at the left, screens at the right. */
   const talk = (glow, title, text, names) => `<div class="panel talk" style="--glow:${glow}"><div><h2>${title}</h2><p>${text}</p></div>${names.map((n, i) => phone(n, 384, i % 2 ? 44 : 0)).join('')}</div>`
   const float = (name, w, left, top) => `<img src="${data(path.join(deskShots, name + '.png'), 'image/png')}" style="position:absolute;width:${w}px;left:${left}px;top:${top}px;filter:drop-shadow(0 18px 30px #000c)">`
-  const html = {
+  const html = process.argv[2] ? {} : {
     timer: `<div class="panel" style="--glow:#7c4dff;height:860px">
       <div style="position:absolute;left:70px;top:80px">${desk('calendar', 1090)}</div>${float('focus-window', 470, 820, 560)}<div style="position:absolute;left:1380px;top:60px">${phone('timer-away', 350)}</div></div>`,
     colours: talk('#12a594', 'Any colour<br>you like', 'Pick a ready one, or make<br>your own on the colour wheel.', ['colours', 'colour-wheel']),
@@ -89,7 +89,9 @@ async function main() {
     computer: `<div class="panel" style="--glow:#2f7d95;gap:36px;padding:70px 0 80px">${desk('calendar', 846)}${desk('money', 846)}</div>`,
     tablet: `<div class="panel" style="--glow:#3b5bdb;gap:40px;padding:70px 0 80px">${tablet('tablet-calendar', 830)}${tablet('tablet-money', 830)}</div>`,
   }
+  const only = process.argv.slice(2)
   for (const [name, p] of Object.entries(panels)) {
+    if (only.length && !only.includes(name)) continue
     const w = p.phones.length === 4 ? 384 : 400
     html[name] = `<div class="panel" style="--glow:${p.glow};gap:${p.phones.length === 4 ? 40 : 90}px;padding:70px 0 80px">${p.phones.map((s, i) => phone(s, w, i % 2 ? 44 : 0)).join('')}</div>`
   }

@@ -40,9 +40,10 @@ fun NotifySettings() {
             AlertState.OFF -> {}
         }
     }
-    SNote("Quiet hours: no alerts from 10 PM to 7 AM (${s.timezone?.takeIf { it.isNotBlank() } ?: "your time zone"}).")
 
     RemindOfSection()
+
+    QuietHoursSection()
 
     SHead("How early")
     SCard {
@@ -83,4 +84,24 @@ internal fun RemindOfSection() {
             desc = if (a == Reminders.About.TIMED && google) "Google Calendar reminds you of those it has" else a.desc)
     }
     SNote("What you switch off still appears on the Notifications page in Lifora.")
+}
+
+/** The hours without reminders ([Reminders.quietHours]). */
+@Composable
+internal fun QuietHoursSection() {
+    val app = LocalApp.current
+    val s = appState().settings
+    fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
+    SHead("Quiet hours")
+    val from = s.quietFrom ?: Reminders.QUIET_FROM
+    val to = s.quietTo ?: Reminders.QUIET_TO
+    SCard {
+        SwitchRow("No reminders in these hours", from.isNotEmpty(), { on -> set { it.copy(quietFrom = if (on) null else "") } }, desc = "They wait until the quiet hours end")
+        if (from.isNotEmpty()) {
+            SRow("Quiet from", controlWidth = CONTROL_W) { TimeField(from, { v -> if (v != null) set { it.copy(quietFrom = v) } }) }
+            SRow("Quiet until", controlWidth = CONTROL_W) { TimeField(to, { v -> if (v != null) set { it.copy(quietTo = v) } }) }
+            SwitchRow("Except tasks with a time", s.quietTimed != true, { on -> set { it.copy(quietTimed = if (on) null else true) } }, desc = "Tasks and habits with a time still remind you, such as a 6 AM walk")
+        }
+    }
+    if (from.isNotEmpty()) SNote(if (Reminders.quietHours(s) == null) "The quiet hours start and end at the same time, so no hour is quiet." else "A summary you set to a time in the quiet hours still comes then.")
 }

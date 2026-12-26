@@ -117,6 +117,9 @@ fun DateField(
     optional: Boolean = false, placeholder: String = if (optional) "No date" else "Pick a date", min: String? = null, max: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
+    val tell = tellsForm(value)
+    val given = onChange
+    @Suppress("NAME_SHADOWING") val onChange = { v: String? -> tell(v); given(v) }
     val box: @Composable () -> Unit = {
         PickBox(if (value.isNullOrEmpty()) "" else Dates.nice(value), placeholder, Icons.Outlined.CalendarToday, label ?: "Date", { open = true }, if (optional) "Clear date" else null, { onChange(null) })
     }
@@ -164,6 +167,9 @@ fun TimeField(
     optional: Boolean = false, placeholder: String = if (optional) "Any time" else "Pick a time", is24Hour: Boolean? = null,
 ) {
     var open by remember { mutableStateOf(false) }
+    val tell = tellsForm(value)
+    val given = onChange
+    @Suppress("NAME_SHADOWING") val onChange = { v: String? -> tell(v); given(v) }
     val h24 = is24Hour ?: uses24Hours()
     val shown = if (value.isNullOrEmpty()) "" else if (h24) value else InputsParse.formatTime(value)
     val box: @Composable () -> Unit = {

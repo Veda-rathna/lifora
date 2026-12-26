@@ -1,5 +1,6 @@
 package com.lifora.app.domain
 
+import com.lifora.app.model.Task
 import com.lifora.app.model.ManualExpense
 import com.lifora.app.model.SavingsGoal
 import com.lifora.app.model.State
@@ -102,6 +103,16 @@ object Bills {
         if (!Engine.runsOn(sub, next)) sub = sub.copy(status = SubStatus.CANCELLED, cancelledAt = ref)
         val i = st.manualExpenses.indexOfFirst { it.id == e.id }.coerceAtLeast(0)
         return st.copy(subscriptions = listOf(sub) + st.subscriptions, manualExpenses = rest.take(i) + e.copy(repeatId = sub.id) + rest.drop(i))
+    }
+
+    /**
+     * A bill that comes once is a task with an amount and a date. [s] holds what the form of a bill says; what else [t] has stays.
+     * A later date than before counts as moved, as in the form of a task.
+     */
+    fun once(t: Task, s: Subscription): Task {
+        val due = s.nextRenewal.ifEmpty { null }
+        val moved = if (due != null && !t.dueDate.isNullOrEmpty()) TaskFlow.moveTask(t, due) else t.copy(dueDate = due)
+        return moved.copy(title = s.name.trim(), amount = s.amount, categoryId = s.categoryId, accountId = s.accountId, autopay = if (s.autopay == true) true else null, reminders = s.reminders)
     }
 
     data class Paid(val name: String, val amount: Double, val date: String)

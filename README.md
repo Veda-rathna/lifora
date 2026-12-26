@@ -68,7 +68,7 @@ You enter your own numbers. Lifora never connects to your bank.
 <img src="docs/screenshots/habits.webp" alt="Habits, the focus timer, Goals and Insights" width="100%">
 
 - **Habits** with streaks and a map of every year
-- **Focus timer** as a plain timer, Pomodoro or Flowtime, set to the minute. It stays in sight while you use other apps
+- **Focus timer** as a plain timer, Pomodoro or one that counts up, set to the minute. It stays in sight while you use other apps
 - **Goals** that add up their steps, habits and savings by themselves
 - **Insights** and a guided review of your week
 

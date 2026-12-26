@@ -203,4 +203,34 @@ class SchedulerTest {
         BootReceiver().onReceive(ctx, Intent(Intent.ACTION_BOOT_COMPLETED))
         BootReceiver().onReceive(ctx, Intent("something.else"))
     }
+
+    /* ---------- the buttons ---------- */
+
+    private fun words(n: android.app.Notification) = n.actions.orEmpty().map { it.title.toString() }
+
+    @Test fun aReminderHasItsButtonsAndASummaryHasNone() {
+        val st = state(task("a", "10:00"), settings = Settings(timezone = "Asia/Kolkata", briefMorning = "07:30", briefEvening = ""))
+        val all = scheduler().reschedule(st).today()
+        for (r in all) ReminderReceiver().onReceive(ctx, ReminderReceiver.intent(ctx, r))
+        assertEquals(listOf(emptyList(), listOf("Done", "Snooze 10 min")), shownNotifications.map(::words).sortedBy { it.size })
+    }
+
+    @Test fun snoozeBringsTheReminderBackUntilItIsDone() {
+        val st = state(task("a", "10:00"))
+        val r = scheduler().reschedule(st).today().single()
+        val log = ReminderLog(ctx)
+        log.markFired(listOf(r.key), now)
+        val pressed = ms("2026-12-18", 9, 52)
+        fun later(s: State, at: Long = pressed) = ReminderScheduler(ctx) { at }.reschedule(s).today()
+        ReminderActions.snooze(log, r, pressed, zone)
+        val again = later(st).single()
+        assertEquals(ms("2026-12-18", 10, 2), again.atMs)
+        assertEquals("Started at 10 AM", again.body)
+        // snoozed once more: only the new one is left
+        ReminderActions.snooze(log, again, ms("2026-12-18", 10, 3), zone)
+        assertEquals(ms("2026-12-18", 10, 13), later(st, ms("2026-12-18", 10, 3)).single().atMs)
+        // done in Lifora meanwhile: it does not come again
+        assertEquals(emptyList<Any>(), later(state(task("a", "10:00").copy(status = "done"))))
+        assertEquals(emptyList<Any>(), log.snoozed)
+    }
 }

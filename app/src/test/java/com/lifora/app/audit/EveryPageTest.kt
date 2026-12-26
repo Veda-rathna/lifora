@@ -1,5 +1,10 @@
 package com.lifora.app.audit
 
+import com.lifora.app.ui.login.LookStep
+import com.lifora.app.ui.login.LoginScreen
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
@@ -113,8 +118,11 @@ class EveryPageTest {
         val store = Harness.store(Sample.sampleState().let { s -> s.copy(tasks = s.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = s.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) }, true)
         val session = Harness.session()
         Harness.online()
-        rule.setContent { LiforaTheme { LockGate(session) { AppShell(session, Harness.user, store) } } }
-        rule.waitForIdle(); closeAll()
+        // the two pages before the app, then the app
+        var start by mutableStateOf("First start")
+        rule.setContent { LiforaTheme { when (start) { "First start" -> LoginScreen(session); LOOK_STEP -> LookStep(store); else -> LockGate(session) { AppShell(session, Harness.user, store) } } } }
+        for (p in listOf("First start", LOOK_STEP)) { rule.runOnUiThread { start = p }; rule.waitForIdle(); if (wanted(p)) look(p) }
+        rule.runOnUiThread { start = "" }; rule.waitForIdle(); closeAll()
         bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         if (wanted("Home")) look("Home")
         if (wanted("Add")) step("Add") {
@@ -137,17 +145,21 @@ class EveryPageTest {
         if (wanted("Asset page")) step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
     }
 
+    /** The last section tab, which opens the ones that have no room. */
+    private val MORE = listOf("More sections", "All money pages")
+
+    private val LOOK_STEP = "First start, the look"
     private fun wanted(name: String) = ONLY == null || ONLY.any { name.contains(it, ignoreCase = true) }
 
     /** One place: all its sections, the two sides some of them have, and what its add button opens. */
     private fun page(name: String, open: () -> Unit) {
-        val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && "More sections" !in names(it) && names(it).none { n -> n in bar } }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
-        if (exists(named("More sections"))) { tap(named("More sections")); sections += choices(); closeAll() }
+        val sections = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && names(it).none { n -> n in MORE } && names(it).none { n -> n in bar } }.map { it.config[SemanticsProperties.Text].first().text }.toMutableList()
+        for (m in MORE) if (exists(named(m))) { tap(named(m)); sections += choices(); closeAll() }
         if (sections.isEmpty()) { look(name); adds(name); rows(name, open) }
         val eye = SemanticsMatcher("the eye") { n -> names(n).any { it.startsWith("Show hidden") } } and hasClickAction()
         if (exists(eye)) step("$name hidden") { tap(eye); look("$name hidden"); back() }
         for (s in sections.distinct()) step("$name $s") {
-            fun go() { val direct = isTab and hasText(s); if (exists(direct)) tap(direct) else { tap(named("More sections")); tap(inDialog(hasText(s, substring = true) and hasClickAction())) } }
+            fun go() { val direct = isTab and hasText(s); if (exists(direct)) tap(direct) else { tap(named(MORE.first { exists(named(it)) })); tap(inDialog(hasText(s, substring = true) and hasClickAction())) } }
             go()
             look("$name $s")
             adds("$name $s")

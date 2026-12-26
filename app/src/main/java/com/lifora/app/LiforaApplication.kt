@@ -19,6 +19,7 @@ class LiforaApplication : Application() {
         com.lifora.app.ui.theme.Appearance.load(prefs)
         com.lifora.app.ui.shell.AppLock.load(prefs)
         session = Session(this)
+        com.lifora.app.ui.login.Setup.begin(prefs, session)
         inbox = LaunchInbox(this)
         // reminder alarms follow the data, also when the process was started by the phone (boot, alarm)
         com.lifora.app.notify.NotifyRuntime.start(this, session)

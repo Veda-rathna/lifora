@@ -87,8 +87,8 @@ fun TradingView() {
             EmptyState(tip.title, TRADING_TEXT, tip.example, tip.actionLabel, { adding = true }, tipIcon(tip.icon))
         } else {
             val stats = listOfNotNull(
-                if (s.closedCount > 0) StatItem("Booked profit", signed(s.realized, cur), "${s.closedCount} closed trade${if (s.closedCount == 1) "" else "s"}", if (s.realized != 0.0) tone(s.realized) else Color.Unspecified) else null,
-                if (s.openCount > 0) StatItem("On paper", signed(s.unrealized, cur),
+                if (s.closedCount > 0) StatItem("Closed trades", signed(s.realized, cur), "${s.closedCount} trade${if (s.closedCount == 1) "" else "s"}, ${if (s.realized < 0) "loss" else "profit"} so far", if (s.realized != 0.0) tone(s.realized) else Color.Unspecified) else null,
+                if (s.openCount > 0) StatItem("Open trades", signed(s.unrealized, cur),
                     "${fmtMoney(s.openInvested, cur)} invested" + (if (s.unpriced > 0) " \u00B7 ${s.unpriced} without a price" else ""),
                     if (s.unrealized != 0.0) tone(s.unrealized) else Color.Unspecified) else null,
                 if (s.closedCount > 0) StatItem("Win rate", "${Math.round(s.winRate * 100)}%", "${s.wins} won, ${s.losses} lost") else null,
@@ -105,7 +105,7 @@ fun TradingView() {
                 val bars: @Composable (Modifier) -> Unit = { m ->
                     MoreCard(m) {
                         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                            SubTitle("Booked profit by month")
+                            SubTitle("Profit of closed trades by month")
                             FixedWords { MonthBars(s.byMonth, cur) }
                         }
                     }

@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -130,7 +132,7 @@ class TapThroughTest {
         val direct = isTab and hasText(label)
         if (exists(direct)) tap(direct)
         else {
-            tap(cd("More sections"))
+            tap(if (exists(cd("All money pages"))) cd("All money pages") else cd("More sections"))
             assertTrue("More sections did not open", dialogs() > 0)
             tap(inDialog(hasText(label, substring = true) and hasClickAction()))
         }
@@ -215,7 +217,7 @@ class TapThroughTest {
         // tab, then its two sections when it has a switch; all 14 sections of the web are here, and Repeating
         val adds = listOf(
             "Overview" to listOf(null to "Add to Money"), "Expenses" to listOf("Expenses" to "Add expense", "Report" to "Add expense"),
-            "Bills" to listOf("Bills" to "New bill", "Repeating" to "New repeating expense", "Subscriptions" to "New subscription"), "Budgets" to listOf(null to "New budget"),
+            "Bills" to listOf("Upcoming" to "New bill", "Repeating" to "New repeating expense", "Subscriptions" to "New subscription"), "Budgets" to listOf(null to "New budget"),
             "Income" to listOf("Income" to "Add income", "Received" to "Add received money"), "Accounts" to listOf("Accounts" to "New account", "Net worth" to "New account"),
             "Savings" to listOf(null to "New savings goal"), "Shared" to listOf("Owed" to "Add money owed", "Groups" to "New group"), "Trading" to listOf(null to "New trade"),
         )
@@ -246,7 +248,7 @@ class TapThroughTest {
 
     @Test fun `every Add menu item opens its form and Close closes it`() {
         start()
-        for (item in listOf("Expense", "Income", "Received money", "Task or bill", "Asset", "Subscription", "Import schedule", "From template")) {
+        for (item in listOf("Task", "Expense", "Bill", "Income", "Received money", "Subscription", "Habit", "Goal", "Renewal", "Asset", "From template", "Import schedule")) {
             goTab("Home")
             tap(cd("Add"))
             assertTrue("Add menu did not open", dialogs() > 0)
@@ -334,12 +336,20 @@ class TapThroughTest {
         start(); goTab("Money")
         goSection("Bills"); tickAndUndo("Bills", Regex("Mark .* paid"))
         switchTo("Repeating"); tickAndUndo("Repeating", Regex("Mark .* paid"))
-        switchTo("Subscriptions"); tickAndUndo("Subscriptions", Regex("Mark .* paid"))
+        // the circle stands beside a subscription only in the week it is due
+        switchTo("Subscriptions")
+        val sub = state.subscriptions.first { !it.isExpense && it.status == "active" }
+        fun due(date: String) { rule.runOnUiThread { store.update { st -> st.copy(subscriptions = st.subscriptions.map { if (it.id == sub.id) it.copy(nextRenewal = date, autopay = null) else it }) } }; rule.waitForIdle() }
+        due("2027-03-01"); assertTrue("a circle months before the date", !exists(cd("Mark ${sub.name} paid")))
+        due("2026-12-22"); tickAndUndo("Subscriptions", Regex("Mark .* paid"))
         goSection("Income"); tickAndUndo("Income", Regex("Mark .* received"))
     }
 
     @Test fun `the page stays put when the connection goes and comes back`() {
-        Harness.online(); start(synced = false)
+        Harness.online()
+        // a new installation has its first look written down and passes it on as soon as the data is in Drive, which would be one more thing to save here
+        com.lifora.app.ui.shell.UiPrefs(rule.activity).set("look", null)
+        start(synced = false)
         fun status(s: com.lifora.app.data.SyncStatus, waiting: Int) {
             fun <T> set(name: String, v: T) { @Suppress("UNCHECKED_CAST") (com.lifora.app.data.StateStore::class.java.getDeclaredField(name).apply { isAccessible = true }.get(store) as kotlinx.coroutines.flow.MutableStateFlow<T>).value = v }
             rule.runOnUiThread { set("_pending", waiting); set("_status", s) }
@@ -404,9 +414,68 @@ class TapThroughTest {
         assertEquals(rule.id, state.manualExpenses.single { e -> before.manualExpenses.none { it.id == e.id } }.repeatId)
     }
 
+    private fun type(i: Int, text: String) { rule.onAllNodes(inDialog(hasSetTextAction()))[i].performTextReplacement(text); rule.waitForIdle() }
+
+    @Test fun `a bill comes once or again`() {
+        start(); goTab("Money"); goSection("Bills")
+        val before = state
+        tap(cd("New bill")); type(0, "Property tax"); type(1, "2400")
+        tap(inDialog(hasText("Once") and hasClickAction())); tap(inDialog(button("Save")))
+        assertEquals(0, dialogs())
+        val once = state.tasks.single { t -> before.tasks.none { it.id == t.id } }
+        assertEquals(2400.0, once.amount!!, 0.0); assertEquals(null, once.recurrence); assertEquals(before.subscriptions.size, state.subscriptions.size)
+        // it opens as a bill, with its amount in sight
+        tap(hasText("Property tax") and hasClickAction()); assertTrue(exists(inDialog(hasText("Edit bill"))))
+        type(1, "2500"); tap(inDialog(button("Save")))
+        assertEquals(2500.0, state.tasks.single { it.id == once.id }.amount!!, 0.0)
+
+        tap(cd("New bill")); type(0, "Water"); type(1, "300"); tap(inDialog(button("Save")))
+        val again = state.subscriptions.single { s -> before.subscriptions.none { it.id == s.id } }
+        assertTrue(again.isExpense && again.autopay != true); assertEquals("Water", again.name)
+    }
+
+    @Test fun `income that repeats is not received until the person says so`() {
+        start(); goTab("Money"); goSection("Income")
+        val had = state.incomes.map { it.id }
+        tap(cd("Add income")); type(1, "45000"); tap(inDialog(button("Save")))
+        assertTrue(state.incomes.single { it.id !in had }.receipts.isEmpty())
+        val two = state.incomes.map { it.id }
+        tap(cd("Add income")); type(1, "700"); tap(inDialog(hasText("Repeats") and hasClickAction())); tap(inDialog(button("Save")))
+        assertEquals(700.0, state.incomes.single { it.id !in two }.receipts.single().amount, 0.0)
+    }
+
+    @Test fun `an expense in a group gets its own category`() {
+        start(); goTab("Money"); goSection("Shared"); switchTo("Groups")
+        val g = state.groups.first { it.members.size > 1 }
+        tap(hasText(g.name) and hasClickAction())
+        rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Snacks"); rule.onAllNodes(hasSetTextAction())[1].performTextReplacement("80"); rule.waitForIdle()
+        tap(SemanticsMatcher("the category") { n -> n.descriptions.any { it.startsWith("Category: ") } } and hasClickAction())
+        tap(inDialog(hasText("Shopping") and hasClickAction())); tap(button("Add"))
+        val x = state.groups.first { it.id == g.id }.expenses.last()
+        assertEquals("Snacks" to "shopping", x.title to x.categoryId)
+        // and it can be changed
+        tap(hasText("Snacks") and hasClickAction()); tap(inDialog(hasContentDescription("Category: Shopping"))); tap(inDialog(hasText("Health") and hasClickAction())); tap(inDialog(button("Save")))
+        assertEquals("health", state.groups.first { it.id == g.id }.expenses.last().categoryId)
+    }
+
+    @Test fun `the person chooses what the pie chart shows`() {
+        start(); goTab("Money"); goSection("Expenses")
+        tap(cd("Choose categories")); tap(inDialog(hasText("My choice") and hasClickAction()))
+        val box = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
+        assertEquals(5, rule.onAllNodes(inDialog(box and isOn())).fetchSemanticsNodes().size)
+        // five are chosen: no sixth until one goes
+        val first = rule.onAllNodes(inDialog(box and isOn())).onFirst().fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+        assertTrue(rule.onAllNodes(inDialog(box and isOff())).fetchSemanticsNodes().all { it.config.contains(SemanticsProperties.Disabled) })
+        tap(inDialog(box and hasText(first))); tap(inDialog(button("Save")))
+        val chosen = state.settings.chartCategories!!
+        assertEquals(4, chosen.size); assertTrue(state.categories.first { it.name == first }.id !in chosen)
+        tap(cd("Choose categories")); tap(inDialog(hasText("The largest") and hasClickAction())); tap(inDialog(button("Save")))
+        assertEquals(null, state.settings.chartCategories)
+    }
+
     @Test fun `the plus on Money adds everything that moves money`() {
         start(); goTab("Money")
-        for (item in listOf("Expense", "Income", "Received money", "Transfer", "Subscription", "Account")) {
+        for (item in listOf("Expense", "Bill", "Income", "Received money", "Subscription", "Transfer", "Budget", "Account")) {
             tap(cd("Add to Money")); tap(inDialog(button(item)))
             assertTrue("$item opened nothing", dialogs() > 0)
             back(); closeAll()
@@ -486,7 +555,7 @@ class TapThroughTest {
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Finish early", "Use my real task lengths"),
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
             "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate asset values"),
-            "How to use Lifora" to listOf("Quick guide", "Under More", "Good to know"),
+            "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill", "First steps"),
             "Widgets and voice" to listOf("Home screen widgets", "Quick Settings buttons", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )
