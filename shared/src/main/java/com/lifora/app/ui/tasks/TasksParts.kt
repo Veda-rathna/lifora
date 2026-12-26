@@ -120,7 +120,7 @@ internal fun tipIcon(name: String): ImageVector = when (name) {
 @Composable
 internal fun TipEmpty(key: String, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val tip = Tips.TIPS.getValue(key)
-    EmptyState(tip.title, tip.text, null, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
+    EmptyState(tip.title, tip.text, tip.example, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
 }
 
 /** The empty place of a task list tab. Only Active offers a new task. */

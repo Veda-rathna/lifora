@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.ui.settings.CurrencyField
 import com.lifora.app.domain.Guide
 import com.lifora.app.domain.Sample
-import com.lifora.app.model.State
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
@@ -83,8 +82,6 @@ fun GuideHost() {
     val show = ready && !GuideLauncher.hidden && (GuideLauncher.asked || Guide.shouldShowGuide(state)) && state.settings.guideDone != true
     if (show) GuideSheet(onClose = { GuideLauncher.hidden = true; GuideLauncher.asked = false })
 }
-
-private fun count(s: State) = s.tasks.size + s.assets.size + s.subscriptions.size + s.incomes.size + s.manualExpenses.size
 
 /** The guide itself, drawn from the saved step (`settings.guideStep`). Shown by [GuideHost]. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -135,6 +132,7 @@ internal fun GuideSheet(onClose: () -> Unit) {
                                 if (Guide.isEmptyAccount(state)) SecondaryButton("Try with sample data", { trySample() })
                                 PrimaryButton("Start fresh", { go(1) })
                             }
+                            if (Guide.isEmptyAccount(state)) Text("Sample data shows you a filled Lifora. You can remove it later in Settings, under Backup and export.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                         }
                         1 -> Areas()
                         2 -> First(onNext = { go(3) })
@@ -173,7 +171,7 @@ private fun ColumnScope.Areas() {
         s.copy(settings = s.settings.copy(areas = if (id in a) a - id else a + id))
     }
     Heading("What do you want to track?")
-    Text("Pick any, you can use everything later.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+    Text("Home shows what you pick first. You can use everything, whatever you choose.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         for (a in Guide.AREAS) {
             val sel = a.id in on
@@ -189,8 +187,8 @@ private fun ColumnScope.Areas() {
 @Composable
 private fun ColumnScope.First(onNext: () -> Unit) {
     val state = appState()
-    val base = remember { count(state) }
-    val n = count(state)
+    val base = remember { Guide.entries(state) }
+    val n = Guide.entries(state)
     LaunchedEffect(n) { if (n > base) onNext() }
     Heading("Add your first thing")
     Text("Type it in plain words, like Gym 6am daily.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)

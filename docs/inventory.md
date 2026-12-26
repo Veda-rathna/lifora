@@ -1067,12 +1067,12 @@ Reached: header bell (badge = unread visible count), `?tab=notifications`, legac
 
 ## 10. First-run guide and sample data (`src/Guide.tsx`, `src/lib/guide.ts`, `src/lib/sample.ts`)
 
-Shown (full-screen sheet, aria "Quick guide") when `shouldShowGuide(state)`: not `guideDone`, and (`guideStep ≥ 1` or (empty account and not `onboarded`)). Empty account = no tasks, assets, subscriptions, incomes. Also opened by Settings "Show guide" (event `lifora:guide`). Current step persisted in `settings.guideStep` (0–3). Back button steps back through the guide.
+Shown (full-screen sheet, aria "Quick guide") when `shouldShowGuide(state)`: not `guideDone`, and (`guideStep ≥ 1` or (empty account and not `onboarded`)). Empty account = no tasks, assets, subscriptions, incomes (in the app: nothing added of any kind). Also opened by Settings "Show guide" (event `lifora:guide`). Current step persisted in `settings.guideStep` (0–3). Back button steps back through the guide.
 Top: 4 progress dots (aria "Step n of 4"), link "Skip" → guideDone=true, close.
 Bottom nav: "Back" (step>0); "Next" (steps 1–2); "Done" (step 3 → guideDone=true).
 
 - **Step 0** "Welcome to Lifora" / "Tasks, bills, habits, money and renewals in one place. Lifora reminds you before things are due."
-  - "Try with sample data" (only when account is empty) → `replace(sampleState())` with guideDone=false, guideStep=1. **This is the only sample-data entry point.**
+  - "Try with sample data" (only when account is empty) → `replace(sampleState())` with guideDone=false, guideStep=1. **This is the only sample-data entry point.** The app also has Settings > Backup and export > "Remove sample data".
   - "Start fresh" → step 1.
 - **Step 1** "What do you want to keep track of?" / "Pick any. Nothing is hidden, you can use everything later." Checkbox cards (toggle ids in `settings.areas`, used by Home to order shelves via `areaPicked`):
   Tasks and bills — "Rent, EMI, chores, reminders"; Money — "Spending, salary, budgets, savings"; Habits — "Gym, reading, water, walks"; Vehicles and home — "Bike service, insurance, PUC"; Goals — "Ooty trip, emergency fund".
@@ -1268,7 +1268,7 @@ Most modules are pure TypeScript and should be ported 1:1 to a Kotlin `domain` p
 - **finance.ts** — income, budgets and period maths. `periodRange, shiftRange, inRange, spentIn, incomeIn, receivedIn, budgetInfo, paceOver, suggestBudgets, budgetHint, receiveIncome, monthlyIncome, expectedIncome, monthsBack`
 - **focus.ts** — Pomodoro timer as pure persisted state. `ROUNDS, lengthMs, newTimer, remaining, start, pause, ranSoFar, advance, fmtClock, fmtDuration, minutesByTask, focusToday`
 - **goals.ts** — goal progress from money, steps and habits. `HABIT_WINDOW, stepDone, goalProgress`
-- **guide.ts** — when the first-run guide shows; guide areas. `AREAS, isEmptyAccount, shouldShowGuide, areaPicked`
+- **guide.ts** — when the first-run guide shows; guide areas. `AREAS, isEmptyAccount, shouldShowGuide, areaPicked` (in the app `entries` and `homeOrder` instead of `areaPicked`)
 - **habits.ts** — habit done rules, streaks, heatmap. `plannedOn, countOn, doneOn, checkIn, streak, heatmap, habitRate`
 - **inbox.ts** — inbox and task list tabs. `TASK_TABS, listFor, inboxCount, waitingCount, sortToDate, setArea, sortToSomeday, doneSorting, bringBack, isUndatedCapture, waitingLine`
 - **inputs.ts** — parse/format for time, duration, date, amount inputs (lakh/crore). `hmToMin, minToHm, formatTime, parseTimeText, formatDuration, shortDuration, parseDurationText, isoOf, dateOf, addDaysIso, formatDate, parseDateText, monthGrid, parseAmountText, groupAmount, currencySymbol`

@@ -3,6 +3,7 @@ package com.lifora.app.ui.components
 import androidx.compose.ui.semantics.heading
 import com.lifora.app.ui.theme.cardFace
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +100,23 @@ fun EmptyState(title: String, body: String? = null, example: String? = null, act
             if (icon != null) Icon(icon, null, tint = Lc.muted, modifier = Modifier.size(28.dp))
             Text(title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
             if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.Center)
+            if (example != null) ExampleRow(example)
             if (actionLabel != null && onAction != null) { Spacer(Modifier.size(Space.xs)); PrimaryButton(actionLabel, onAction) }
+        }
+    }
+}
+
+/** What a row of this page could say, paler than a real one and not to be pressed. */
+@Composable
+private fun ExampleRow(text: String) {
+    Row(
+        Modifier.padding(top = Space.xs).widthIn(max = 420.dp).fillMaxWidth().clip(Corners.Box).background(Lc.field).semantics(mergeDescendants = true) {}.padding(horizontal = Space.md, vertical = Space.sm + 2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+    ) {
+        Box(Modifier.size(18.dp).border(1.5.dp, Lc.line2, CircleShape))
+        Column(Modifier.weight(1f)) {
+            Text("For example", style = MaterialTheme.typography.labelSmall, color = Lc.quiet)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = Lc.quiet)
         }
     }
 }

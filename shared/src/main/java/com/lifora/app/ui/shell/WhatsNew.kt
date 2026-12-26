@@ -24,6 +24,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassForm
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.settings.NEWS
 import com.lifora.app.ui.settings.SPage
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -65,7 +66,7 @@ fun WhatsNewHost() {
         snapshotFlow { !AppLock.locked && Updates.forms == 0 && app.add == null && app.modal == null }.first { it }
         WhatsNew.open = news
     }
-    if (WhatsNew.open.isNotEmpty()) WhatsNewSheet(WhatsNew.open, onAll = { app.go(Tab.SETTINGS, SPage.NEWS.key) }) { WhatsNew.open = emptyList(); WhatsNew.seen(app.prefs) }
+    if (WhatsNew.open.isNotEmpty()) WhatsNewSheet(WhatsNew.open, onAll = { app.go(Tab.SETTINGS, "${SPage.ABOUT.key}:$NEWS") }) { WhatsNew.open = emptyList(); WhatsNew.seen(app.prefs) }
 }
 
 /** "Version 3.12.0, 26 Dec 2026" */

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,18 +33,25 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.data.ApiError
 import com.lifora.app.data.Session
 import com.lifora.app.platform.platformContext
+import com.lifora.app.platform.rememberFilePicker
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassPanel
 import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.isWide
+import com.lifora.app.ui.settings.BackupError
+import com.lifora.app.ui.settings.BackupFile
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.shell.WhatsNew
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaLogo
 import com.lifora.app.ui.theme.Space
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** The first screen: keep the data in the person's own Google Drive, or on this phone only. There is no Lifora account. */
+/** The first screen: what Lifora is, and where the data is or shall be: in the person's own Google Drive, on this phone only, or in a backup file. There is no Lifora account. */
 @Composable
 fun LoginScreen(session: Session, problem: String? = null) {
     var error by rememberSaveable { mutableStateOf(problem) }
@@ -51,6 +59,17 @@ fun LoginScreen(session: Session, problem: String? = null) {
     val ctx = platformContext
     LaunchedEffect(Unit) { WhatsNew.firstStart(UiPrefs(ctx)) }
     val google = rememberGoogleConnect(session) { e -> error = e?.takeIf { it.status != ApiError.CANCELLED }?.message }
+    val scope = rememberCoroutineScope()
+    val pick = rememberFilePicker(listOf("application/json", "text/plain", "application/octet-stream")) { files ->
+        files.firstOrNull()?.let { f ->
+            scope.launch {
+                try {
+                    val text = withContext(Dispatchers.IO) { runCatching { f.bytes().toString(Charsets.UTF_8) }.getOrNull() } ?: throw BackupError("The file could not be read.")
+                    session.startFromBackup(BackupFile.readRaw(text))
+                } catch (e: BackupError) { error = e.message }
+            }
+        }
+    }
     val choices: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
             Text("Keep your data in your Google Drive", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -64,13 +83,20 @@ fun LoginScreen(session: Session, problem: String? = null) {
                 GhostButton("Use without Google", { session.startOnPhone() }, Modifier.fillMaxWidth(), enabled = !google.busy)
             }
             Text("Without Google, your data stays on this $DEVICE only. You can connect later in Settings.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
+            Column(Modifier.fillMaxWidth().padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text("Do you have a backup?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text("If your data is in Google Drive, continue with Google and it comes back. If you downloaded a backup file, open it here.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+                SecondaryButton("Open backup file", { error = null; pick() }, Modifier.fillMaxWidth(), enabled = !google.busy)
+            }
         }
     }
     Box(Modifier.fillMaxSize().ambient(Lc)) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(LiforaLogo, null, Modifier.size(56.dp), tint = Lc.ink)
-            Text("Lifora", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md, bottom = Space.xxl))
+            Text("Lifora", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md))
+            // before anything is asked: what this is
+            Text("Your tasks, bills, habits and money in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl), style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, textAlign = TextAlign.Center)
             // a panel only where there is room around it
             Box(Modifier.widthIn(max = 420.dp).fillMaxWidth()) { if (isWide()) GlassPanel { Box(Modifier.padding(Space.xl)) { choices() } } else choices() }
         }

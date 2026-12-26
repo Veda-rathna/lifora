@@ -324,6 +324,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val guideDone: Boolean? = null,
     val guideStep: JInt? = null,
     val areas: List<String>? = null,
+    /** The ids of what "Try with sample data" added, so it can be taken away without touching the person's own entries (domain/Sample.kt). */
+    val sampleIds: List<String>? = null,
     val voiceLang: String? = null,
     val briefMoney: Boolean? = null,
     val lastExport: String? = null,

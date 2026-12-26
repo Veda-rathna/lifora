@@ -21,7 +21,7 @@ class ReleaseNote(val date: String, val android: String? = null, val computer: S
 class VersionNews(val version: String, val date: String, val things: List<NewThing>)
 
 /**
- * What is new in each version, shown once after an update and in Settings > What's new (ui/shell/WhatsNew.kt). It is part of the app, so it needs no connection.
+ * What is new in each version, shown once after an update and in Settings > About and updates (ui/shell/WhatsNew.kt). It is part of the app, so it needs no connection.
  * A new version number needs its notes here, at the top: WhatsNewTest fails without them.
  */
 object ReleaseNotes {
@@ -48,7 +48,7 @@ object ReleaseNotes {
             NewThing("Focus timer with the wheel", "Scroll down for more time, up for less.", C),
             NewThing("Settings without repeats", "In a wide window every page of Settings stands once, in the list at the left.", C),
             NewThing("Quick with years of data", "Changes are saved in the background, so the screen does not wait for them."),
-            NewThing("News after every update", "Lifora tells you once what changed. All versions are in Settings > What's new."),
+            NewThing("News after every update", "Lifora tells you once what changed. All versions are in Settings > About and updates."),
         )),
         ReleaseNote("2026-12-26", "3.12.0", "1.10.0", "1.7.0", listOf(
             NewThing("Three themes", "Glass, Flat and Lines, in any colour, plain or as a gradient. They are in Settings > Themes and colours."),

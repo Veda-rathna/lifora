@@ -21,6 +21,8 @@ import com.lifora.app.platform.SwiftParts
 import com.lifora.app.platform.window
 import com.lifora.app.ui.components.blurredByPopups
 import com.lifora.app.ui.login.LoginScreen
+import com.lifora.app.ui.login.Setup
+import com.lifora.app.ui.login.SetupGate
 import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.LockGate
@@ -41,6 +43,7 @@ class LiforaMain(swift: SwiftParts?, private val ctx: PlatformContext = Platform
     init {
         val prefs = UiPrefs(ctx)
         Appearance.load(prefs)
+        Setup.begin(prefs, session)
         AppLock.load(prefs)
         LockWatch.start()
         PhoneNotes.start(ctx, session)
@@ -80,7 +83,7 @@ fun Root(session: Session) {
     val auth by session.auth.collectAsState()
     Box(Modifier.fillMaxSize().blurredByPopups().background(Lc.bg)) {
         when (val a = auth) {
-            is Session.Auth.SignedIn -> LockGate(session) { AppShell(session, a.user, a.store) }
+            is Session.Auth.SignedIn -> LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store) } }
             Session.Auth.SignedOut -> LoginScreen(session)
         }
     }

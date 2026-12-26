@@ -53,6 +53,8 @@ import com.lifora.app.platform.SystemShade
 import com.lifora.app.platform.mainFrame
 import com.lifora.app.platform.prefs
 import com.lifora.app.ui.login.LoginScreen
+import com.lifora.app.ui.login.Setup
+import com.lifora.app.ui.login.SetupGate
 import com.lifora.app.ui.settings.KEEP_RUNNING
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppLock
@@ -60,6 +62,7 @@ import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.LockGate
 import com.lifora.app.ui.shell.LockWatch
 import com.lifora.app.ui.shell.ShellHandle
+import com.lifora.app.ui.shell.SideMenu
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.shell.handleShortcut
 import com.lifora.app.ui.theme.Appearance
@@ -103,7 +106,7 @@ fun main(args: Array<String>) {
     application(exitProcessOnExit = true) {
         // also when the computer is shut down with Lifora open
         val session = remember { Session(ctx).also { s -> Runtime.getRuntime().addShutdownHook(Thread { s.finishWriting() }) } }
-        val prefs = remember { UiPrefs(ctx).also { Zoom.load(it); Appearance.load(it); AppLock.load(it); if (Appearance.shade == Shade.AUTO) SystemShade.ask() } }
+        val prefs = remember { UiPrefs(ctx).also { Zoom.load(it); Appearance.load(it); if (Setup.begin(it, session)) SideMenu.startOpen(it); AppLock.load(it); if (Appearance.shade == Shade.AUTO) SystemShade.ask() } }
         val scope = rememberCoroutineScope()
         val handle = remember { ShellHandle() }
         val back = remember { BackStack() }
@@ -238,7 +241,7 @@ fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }
                 val auth by session.auth.collectAsState()
                 when (val a = auth) {
                     is Session.Auth.SignedOut -> LoginScreen(session)
-                    is Session.Auth.SignedIn -> androidx.compose.runtime.key(a.user.id) { LockGate(session) { AppShell(session, a.user, a.store, handle) } }
+                    is Session.Auth.SignedIn -> androidx.compose.runtime.key(a.user.id) { LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store, handle) } } }
                 }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides bar) { com.lifora.app.ui.shell.WindowBar(Modifier.align(Alignment.TopCenter)) }
             }
