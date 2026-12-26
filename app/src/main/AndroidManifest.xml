@@ -50,6 +50,11 @@
             </intent-filter>
             <!-- launcher shortcuts (res/xml/shortcuts.xml) -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- one of the buttons below was touched and held in Quick Settings -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- lifora://open?action=expense: launcher shortcuts and widgets -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -77,6 +82,27 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- buttons for the phone's Quick Settings (tile/Tiles.kt); only Android itself may bind them -->
+        <service android:name=".tile.AddTile" android:exported="true" android:icon="@drawable/w_ic_add" android:label="@string/t_add" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".tile.VoiceTile" android:exported="true" android:icon="@drawable/w_ic_mic" android:label="@string/t_voice" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".tile.ExpenseTile" android:exported="true" android:icon="@drawable/w_ic_receipt" android:label="@string/t_expense" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".tile.TaskTile" android:exported="true" android:icon="@drawable/w_ic_task" android:label="@string/t_task" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".tile.FocusTile" android:exported="true" android:icon="@drawable/w_ic_timer" android:label="@string/t_focus" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name=".tile.TodayTile" android:exported="true" android:icon="@drawable/w_ic_today" android:label="@string/t_today" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
 
         <!-- home screen widgets (widget/, docs/ARCHITECTURE.md "Home screen widgets") -->
         <receiver android:name=".widget.TodayWidget" android:exported="false" android:label="@string/w_today">

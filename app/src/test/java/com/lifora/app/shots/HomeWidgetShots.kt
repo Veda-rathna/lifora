@@ -110,6 +110,16 @@ class HomeWidgetShots {
         }
     }
 
+    /** Settings > Quick Settings buttons. */
+    @Test fun tilesList() {
+        for (d in listOf(Device.GALAXY_360, Device.FONT_LARGE_360)) Harness.shoot(d, "tile-settings") {
+            val nav = androidx.navigation.compose.rememberNavController()
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val app = androidx.compose.runtime.remember { com.lifora.app.ui.shell.AppController(Harness.session(), Harness.user, Harness.store(sample), nav, androidx.compose.material3.SnackbarHostState(), scope) }
+            androidx.compose.runtime.CompositionLocalProvider(com.lifora.app.ui.shell.LocalApp provides app, com.lifora.app.ui.add.LocalInlineSheets provides true) { com.lifora.app.ui.settings.TilesSheet {} }
+        }
+    }
+
     /** Five columns on a wide phone or tablet, and the full width of a five column home screen next to a taller size. */
     @Config(qualifiers = "w800dp-h1280dp-port-320dpi")
     @Test fun wide() { for (k in WidgetKind.entries) { val h = sizes.getValue(k).second; draw("home-widgets/wide-${k.name.lowercase()}", k, 480, if (h < 100) 88 else h + 60, input()) } }
