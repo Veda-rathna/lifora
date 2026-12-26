@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
@@ -20,7 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.platform.IS_COMPUTER
 
-/** The groups on the first page of Settings, in their order. The guide stands alone, its name says enough. */
+/** The groups on the first page of Settings, in their order. The guide and the news stand alone, their names say enough. */
 internal enum class SGroup(private val text: String?) {
     START(null), DAY("Your day"), LOOK("Look and money"), LISTS("Your lists"), SAFE("Privacy and data"), HERE("This");
 
@@ -33,6 +34,7 @@ internal enum class SGroup(private val text: String?) {
  */
 internal enum class SPage(val key: String, val label: String, val about: String, val icon: ImageVector, val group: SGroup, val words: String = "", private val computer: Boolean = false) {
     GUIDE("guide", "How to use Lifora", "What each page does", Icons.AutoMirrored.Outlined.HelpOutline, SGroup.START, "help learn start guide tips tutorial features"),
+    NEWS("news", "What's new", "What each update brought", Icons.Outlined.NewReleases, SGroup.START, "release notes changes changelog update versions history"),
     NOTIFY("notifications", "Notifications", "Reminders and summaries", Icons.Outlined.Notifications, SGroup.DAY, "reminders alerts sound"),
     PLANNING("planning", "Planning", "Hours, breaks and days off", Icons.Outlined.Schedule, SGroup.DAY, "work hours auto-plan schedule weekend"),
     GOOGLE_CALENDAR("google-calendar", "Google Calendar", "See your plans there too", Icons.Outlined.Event, SGroup.DAY, "sync connect gmail"),

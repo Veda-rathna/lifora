@@ -39,6 +39,8 @@ import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.shell.LockGate
 import com.lifora.app.ui.shell.Updates
+import com.lifora.app.ui.shell.WhatsNew
+import com.lifora.app.data.ReleaseNotes
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.ui.theme.contrast
@@ -164,6 +166,10 @@ class EveryPageTest {
     private fun settings() {
         look("Settings")
         for (p in SPage.shown) step("Settings ${p.label}") { tap(hasText(p.label) and hasClickAction()); look("Settings ${p.label}"); back() }
+        step("What's new, the pop-up") {
+            rule.runOnUiThread { WhatsNew.open = ReleaseNotes.of().take(2) }; rule.waitForIdle()
+            assertTrue("nothing opened", dialogs() > 0); look("What's new, the pop-up"); closeAll()
+        }
         step("Settings colour wheel") { tap(hasText(SPage.LOOK.label) and hasClickAction()); form("Settings colour wheel", named("Add a colour of your own")); back() }
         step("Settings hidden things") { tap(hasText(SPage.LOCK.label) and hasClickAction()); tap(hasText("Show them") and hasClickAction()); look("Settings hidden things"); back() }
         step("Locked") {

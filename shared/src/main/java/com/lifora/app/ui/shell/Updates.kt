@@ -146,7 +146,11 @@ object Updates {
         val prefs = UiPrefs(ctx)
         val went = prefs.get(WENT) ?: return
         prefs.set(WENT, null)
-        if (went == APP_VERSION) { said = "Lifora is now version $went"; Updater.clean(ctx) } else said = "The update was not installed. Press Update to try again."
+        if (went == APP_VERSION) {
+            // the release notes say it better, where they come up
+            if (WhatsNew.due(prefs).isEmpty()) said = "Lifora is now version $went"
+            Updater.clean(ctx)
+        } else said = "The update was not installed. Press Update to try again."
     }
 
     private const val AUTO = "update.auto"
