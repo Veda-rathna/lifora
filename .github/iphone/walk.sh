@@ -7,7 +7,7 @@ case $2 in
   pages) which=("-only-testing:$t/testPages") ;;
   rest) which=("-skip-testing:$t/testPages" "-skip-testing:$t/testLessMotion") ;;
   motion) which=("-only-testing:$t/testLessMotion"); xcrun simctl spawn "$ID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true ;;
-  island) which=("-only-testing:$t/testTimerOutside" -test-iterations "$ISLAND") ;;
+  island) which=("-only-testing:$t/testControls") ;;
   *) echo "no such walk: $2"; exit 2 ;;
 esac
 log=$RUNNER_TEMP/$2.log
