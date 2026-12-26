@@ -39,6 +39,16 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2026-12-26", "3.14.0", "1.12.0", "1.9.0", listOf(
+            NewThing("Nothing typed gets lost", "A form with something in it asks before it closes, and says what is missing while Save is off."),
+            NewThing("Undo after every delete", "Press Undo in the message at the bottom, and only what you deleted comes back."),
+            NewThing("Done and Snooze on reminders", "Finish a task or a bill from the notification itself, or let it come again later.", A + I),
+            NewThing("Quiet hours of your own", "Choose when Lifora stays silent, in Settings > Notifications."),
+            NewThing("A category for each group expense", "Food, travel and tickets of one trip count under their own names, and the group has a chart."),
+            NewThing("Your categories in the chart", "Choose up to five with the button beside the chart. The rest goes together as others."),
+            NewThing("Calmer and simpler", "Tiles no longer jump while you move them, a task has the same menu on every page, and a bill has one short form."),
+            NewThing("A friendlier first start", "A new installation asks for your backup, theme and colour before it opens."),
+        )),
         ReleaseNote("2026-12-26", "3.13.0", "1.11.0", "1.8.0", listOf(
             NewThing("Opens faster, takes less room", "The download is about a third smaller. On Windows it gets quicker from the second start on.", C),
             NewThing("Buttons in Quick Settings", "Add an expense or a task, speak, or start the focus timer from the panel at the top of the screen. Settings > Widgets and voice puts them there.", A),

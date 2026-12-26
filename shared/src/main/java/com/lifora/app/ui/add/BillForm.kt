@@ -53,6 +53,7 @@ fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) {
     var more by remember { mutableStateOf(false) }
     AddSheet(
         title = if (bill != null) "Edit bill" else "New bill", onClose = onClose, saveEnabled = s.name.isNotBlank() && s.amount > 0 && (bill != null || s.nextRenewal.isNotEmpty()),
+        missing = if (s.name.isBlank()) "Add a name" else if (s.amount <= 0) "Add an amount" else "Pick the due date",
         onSave = {
             if (again) {
                 val out = s.copy(name = s.name.trim(), anchorDay = Engine.anchorDayOf(s.nextRenewal))
@@ -67,9 +68,7 @@ fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) {
         onDelete = if (bill != null) ({
             app.scope.launch {
                 if (app.ask("Delete this bill?", ok = "Delete", danger = true)) {
-                    app.update { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != bill.id }, bill.id)) }
-                    app.dropFiles(bill.attachments)
-                    app.toast("Bill deleted"); onClose()
+                    app.delete("Bill deleted", bill.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != bill.id }, bill.id)) }; onClose()
                 }
             }
         }) else null,

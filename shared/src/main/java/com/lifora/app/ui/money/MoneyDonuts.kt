@@ -99,7 +99,7 @@ internal fun ChartCategories(rows: List<Share>, state: State, onClose: () -> Uni
     var picked by remember { mutableStateOf(saved.ifEmpty { spent.mapNotNull { it.id }.filter { it in known }.take(Shares.CHOSEN) }) }
     // the order stays while the boxes are ticked: what costs most first, then the others as in Settings
     val list = remember(state.categories, spent) { state.categories.sortedBy { c -> spent.indexOfFirst { it.id == c.id }.let { if (it < 0) spent.size else it } } }
-    AddSheet("Categories in the chart", onClose, saveEnabled = !own || picked.isNotEmpty(), onSave = {
+    AddSheet("Categories in the chart", onClose, saveEnabled = !own || picked.isNotEmpty(), missing = "Tick a category", onSave = {
         app.update { st -> st.copy(settings = st.settings.copy(chartCategories = if (own) picked else null)) }
         app.toast("Chart changed"); onClose()
     }) {
