@@ -80,7 +80,7 @@ async function main() {
     'google-calendar-readme': talk('#3b6fdb', 'In Google<br>Calendar too', 'In a calendar of its own.<br>One button takes it all out.', ['../galaxy_360/google_calendar_off', '../galaxy_360/google_calendar_on']),
     'looks-readme': `<div class="panel" style="--glow:#6b5bdb;gap:22px;padding:64px 0 70px">${LOOKS.map(look).join('')}</div>`,
     'ai-assistants-readme': `<div class="panel" style="--glow:#b0603f;height:900px"><div class="side"><h2>Your AI<br>assistant,<br>your rules</h2><p>It plans in Lifora.<br>You choose what it sees,<br>and can undo its changes.</p></div>
-      <div class="desk" style="position:absolute;left:660px;top:90px;width:1090px"><img src="${data(path.join(out, 'ai-assistants.webp'), 'image/webp')}"></div></div>`,
+      <div class="desk" style="position:absolute;left:660px;top:90px;width:1090px"><img src="${data(path.join(deskShots, 'assistants.png'), 'image/png')}"></div></div>`,
     update: `<div class="panel" style="--glow:#2f8f6b;height:860px"><div class="side small"><h2>A new version<br>in one press</h2><p>Lifora downloads it, checks it<br>and installs it.</p></div>
       <div class="desk" style="position:absolute;left:890px;top:130px;width:850px"><img src="${data(path.join(deskShots, 'update-windows.png'), 'image/png')}"></div><div style="position:absolute;left:760px;top:60px">${phone('../galaxy_360/update_home', 335)}</div></div>`,
     hero: `<div class="panel hero" style="--glow:#4a55c9"><div class="words"><img src="${icon}"><h1>Lifora</h1><p>Tasks, bills, habits,<br>money and reminders<br>in one place.</p></div>
