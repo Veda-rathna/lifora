@@ -234,13 +234,16 @@ private fun TabLabel(label: String, count: Int?) {
 /**
  * Section tabs that never cut a label: as many as fit, then "More", which opens a list of all of them. The phone's back
  * button returns to the section the page opened on before leaving the page. With [icons], More shows only what has no tab, as tiles.
+ * [all]: the last tab is "All" and shows every section, under this title; for a page that would otherwise have a "More" right above the one in the bar.
  * [tight]: rather stand closer together than put the last ones under More.
  */
 @Composable
 fun <T> OverflowTabs(
     items: List<Pair<T, String>>, value: T, onChange: (T) -> Unit, modifier: Modifier = Modifier, counts: Map<T, Int> = emptyMap(),
-    tabletCap: Int = 5, wideCap: Int = 7, icons: Map<T, androidx.compose.ui.graphics.vector.ImageVector> = emptyMap(), tight: Boolean = false,
+    tabletCap: Int = 5, wideCap: Int = 7, icons: Map<T, androidx.compose.ui.graphics.vector.ImageVector> = emptyMap(), tight: Boolean = false, all: String? = null,
 ) {
+    val moreName = if (all != null) "All" else "More"
+    val moreTitle = all ?: "More sections"
     val start = androidx.compose.runtime.saveable.rememberSaveable { mutableListOf<Any?>(value) }
     BackHandler(enabled = value != start[0] && items.any { it.first == start[0] }) { @Suppress("UNCHECKED_CAST") onChange(start[0] as T) }
     val w = screen().screenWidthDp
@@ -252,9 +255,9 @@ fun <T> OverflowTabs(
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val gap = 0
         val widths = items.map { (v, label) -> subcompose("m-$label") { TabLabel(label, counts[v]) }.first().measure(loose).width }
-        val moreW = subcompose("mm") { TabLabel("More", null) }.first().measure(loose).width
+        val moreW = subcompose("mm") { TabLabel(moreName, null) }.first().measure(loose).width
         val avail = constraints.maxWidth - 8.dp.roundToPx()
-        val all = items.size
+        val count = items.size
         val activeIdx = items.indexOfFirst { it.first == value }
         fun fits(n: Int, withMore: Boolean): Boolean {
             val ws = widths.take(n).toMutableList()
@@ -264,27 +267,27 @@ fun <T> OverflowTabs(
         }
         // TabLabel leaves 12dp beside a label; TabRow can do with 8dp
         val closer = widths.sumOf { maxOf(it - 8.dp.roundToPx(), (TabMin * 5 / 6).roundToPx()) }
-        var n = if (cap >= all && (fits(all, false) || tight && closer <= avail)) all else {
-            var k = minOf(cap, all - 1)
+        var n = if (cap >= count && (fits(count, false) || tight && closer <= avail)) count else {
+            var k = minOf(cap, count - 1)
             while (k > 1 && !fits(k, true)) k--
             maxOf(1, k)
         }
-        n = minOf(n, all)
+        n = minOf(n, count)
         val shown = items.take(n).toMutableList()
         if (activeIdx >= n) shown[n - 1] = items[activeIdx]
         val hidden = items.filter { it !in shown }
         val placeables = subcompose("row") {
-            GlassTabs<Any?>(shown.map { it.first as Any? to it.second } + (if (hidden.isNotEmpty()) listOf(MORE_TAB to "More") else emptyList()), value,
-                { @Suppress("UNCHECKED_CAST") if (it == MORE_TAB) { behind = hidden; more = true } else onChange(it as T) }, Modifier.fillMaxWidth(), counts = counts.mapKeys { it.key as Any? }, stretch = true,
-                description = { if (it == MORE_TAB) "More sections" else null })
+            GlassTabs<Any?>(shown.map { it.first as Any? to it.second } + (if (hidden.isNotEmpty()) listOf(MORE_TAB to moreName) else emptyList()), value,
+                { @Suppress("UNCHECKED_CAST") if (it == MORE_TAB) { behind = if (all != null) items else hidden; more = true } else onChange(it as T) }, Modifier.fillMaxWidth(), counts = counts.mapKeys { it.key as Any? }, stretch = true,
+                description = { if (it == MORE_TAB) moreTitle else null })
         }.map { it.measure(constraints.copy(minHeight = 0)) }
         val h = placeables.maxOfOrNull { it.height } ?: 0
         layout(constraints.maxWidth, h) { placeables.forEach { it.placeRelative(0, 0) } }
     }
-    if (more && icons.isNotEmpty()) TileSheet("more-tabs", "More", behind.map { (v, label) -> Tile(label, icons.getValue(v)) { more = false; onChange(v) } }, { more = false })
+    if (more && icons.isNotEmpty()) TileSheet("more-tabs", all ?: "More", behind.map { (v, label) -> Tile(label, icons.getValue(v)) { more = false; onChange(v) } }, { more = false })
     else if (more) {
         val at = items.indexOfFirst { it.first == value }
-        OptionSheet("More sections", items.mapIndexed { i, (v, label) -> "$i" to (if ((counts[v] ?: 0) > 0) "$label  ${counts[v]}" else label) }, "$at", { more = false }) { more = false; onChange(items[it.toInt()].first) }
+        OptionSheet(moreTitle, items.mapIndexed { i, (v, label) -> "$i" to (if ((counts[v] ?: 0) > 0) "$label  ${counts[v]}" else label) }, "$at", { more = false }) { more = false; onChange(items[it.toInt()].first) }
     }
 }
 

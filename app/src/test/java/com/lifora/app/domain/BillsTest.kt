@@ -32,6 +32,16 @@ class BillsTest {
         Subscription(id = "s${n++}", name = name, amount = 700.0, cycleEvery = 1, cycleUnit = "month", nextRenewal = "2026-11-05", status = status, autopay = autopay, createdAt = "2026-01-01")
     private val monthly = Recurrence(1, "month", "schedule")
 
+    @Test fun aBillThatComesOnceIsATaskAndKeepsWhatElseTheTaskHas() {
+        val old = com.lifora.app.model.Task(id = "t", title = "Tax", dueDate = "2026-12-20", priority = "high", notes = "Receipt in the drawer", amount = 900.0)
+        val s = com.lifora.app.model.Subscription(id = "x", name = " Property tax ", amount = 1200.0, nextRenewal = "2026-12-28", categoryId = "home", accountId = "bank", autopay = false, reminders = listOf(3))
+        val out = Bills.once(old, s)
+        assertEquals(old.copy(title = "Property tax", amount = 1200.0, dueDate = "2026-12-28", categoryId = "home", accountId = "bank", reminders = listOf(3), pushes = out.pushes), out)
+        assertEquals("2026-12-20" to "2026-12-28", out.pushes!!.single().let { it.from to it.to })
+        assertEquals(null, Bills.once(old, s.copy(nextRenewal = "")).dueDate)
+        assertEquals("one time", Bills.bills(com.lifora.app.model.State(tasks = listOf(out))).single().cycle)
+    }
+
     @Test fun recordsAutopayRenewalsAndBillsThatCameDue() {
         var st = StateRules.emptyState().copy(
             subscriptions = listOf(sub(autopay = true), sub("Manual")),

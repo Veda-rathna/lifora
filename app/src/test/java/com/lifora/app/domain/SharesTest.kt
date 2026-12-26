@@ -7,6 +7,14 @@ import org.junit.Test
 class SharesTest {
     private fun rows(vararg n: Double) = n.mapIndexed { i, a -> Share("p$i", a) }
 
+    @Test fun theChosenOnesHaveASliceAndTheRestGoesTogether() {
+        val rows = (1..8).map { Shares.Share("c$it", it * 10.0, id = "c$it") }
+        val s = Shares.splitChosen(rows, listOf("c1", "c3", "gone"))
+        assertEquals(listOf("c3", "c1"), s.parts.map { it.name }); assertEquals(6, s.rest.size); assertEquals(320.0, s.restAmount, 0.0); assertEquals(100, s.percents.sum())
+        assertEquals(Shares.CHOSEN, Shares.splitChosen(rows, rows.map { it.id!! }).parts.size)
+        assertEquals(Shares.split(rows), Shares.splitChosen(rows, null)); assertEquals(Shares.split(rows), Shares.splitChosen(rows, emptyList()))
+    }
+
     @Test fun largestFirstAndNothingWithoutAnAmount() {
         val s = Shares.split(rows(10.0, 0.0, 30.0, -5.0))
         assertEquals(listOf(30.0, 10.0), s.parts.map { it.amount })

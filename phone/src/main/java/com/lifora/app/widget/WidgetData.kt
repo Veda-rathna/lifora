@@ -16,6 +16,7 @@ import com.lifora.app.domain.Item
 import com.lifora.app.domain.Ledger
 import com.lifora.app.domain.NetWorth
 import com.lifora.app.domain.ScheduleRules
+import com.lifora.app.domain.Shares
 import com.lifora.app.domain.TaskFlow
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
@@ -395,8 +396,11 @@ object WidgetData {
         val r = Bills.monthReport(st, ref.take(7))
         val by = r.byCat.filter { it.amount > 0 }
         val part = { n: Double -> if (hide) "${(n / r.spent * 100).roundToInt()}%" else whole(n, cur, false) }
-        val slices = by.take(if (by.size > MAX_SLICES) MAX_SLICES - 1 else MAX_SLICES).map { Slice(it.name, it.color, it.amount, part(it.amount)) }.toMutableList()
-        if (by.size > MAX_SLICES) by.drop(MAX_SLICES - 1).sumOf { it.amount }.let { slices += Slice("The rest", "#7f7f7f", it, part(it)) }
+        // the categories chosen for the charts in the app, or the largest ones
+        val chosen = st.settings.chartCategories?.take(Shares.CHOSEN)
+        val (own, rest) = if (!chosen.isNullOrEmpty()) by.partition { it.id in chosen } else if (by.size > MAX_SLICES) by.take(MAX_SLICES - 1) to by.drop(MAX_SLICES - 1) else by to emptyList()
+        val slices = own.map { Slice(it.name, it.color, it.amount, part(it.amount)) }.toMutableList()
+        if (rest.isNotEmpty()) rest.sumOf { it.amount }.let { slices += Slice("The rest", "#7f7f7f", it, part(it)) }
         val sub = if (r.avg3 > 0 && !hide) "Usual month ${whole(r.avg3, cur, false)}" else "This month"
         if (chart == "month") {
             val months = Finance.monthsBack(6, ref)

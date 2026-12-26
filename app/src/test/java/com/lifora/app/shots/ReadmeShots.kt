@@ -84,7 +84,7 @@ class ReadmeShots {
         val direct = isTab and hasText(section)
         if (rule.onAllNodes(direct).fetchSemanticsNodes().isNotEmpty()) tap(direct)
         else {
-            tap(hasContentDescription("More sections") and hasClickAction())
+            tap((hasContentDescription("More sections") or hasContentDescription("All money pages")) and hasClickAction())
             tap(hasText(section, substring = true) and hasClickAction() and hasAnyAncestor(isDialog()))
         }
         rule.mainClock.advanceTimeBy(3000) // the tab name in the bar folds away, sheets are gone
@@ -149,7 +149,7 @@ class ReadmeShots {
     @Test fun renewals() = place("renewals", "Renewals")
 
     @Test fun more() { openMore(); saveScreen("more") }
-    @Test fun moreInMoney() { open("money"); tap(hasContentDescription("More sections") and hasClickAction()); saveScreen("more-money") }
+    @Test fun moreInMoney() { open("money"); tap(hasContentDescription("All money pages") and hasClickAction()); saveScreen("more-money") }
     @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun moreLargeText() { openMore(); saveScreen("more-large-text") }
     @Test fun tasksLater() = page("tasks-later", "tasks", "Later")
     @Test fun tasksDone() = page("tasks-done", "tasks", "Done")

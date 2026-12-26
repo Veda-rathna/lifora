@@ -73,6 +73,9 @@ class FormShots {
     private fun shoot(name: String, content: @Composable () -> Unit) { for (d in DEVICES) Harness.shoot(d, name) { Host(content) } }
 
     @Test fun addMenu() = shoot("form_add_menu") { AddMenu({}, {}, {}) }
+    @Test fun addMoney() = shoot("form_add_money") { AddMenu({}, {}, {}, money = true) }
+    @Test fun billNew() = shoot("form_bill_new") { BillForm(null, {}) }
+    @Test fun billOnce() = shoot("form_bill_once") { BillForm(Task(id = "b1", title = "Property tax", dueDate = "2026-12-28", amount = 2400.0, categoryId = "bills"), {}) }
     @Test fun taskNew() = shoot("form_task_new") { TaskForm(null, {}) }
     @Test fun taskEdit() = shoot("form_task_edit") { TaskForm(FULL_TASK, {}) }
     @Test fun taskLength() = shoot("form_task_length") { TaskForm(Task(id = "t2", title = "Site visit", dueDate = "2026-12-18", dueTime = "15:00", durationMin = 100), {}) }

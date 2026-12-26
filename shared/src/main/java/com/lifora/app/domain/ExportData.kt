@@ -181,9 +181,9 @@ object ExportData {
         val groupRows = ArrayList<Map<String, Any?>>()
         for (g in st.groups) {
             val who = g.members.associate { it.id to if (it.id == Ledger.ME) "You" else it.name }
-            for (x in g.expenses) if (inR(x.date, range)) groupRows.add(linkedMapOf("group" to g.name, "date" to x.date, "title" to x.title, "amount" to x.amount, "paidBy" to (who[x.paidBy] ?: ""), "kind" to if (x.kind == "settle") "Settlement" else "Expense"))
+            for (x in g.expenses) if (inR(x.date, range)) groupRows.add(linkedMapOf("group" to g.name, "date" to x.date, "title" to x.title, "category" to (if (x.kind == "settle") "" else st.categories.find { it.id == g.categoryOf(x) }?.name ?: ""), "amount" to x.amount, "paidBy" to (who[x.paidBy] ?: ""), "kind" to if (x.kind == "settle") "Settlement" else "Expense"))
         }
-        add("Groups", listOf(col("group", "Group", "string", 22), col("date", "Date", "date", 13), col("title", "Title", "string", 28), col("amount", "Amount", "money", 12), col("paidBy", "Paid by", "string", 16), col("kind", "Kind", "string", 12)), groupRows)
+        add("Groups", listOf(col("group", "Group", "string", 22), col("date", "Date", "date", 13), col("title", "Title", "string", 28), col("category", "Category", "string", 20), col("amount", "Amount", "money", 12), col("paidBy", "Paid by", "string", 16), col("kind", "Kind", "string", 12)), groupRows)
 
         val marketLabel = mapOf("stocks" to "Stocks", "fno" to "F&O", "crypto" to "Crypto", "forex" to "Forex", "commodity" to "Commodity", "mf" to "Mutual funds", "other" to "Other")
         add("Trading", listOf(col("symbol", "Symbol", "string", 14), col("market", "Market", "string", 13), col("side", "Side", "string", 8), col("qty", "Quantity", "number", 10), col("entry", "Entry price", "money", 12), col("exit", "Exit price", "money", 12),

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.model.State
 import androidx.compose.material.icons.outlined.Add
 import com.lifora.app.domain.money
 import androidx.compose.foundation.rememberScrollState
@@ -60,6 +61,9 @@ import kotlinx.coroutines.launch
 internal fun memberName(g: ExpenseGroup, id: String): String = if (id == Ledger.ME) "You" else g.members.firstOrNull { it.id == id }?.name ?: "Someone"
 
 private val SPLIT_RE = Regex("[,\\n]")
+
+/** What an expense without a category of its own counts as. */
+internal fun usualCategory(state: State, g: ExpenseGroup): String = state.categories.find { it.id == g.categoryId }?.let { "Usual: ${it.name}" } ?: "No category"
 
 /** New or edit group: name, people, category, whether the share counts as spending. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -128,7 +132,8 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
                 for (n in suggestions) LChip("+ $n", false, { addMember(n) })
             }
         }
-        CategoryField(state, g.categoryId, { g = g.copy(categoryId = it) }, label = if (solo) "Category" else "Category for your share")
+        CategoryField(state, g.categoryId, { g = g.copy(categoryId = it) }, label = "Usual category")
+        Hint("Each expense can have its own. This one is for those without.")
         ToggleRow("Count as my spending", g.countMyShare, { g = g.copy(countMyShare = it) })
         if (group != null) ToggleRow("Finished (moves it to the finished list)", g.archived == true, { g = g.copy(archived = if (it) true else null) })
     }
@@ -139,7 +144,8 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
 @Composable
 internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start: GroupExpense?, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.money
+    val state = appState()
+    val cur = state.settings.money
     val scope = rememberCoroutineScope()
     val ids = group.members.map { it.id }
     var x by remember { mutableStateOf(expense ?: start ?: GroupExpense(Ids.uid(), Dates.today(), "", 0.0, Ledger.ME, "expense", among = ids)) }
@@ -157,7 +163,7 @@ internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start
         val out = if (settle) GroupExpense(x.id, x.date, x.title.trim().ifEmpty { "Payment" }, x.amount, x.paidBy, "settle", to = x.to)
         else GroupExpense(x.id, x.date, x.title.trim().ifEmpty { "Expense" }, x.amount, x.paidBy, "expense",
             among = if (exact) null else if (among.size == ids.size) null else among,
-            shares = if (exact) shares.filterValues { it > 0 } else null)
+            shares = if (exact) shares.filterValues { it > 0 } else null, categoryId = x.categoryId)
         app.update { st ->
             st.copy(groups = st.groups.map { gg ->
                 if (gg.id != group.id) gg
@@ -178,6 +184,7 @@ internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start
         })
         if (!settle) LTextField(x.title, { x = x.copy(title = it) }, label = "What", placeholder = "e.g. Dinner, petrol, room")
         AmountField(if (x.amount == 0.0) null else x.amount, { x = x.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur)
+        if (!settle && state.categories.isNotEmpty()) CategoryField(state, x.categoryId, { x = x.copy(categoryId = it) }, emptyLabel = usualCategory(state, group))
         DateField(x.date, { v -> if (v != null) x = x.copy(date = v) }, label = "Date", max = Dates.today())
         if (ids.size > 1) {
             val people = group.members.map { it.id to memberName(group, it.id) }

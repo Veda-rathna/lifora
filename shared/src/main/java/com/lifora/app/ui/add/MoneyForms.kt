@@ -133,7 +133,9 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
         )
     }
     var repeat by remember { mutableStateOf(if (income != null) (income.every ?: 0) != 0 else initial == null) }
-    var receivedNow by remember { mutableStateOf(income == null) }
+    // money that comes again is only set up; whether the first one is already here, the person says. Money that comes once is written down because it came
+    var already by remember { mutableStateOf(false) }
+    val receivedNow = income == null && (already || !repeat)
     var more by remember { mutableStateOf(false) }
     var recvDate by remember { mutableStateOf(today()) }
     val ok = i.name.trim().isNotEmpty() && i.amount > 0
@@ -171,8 +173,8 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
             DateField(i.nextDate, { i = i.copy(nextDate = it) }, label = "Next payment date", optional = true)
         }
         if (income == null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            ToggleRow("Already received on", receivedNow, { receivedNow = it })
-            if (receivedNow) DateField(recvDate, { v -> if (v != null) recvDate = v }, max = today())
+            if (repeat) ToggleRow("Already received", already, { already = it }, sub = if (already) "Counted as income on this day" else "Nothing is counted until you mark it received")
+            if (receivedNow) DateField(recvDate, { v -> if (v != null) recvDate = v }, label = "Received on", max = today())
         }
         if (income != null && income.receipts.isNotEmpty()) MoreDetails(more, { more = it }) {
             PaymentList("Received", income.receipts.take(24), cur)
