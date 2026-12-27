@@ -140,6 +140,8 @@ object PhoneNotes {
         center.delegate = listener
         tellButtons()
         look()
+        s.onGone = { out -> clear(if (out) null else seen()) }
+        scope.launch { s.emptied.collect { clear(seen()) } }
         scope.launch {
             s.auth.flatMapLatest { a -> if (a is Session.Auth.SignedIn) combine(a.store.seen, s.rings.changes) { st, _ -> st }.debounce(DEBOUNCE_MS) else flowOf(null) }.collect { plan(it) }
         }
@@ -159,7 +161,12 @@ object PhoneNotes {
     /** The iPhone's own question, shown once; after that it answers by itself. */
     fun ask(then: (Boolean) -> Unit) = center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge) { ok, _ -> look { then(ok) } }
 
-    fun planNow() { scope.launch { plan((session?.auth?.value as? Session.Auth.SignedIn)?.store?.seen?.value) } }
+    private fun seen() = (session?.auth?.value as? Session.Auth.SignedIn)?.store?.seen?.value
+
+    fun planNow() { scope.launch { plan(seen()) } }
+
+    /** The data is gone: so are its coming reminders and those the iPhone shows already. The focus timer looks after itself ([focus]). */
+    private fun clear(st: State?) { scope.launch { plan(st); center.removeAllDeliveredNotifications() } }
 
     /** Hands over the coming reminders in place of the ones from before. */
     private suspend fun plan(st: State?) {

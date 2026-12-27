@@ -369,6 +369,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
             app.scope.launch {
                 if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in Lifora is erased from this $DEVICE." else "Everything in Lifora is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The Lifora calendar in Google Calendar goes too.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
                     app.session.erase()
+                    app.focus.forget()
                     app.toast("All data erased")
                 }
             }
