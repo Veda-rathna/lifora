@@ -179,8 +179,16 @@ Lifora is not in the app stores yet, so your device asks once whether you trust 
 
 ### iPhone
 
-The iPhone app is an early version. Apple lets you install it from a computer with your own Apple account, and it has to be refreshed every 7 days.
-It has been tested on Apple's simulator, not on a real iPhone yet. [Step by step](docs/IPHONE.md#install-it-from-windows-without-a-paid-apple-account)
+The iPhone app is an early version. Apple lets you install it from a computer with your own Apple account. We recommend **[iLoader](https://iloader.app)** for this, a free program for Windows, Mac and Linux.
+
+1. Download the iPhone file from the table above, and iLoader from [iloader.app](https://iloader.app). Windows also needs [iTunes](https://support.apple.com/en-us/106372).
+2. Connect the iPhone by cable, unlock it and press **Trust**.
+3. Open iLoader, sign in with your Apple account and choose your iPhone.
+4. Press **Import IPA** and pick the Lifora file.
+5. On the iPhone, trust your Apple account and turn on Developer Mode. [Where to find both](docs/IPHONE.md#install-it-with-iloader)
+
+With a free Apple account the app works for 7 days. Do steps 2 to 4 again before they are over, and your data stays. Never delete Lifora to refresh it.
+The app has been tested on Apple's simulator, not on a real iPhone yet, and neither have these steps.
 
 ## Questions
 
