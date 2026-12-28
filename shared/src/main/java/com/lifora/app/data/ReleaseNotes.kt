@@ -12,13 +12,13 @@ enum class Edition(val tags: String) {
 /** One new thing: its name, and a sentence for a person who has never heard of it. [on]: only these apps have it. */
 class NewThing(val name: String, val about: String? = null, val on: Set<Edition> = Edition.entries.toSet())
 
-/** One day's release, with the number it has in each app it came out for. */
-class ReleaseNote(val date: String, val android: String? = null, val computer: String? = null, val iphone: String? = null, val things: List<NewThing>) {
+/** One day's release, with the number it has in each app it came out for. [test]: it was only out as a test version. */
+class ReleaseNote(val date: String, val android: String? = null, val computer: String? = null, val iphone: String? = null, val things: List<NewThing>, val test: Boolean = false) {
     fun version(e: Edition) = when (e) { Edition.ANDROID -> android; Edition.COMPUTER -> computer; Edition.IPHONE -> iphone }
 }
 
 /** A release as one app sees it. */
-class VersionNews(val version: String, val date: String, val things: List<NewThing>)
+class VersionNews(val version: String, val date: String, val things: List<NewThing>, val test: Boolean = false)
 
 /**
  * What is new in each version, shown once after an update and in Settings > About and updates (ui/shell/WhatsNew.kt). It is part of the app, so it needs no connection.
@@ -27,8 +27,11 @@ class VersionNews(val version: String, val date: String, val things: List<NewThi
 object ReleaseNotes {
     /** The versions of one app, newest first. */
     fun of(e: Edition = Edition.here): List<VersionNews> = ALL.mapNotNull { r ->
-        r.version(e)?.let { v -> VersionNews(v, r.date, r.things.filter { e in it.on }) }
+        r.version(e)?.let { v -> VersionNews(v, r.date, r.things.filter { e in it.on }, r.test) }
     }
+
+    /** Whether [version] of this app is a test version. */
+    fun isTest(version: String): Boolean = of().any { it.version == version && it.test }
 
     /** What came after [seen], up to [now]. Without [seen] only [now], because nobody knows where the person comes from. */
     fun since(seen: String?, now: String, all: List<VersionNews> = of()): List<VersionNews> =
@@ -40,7 +43,7 @@ object ReleaseNotes {
 
     private val ALL = listOf(
         // only out as a test version (docs/UPDATES.md): the next official release takes these over under its own number
-        ReleaseNote("2026-12-28", "3.14.1", "1.12.1", "1.9.1", listOf(
+        ReleaseNote("2026-12-28", "3.15.1", "1.13.1", "1.10.1", listOf(
             NewThing("Only the pages you use", "Settings > What you use puts the others under \"Not used yet\". Nothing is deleted, and opening one brings it back."),
             NewThing("Money in fewer pages", "Overview has one line for each page. Subscriptions are in Bills, net worth in Accounts, groups in Owed and shared."),
             NewThing("All tasks in one list", "Waiting and Someday are headings in To do."),
@@ -48,6 +51,9 @@ object ReleaseNotes {
             NewThing("Shorter forms and menus", "What is rarely needed is under More details and More actions."),
             NewThing("Vehicles and home", "The new name of Assets."),
             NewThing("Erase all data also clears notifications", "Reminders that were showing and the focus timer go away with the data."),
+        ), test = true),
+        ReleaseNote("2026-12-28", "3.15.0", "1.13.0", "1.10.0", listOf(
+            NewThing("Test versions, if you want them", "Settings > About and updates has a switch for trying new things before everybody else. It is off until you turn it on."),
         )),
         ReleaseNote("2026-12-26", "3.14.0", "1.12.0", "1.9.0", listOf(
             NewThing("Nothing typed gets lost", "A form with something in it asks before it closes, and says what is missing while Save is off."),

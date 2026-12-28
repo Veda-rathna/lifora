@@ -74,6 +74,8 @@ object Updates {
     var forms by mutableIntStateOf(0)
     /** False in tests: GitHub is not asked. */
     var asks = true
+    /** Where new versions are looked for; tests ask a server of their own. */
+    internal var releases: () -> Releases = { Releases(Updater.feed) }
     /** More that would be lost if Lifora closed now. */
     internal var unsaved: () -> Boolean = { false }
 
@@ -84,12 +86,24 @@ object Updates {
     fun auto(prefs: UiPrefs) = prefs.get(AUTO) != "0"
     fun setAuto(prefs: UiPrefs, on: Boolean) = prefs.set(AUTO, if (on) null else "0")
 
+    /** Whether test versions are offered too. Off until the person switches it on, and for this device only. */
+    fun tests(prefs: UiPrefs) = prefs.get(TESTS) == "1"
+
+    /** The switch in Settings. On looks for one at once; off forgets the one that was offered, also when it is on its way. What is installed stays until a newer official version. */
+    fun setTests(prefs: UiPrefs, on: Boolean) {
+        prefs.set(TESTS, if (on) "1" else null)
+        newest = false
+        if (!on && found?.test == true && step != Step.INSTALLING) { work?.cancel(); prefs.set(WANTED, null); asking = false; step = Step.READY; found = null }
+        if (asks && (on || auto(prefs))) scope.launch { look(prefs, aloud = on) }
+    }
+
     /** Asks GitHub; false when there was no answer. Says nothing about that, unless the person asked for it ([aloud]). */
-    suspend fun look(aloud: Boolean = false): Boolean {
+    suspend fun look(prefs: UiPrefs, aloud: Boolean = false): Boolean {
         if (looking || step != Step.READY) return true
         looking = true
         try {
-            found = Releases(Updater.feed).newer(Updater.TAGS, APP_VERSION, Updater::file)
+            // once more when the switch for test versions was moved meanwhile
+            do { val tests = tests(prefs); val v = releases().newer(Updater.TAGS, APP_VERSION, tests, Updater::file); val still = tests == tests(prefs); if (still) found = v } while (!still)
             newest = found == null
             return true
         } catch (e: ApiError) { if (aloud) said = e.message }
@@ -105,15 +119,23 @@ object Updates {
         when {
             step == Step.WAITING -> said = WAITS
             step != Step.READY -> {}
-            Updater.canInstall(ctx, v) -> start(ctx, v)
+            // a test version is never installed without a word about the risk
+            Updater.canInstall(ctx, v) && !v.test -> start(ctx, v)
             else -> asking = true
         }
     }
 
-    /** The box was answered with yes: the page of the system, or the one to download from. */
+    /** What the box says: the risk of a test version, what this device needs first, or both. */
+    internal fun ask(ctx: PlatformContext, v: NewVersion): UpdateAsk {
+        val needs = if (Updater.canInstall(ctx, v)) null else Updater.ask(v)
+        return if (!v.test) needs ?: Updater.ask(v) else UpdateAsk("Lifora ${v.version} is a test version", listOfNotNull(RISK, needs?.body).joinToString("\n\n"), needs?.ok ?: "Update")
+    }
+
+    /** The box was answered with yes: the installation, the page of the system, or the one to download from. */
     internal fun goOn(ctx: PlatformContext) {
         asking = false
         val v = found ?: return
+        if (Updater.canInstall(ctx, v)) return start(ctx, v)
         if (v.file != null) UiPrefs(ctx).set(WANTED, v.version)
         Updater.goOn(ctx, v)
     }
@@ -154,10 +176,12 @@ object Updates {
     }
 
     private const val AUTO = "update.auto"
+    private const val TESTS = "update.tests"
     /** The version to go on with once the system allows it. Kept, because Android may end the app when it is given the permission. */
     private const val WANTED = "update.wanted"
     /** The version Lifora closed for. */
     const val WENT = "update.went"
+    private const val RISK = "It has new things that are still being tried, so something may go wrong. Make a backup first, in Settings > Backup and export. You cannot simply go back: it stays until the next official version."
     private const val WAITS = "The update is ready. It is installed as soon as you save or close what you are writing."
 }
 
@@ -173,7 +197,7 @@ fun UpdateHost() {
         // the pages come first
         delay(4_000)
         while (true) {
-            val asked = Updates.asks && Updates.auto(app.prefs) && Updates.look()
+            val asked = Updates.asks && Updates.auto(app.prefs) && Updates.look(app.prefs)
             if (asked) Updates.back(ctx)
             delay(if (asked) EVERY_MS else AGAIN_MS)
         }
@@ -181,7 +205,7 @@ fun UpdateHost() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { Updates.back(ctx) }
     LaunchedEffect(Updates.said) { Updates.said?.let { Updates.said = null; app.toast(it) } }
     val v = Updates.found
-    if (Updates.asking && v != null) Updater.ask(v).let { ExplainDialog(it.title, it.body, it.ok, "Not now", { Updates.goOn(ctx) }, { Updates.asking = false }) }
+    if (Updates.asking && v != null) Updates.ask(ctx, v).let { ExplainDialog(it.title, it.body, it.ok, "Not now", { Updates.goOn(ctx) }, { Updates.asking = false }) }
 }
 
 private const val EVERY_MS = 6 * 60 * 60_000L
@@ -195,7 +219,7 @@ private fun megabytes(n: Long) = "${maxOf(1, (n + 500_000) / 1_000_000)} MB"
 private fun words(v: NewVersion) = when (Updates.step) { Updates.Step.READY -> "Update"; Updates.Step.LOADING -> "${Updates.percent} %"; Updates.Step.WAITING -> "Ready"; Updates.Step.INSTALLING -> "Installing" }
 /** For the mouse resting on the button, and for the screen reader. */
 fun updateName(v: NewVersion) = when (Updates.step) {
-    Updates.Step.READY -> "Update to Lifora ${v.version}" + (v.file?.let { " (${megabytes(it.size)})" } ?: "")
+    Updates.Step.READY -> "Update to Lifora ${v.version}" + (if (v.test) ", a test version" else "") + (v.file?.let { " (${megabytes(it.size)})" } ?: "")
     Updates.Step.LOADING -> "Downloading Lifora ${v.version}, ${Updates.percent} %"
     Updates.Step.WAITING -> "Lifora ${v.version} is ready, and waits for what you are writing"
     Updates.Step.INSTALLING -> "Installing Lifora ${v.version}"

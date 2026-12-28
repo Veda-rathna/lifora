@@ -105,6 +105,10 @@ class SettingsShots {
     @Test fun settingsHome() = shoot("settings_home", data) { SettingsScreen(null) }
     @Test fun settingsNotifications() = shoot("settings_notifications", data) { SettingsScreen("notifications") }
     @Test fun settingsNews() = shoot("settings_news", data) { SettingsScreen("about:What's new") }
+    @Test fun settingsUpdates() {
+        com.lifora.app.platform.Updater.shown = true
+        try { shoot("settings_updates", data) { SettingsScreen("about") } } finally { com.lifora.app.platform.Updater.shown = null }
+    }
     @Test fun settingsGuide() = shoot("settings_guide", data) { SettingsScreen("guide") }
     @Test fun settingsPlanning() = shoot("settings_planning", data) { SettingsScreen("planning") }
     @Test fun settingsAreas() = shoot("settings_areas", data) { SettingsScreen("areas") }

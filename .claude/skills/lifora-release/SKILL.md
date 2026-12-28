@@ -43,7 +43,7 @@ Several finished pull requests: keep each a draft (a draft uses no Mac), join th
 ## 5. Publish
 - Cloud sessions cannot create releases (GitHub answers 403) or download workflow files. A script on the owner's computer does it with `gh`: it checks each SHA-256, skips a release that is there, and deletes nothing. Copy the newest kit from the project's files and change the numbers in it.
 - Order: Android, iPhone, computer last, then the older pages.
-- A test version is one pre-release with the tag `test-<number of Android>` and leaves the other pages, README.md and "latest" alone (docs/UPDATES.md, "When publishing").
+- A test version is one pre-release with the tag `test-<number of Android>` and leaves the other pages, README.md and "latest" alone. Only apps whose switch "Test versions" is on are offered it, by the names of its files (docs/UPDATES.md, "When publishing").
 
 The apps find new versions by the tag and by the ends of the file names, and install them by themselves (docs/UPDATES.md): keep both as they are, and publish a release only with all of its files.
 

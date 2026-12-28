@@ -64,6 +64,17 @@ class UpdateTest {
         }
     }
 
+    @Test fun aTestVersionSaysSoFirst() {
+        Updates.found = Updates.found!!.let { NewVersion(it.version, it.page, it.file, test = true) }
+        Shot(scale = 2f).use { s ->
+            assertTrue("a test version" in s.button().name)
+            val b = s.button().box.center; s.click(b.x.toInt(), b.y.toInt()); s.settle(); s.save("update-test-version")
+            assertTrue(Look(s).words().any { "Make a backup first" in it })
+            Look(s).buttons().first { it.name == "Not now" }.box.center.let { s.click(it.x.toInt(), it.y.toInt()) }
+            assertFalse(Updates.asking); assertEquals("nothing was started", Updates.Step.READY, Updates.step)
+        }
+    }
+
     @Test fun aFormHoldsItBack() = Shot().use { s ->
         assertEquals(0, Updates.forms)
         s.onUi { s.app.add = AddKind.TASK }; s.settle(); assertTrue(Updates.forms > 0)
@@ -74,5 +85,8 @@ class UpdateTest {
         s.onUi { s.app.go(Tab.SETTINGS, SPage.ABOUT.key) }; s.settle(); s.save("update-settings")
         assertTrue(Look(s).words().any { "Version 9.9.9 is ready" in it })
         assertTrue(Look(s).words().any { "Look for updates by itself" in it })
+        assertFalse(Updates.tests(s.app.prefs))
+        Look(s).buttons().first { it.name.startsWith("Test versions") }.box.center.let { s.click(it.x.toInt(), it.y.toInt()) }; s.settle(); s.save("update-settings-test")
+        assertTrue(Updates.tests(s.app.prefs)); s.onUi { Updates.setTests(s.app.prefs, false) }
     }
 }
