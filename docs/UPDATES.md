@@ -17,6 +17,9 @@ Settings, About and updates. One press downloads, checks and installs it. Data a
 ## How it works
 - `shared/.../data/Releases.kt` asks GitHub for the tags of this app (`v`, `computer-`, `iphone-`) and, only when one is newer, for that release: 4 seconds after the start, then every 6 hours. Nothing
   about the person is sent; GitHub sees the internet address, like every website. The switch "Look for updates by itself" ends it. Drafts and pre-releases are not offered.
+- "Test versions", off at first and kept per device, also looks at the tags `test-`: the number of each app is in the names of the files there, because the tag has only Android's. The higher number is offered,
+  and with equal numbers the official one. A box says what a test version is, and to make a backup, before one is installed. Switched off, an offer goes away at once; an installed test version stays until a
+  higher official number is out, because Android installs nothing older over it.
 - `shared/src/jvm/.../data/Download.kt` (Android and computer) fetches the file, goes on where it broke off, and compares size and SHA-256 with what GitHub says about the file. Anything else is deleted. Android
   also refuses an APK that is not signed with the same key. The programs for computers have no paid signature, so whoever could publish on this GitHub account could also publish an update: keep it locked with two-step sign-in.
 - `ui/shell/Updates.kt` is the state of it all, the button and the messages. While a form is open or week notes are not saved, the update waits.
@@ -31,8 +34,9 @@ again until it is closed, and says nothing where Lifora is new. Settings > About
 - The tag must be the app's letters and the version (`computer-1.9.0`), and the names of the files must end as they do now: `.apk`, `-Windows.exe`, `-Linux.deb`, `-Linux.rpm`, `-Mac-Apple-chip.dmg`, `-Mac-Intel.dmg`.
   Publish with all files at once: everybody is offered it within 6 hours.
 - The first version with this has to be installed by hand once. From then on it goes by itself.
-- A **test version** goes out as a pre-release with a tag that begins with none of the three (`test-3.14.1`), all files on one page. No installed Lifora is offered it: each asks only for its own tags, and
-  leaves out pre-releases. Never give a test version a `v...` tag: apps would look at that one, see a pre-release and miss the official one below it. It replaces the installed Lifora and keeps its data, and the
+- A **test version** goes out as a pre-release with a tag that begins with none of the three (`test-3.14.1`), all files on one page. Lifora offers it only where "Test versions" in Settings, About and updates is
+  on; versions before 3.15.0 do not have that switch and never offer it. The page must be a pre-release and the files must be named as on test-3.14.1 (`Lifora-<number>-test.apk`, `-test-Windows.exe`, `-test-iPhone.ipa` ...),
+  because the apps read their own number there. In `data/ReleaseNotes.kt` its notes have `test = true`. Never give a test version a `v...` tag: apps would look at that one, see a pre-release and miss the official one below it. It replaces the installed Lifora and keeps its data, and the
   next official version reaches it by the button when its number is higher. So the number of a test version is used up; its notes move to the next official number.
 - For the Play Store build `./gradlew bundlePlay`, not `bundleRelease`: it leaves out the permissions for installing (`app/src/play/AndroidManifest.xml`).
 

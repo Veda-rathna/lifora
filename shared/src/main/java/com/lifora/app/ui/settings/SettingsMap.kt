@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.platform.Updater
 
 /** The groups on the first page of Settings, in their order. The guide and what one uses stand on top, their names say enough. */
 internal enum class SGroup(private val text: String?) {
@@ -99,7 +100,9 @@ internal val OPTIONS: List<Option> get() = listOf(
     Option(SPage.BACKUP, "Erase all data", "delete reset clear account"),
     Option(SPage.ABOUT, "Privacy policy", "data"),
     Option(SPage.ABOUT, NEWS, "release notes changes changelog update versions history"),
-) + DEVICE_OPTIONS
+) + DEVICE_OPTIONS +
+    // only where Lifora updates itself
+    if (Updater.on) listOf(Option(SPage.ABOUT, TEST_VERSIONS, "beta experimental early preview try new features update")) else emptyList()
 
 /** A page or an option that fits what was typed. */
 internal class SettingFound(val page: SPage?, val option: String?) {
