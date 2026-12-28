@@ -90,7 +90,7 @@ final class WalkTest: XCTestCase {
         let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
         let from = Date()
         while !home.exists, !empty.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
-        if empty.exists { useWithoutGoogle(); tap("Try with sample data"); tap("Skip") }
+        if empty.exists { useWithoutGoogle(); tap("Try with sample data") }
         see("Home", wait: 40)
     }
 
@@ -102,9 +102,8 @@ final class WalkTest: XCTestCase {
         // this build machine has no Google account: signing in is only opened where a client is set up
         useWithoutGoogle()
         see("Try with sample data")
-        picture("02-guide")
+        picture("02-use")
         tap("Try with sample data")
-        tap("Skip")
         walk()
     }
 

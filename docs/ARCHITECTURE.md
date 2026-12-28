@@ -303,16 +303,30 @@ How a sum splits (spending by category, income by source, what is owned) is a `D
 
 ## The first start
 
-`ui/login/Setup.kt`. Every app calls `Setup.begin` once at its start, after `Appearance.load`. Only a new installation (nobody signed in, no look saved, no release notes read) goes this way:
+A new installation asks three things: where the data is, the look, what the person uses. `ui/login/Setup.kt`: every app calls `Setup.begin` once at its start, after `Appearance.load`. Only a new
+installation (nobody signed in, no look saved, no release notes read) goes this way:
 
 1. `LoginScreen`: what Lifora is, then Google Drive, only this device, or a backup file (`Session.startFromBackup`).
-2. `SetupGate` keeps the app behind the page `LookStep` (the same `LookChoices` as in Settings) until "Open Lifora" is pressed, also after a restart. Data from Google Drive or a file brings its look along, and the page
-   starts with that. The choice made here never goes to the person's other devices: `Setup.finish` notes in the data what they never chose. Later choices are shared as usual (`SharedChoices`).
-3. The app opens with the guide (`GuideHost`): currency, what to track, the first thing, reminders. What the person wants to track puts those sections of Home first (`Guide.homeOrder`), until they move the tiles.
-   The guide goes on when anything at all was added (`Guide.entries`).
+2. `SetupGate` keeps the app behind the page `LookStep` until "Open Lifora" is pressed, also after a restart. It has the `LookChoices` of Settings without own colours and background (`first`). Data from
+   Google Drive or a file brings its look along, and the page starts with that. The choice made here never goes to the person's other devices: `Setup.finish` notes in the data what they never chose.
+   Later choices are shared as usual (`SharedChoices`).
+3. The app opens with "What do you use?" (`GuideHost`) while the account is empty: the currency, the pages one can do without (`domain/Uses.kt`), or the sample data. See the next part.
+
+Reminders are not asked for here. `ReminderAsk` (in `GuideHost.kt`) asks once, when the first thing with a date is there (`Uses.dated`), and only on an installation that came this way (`ASK_REMINDERS`).
 
 On a computer the menu starts open for a new installation. `Sample.sampleState` keeps the ids of everything it made (`settings.sampleIds`), and Settings > Backup and export > Remove sample data takes away exactly that.
 People who took the sample before that list existed do not see the row.
+
+## Pages one does not use
+
+`domain/Uses.kt`: `Use` lists the pages a person can do without, `settings.unused` the ones they said no to (null = never asked, everything shows; so nothing changed for who had Lifora before).
+Unused pages leave More, the computer's menu, the tabs of Money, its Overview and the Add menu, and stand under "Not used yet" (`NotUsed`) at the end of More and of the Overview. The search always has them.
+Opening one brings it back with an Undo (`AppController.bringBack`), and so does adding something that belongs to it (`Uses.woken`, in `AppController.update`). Settings > What you use has all the switches.
+A new page: give it a `Use` when many people will not need it, with the name of its `Place` or money page (`UsesTest`).
+
+## One folder on a task
+
+A task shows an Area. Its Category (made for money) is asked only with an amount, or when it has one from before; the data is unchanged, and so are bills and expenses.
 
 ## Looks and colours
 

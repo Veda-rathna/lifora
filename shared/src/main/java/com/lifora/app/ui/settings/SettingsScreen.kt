@@ -218,6 +218,7 @@ private fun AboutSettings() {
 private fun SettingsPage(page: SPage) {
     when (page) {
         SPage.GUIDE -> GuidePage()
+        SPage.USE -> UseSettings()
         SPage.NOTIFY -> NotifySettings()
         SPage.PLANNING -> PlanSettings()
         SPage.GOOGLE_CALENDAR -> GoogleCalendarSettings()

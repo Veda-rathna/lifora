@@ -346,6 +346,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val myName: String? = null,
     /** Ids of the categories that have a slice of their own in the spending charts, at most five; null = the largest ones. */
     val chartCategories: List<String>? = null,
+    /** Ids of the pages the person does not use (domain/Uses.kt); null = never asked, everything is shown. */
+    val unused: List<String>? = null,
 )
 
 @Serializable data class Habit(

@@ -24,10 +24,6 @@ class GuideTest {
         assertFalse(Guide.shouldShowGuide(withData()))
     }
 
-    @Test fun keepsGoingOnceStartedEvenAfterDataIsAdded() {
-        assertTrue(Guide.shouldShowGuide(withSettings(withData()) { it.copy(guideStep = 1) }))
-    }
-
     @Test fun doesNotNagPeopleWhoChoseToStartEmptyBefore() {
         assertFalse(Guide.shouldShowGuide(withSettings { it.copy(onboarded = true) }))
     }
@@ -37,6 +33,5 @@ class GuideTest {
         assertEquals("nothing picked: the usual order", listOf("today", "week", "month", "goals", "bills"), order())
         assertEquals(listOf("today", "month", "week", "goals", "bills"), order("money"))
         assertEquals(listOf("today", "goals", "week", "month", "bills"), order("goals"))
-        assertEquals(listOf("tasks", "money", "habits", "assets", "goals"), Guide.AREAS.map { it.id })
     }
 }

@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Use
+import com.lifora.app.domain.Uses
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.GlassDialog
 import com.lifora.app.ui.components.GlassIconButton
@@ -65,35 +67,37 @@ import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.components.typeAtOnce
 import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.voice.VoiceButton
 
-internal class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector)
+/** [use] is the page it goes to, when that is one the person can do without: then it is offered only to who uses that page. The search has them all. */
+internal class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector, val use: Use? = null)
 
 private val EXPENSE = AddItem(AddKind.EXPENSE, "Expense", "Groceries, fuel, shopping", Icons.Outlined.ShoppingCart)
 private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, subscriptions", Icons.Outlined.Receipt)
-private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, business, gifts, refunds", Icons.Outlined.Payments)
+private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, business, gifts, refunds", Icons.Outlined.Payments, Use.INCOME)
 private val RECEIVED = AddItem(AddKind.RECEIVED, "Received money", "One-time money from anyone", Icons.Outlined.CardGiftcard)
 private val SUB = AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions)
 
 /** What is added most often first. No more than eight: a kind of one of them is a choice inside its form ([MoneyKinds.kt]). */
 internal val ITEMS = listOf(
     AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox), EXPENSE, BILL, INCOME,
-    AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.CheckCircle),
-    AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag),
-    AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew),
-    AddItem(AddKind.ASSET, "Vehicle or home item", "Bike, car, AC, purifier", Icons.Outlined.Inventory2),
+    AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.CheckCircle, Use.HABITS),
+    AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag, Use.GOALS),
+    AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew, Use.RENEWALS),
+    AddItem(AddKind.ASSET, "Vehicle or home item", "Bike, car, AC, purifier", Icons.Outlined.Inventory2, Use.ASSETS),
 )
 
 /** The Money overview's "+": what moves money, each one tap away. */
 internal val MONEY_ITEMS = listOf(
     EXPENSE, BILL, INCOME,
-    AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz),
-    AddItem(AddKind.BUDGET, "Budget", "A limit for a week or month", Icons.Outlined.DonutLarge),
-    AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance),
+    AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz, Use.ACCOUNTS),
+    AddItem(AddKind.BUDGET, "Budget", "A limit for a week or month", Icons.Outlined.DonutLarge, Use.BUDGETS),
+    AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance, Use.ACCOUNTS),
 )
 
 /** Not in the menu, but found by the search: they stand inside Bill, Income, New task and Tasks. */
@@ -135,7 +139,8 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
             }
             // one tile per row on very small screens and with large text, so no name breaks inside a word
             val cfg = screen()
-            for (pair in (if (money) MONEY_ITEMS else ITEMS).chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val settings = appState().settings
+            for (pair in (if (money) MONEY_ITEMS else ITEMS).filter { it.use == null || Uses.used(settings, it.use) }.chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (it in pair) AddTile(it, Modifier.weight(1f).fillMaxHeight()) { onPick(it.kind) }
             }
         }

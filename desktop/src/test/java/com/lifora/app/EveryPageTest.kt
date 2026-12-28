@@ -76,7 +76,7 @@ class EveryPageTest {
         val places = everyPlace().filter { (name, _) -> only.isEmpty() || only.any { name.contains(it, ignoreCase = true) } }
         assertTrue("no page is called $only", places.isNotEmpty())
         if (only.isEmpty() || only.any { "first start".contains(it, ignoreCase = true) }) for ((name, step) in listOf<Pair<String, (Shot) -> Unit>>(
-            "first start" to {}, "first start, the look" to { s -> s.onUi { Setup.ask(); s.session.startOnPhone() } },
+            "first start" to {}, "first start, the look" to { s -> s.onUi { Setup.ask(); s.session.startOnPhone() } }, "first start, what you use" to { s -> s.onUi { Setup.asked(); s.session.startOnPhone() } },
         )) Shot(w, h, state = null).use { s ->
             try {
                 s.onUi { if (size == "light") Appearance.set(UiPrefs(s.ctx), Shade.LIGHT) }; step(s); s.quick(16)

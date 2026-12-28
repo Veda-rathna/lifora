@@ -72,8 +72,8 @@ internal fun CurrencySettings() {
     }
     SNote("Changing the currency does not convert amounts. The numbers you entered stay the same.")
 
-    SHead("How amounts look")
-    SCard {
+    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = Space.lg))
+    SFold("How amounts look", if (m == MoneyStyle(c)) "The usual way for this currency" else "Your own way") {
         if (c.symbol != c.code) SRow("Show", controlWidth = CONTROL_W) {
             SettingChoice(listOf("symbol" to c.symbol, "code" to c.code), if (s.moneySign == "code") "code" else "symbol", { v -> set { it.copy(moneySign = v.takeIf { v == "code" }) } })
         }

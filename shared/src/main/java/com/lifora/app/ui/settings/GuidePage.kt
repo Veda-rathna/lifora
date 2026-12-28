@@ -24,9 +24,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.LCard
-import com.lifora.app.ui.components.SecondaryButton
-import com.lifora.app.ui.guide.GuideLauncher
-import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
@@ -164,6 +161,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
                 "Open **Settings**, then **Window and shortcuts**, for all the keys and to start Lifora with the computer.",
                 "Open **Settings**, then **AI assistants**, to ask Claude, ChatGPT, Gemini or Grok Bot about your day.",
             ),
+            MISSING,
         ) else Lesson(
             "Quicker ways", "When you know your way around.",
             listOf(
@@ -171,9 +169,12 @@ internal fun lessons(computer: Boolean): List<Lesson> {
                 "Tap the magnifying glass at the top to find any task, expense, habit or setting.",
                 "Open **Settings**, then **Widgets and voice**, to put Lifora on your home screen.",
             ),
+            MISSING,
         ),
     )
 }
+
+private const val MISSING = "Is a page missing, or one there you never need? Open **Settings**, then **What you use**."
 
 /** The words between ** in heavier letters, as the person finds them on the screen. */
 private fun marked(text: String): AnnotatedString = buildAnnotatedString {
@@ -203,7 +204,6 @@ private fun LessonCard(l: Lesson, more: (@Composable () -> Unit)? = null) = LCar
 /** Settings > How to use Lifora: a guide to read, what to do step by step. It has no rows that open pages: those are in the bar and the menu already. */
 @Composable
 internal fun GuidePage() {
-    val app = LocalApp.current
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
         LessonCard(START) {
             Text("For example, write:", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
@@ -213,14 +213,5 @@ internal fun GuidePage() {
             }
     }
         for (l in lessons(IS_COMPUTER)) LessonCard(l)
-    }
-    SHead("Set up again")
-    SCard {
-        SRow("First steps", desc = "Choose your currency, what to track and reminders, as on the first day") {
-            SecondaryButton("Show", {
-                app.update { it.copy(settings = it.settings.copy(guideDone = false, guideStep = 0)) }
-                GuideLauncher.open()
-            })
-        }
     }
 }

@@ -191,7 +191,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             state.categories.find { it.id == t.categoryId }?.name, Areas.areaById(state, t.areaId)?.name, PRIORITIES.find { it.first == t.priority }?.second?.takeIf { t.priority != Priority.MEDIUM }?.let { "$it priority" },
             t.durationMin?.let { fmtMinutes(it) }, state.goals.find { it.id == t.goalId }?.name, state.assets.find { it.id == t.assetId }?.name,
         ).distinct() + t.tags.orEmpty().map { "#$it" }
-        MoreDetails(moreOpen, { moreOpen = it }, sub = sorted.joinToString(", ").ifEmpty { "Notes, steps, category, deadline" }) {
+        MoreDetails(moreOpen, { moreOpen = it }, sub = sorted.joinToString(", ").ifEmpty { "Notes, steps, area, deadline" }) {
             LTextField(t.notes ?: "", { t = t.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 3)
             StepsField(t.steps, t.doneWithSteps, { t = t.copy(steps = it) }, { t = t.copy(doneWithSteps = it) })
             AttachmentsField(t.attachments.orEmpty(), { t = t.copy(attachments = it) })
@@ -207,18 +207,16 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                     if (dl != null) TimeField(dl.drop(11), { tm -> onDeadline(dl.take(10) + "T" + (tm ?: "23:59")) })
                 }
             }
+            val cur = Areas.areaById(state, t.areaId)
             Grid2(
-                { CategoryField(state, t.categoryId, { t = t.copy(categoryId = it) }) },
                 {
-                    val cur = Areas.areaById(state, t.areaId)
-                    val list = Areas.visibleAreas(state)
                     SelectField(
-                        listOf("" to "No area") + (if (cur?.hidden == true) listOf(cur.id to cur.name) else emptyList()) + list.map { it.id to it.name },
+                        listOf("" to "No area") + (if (cur?.hidden == true) listOf(cur.id to cur.name) else emptyList()) + Areas.visibleAreas(state).map { it.id to it.name },
                         t.areaId ?: "", { t = t.copy(areaId = it.ifEmpty { null }) }, label = "Area", placeholder = "No area",
                     )
                 },
+                { SelectField(PRIORITIES, t.priority, { t = t.copy(priority = it) }, label = "Priority") },
             )
-            SelectField(PRIORITIES, t.priority, { t = t.copy(priority = it) }, label = "Priority")
             TagField(t.tags.orEmpty(), { v -> t = t.copy(tags = v.ifEmpty { null }) }, allTagNames(state))
             val goals = state.goals.filter { it.done != true || it.id == t.goalId }
             if (goals.isNotEmpty()) SelectField(listOf("" to "None") + goals.map { it.id to it.name }, t.goalId ?: "", { t = t.copy(goalId = it.ifEmpty { null }) }, label = "Goal", placeholder = "None")
@@ -234,6 +232,8 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             }
             BlockersField(t, state.tasks, app.state.tasks.filter { b -> b.hidden == true && state.tasks.none { it.id == b.id } }.map { it.id }) { t = t.copy(blockedBy = it) }
             AmountField(t.amount, { t = t.copy(amount = it) }, label = "Bill amount (optional)", currency = s.money, placeholder = "e.g. 1,200")
+            // a category says what money is for, so it comes with an amount; a task that has one from before can still be changed
+            if ((t.amount ?: 0.0) != 0.0 || !task?.categoryId.isNullOrEmpty()) CategoryField(state, t.categoryId, { t = t.copy(categoryId = it) })
             if ((t.amount ?: 0.0) != 0.0) AccountField(state, t.accountId, { t = t.copy(accountId = it) }, "Paid from", com.lifora.app.domain.Accounts.payable(state))
             if ((t.amount ?: 0.0) != 0.0) ToggleRow("Autopay", t.autopay == true, { t = t.copy(autopay = if (it) true else null) }, sub = "Marked paid on the due date")
             val spent = state.focusSessions.filter { it.taskId == t.id }.sumOf { it.minutes }

@@ -2,6 +2,11 @@ package com.lifora.app.ui.settings
 
 import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.platform.DEVICE
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,6 +19,8 @@ import com.lifora.app.notify.rememberNotifyAccess
 import com.lifora.app.ui.components.TimeField
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.Space
 
 /**
  * Settings > Reminders (inventory 8.2, `NotifySettings` in src/pages/SettingsMore.tsx). Every change is saved at once to `settings`.
@@ -41,6 +48,7 @@ fun NotifySettings() {
         }
     }
 
+    Spacer(Modifier.padding(top = Space.md))
     RemindOfSection()
 
     QuietHoursSection()
@@ -60,7 +68,7 @@ fun NotifySettings() {
         if (morning.isNotEmpty()) {
             SRow("Brief time", controlWidth = CONTROL_W) { TimeField(morning, { v -> if (v != null) set { it.copy(briefMorning = v) } }) }
         }
-        SwitchRow("Include money", s.briefMoney != false, { on -> set { it.copy(briefMoney = on) } }, desc = "Amounts in the morning brief")
+        if (morning.isNotEmpty()) SwitchRow("Include money", s.briefMoney != false, { on -> set { it.copy(briefMoney = on) } }, desc = "Amounts in the morning brief")
         SwitchRow("Evening nudge", evening.isNotEmpty(), { on -> set { it.copy(briefEvening = if (on) "20:30" else "") } }, desc = "What is still open today")
         if (evening.isNotEmpty()) SRow("Nudge time", controlWidth = CONTROL_W) {
             TimeField(evening, { v -> if (v != null) set { it.copy(briefEvening = v) } })
@@ -78,12 +86,13 @@ internal fun RemindOfSection() {
     val quiet = st.settings.quiet.orEmpty()
     val turn by app.session.rings.changes.collectAsState()
     val google = remember(turn, st.googleCalendars) { app.session.rings.here && CalendarSync.active(st)?.remind == true }
-    SHead("What Lifora reminds you of")
-    SCard {
-        for (a in Reminders.About.entries) SwitchRow(a.label, a.name !in quiet, { on -> app.update { s -> s.copy(settings = s.settings.copy(quiet = (quiet - a.name + if (on) emptyList() else listOf(a.name)).ifEmpty { null })) } },
+    val all = Reminders.About.entries
+    val on = all.count { it.name !in quiet }
+    SFold("What Lifora reminds you of", if (on == all.size) "All on" else if (on == 0) "All off" else "$on of ${all.size} on") {
+        for (a in all) SwitchRow(a.label, a.name !in quiet, { on -> app.update { s -> s.copy(settings = s.settings.copy(quiet = (quiet - a.name + if (on) emptyList() else listOf(a.name)).ifEmpty { null })) } },
             desc = if (a == Reminders.About.TIMED && google) "Google Calendar reminds you of those it has" else a.desc)
+        SBlock { Text("What you switch off still appears on the Notifications page in Lifora.", style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
     }
-    SNote("What you switch off still appears on the Notifications page in Lifora.")
 }
 
 /** The hours without reminders ([Reminders.quietHours]). */

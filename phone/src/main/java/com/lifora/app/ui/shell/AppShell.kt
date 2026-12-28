@@ -32,6 +32,8 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.lifora.app.ui.components.GlassAsk
 import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.NotUsed
+import com.lifora.app.ui.components.NotUsedPage
 import com.lifora.app.ui.components.Tile
 import com.lifora.app.ui.components.TileSheet
 import com.lifora.app.ui.components.LocalBottomBar
@@ -179,9 +181,10 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
         if (moreOpen) {
             fun open(p: Place) { moreOpen = false; app.open(p) }
-            TileSheet("more", "More", Place.TILES.map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
+            TileSheet("more", "More", Place.used(app.state.settings).map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
                 val saved = saveState(app)
                 ListRow(Place.SETTINGS.label, meta = saved.text, metaColor = if (saved.trouble) Lc.warn else androidx.compose.ui.graphics.Color.Unspecified, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
+                NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } })
             }
         }
 

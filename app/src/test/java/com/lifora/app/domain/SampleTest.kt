@@ -24,10 +24,6 @@ class SampleTest {
         assertFalse(Guide.shouldShowGuide(s))
         assertFalse(Guide.shouldShowGuide(withSettings(StateRules.emptyState().copy(tasks = Sample.sampleState().tasks)) { it }))
     }
-    @Test fun keepsGoingOnceStartedEvenAfterDataIsAdded() {
-        val s = Sample.sampleState()
-        assertTrue(Guide.shouldShowGuide(s.copy(settings = s.settings.copy(guideStep = 1))))
-    }
 
     // describe('sample data for the newer features')
     @Test fun hasAccountsRenewalsASavingsGoalAndALinkedGoal() {

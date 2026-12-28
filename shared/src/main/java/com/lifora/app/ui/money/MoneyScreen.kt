@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Range
+import com.lifora.app.domain.Uses
 import com.lifora.app.model.Budget
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
@@ -151,6 +152,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
 
     fun openView(id: String) {
         view = MONEY_INSIDE.find { it.id == id }?.page ?: id
+        Uses.money(view)?.let(app::bringBack)
         report = id == "report"; subsOnly = id == "subs"; groupId = null; accountId = null
         jump = id.takeIf { it == "received" || it == "groups" }
     }
@@ -204,7 +206,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     GlassPage(page, header = {
         PageHeader("Money", add?.first, add?.second ?: {}, voice = true, width = if (page.wide) WIDE else NARROW)
         // the tabs share the list's width and left edge on a tablet
-        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = show, icons = MONEY_TABS.associate { it.id to it.icon }, all = "All money pages") }
+        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS.filter { (id, _) -> id == view || Uses.money(id)?.let { Uses.used(state.settings, it) } != false }, view, onChange = show, icons = MONEY_TABS.associate { it.id to it.icon }, all = "All money pages") }
     }) { at, pad ->
         val list = if (at.open != null) rememberLazyListState() else remember(at, scrolls[at.view]) { scrolls.getOrPut(at.view) { LazyListState() } }
         ScrollBar(list)

@@ -587,20 +587,36 @@ class TapThroughTest {
         assertEquals(0, dialogs())
         assertTrue(exists(hasText("$123,456.50")))
         // a choice of one's own, then a new currency starts from its usual look
-        tap(hasText("After") and hasClickAction())
+        tap(button("How amounts look")); tap(hasText("After") and hasClickAction())
         assertEquals("after", state.settings.moneyPlace)
         tap(button("US dollar")); tap(button("Euro"))
         assertEquals("EUR" to null, state.settings.currency to state.settings.moneyPlace)
     }
 
+    @Test fun `a page that is not used waits at the end, and opening it brings it back`() {
+        start(); goTab("Settings"); tap(button("What you use"))
+        tap(hasText("Trading") and hasClickAction()); tap(hasText("Renewals") and hasClickAction())
+        assertEquals(setOf("trading", "renewals"), state.settings.unused!!.toSet())
+        // not in the Add menu, not in More, not in Money's pages
+        goTab("Home"); tap(cd("Add")); assertFalse(exists(inDialog(button("Renewal")))); closeAll()
+        tap(isTab and hasContentDescription("More")); assertFalse(exists(inDialog(button("Renewals"))))
+        tap(inDialog(button("Not used yet"))); tap(inDialog(button("Renewals")))
+        assertTrue(exists(cd("New renewal"))); assertEquals(listOf("trading"), state.settings.unused)
+        goTab("Money"); assertFalse(exists(isTab and hasText("Trading"))); assertFalse(exists(button("Trading")))
+        tap(button("Not used yet")); tap(button("Trading"))
+        assertTrue(exists(cd("New trade"))); assertEquals(emptyList<String>(), state.settings.unused)
+        tap(button("Undo")); assertEquals(listOf("trading"), state.settings.unused)
+    }
+
     @Test fun `every page of Settings opens, and Back returns to the list`() {
         start(); goTab("Settings")
         val pages = mapOf(
-            "Reminders" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "How early", "Alert before timed tasks", "Tasks", "Bills"),
+            "What you use" to listOf("Habits", "Vehicles and home", "Trading"),
+            "Reminders" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "All on", "How early", "Alert before timed tasks", "Tasks", "Bills"),
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Finish early", "Use my real task lengths"),
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
-            "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate values of your things"),
-            "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill", "First steps"),
+            "Money and currency" to listOf("Indian rupee", "How amounts look", "The usual way for this currency", "Estimate values of your things"),
+            "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill"),
             "Widgets and voice" to listOf("Home screen widgets", "Quick Settings buttons", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )

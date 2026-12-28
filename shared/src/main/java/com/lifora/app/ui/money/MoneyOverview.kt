@@ -25,8 +25,11 @@ import com.lifora.app.domain.Ledger
 import com.lifora.app.domain.NetWorth
 import com.lifora.app.domain.Accounts
 import com.lifora.app.domain.Range
+import com.lifora.app.domain.Uses
 import com.lifora.app.model.State
 import com.lifora.app.ui.components.LCard
+import com.lifora.app.ui.components.NotUsed
+import com.lifora.app.ui.components.NotUsedPage
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import androidx.compose.ui.graphics.Color
@@ -36,8 +39,11 @@ import com.lifora.app.ui.theme.Space
 
 /** The map of Money: how the month stands, what is due next, and a line for every page with the number people open it for. */
 internal fun LazyListScope.overviewItems(state: State, ref: String, open: (String) -> Unit, addExpense: () -> Unit) {
-    if (nothingYet(state)) item("overview") { TipEmpty("money-overview", addExpense) }
-    else item("overview") { OverviewBody(state, ref, open) }
+    // the pages are named in an empty app too: nothing has to be looked for
+    if (nothingYet(state)) {
+        item("overview") { TipEmpty("money-overview", addExpense) }
+        item("pages") { MoneyPages(state, ref, open) }
+    } else item("overview") { OverviewBody(state, ref, open) }
 }
 
 @Composable
@@ -49,7 +55,6 @@ private fun OverviewBody(state: State, ref: String, open: (String) -> Unit) {
     val upcoming = remember(state, ref) { Engine.upcomingObligations(state, 30, ref) }
     val expected = remember(state, ref) { Finance.expectedIncome(state, Range(ref, Dates.addDays(ref, 30))) }
     val next = (expected.map { Triple(it.date, it.name, it.amount) to true } + Outlook.onceIfOften(upcoming).map { Triple(it.date, it.label, it.amount) to false }).sortedBy { it.first.first }.take(NEXT)
-    val lines = remember(state, ref) { mapLines(state, ref) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         if (spent != 0.0 || earned != 0.0) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             CardTitle(rangeLabel(month.from, month.to, "month"))
@@ -70,15 +75,21 @@ private fun OverviewBody(state: State, ref: String, open: (String) -> Unit) {
                     }
                 }
             },
-            "pages" to {
-                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    for (l in lines) ListRow(
-                        l.name, meta = l.meta, metaColor = if (l.bad) Lc.bad else Color.Unspecified, amount = l.amount, onClick = { open(l.id) },
-                        leading = { Icon(moneyIcon(l.id), null, Modifier.size(20.dp), tint = Lc.muted) },
-                    )
-                }
-            },
+            "pages" to { MoneyPages(state, ref, open) },
         ))
+    }
+}
+
+/** A line for every page the person uses, and the others under "Not used yet". */
+@Composable
+private fun MoneyPages(state: State, ref: String, open: (String) -> Unit) {
+    val lines = remember(state, ref) { mapLines(state, ref) }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        for (l in lines) ListRow(
+            l.name, meta = l.meta, metaColor = if (l.bad) Lc.bad else Color.Unspecified, amount = l.amount, onClick = { open(l.id) },
+            leading = { Icon(moneyIcon(l.id), null, Modifier.size(20.dp), tint = Lc.muted) },
+        )
+        NotUsed(Uses.unused(state.settings, inMoney = true).map { u -> NotUsedPage(u.label, u.about, moneyIcon(u.id)) { open(u.id) } })
     }
 }
 
@@ -92,7 +103,7 @@ private fun mapLines(state: State, ref: String): List<MapLine> {
     val money = { n: Double -> fm(n, state) }
     val month = Finance.periodRange("month", ref)
     fun plural(n: Int, one: String) = "$n $one${if (n == 1) "" else "s"}"
-    return MONEY_VIEWS.filter { it.first != "overview" }.map { (id, name) ->
+    return MONEY_VIEWS.filter { (id, _) -> id != "overview" && Uses.money(id)?.let { Uses.used(state.settings, it) } != false }.map { (id, name) ->
         fun line(meta: String, amount: String? = null, bad: Boolean = false) = MapLine(id, name, meta, amount, bad)
         when (id) {
             "expenses" -> spentByCategory(state, month).filter { it.amount > 0 }.let { l -> l.maxByOrNull { it.amount }?.let { line("Most for ${it.name}", money(l.sumOf { it.amount })) } } ?: line("Nothing spent this month")

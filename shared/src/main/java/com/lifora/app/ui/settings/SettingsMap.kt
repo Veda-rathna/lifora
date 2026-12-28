@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Event
@@ -20,7 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.platform.IS_COMPUTER
 
-/** The groups on the first page of Settings, in their order. The guide stands alone, its name says enough. */
+/** The groups on the first page of Settings, in their order. The guide and what one uses stand on top, their names say enough. */
 internal enum class SGroup(private val text: String?) {
     START(null), DAY("Your day"), LOOK("Look and money"), LISTS("Your lists"), SAFE("Privacy and data"), HERE("This");
 
@@ -33,6 +34,7 @@ internal enum class SGroup(private val text: String?) {
  */
 internal enum class SPage(val key: String, val label: String, val about: String, val icon: ImageVector, val group: SGroup, val words: String = "", private val computer: Boolean = false) {
     GUIDE("guide", "How to use Lifora", "Learn it step by step", Icons.AutoMirrored.Outlined.HelpOutline, SGroup.START, "help learn start guide tips tutorial features"),
+    USE("use", "What you use", "Show or put away pages", Icons.Outlined.Checklist, SGroup.START, "hide pages menu tabs simple not used yet trading remove first steps set up"),
     NOTIFY("notifications", "Reminders", "What Lifora tells you, and when", Icons.Outlined.Notifications, SGroup.DAY, "notifications alerts sound summaries"),
     PLANNING("planning", "Planning", "Hours, breaks and days off", Icons.Outlined.Schedule, SGroup.DAY, "work hours auto-plan schedule weekend"),
     GOOGLE_CALENDAR("google-calendar", "Google Calendar", "See your plans there too", Icons.Outlined.Event, SGroup.DAY, "sync connect gmail"),
@@ -66,7 +68,6 @@ internal class Option(val page: SPage?, val label: String, val words: String = "
 internal val OPTIONS: List<Option> get() = listOf(
     Option(null, "Your name", "account profile"),
     Option(null, "Google Drive", "account sync login sign in out logout cloud save devices"),
-    Option(SPage.GUIDE, "First steps", "quick guide tour introduction set up again"),
     Option(SPage.NOTIFY, "Alerts on this device", "turn off on reminders permission test"),
     Option(SPage.NOTIFY, "Morning brief", "daily summary time"),
     Option(SPage.NOTIFY, "Evening nudge", "daily summary time"),

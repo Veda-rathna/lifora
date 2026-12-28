@@ -1071,6 +1071,8 @@ Reached: header bell (badge = unread visible count), `?tab=notifications`, legac
 ---
 
 ## 10. First-run guide and sample data (`src/Guide.tsx`, `src/lib/guide.ts`, `src/lib/sample.ts`)
+> In the app now one page, "What do you use?": the currency, eleven pages to tick, "Try with sample data", "Start". Settings > What you use has the same list. Reminders are asked for when the first thing with a date is there. There is no "Quick guide" row in Settings any more. See ARCHITECTURE.md, "The first start".
+
 
 Shown (full-screen sheet, aria "Quick guide") when `shouldShowGuide(state)`: not `guideDone`, and (`guideStep ≥ 1` or (empty account and not `onboarded`)). Empty account = no tasks, assets, subscriptions, incomes (in the app: nothing added of any kind). Also opened by Settings "Show guide" (event `lifora:guide`). Current step persisted in `settings.guideStep` (0–3). Back button steps back through the guide.
 Top: 4 progress dots (aria "Step n of 4"), link "Skip" → guideDone=true, close.

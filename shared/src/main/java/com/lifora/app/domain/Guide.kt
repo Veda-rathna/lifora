@@ -2,18 +2,8 @@ package com.lifora.app.domain
 
 import com.lifora.app.model.State
 
-/** When the first-run guide shows by itself, ported from src/lib/guide.ts. */
+/** When a new installation asks what the person uses, and the order of Home for who once said what they track (3.14 and older asked that). */
 object Guide {
-    data class GuideArea(val id: String, val label: String, val hint: String)
-
-    val AREAS = listOf(
-        GuideArea("tasks", "Tasks and bills", "Rent, EMI, chores, reminders"),
-        GuideArea("money", "Money", "Spending, salary, budgets, savings"),
-        GuideArea("habits", "Habits", "Gym, reading, water, walks"),
-        GuideArea("assets", "Vehicles and home", "Bike service, insurance, PUC"),
-        GuideArea("goals", "Goals", "Ooty trip, emergency fund"),
-    )
-
     /** Same test Home uses for its welcome card. */
     fun isEmptyAccount(s: State): Boolean = entries(s) == 0
 
@@ -21,16 +11,8 @@ object Guide {
     fun entries(s: State): Int = s.tasks.size + s.habits.size + s.assets.size + s.renewals.size + s.subscriptions.size + s.incomes.size + s.received.size + s.manualExpenses.size +
         s.budgets.size + s.accounts.size + s.transfers.size + s.savingsGoals.size + s.goals.size + s.people.size + s.groups.size + s.trades.size + s.plans.size
 
-    /**
-     * Show the guide after sign-up: not finished, and either the account is still empty,
-     * or the person is part-way through. People who already have data and never started it do not see it.
-     */
-    fun shouldShowGuide(s: State): Boolean {
-        val g = s.settings
-        if (g.guideDone == true) return false
-        if ((g.guideStep ?: 0) >= 1) return true
-        return isEmptyAccount(s) && !g.onboarded
-    }
+    /** Ask what the person uses: once, in an account with nothing in it. */
+    fun shouldShowGuide(s: State): Boolean = s.settings.guideDone != true && !s.settings.onboarded && isEmptyAccount(s)
 
     /** The sections of Home (by the names HomeScreen gives them) that belong to each area. */
     private val HOME = mapOf(

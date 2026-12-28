@@ -309,7 +309,7 @@ private fun FilterSheet(
                 if (area != null) GhostButton("Open area", onOpenArea)
             }
         }
-        SelectField(listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { setCat(it.ifEmpty { null }) }, label = "Category", placeholder = "All categories", sheetTitle = "Filter by category")
+        if (cat != null || state.tasks.any { !it.categoryId.isNullOrEmpty() }) SelectField(listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { setCat(it.ifEmpty { null }) }, label = "Category", placeholder = "All categories", sheetTitle = "Filter by category")
         if (state.plans.isNotEmpty() || tags.isNotEmpty()) MoreDetails(more, { more = it }, "More filters", sub = listOfNotNull("Plan".takeIf { state.plans.isNotEmpty() }, "Tag".takeIf { tags.isNotEmpty() }).joinToString(", ")) {
             if (state.plans.isNotEmpty()) SelectField(listOf("" to "All plans") + state.plans.map { it.id to it.name }, plan, setPlan, label = "Plan", placeholder = "All plans")
             if (tags.isNotEmpty()) Field("Tag") {
