@@ -5,7 +5,6 @@ import com.lifora.app.ui.money.youOweDonut
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.OwedRoom
 import com.lifora.app.ui.components.hasRoom
-import com.lifora.app.ui.components.wideButton
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.ui.components.CardRows
 import com.lifora.app.domain.money
@@ -52,11 +51,11 @@ import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.LChip
 import com.lifora.app.ui.components.LTextField
+import com.lifora.app.ui.components.FoldHeader
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.PrimaryButton
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
@@ -117,7 +116,7 @@ fun OwedView(openId: String?, setOpenId: (String?) -> Unit) {
                 }
             }, pageColumns(), gap = Space.sm, lines = true)
             if (active.isEmpty()) Text("Everyone is settled up.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            if (settled.isNotEmpty()) SecondaryButton("${if (showSettled) "Hide" else "Show"} settled (${settled.size})", { showSettled = !showSettled }, Modifier.wideButton())
+            if (settled.isNotEmpty()) FoldHeader("Settled", settled.size, showSettled) { showSettled = !showSettled }
             if (showSettled) CardRows(settled, pageColumns(), { it.p.id }) { (p, _, last) ->
                 ListRow(p.name, meta = (if (last != null) "Last ${Dates.nice(last)} \u00B7 " else "") + "Settled", onClick = { setOpenId(p.id) }, leading = { Avatar(p.name) })
             }
@@ -282,7 +281,7 @@ internal fun PersonDetail(personId: String, onClose: () -> Unit) {
         if (list.isEmpty()) Text("No entries yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         else Column {
             for (e in list) {
-                val plus = (Ledger.ENTRY_SIGN[e.kind] ?: 0) > 0
+                val came = e.kind == PersonEntryKind.REPAID || e.kind == PersonEntryKind.BORROWED
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button) { entry = e to null }.padding(vertical = Space.sm),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
@@ -291,7 +290,7 @@ internal fun PersonDetail(personId: String, onClose: () -> Unit) {
                         Text(ENTRY_LINE.getValue(e.kind) + if (!e.note.isNullOrEmpty()) " \u00B7 ${e.note}" else "", style = MaterialTheme.typography.bodyLarge)
                         Text(Dates.nice(e.date, true), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                     }
-                    Text((if (plus) "+" else MINUS) + fmtMoney(e.amount, cur), style = MaterialTheme.typography.titleSmall, color = if (plus) Lc.ok else Lc.bad)
+                    Text((if (came) "+" else MINUS) + fmtMoney(e.amount, cur), style = MaterialTheme.typography.titleSmall, color = if (came) Lc.ok else Lc.ink)
                 }
             }
         }

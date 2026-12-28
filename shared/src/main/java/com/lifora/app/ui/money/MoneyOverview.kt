@@ -1,8 +1,8 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.GroupTitle
 import com.lifora.app.ui.components.ListRow
 import androidx.compose.foundation.layout.size
-import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +57,7 @@ private fun OverviewBody(state: State, ref: String, open: (String) -> Unit) {
     val next = (expected.map { Triple(it.date, it.name, it.amount) to true } + Outlook.onceIfOften(upcoming).map { Triple(it.date, it.label, it.amount) to false }).sortedBy { it.first.first }.take(NEXT)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         if (spent != 0.0 || earned != 0.0) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            CardTitle(rangeLabel(month.from, month.to, "month"))
+            GroupTitle(rangeLabel(month.from, month.to, "month"))
             StatPanel(listOfNotNull(
                 if (earned != 0.0) StatItem("Income", fm(earned, state)) else null,
                 if (spent != 0.0) StatItem("Spent", fm(spent, state)) else null,

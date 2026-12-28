@@ -275,7 +275,9 @@ People set the words of their phone up to twice as large. Then a page gets longe
 
 - `tight()` says that a name and what stands beside it no longer fit on one line. The shared parts ask it (`ListRow`, `StatPanel`, `SectionHeader`, `NameBar`, `ProgressCard`, `PeriodBar`, `SRow`), so a page made of them needs nothing.
   A row of your own puts the second thing under the first, or uses `EndOrBelow`. A computer is never tight.
-- `FixedWords` is for a calendar grid or a chart, whose places have a fixed size: its words grow only a little. Never for lists, forms or text to read.
+- Headings: `SectionHeader` names a part of a page and `FoldHeader` one that opens and closes; both are equally high, with or without a button, and bring their own space above. `GroupTitle` is the smaller one for a group
+  inside such a part. What is finished or set aside (settled, done, archived, not renewing) folds under a `FoldHeader`, never behind a "Show" button. Icons in front of rows stand in `RowLead`, so all names begin on one line.
+- `FixedWords` is for a calendar grid, a chart, or the timer with its choices, whose places have a fixed size: its words grow only a little. Never for lists, forms or text to read.
 - One line that must stay one line (a page's title, a number in a ring or a panel) gets smaller with `TextAutoSize` before anything is cut.
 - Words on glass (placeholders, tabs, counts, times on a tint) are `Lc.quiet`. It is worked out from the look's own glass so that it can always be read; a new look gets it by itself.
   `Lc.faint` is for lines and marks. Never fade a whole row; `ListRow(quiet = true)` makes its name grey.

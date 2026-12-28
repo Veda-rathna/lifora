@@ -1,5 +1,6 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.components.tight
 import com.lifora.app.platform.screen
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -9,21 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Undo
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -31,7 +18,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,11 +51,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.ListRow
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
-import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.Pill
-import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.StrikeText
 import com.lifora.app.ui.home.overdueText
 import com.lifora.app.ui.home.rowCheck
@@ -77,16 +59,12 @@ import com.lifora.app.ui.home.shortCategory
 import com.lifora.app.ui.home.whenText
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
-import com.lifora.app.ui.shell.hideTask
-import com.lifora.app.ui.shell.deleteTask
-import com.lifora.app.ui.shell.skipTask
 import com.lifora.app.ui.shell.tickStep
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlinx.coroutines.launch
 
 /** Replaces one task in the data with fn(task). */
 internal fun patchTask(app: AppController, id: String, fn: (Task) -> Task) {
@@ -123,11 +101,14 @@ internal fun TaskRow(
     val buffer = Buffer.bufferState(t, ref) == "buffer"
     val large = screen().fontScale > 1.1f // less fits on the line
     val high = active && (isCrit || t.priority == "urgent" || t.priority == "high")
+    // large words: the mark would take a line of its own, so it stands in the small line
+    val tight = tight()
     val meta = listOfNotNull(
+        "High".takeIf { tight && high && !inbox },
         if (paused) "Paused" else if (buffer) "Using spare days" else null, due,
         Blocking.blockerLine(t, state.tasks).takeIf { blockers.isNotEmpty() },
         (if (high) "${prog.done}/${prog.total}" else "${prog.done}/${prog.total} steps").takeIf { prog.total > 0 }, shortCategory(areaLabel).takeIf { !overdue && !large && tab != Inbox.TAB_WAITING },
-    ).take(if (large && high) 1 else 2).joinToString(" \u00b7 ")
+    ).take(2).joinToString(" \u00b7 ")
     val done = t.status == TaskStatus.DONE
     ListRow(
         t.title,
@@ -137,7 +118,7 @@ internal fun TaskRow(
         leading = if (active || done) ({ GlassCheck(done || t.id in app.finishing, Modifier.rowCheck().semantics { contentDescription = if (done) "Reopen ${t.title}" else "Mark ${t.title} done" }, onChange = { if (done) reopen(app, t.id) else onDone() }) }) else null,
         trailing = {
             if (t.recurrence != null) Icon(Icons.Outlined.Repeat, "Repeats", Modifier.padding(end = Space.xs).size(14.dp), tint = Lc.muted)
-            if (high && !inbox) Pill("High")
+            if (high && !inbox && !tight) Pill("High")
             TaskMenu(t, tab, stepsOpen, onToggleSteps)
         },
         below = if (prog.total > 0 && stepsOpen) ({ CardSteps(t) }) else null,

@@ -42,22 +42,15 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
-        // only out as a test version (docs/UPDATES.md): the next official release takes these over under its own number
-        ReleaseNote("2026-12-28", "3.15.2", "1.13.2", "1.10.2", listOf(
-            NewThing("Pay in any currency", "Press the sign beside an amount to pick another currency. Lifora shows what it is in your own, and you can correct it."),
-            NewThing("Accounts in their own currency", "A dollar account stays in dollars, and your totals count it at the latest rate. A transfer shows what was sent and what arrived."),
-            NewThing("Trips abroad", "Add group expenses in the local currency. Settling up stays in yours."),
-            NewThing("Another main currency", "Lifora can now convert everything you entered, or keep the numbers as they are."),
-        ), test = true),
-        ReleaseNote("2026-12-28", "3.15.1", "1.13.1", "1.10.1", listOf(
+        ReleaseNote("2026-12-28", "3.16.0", "1.14.0", "1.11.0", listOf(
             NewThing("Only the pages you use", "Settings > What you use puts the others under \"Not used yet\". Nothing is deleted, and opening one brings it back."),
             NewThing("Money in fewer pages", "Overview has one line for each page. Subscriptions are in Bills, net worth in Accounts, groups in Owed and shared."),
-            NewThing("All tasks in one list", "Waiting and Someday are headings in To do."),
+            NewThing("Pay in any currency", "Press the sign in front of an amount to pick another currency. Lifora shows what it is in your own, and you can change that. Accounts and trips can have their own currency too."),
             NewThing("The search finds pages too", "Type what you want to do, such as \"dark\" or \"fuel\"."),
-            NewThing("Shorter forms and menus", "What is rarely needed is under More details and More actions."),
-            NewThing("Vehicles and home", "The new name of Assets."),
+            NewThing("Tidier pages", "Headings, lists and spaces are the same on every page, forms are shorter, and what is finished folds away under one line."),
+            NewThing("Some things have a new place", "Assets is now Vehicles and home. Waiting and Someday are headings in Tasks, To do. Rare choices are under More details and More actions."),
             NewThing("Erase all data also clears notifications", "Reminders that were showing and the focus timer go away with the data."),
-        ), test = true),
+        )),
         ReleaseNote("2026-12-28", "3.15.0", "1.13.0", "1.10.0", listOf(
             NewThing("Test versions, if you want them", "Settings > About and updates has a switch for trying new things before everybody else. It is off until you turn it on."),
         )),

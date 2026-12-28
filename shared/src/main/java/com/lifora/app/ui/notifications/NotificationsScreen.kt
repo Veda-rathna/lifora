@@ -62,7 +62,6 @@ import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.PageTabs
 import com.lifora.app.ui.components.SectionHeader
-import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
@@ -158,7 +157,7 @@ fun NotificationsScreen(focus: String?) {
                 }
                 items(entries, key = { when (it) { is Entry.Head -> "h-" + it.title; is Entry.Row -> it.n[0].id } }) { e ->
                     when (e) {
-                        is Entry.Head -> SectionHeader(e.title, Modifier.heightIn(min = if (IS_COMPUTER) 44.dp else 72.dp)) {
+                        is Entry.Head -> SectionHeader(e.title) {
                             if (unread > 0 && e == entries.first()) GhostButton(if (IS_COMPUTER && kind != null) "Mark these read" else "Mark all read", {
                                 // only what is on the tab; on All also what is snoozed, as before
                                 val ids = if (IS_COMPUTER && kind != null) list.map { it.id }.toSet() else null
@@ -189,13 +188,12 @@ private fun NotifRow(n: AppNotification, currency: MoneyStyle, onOpen: () -> Uni
         // the word beside it says the same
         if (IS_COMPUTER) Icon(about.icon, null, Modifier.padding(end = Space.sm).size(20.dp), tint = Lc.muted)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(n.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = if (n.read) Lc.muted else Lc.ink)
-                if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Lc.accent).semantics { contentDescription = "Unread" })
-            }
+            Text(n.title, style = MaterialTheme.typography.bodyLarge, color = if (n.read) Lc.muted else Lc.ink)
             val told = if (day != Dates.today()) "${Dates.relative(day).replaceFirstChar { it.uppercase() }} \u00b7 $body" else body
             Text(if (IS_COMPUTER) "${about.word} \u00b7 $told" else told, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
+        // at the end of the row, so all of them stand in one line however long the message is
+        if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Lc.accent).semantics { contentDescription = "Unread" })
         MoreMenu("More for ${n.title}", listOf(
             MoreItem("Snooze 1 hour", Icons.Outlined.Schedule, { onSnooze(1) }),
             MoreItem("Snooze until tomorrow", Icons.Outlined.CalendarToday, { onSnooze(24) }),

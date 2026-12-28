@@ -66,13 +66,13 @@ fun FixedWords(max: Float = 1.3f, content: @Composable () -> Unit) {
     if (d.fontScale <= max) content() else CompositionLocalProvider(LocalDensity provides Density(d.density, max), content = content)
 }
 
-/** [text] with [end] beside it, or right-aligned under it when [end] would leave the words less than about two thirds of the line. Used when it is [tight]. */
+/** [text] with [end] beside it, or right-aligned under it when both do not fit on one line and [end] would leave the words less than about two thirds of it. Used when it is [tight]. */
 @Composable
 internal fun EndOrBelow(modifier: Modifier = Modifier, text: @Composable () -> Unit, end: @Composable () -> Unit) {
     Layout({ Row { text() }; Row(verticalAlignment = Alignment.CenterVertically) { end() } }, modifier) { m, c ->
         val gap = Space.sm.roundToPx()
         val e = m[1].measure(c.copy(minWidth = 0, minHeight = 0))
-        val below = e.width > c.maxWidth * .36f
+        val below = e.width > c.maxWidth * .36f && m[0].maxIntrinsicWidth(c.maxHeight) + gap + e.width > c.maxWidth
         val t = m[0].measure(c.copy(minWidth = 0, minHeight = 0, maxWidth = if (below || e.width == 0) c.maxWidth else c.maxWidth - e.width - gap))
         val h = if (below) t.height + e.height else maxOf(t.height, e.height)
         layout(c.maxWidth, h) {

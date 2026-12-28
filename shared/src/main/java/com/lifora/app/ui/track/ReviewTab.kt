@@ -1,7 +1,6 @@
 package com.lifora.app.ui.track
 
 import com.lifora.app.ui.components.ProgressBar
-import com.lifora.app.ui.money.MINUS
 import com.lifora.app.ui.components.signedPercent
 import com.lifora.app.ui.components.PeriodBar
 import com.lifora.app.ui.components.CardTitle
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Event
@@ -27,8 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Focus
 import com.lifora.app.domain.JsCompat
 import com.lifora.app.domain.Review
@@ -194,7 +189,7 @@ private fun MissedList(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         SectionHeader("Missed", count = r.missed.size) { GhostButton("Auto-plan all", { app.modal = ShellModal.AutoPlan(r.missed.map { it.taskId }, 7) }) }
         for (m in r.missed) ListRow(
-            m.title, leaving = m.taskId in app.finishing, meta = "was due ${Dates.nice(m.date)}", metaColor = Lc.bad,
+            m.title, leaving = m.taskId in app.finishing, meta = "Was due ${Dates.nice(m.date)}", metaColor = Lc.bad,
             trailing = {
                 GhostButton("Today", { move(m.taskId, ref); app.toast("Moved to today") })
                 MoreMenu("More actions for ${m.title}", listOf(

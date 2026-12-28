@@ -1,5 +1,6 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.ui.components.tight
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -34,14 +35,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Buffer
 import com.lifora.app.domain.Critical
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
-import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Item
-import com.lifora.app.domain.TaskFlow
 import com.lifora.app.model.SubStatus
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.ListRow
@@ -143,7 +140,9 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compos
     val high = crit != null || item.priority == "urgent" || item.priority == "high"
     val overdue = item.status == "overdue"
     val label = doneLabel(app, item)
+    val tight = tight()
     val meta = listOfNotNull(
+        "High".takeIf { tight && high && item.amount == null },
         if (overdue && item.date != null) overdueText(item.date, ref) else item.date?.let { whenText(it, if (isFollow) null else task?.dueTime, ref, weekday = true) },
         "Using spare days".takeIf { task != null && Buffer.bufferState(task, ref) == "buffer" },
         "Moved $pushed times".takeIf { pushed >= 2 },
@@ -161,7 +160,7 @@ fun ItemRow(item: Item, modifier: Modifier = Modifier, gapBelow: androidx.compos
         },
         amount = item.amount?.let { fmtMoney(it, state.settings.money) }, amountColor = if (item.kind == "income") Lc.ok else Color.Unspecified,
         trailing = {
-            if (high && item.amount == null) Pill("High")
+            if (high && item.amount == null && !tight) Pill("High")
             if (task != null) TaskMenu(task) else MoreMenu(
                 "Actions for ${item.title}",
                 listOf(

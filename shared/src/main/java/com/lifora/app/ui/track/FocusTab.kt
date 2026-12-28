@@ -2,6 +2,7 @@ package com.lifora.app.ui.track
 
 import androidx.compose.material.icons.outlined.Tune
 import kotlinx.coroutines.launch
+import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.CardTitle
@@ -197,7 +198,7 @@ internal fun LazyListScope.focusItems(columns: Int, state: State, app: AppContro
             })
         }, 1, gap = Space.sm)
         if (sheet == "options") GlassForm("Timer options", { sheet = "" }) {
-            LifeAreaRow(state, app)
+            LCard(Modifier.fillMaxWidth()) { LifeAreaRow(state, app) }
             if (app.focus.timer.kind == Focus.POMODORO) TimerLengths(state, app)
         }
         if (sheet == "history") GlassForm("History and stats", { sheet = "" }, messages = true) { FocusStats(state); FocusHistory(state, app) }
@@ -254,7 +255,7 @@ private fun FocusCard(state: State, app: AppController) {
                     for (i in 0 until Focus.ROUNDS) Box(Modifier.size(22.dp, 4.dp).clip(CircleShape).background(if (i < t.round % Focus.ROUNDS) tone else Lc.muted.copy(alpha = .4f)))
                 }
                 if (!f.active) {
-                    if (mode == Focus.FOCUS) GlassTabs(KINDS, t.kind, { settle(); f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, radio = true)
+                    if (mode == Focus.FOCUS) FixedWords { GlassTabs(KINDS, t.kind, { settle(); f.setKind(it) }, Modifier.fillMaxWidth(), stretch = true, radio = true) }
                     if (t.countsUp) Text("Counts up until you finish, then offers a break to match.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
                     else Lengths(mode, length, drag != null, f) { picking = true }
                 }
@@ -368,7 +369,7 @@ private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (
             Box(
                 Modifier.heightIn(min = 40.dp).then(if (settable) Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Choose the end time", onClick = onEndTime) else Modifier).padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(note, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.Center) }
+            ) { FixedWords { Text(note, style = MaterialTheme.typography.bodyMedium, color = Lc.muted, textAlign = TextAlign.Center) } }
         }
     }
 }
@@ -382,10 +383,12 @@ private fun Ring(f: FocusController, drag: Int?, onDrag: (Int) -> Unit, onSet: (
 private fun Lengths(mode: String, value: Int, dragging: Boolean, f: FocusController, onCustom: () -> Unit) {
     val picks = if (mode == Focus.FOCUS) listOf(15, 25, 45, 60) else if (mode == Focus.SHORT) listOf(3, 5, 10) else listOf(10, 15, 20, 30)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        GlassTabs(
-            picks.map { it to "$it" } + (0 to "Custom"), if (value in picks && !dragging) value else 0, { if (it == 0) onCustom() else f.setLength(it) },
-            Modifier.fillMaxWidth(), stretch = true, radio = true, description = { if (it == 0) "Custom length" else "$it min" },
-        )
+        FixedWords {
+            GlassTabs(
+                picks.map { it to "$it" } + (0 to "Custom"), if (value in picks && !dragging) value else 0, { if (it == 0) onCustom() else f.setLength(it) },
+                Modifier.fillMaxWidth(), stretch = true, radio = true, description = { if (it == 0) "Custom length" else "$it min" },
+            )
+        }
         val saved = if (mode == Focus.FOCUS) f.saved.filter { it !in picks } else emptyList()
         val canSave = mode == Focus.FOCUS && value !in picks
         // what the last chip said, so its words do not change while it fades away
@@ -450,7 +453,7 @@ private fun FocusingOn(state: State, app: AppController, area: Boolean = true) {
         }
         // due today or late: the likely ones, without opening the list
         val quick = if (f.timer.running) emptyList() else tasks.filter { val d = it.dueDate; d != null && d <= ref && it.id != task?.id }.take(2)
-        if (quick.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        if (quick.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(if (tight()) Space.sm else 0.dp)) {
             for (q in quick) QuickChip(q.title, Icons.Outlined.Add, false, "Focus on ${q.title}") { f.setTask(q.id) }
         }
         if (task != null && f.timer.mode != Focus.FOCUS) SecondaryButton("Mark \u201c${task.title}\u201d done", {

@@ -426,7 +426,7 @@ internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refD
                 val today = d == refDate
                 Column(Modifier.width(if (narrow) 44.dp else 58.dp).padding(top = 12.dp)) {
                     Text(CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (narrow) 18.sp else 24.sp, lineHeight = if (narrow) 22.sp else 28.sp, fontWeight = FontWeight.Medium), color = if (today) Lc.onAccent else Lc.ink, maxLines = 1,
-                        modifier = if (today) Modifier.clip(Corners.Pill).background(Lc.accent).padding(horizontal = 7.dp) else Modifier)
+                        modifier = if (today) Modifier.padding(bottom = Space.xs).clip(Corners.Pill).background(Lc.accent).padding(horizontal = 7.dp) else Modifier)
                     Text(CalLayout.wdName(d), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Normal), color = if (today) Lc.ink else Lc.muted, maxLines = 1)
                     if (!narrow) Text(Dates.nice(d, true).replace(Regex("^\\d+ "), "").replace(Regex(" \\d{4}$"), ""), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 15.sp), color = Lc.muted, maxLines = 1)
                 }

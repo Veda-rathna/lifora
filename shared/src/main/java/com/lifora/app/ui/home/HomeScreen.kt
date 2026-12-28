@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,6 +57,8 @@ import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassPage
+import com.lifora.app.ui.components.GroupTitle
+import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.ProgressBar
@@ -99,16 +100,6 @@ fun HomeScreen(focus: String?) {
             Box(Modifier.weight(if (IS_COMPUTER) 1f else 1.55f)) { ScrollBar(rows); LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = if (IS_COMPUTER) 20.dp else Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() } }
             SidePanel(Modifier.padding(top = pad.calculateTopPadding()).then(if (IS_COMPUTER) Modifier.width((if (screen().screenWidthDp >= 1200) 384.dp else 320.dp) + Space.pageX) else Modifier.weight(1f).widthIn(min = 320.dp, max = 420.dp)))
         } else LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { homeContent() }
-    }
-}
-
-@Composable
-private fun ShelfHeader(title: String, count: Int? = null, actions: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(top = Space.lg).heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        if (count != null && count > 0) Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-        Spacer(Modifier.weight(1f))
-        actions()
     }
 }
 
@@ -175,13 +166,13 @@ private fun HomeBody() {
 
         // Today shelf
         val today: @Composable () -> Unit = { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            ShelfHeader("Today", todayList.size) {
+            SectionHeader("Today", count = todayList.size.takeIf { it > 0 }) {
                 GhostButton("All tasks", { app.go(Tab.TASKS) })
             }
             if (todayList.isEmpty()) TipEmpty("home-today", { app.add = AddKind.TASK })
             else TodayRows(todayList, phone, "today", { it.key }) { i, m, gap -> ItemRow(i, m, gap) }
             if (habitsLeft.isNotEmpty()) {
-                Text("Habits", style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.padding(top = Space.sm).semantics { heading() })
+                GroupTitle("Habits")
                 TodayRows(habitsLeft, phone, "habits", { it.id }) { h, m, gap -> HabitRow(h, m, gap) }
             }
         } }
@@ -197,14 +188,14 @@ private fun HomeBody() {
         // further sections
         val sections = buildList<WallTile> {
             if (watch.isNotEmpty()) add("watch" to {
-                ShelfHeader("Budgets to watch")
+                SectionHeader("Budgets to watch")
                 for ((b, info) in watch) ListRow(
                     b.name, onClick = { app.go(Tab.MONEY, "budgets") },
                     amount = if (info.left >= 0) "${fmtMoney(info.left, cur)} left" else "${fmtMoney(-info.left, cur)} over", amountColor = if (info.left < 0) Lc.bad else Color.Unspecified,
                 ) { ProgressBar(info.pct.toFloat(), color = if (info.state == "over") Lc.bad else Lc.accent, height = 6.dp, description = "${Math.round(info.pct * 100)}% of ${b.name} used") }
             })
             if (activeGoals.isNotEmpty()) add("goals" to {
-                ShelfHeader("Goals") { GhostButton("See all", { app.go(Tab.TRACK, "goals") }) }
+                SectionHeader("Goals") { GhostButton("See all", { app.go(Tab.TRACK, "goals") }) }
                 for ((g, p) in activeGoals.take(3)) ListRow(
                     g.name, onClick = { app.go(Tab.TRACK, g.id) }, leading = { Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(g.color))) },
                     amount = "${Math.round(p.overall * 100)}%",
@@ -249,7 +240,7 @@ private fun <T> TodayRows(all: List<T>, phone: Boolean, name: String, id: (T) ->
 private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<Double, String, String>?) {
     val app = LocalApp.current
     if (inc == 0.0 && out == 0.0) return
-    ShelfHeader("This month")
+    SectionHeader("This month")
     StatPanel(listOfNotNull(
         StatItem("Income", fmtMoney(inc, cur)),
         StatItem("Spent", fmtMoney(out, cur)),

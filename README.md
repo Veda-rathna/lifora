@@ -61,7 +61,7 @@ You enter your own numbers. Lifora never connects to your bank.
 - **Budgets** that warn you while there is still time, and **savings goals**
 - **Cash, bank accounts and net worth**, with gold, loans and cards
 - **Shared trips, money owed** and a monthly report as PDF or Excel
-- **Every currency**, written the way you are used to
+- **Every currency**, written the way you are used to. Pay in another one, or keep an account or a trip in it, and Lifora converts it into yours
 
 ### Build habits and stay focused
 

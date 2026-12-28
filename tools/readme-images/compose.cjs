@@ -95,8 +95,8 @@ async function main() {
     const w = p.phones.length === 4 ? 384 : 400
     html[name] = `<div class="panel" style="--glow:${p.glow};gap:${p.phones.length === 4 ? 40 : 90}px;padding:70px 0 80px">${p.phones.map((s, i) => phone(s, w, i % 2 ? 44 : 0)).join('')}</div>`
   }
-  // the release pages of 3.15; SettingsShots
-  if (only.includes('new-in-3.15')) html['new-in-3.15'] = talk('#2f8f6b', 'Test versions,<br>if you want', 'Try new things before<br>everybody else. The switch is<br>off until you turn it on.', ['../galaxy_360/settings_updates'])
+  // the release pages of 3.16
+  if (only.includes('new-in-3.16')) html['new-in-3.16'] = talk('#1f9d63', 'Simpler,<br>tidier', 'Fewer pages to search,<br>only the ones you use,<br>and any currency.', ['money', 'renewals'])
   const browser = await chromium.launch()
   const tab = await browser.newPage({ viewport: { width: 1800, height: 1100 } })
   for (const [name, body] of Object.entries(html)) {

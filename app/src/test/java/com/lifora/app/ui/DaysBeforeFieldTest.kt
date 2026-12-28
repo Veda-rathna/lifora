@@ -70,9 +70,9 @@ class DaysBeforeFieldTest {
         val store = Harness.store(state)
         rule.setContent { LiforaTheme { AppShell(Harness.session(), Harness.user, store, startRoute = "settings") } }
         rule.waitForIdle()
-        rule.onNode(hasText("Reminders") and hasClickAction()).performClick(); rule.waitForIdle()
+        // on this small screen both stand behind the bar at the bottom at first, where a finger would not reach them
+        rule.onNode(hasText("Reminders") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
         rule.onNodeWithContentDescription("Remind me before tasks: On the day").assertExists()
-        // scrolled just into sight it stands behind the bar at the bottom, where a finger would not reach it
         rule.onNodeWithContentDescription("Remind me before bills: 10 days, 7 days, 1 day").performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
         tap("7 days"); tap("OK")
         assertEquals(listOf(10, 1), store.state.value.settings.subReminders)

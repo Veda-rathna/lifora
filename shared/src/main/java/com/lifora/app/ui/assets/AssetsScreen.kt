@@ -1,5 +1,7 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.home.RowLead
+import androidx.compose.foundation.layout.width
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.pageColumns
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -143,7 +144,7 @@ private fun AssetCard(a: Asset, onOpen: () -> Unit, onReading: () -> Unit, onEdi
     } ?: "No schedules"
     ListRow(
         a.name, meta = meta, metaColor = if (worst?.second?.status == "overdue") Lc.bad else Color.Unspecified, onClick = onOpen,
-        leading = { Box(Modifier.size(if (IS_COMPUTER) 30.dp else 40.dp), contentAlignment = Alignment.Center) { Icon(typeIcon(a.type, a.name), null, Modifier.size(22.dp), tint = Lc.muted) } },
+        leading = { Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { Icon(typeIcon(a.type, a.name), null, Modifier.size(22.dp), tint = Lc.muted) } },
         trailing = {
             MoreMenu("More for ${a.name}", listOf(
                 MoreItem("Log reading", Icons.Outlined.Schedule, onReading, hidden = a.meterUnit.isNullOrEmpty()),

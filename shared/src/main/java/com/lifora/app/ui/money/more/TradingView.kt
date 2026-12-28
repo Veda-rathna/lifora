@@ -150,7 +150,7 @@ private fun MiniLine(label: @Composable () -> Unit, value: String, color: androi
 @Composable
 private fun HowYouTrade(s: com.lifora.app.domain.TradeStats, cur: MoneyStyle) {
     Column {
-        SubTitle("How you trade")
+        SubTitle("How you trade", Modifier.padding(bottom = Space.xs))
         MiniLine({ Text("Average win", style = MaterialTheme.typography.bodyMedium) }, signed(s.avgWin, cur), Lc.ok)
         MiniLine({ Text("Average loss", style = MaterialTheme.typography.bodyMedium) }, if (s.losses > 0) signed(s.avgLoss, cur) else "\u2014", if (s.losses > 0) Lc.bad else Lc.muted)
         MiniLine({ Text("Best trade", style = MaterialTheme.typography.bodyMedium) }, signed(s.best, cur), tone(s.best))
@@ -162,7 +162,7 @@ private fun HowYouTrade(s: com.lifora.app.domain.TradeStats, cur: MoneyStyle) {
             }, style = MaterialTheme.typography.bodyMedium)
         }, if (s.profitFactor == Double.POSITIVE_INFINITY) "No losses" else "%.2f".format(java.util.Locale.ROOT, s.profitFactor), Lc.ink)
         if (s.bySymbol.size > 1) {
-            SubTitle("By symbol")
+            SubTitle("By symbol", Modifier.padding(top = Space.md, bottom = Space.xs))
             for (r in s.bySymbol.take(3) + s.bySymbol.drop(3).takeLast(2)) {
                 MiniLine({
                     Column {

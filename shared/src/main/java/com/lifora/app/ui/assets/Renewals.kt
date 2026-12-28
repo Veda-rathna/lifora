@@ -1,13 +1,14 @@
 package com.lifora.app.ui.assets
 
-import com.lifora.app.platform.IS_COMPUTER
+import com.lifora.app.ui.components.FoldHeader
+import com.lifora.app.ui.components.GroupTitle
+import com.lifora.app.ui.home.RowLead
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -16,8 +17,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
@@ -216,7 +213,7 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
     if (hl) LaunchedEffect(Unit) { req.bringIntoView() }
     ListRow(
         r.title, Modifier.bringIntoViewRequester(req), meta = meta, metaColor = if (expired) Lc.bad else Color.Unspecified, onClick = onEdit,
-        leading = { Box(Modifier.size(if (IS_COMPUTER) 30.dp else 40.dp), contentAlignment = Alignment.Center) { Icon(renewalIcon(kind.icon), null, Modifier.size(20.dp), tint = Lc.muted) } },
+        leading = { Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { Icon(renewalIcon(kind.icon), null, Modifier.size(20.dp), tint = Lc.muted) } },
         accent = if (hl) Lc.accent else null,
         trailing = {
             MoreMenu("More for ${r.title}", listOf(
@@ -237,31 +234,29 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
     )
 }
 
-/** Renewals grouped as Expired / Next 30 days / Later, with the "not renewing" ones behind a button (RenewalList). */
+/** Renewals grouped as Expired / Next 30 days / Later, with the "not renewing" ones folded (RenewalList). [inside]: under a title of its own, so the groups have smaller ones. */
 @Composable
-internal fun RenewalList(list: List<Renewal>, ui: RenewalUi, hlId: String? = null) {
+internal fun RenewalList(list: List<Renewal>, ui: RenewalUi, hlId: String? = null, inside: Boolean = false) {
     val g = Renewals.groupRenewals(list, Dates.today())
     val columns = pageColumns()
     var showOff by remember { mutableStateOf(false) }
     @Composable
+    fun rows(items: List<Renewal>) {
+        for (row in items.chunked(columns)) Columns(row, columns) { r -> RenewalRow(r, r.id == hlId, { ui.renewing = r.id }, { ui.editing = r.id }) }
+    }
+    @Composable
     fun section(title: String, items: List<Renewal>) {
         if (items.isEmpty()) return
-        SectionHeader(title)
-        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            for (row in items.chunked(columns)) Columns(row, columns) { r -> RenewalRow(r, r.id == hlId, { ui.renewing = r.id }, { ui.editing = r.id }) }
-        }
+        if (inside) GroupTitle(title) else SectionHeader(title)
+        rows(items)
     }
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         section("Expired", g.expired)
         section("Next 30 days", g.soon)
         section("Later", g.later)
         if (g.notRenewing.isNotEmpty()) {
-            ListRow(
-                "${if (showOff) "Hide" else "Show"} not renewing (${g.notRenewing.size})",
-                Modifier.padding(top = Space.sm).semantics { stateDescription = if (showOff) "Open" else "Closed" }, onClick = { showOff = !showOff },
-                trailing = { Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(if (showOff) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = Lc.muted) } },
-            )
-            if (showOff) section("Not renewing", g.notRenewing)
+            FoldHeader("Not renewing", g.notRenewing.size, showOff) { showOff = !showOff }
+            if (showOff) rows(g.notRenewing)
         }
     }
 }
@@ -284,6 +279,6 @@ internal fun AssetRenewals(assetId: String, bare: Boolean = false, quiet: Boolea
         GhostButton("Add renewal", { ui.creating = true })
     }
     if (list.isEmpty()) { if (!quiet) Text(if (bare) "No renewals or services recorded yet." else "No insurance, PUC or warranty added yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
-    else RenewalList(list, ui)
+    else RenewalList(list, ui, inside = true)
     RenewalDialogs(ui, assetId)
 }

@@ -50,7 +50,6 @@ import com.lifora.app.model.Settings
 import com.lifora.app.ui.components.GlassSheet
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.SecondaryButton
-import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
@@ -76,10 +75,10 @@ internal fun CurrencySettings() {
             Text(m.format(SAMPLE), style = MaterialTheme.typography.headlineMedium, color = Lc.ink)
             Text("\u2212${m.format(2500.0)}  \u00b7  ${m.short(1_250_000.0)} on widgets", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         }
-        ActionRow(c.name, { choosing = true }, desc = if (c.name == c.code) "Tap to change" else "${c.code} \u00b7 tap to change")
+        ActionRow(c.name, { choosing = true }, desc = c.code.takeIf { it != c.name })
     }
-    SNote("This is your main currency: all totals are in it. To add an amount in another one, press the sign beside the amount.")
-    SNote("Exchange rates come from central banks through frankfurter.dev. Lifora only asks for the rates of a day; your amounts are never sent.")
+    SNote("All totals are in this currency. To add an amount in another one, press the sign in front of the amount.")
+    SNote("Rates come from central banks through frankfurter.dev. Your amounts are never sent.")
 
     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = Space.lg))
     SFold("How amounts look", if (m == MoneyStyle(c)) "The usual way for this currency" else "Your own way") {
@@ -144,10 +143,11 @@ internal fun ChangeBody(title: String, body: String, convert: (() -> Unit)?, kee
     Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            if (convert != null) PrimaryButton("Convert amounts", convert)
-            GhostButton("Keep the numbers", keep)
-            GhostButton("Cancel", onClose)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            val wide = Modifier.fillMaxWidth()
+            if (convert != null) PrimaryButton("Convert amounts", convert, wide)
+            GhostButton("Keep the numbers", keep, wide)
+            GhostButton("Cancel", onClose, wide)
         }
     }
 }
@@ -174,7 +174,7 @@ internal fun CurrencyField() {
     val ctx = platformContext
     val here = remember { guessCurrency(ctx) }
     val name = if (c.symbol == c.name) c.name else "${c.name} (${c.symbol})"
-    SCard { ActionRow("Currency", { choosing = true }, desc = if (c == here) "$name \u00b7 picked for your country, tap to change" else "$name \u00b7 tap to change") }
+    SCard { ActionRow("Currency", { choosing = true }, desc = if (c == here) "$name \u00b7 picked for your country, press to change" else "$name \u00b7 press to change") }
 }
 
 /** The chosen one, the one of the person's country, then the ones used most. */

@@ -220,8 +220,8 @@ private fun SignButton(sign: String, says: String?, onClick: () -> Unit, room: M
             .semantics(mergeDescendants = true) { if (says != null) contentDescription = says }.then(room),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(sign, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, maxLines = 1, softWrap = false)
-        androidx.compose.material3.Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(16.dp), tint = Lc.quiet)
+        Text(sign, style = MaterialTheme.typography.bodyLarge, color = Lc.ink, maxLines = 1, softWrap = false)
+        androidx.compose.material3.Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(18.dp), tint = Lc.ink)
     }
 }
 
@@ -232,7 +232,7 @@ fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modi
         modifier.fillMaxWidth().heightIn(min = Space.row).pressRow(Modifier
             .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }
             .semantics(mergeDescendants = true) { stateDescription = if (checked) "On" else "Off" })
-            .padding(vertical = Space.xs),
+            .padding(vertical = if (IS_COMPUTER) Space.xs else Space.sm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Column(Modifier.weight(1f)) {

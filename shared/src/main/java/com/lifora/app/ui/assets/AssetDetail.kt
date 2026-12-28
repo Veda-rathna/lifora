@@ -1,5 +1,7 @@
 package com.lifora.app.ui.assets
 
+import com.lifora.app.ui.home.RowLead
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -146,7 +148,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                 val m = Engine.maintInfo(s, asset, ref)
                 val late = m.dueDate?.let { Dates.diffDays(it, ref) } ?: 0
                 val left = m.remainingUnits?.let {
-                    if (it >= 0) "${fmtNum(JsCompat.round(it).toDouble())} ${asset.meterUnit ?: ""} left" else "${Math.abs(JsCompat.round(it))} ${asset.meterUnit ?: ""} over"
+                    if (it >= 0) "${fmtNum(JsCompat.round(it).toDouble())} ${asset.meterUnit ?: ""} left" else "${fmtNum(Math.abs(JsCompat.round(it)).toDouble())} ${asset.meterUnit ?: ""} over"
                 }
                 val at = m.dueReading?.let { if (left == null) "Due at ${fmtNum(it)} ${asset.meterUnit ?: ""}" else "due ${fmtNum(it)}" }
                 val meta = when {
@@ -228,5 +230,5 @@ private fun Fact(label: String, value: String) {
 /** The leading icon of an asset page row. */
 @Composable
 private fun RowIcon(icon: ImageVector) {
-    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = Lc.muted) }
+    Box(Modifier.width(RowLead), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = Lc.muted) }
 }
