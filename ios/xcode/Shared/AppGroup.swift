@@ -2,7 +2,7 @@ import Foundation
 
 /// The folder the app and its widgets have in common.
 ///
-/// The programs that put an app on an iPhone with a free Apple account (Sideloadly, AltStore) give the group a name of their own, because every name can exist
+/// The programs that put an app on an iPhone with a free Apple account (iLoader, Sideloadly, AltStore) give the group a name of their own, because every name can exist
 /// only once at Apple. The new name is in the profile they put into the app, so it is read from there.
 enum AppGroup {
     static let folder: URL? = names().lazy.compactMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }.first
