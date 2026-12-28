@@ -20,7 +20,7 @@ object Updater {
     fun canInstall(ctx: PlatformContext, v: NewVersion): Boolean = false
 
     fun ask(v: NewVersion): UpdateAsk = UpdateAsk(
-        "Lifora ${v.version} is ready", "Apple does not let Lifora install it by itself. Download the file on your computer and install it with Sideloadly, over the Lifora you have. Do not delete Lifora first: then your data and settings stay.", "Open the page",
+        "Lifora ${v.version} is ready", "Apple does not let Lifora install it by itself. Download the file on your computer and install it with iLoader (or the program you used before), over the Lifora you have. Do not delete Lifora first: then your data and settings stay.", "Open the page",
     )
 
     fun goOn(ctx: PlatformContext, v: NewVersion) {
