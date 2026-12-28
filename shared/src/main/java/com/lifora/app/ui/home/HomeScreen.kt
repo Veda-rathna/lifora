@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.lifora.app.domain.Brief
 import com.lifora.app.domain.Balance
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
@@ -145,7 +147,11 @@ private fun HomeBody() {
     val hello = greeting(hourNow())
     val first = app.myName.split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() }
 
+    val byId = state.tasks.associateBy { it.id }
+    // late first, then by the clock, then what can be done at any time
     val todayList = attention.filter { it.status == "overdue" || it.status == "due" || it.date == ref }
+        .sortedWith(compareBy({ it.status != "overdue" }, { (if (it.status == "overdue") it.date else byId[it.id]?.dueTime?.ifEmpty { null }) ?: "~" }))
+    val habitsLeft = remember(state, ref) { Brief.dailyBrief(state, ref).habitsLeft }.mapNotNull { left -> state.habits.find { it.id == left.id } }
     val later = attention.filter { it !in todayList && it.kind != "budget" }
     val watch = state.budgets.map { it to Finance.budgetInfo(state, it, ref) }.filter { it.second.state != "ok" || Finance.paceOver(it.second, ref) }.sortedByDescending { it.second.pct }.take(3)
     val plans = state.plans.map { p ->
@@ -188,23 +194,11 @@ private fun HomeBody() {
             ShelfHeader("Today", todayList.size) {
                 GhostButton("All tasks", { app.go(Tab.TASKS) })
             }
-            if (todayList.isEmpty()) {
-                TipEmpty("home-today", { app.add = AddKind.TASK })
-            } else {
-                val rows = if (phone) todayList.take(4) else todayList
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val across = if (IS_COMPUTER && maxWidth >= 1080.dp) 3 else 2
-                    if (maxWidth >= 560.dp) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                            for (pair in rows.chunked(across)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                                for (i in pair) androidx.compose.runtime.key(i.key) { ItemRow(i, Modifier.weight(1f)) }
-                                repeat(across - pair.size) { Box(Modifier.weight(1f)) }
-                            }
-                        }
-                    } else Column(Modifier.fillMaxWidth()) { // each row carries its own gap, so the gap goes with it when the row leaves
-                        for ((n, i) in rows.withIndex()) androidx.compose.runtime.key(i.key) { ItemRow(i, gapBelow = if (n < rows.lastIndex) Space.sm else 0.dp) }
-                    }
-                }
+            if (todayList.isEmpty()) TipEmpty("home-today", { app.add = AddKind.TASK })
+            else TodayRows(todayList, phone, "today", { it.key }) { i, m, gap -> ItemRow(i, m, gap) }
+            if (habitsLeft.isNotEmpty()) {
+                Text("Habits", style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.padding(top = Space.sm).semantics { heading() })
+                TodayRows(habitsLeft, phone, "habits", { it.id }) { h, m, gap -> HabitRow(h, m, gap) }
             }
         } }
 
@@ -269,6 +263,31 @@ private fun HomeBody() {
             more = !more; app.prefs.set("home-more", if (more) "1" else "0")
         }, Modifier.fillMaxWidth().padding(top = Space.sm))
     }
+}
+
+/** How many rows of today a phone shows before the rest folds. One or two rows more are not worth a button. */
+private const val TODAY_ROWS = 6
+
+/** The rows of today, side by side where there is room. On a [phone] a long list ends with how many more there are, and opens in place. */
+@Composable
+private fun <T> TodayRows(all: List<T>, phone: Boolean, name: String, id: (T) -> String, row: @Composable (T, Modifier, Dp) -> Unit) {
+    var open by rememberSaveable(key = "home-$name") { mutableStateOf(false) }
+    val fold = phone && all.size > TODAY_ROWS + 1
+    val rows = if (fold && !open) all.take(TODAY_ROWS) else all
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val across = if (IS_COMPUTER && maxWidth >= 1080.dp) 3 else 2
+        if (maxWidth >= 560.dp) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                for (pair in rows.chunked(across)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    for (i in pair) androidx.compose.runtime.key(id(i)) { row(i, Modifier.weight(1f), 0.dp) }
+                    repeat(across - pair.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        } else Column(Modifier.fillMaxWidth()) { // each row carries its own gap, so the gap goes with it when the row leaves
+            for ((n, i) in rows.withIndex()) androidx.compose.runtime.key(id(i)) { row(i, Modifier, if (n < rows.lastIndex) Space.sm else 0.dp) }
+        }
+    }
+    if (fold) SecondaryButton(if (open) "Show less" else "${all.size - TODAY_ROWS} more ${if (name == "habits") "habits" else "today"}", { open = !open }, Modifier.fillMaxWidth())
 }
 
 /** "This month": income, spent, left (or over) and the monthly budget. Tap opens Money. Hidden while there is nothing to show. */

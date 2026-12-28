@@ -67,7 +67,7 @@ enum class Shortcut(val key: String, val label: String, val link: String, @Drawa
     TASK("task", "Task", "action=task", R.drawable.w_ic_task),
     INCOME("income", "Income", "action=income", R.drawable.w_ic_payments),
     BILL("bill", "Bill", "action=sub", R.drawable.w_ic_repeat),
-    ASSET("asset", "Asset", "action=asset", R.drawable.w_ic_asset),
+    ASSET("asset", "Vehicle or home item", "action=asset", R.drawable.w_ic_asset),
     TODAY("today", "Today", "tab=home", R.drawable.w_ic_today),
     CALENDAR("calendar", "Calendar", "tab=calendar", R.drawable.w_ic_calendar),
     INBOX("inbox", "Inbox", "tab=tasks&focus=inbox", R.drawable.w_ic_inbox),

@@ -114,7 +114,7 @@ class TapThroughTest {
     }
 
     /** Every place under More, by name. */
-    private val PLACES = listOf("Habits", "Goals", "Focus", "Progress", "Assets", "Renewals", "Settings")
+    private val PLACES = listOf("Habits", "Goals", "Focus", "Progress", "Vehicles and home", "Renewals", "Settings")
 
     /** A tab of the bar, or a place under More. */
     private fun goTab(label: String) {
@@ -180,9 +180,9 @@ class TapThroughTest {
     @Test fun `every bottom bar and More page opens, and its menus`() {
         start()
         val pages = listOf(
-            "Home" to listOf("Add"), "Calendar" to listOf("New event"), "Tasks" to listOf("New task"), "Money" to listOf("Add to Money"),
+            "Home" to listOf("Add"), "Calendar" to listOf("New task"), "Tasks" to listOf("New task"), "Money" to listOf("Add to Money"),
             "Habits" to listOf("New habit"), "Goals" to listOf("New goal"), "Focus" to emptyList(), "Progress" to emptyList(),
-            "Assets" to listOf("New asset"), "Renewals" to listOf("New renewal"), "Settings" to emptyList(), "Home" to emptyList(),
+            "Vehicles and home" to listOf("New item"), "Renewals" to listOf("New renewal"), "Settings" to emptyList(), "Home" to emptyList(),
         )
         var last = emptyList<String>()
         for ((page, header) in pages) {
@@ -237,18 +237,18 @@ class TapThroughTest {
         assertTrue(exists(cd("New habit")))
         back()
         rule.onNode(barTab("Home")).assertIsSelected()
-        goTab("Renewals"); goTab("Assets")
+        goTab("Renewals"); goTab("Vehicles and home")
         // one asset's own page, and back
         tap(hasText("Swift car") and hasClickAction())
         pokePage("Asset page", listOf("New schedule"))
         back()
-        assertTrue("Back from an asset page did not return to the list", exists(cd("New asset")))
+        assertTrue("Back from an asset page did not return to the list", exists(cd("New item")))
         report()
     }
 
     @Test fun `every Add menu item opens its form and Close closes it`() {
         start()
-        for (item in listOf("Task", "Expense", "Bill", "Income", "Received money", "Subscription", "Habit", "Goal", "Renewal", "Asset", "From template", "Import schedule")) {
+        for (item in listOf("Task", "Expense", "Bill", "Income", "Received money", "Subscription", "Habit", "Goal", "Renewal", "Vehicle or home item", "From template", "Import schedule")) {
             goTab("Home")
             tap(cd("Add"))
             assertTrue("Add menu did not open", dialogs() > 0)
@@ -551,10 +551,10 @@ class TapThroughTest {
     @Test fun `every page of Settings opens, and Back returns to the list`() {
         start(); goTab("Settings")
         val pages = mapOf(
-            "Notifications" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "How early", "Alert before timed tasks", "Tasks", "Bills"),
+            "Reminders" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "How early", "Alert before timed tasks", "Tasks", "Bills"),
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Finish early", "Use my real task lengths"),
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
-            "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate asset values"),
+            "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate values of your things"),
             "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill", "First steps"),
             "Widgets and voice" to listOf("Home screen widgets", "Quick Settings buttons", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
@@ -580,7 +580,7 @@ class TapThroughTest {
             for (step in listOf("Next", "Previous")) tap(cd(step))
         }
         assertEquals("some views look the same", 6, seen.size)
-        tap(cd("New event"))
+        tap(cd("New task"))
         assertTrue(dialogs() > 0)
         back()
         assertEquals(0, dialogs())

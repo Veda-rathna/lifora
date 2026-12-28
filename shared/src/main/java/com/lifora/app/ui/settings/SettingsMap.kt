@@ -33,7 +33,7 @@ internal enum class SGroup(private val text: String?) {
  */
 internal enum class SPage(val key: String, val label: String, val about: String, val icon: ImageVector, val group: SGroup, val words: String = "", private val computer: Boolean = false) {
     GUIDE("guide", "How to use Lifora", "Learn it step by step", Icons.AutoMirrored.Outlined.HelpOutline, SGroup.START, "help learn start guide tips tutorial features"),
-    NOTIFY("notifications", "Notifications", "Reminders and summaries", Icons.Outlined.Notifications, SGroup.DAY, "reminders alerts sound"),
+    NOTIFY("notifications", "Reminders", "What Lifora tells you, and when", Icons.Outlined.Notifications, SGroup.DAY, "notifications alerts sound summaries"),
     PLANNING("planning", "Planning", "Hours, breaks and days off", Icons.Outlined.Schedule, SGroup.DAY, "work hours auto-plan schedule weekend"),
     GOOGLE_CALENDAR("google-calendar", "Google Calendar", "See your plans there too", Icons.Outlined.Event, SGroup.DAY, "sync connect gmail"),
     LOOK("look", "Themes and colours", "Light or dark, theme, colour", Icons.Outlined.Palette, SGroup.LOOK, "look theme color appearance glass flat lines night"),
@@ -86,7 +86,7 @@ internal val OPTIONS: List<Option> get() = listOf(
     Option(SPage.LOOK, "Move tiles", "order drag arrange usual"),
     Option(SPage.LOOK, "Same on all my devices", "sync theme color tiles"),
     Option(SPage.CURRENCY, "How amounts look", "decimals sign symbol numbers comma"),
-    Option(SPage.CURRENCY, "Estimate asset values", "depreciation net worth"),
+    Option(SPage.CURRENCY, "Estimate values of your things", "asset vehicle depreciation net worth"),
     Option(SPage.AREAS, "Life area nudges", "quiet balance reminder"),
     Option(SPage.LOCK, "Lock Lifora", "fingerprint face pin password"),
     Option(SPage.LOCK, "Hidden tasks and habits", "show private secret"),
@@ -114,10 +114,10 @@ internal const val ACCOUNT = "account"
 internal const val NEWS = "What's new"
 
 /** Words people type around what they look for. */
-private val FILLER = setOf("how", "to", "do", "i", "the", "a", "my", "change", "set", "where", "is", "can", "settings", "setting")
+internal val FILLER = setOf("how", "to", "do", "i", "the", "a", "my", "change", "set", "where", "is", "can", "settings", "setting")
 /** Not \p{N} for the digits: Kotlin on an iPhone does not know it and stops the app. */
 private val BREAK = Regex("[^\\p{L}\\p{M}\\d]+")
-private fun wordsOf(s: String) = s.lowercase().split(BREAK).filter { it.isNotEmpty() }
+internal fun wordsOf(s: String) = s.lowercase().split(BREAK).filter { it.isNotEmpty() }
 
 /** Pages and options for [q], the best first. With [names] only what is called so, not what is only about it (the search over everything). */
 internal fun findSettings(q: String, names: Boolean = false): List<SettingFound> {

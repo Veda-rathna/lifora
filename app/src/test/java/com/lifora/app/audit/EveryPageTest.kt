@@ -142,7 +142,7 @@ class EveryPageTest {
             closeAll()
             for (p in places) if (wanted(p) || p == "Settings" && wanted("Locked")) step(p) { closeAll(); val open = { tap(isTab and hasContentDescription("More")); tap(inDialog(hasText(p) and hasClickAction())) }; open(); if (p == "Settings") settings() else page(p, open) }
         }
-        if (wanted("Asset page")) step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
+        if (wanted("Asset page")) step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Vehicles and home") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
     }
 
     /** The last section tab, which opens the ones that have no room. */

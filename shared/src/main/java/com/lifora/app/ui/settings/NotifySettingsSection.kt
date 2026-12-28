@@ -16,7 +16,7 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 
 /**
- * Settings > Notifications (inventory 8.2, `NotifySettings` in src/pages/SettingsMore.tsx). Every change is saved at once to `settings`.
+ * Settings > Reminders (inventory 8.2, `NotifySettings` in src/pages/SettingsMore.tsx). Every change is saved at once to `settings`.
  *
  * Not the same as the web: alerts are shown by the phone itself (no web push), so the switch asks for the Android notification
  * permission, "Send test" shows a test notification here, and "How to allow" opens the phone's notification settings.

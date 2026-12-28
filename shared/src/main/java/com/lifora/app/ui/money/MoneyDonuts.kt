@@ -153,7 +153,7 @@ internal fun accountsDonut(state: State): WallTile? {
 internal fun ownedDonut(nw: NetWorth.Summary, state: State): WallTile? {
     fun sum(type: String) = nw.rows.filter { it.kind == "own" && it.ref?.type == type }.sumOf { it.amount }
     return tile("what-you-own", "What you own", "Before loans", "Owned",
-        listOf("account" to "Accounts", "asset" to "Assets", "goals" to "Savings goals", "trading" to "Open trades", "owed" to "Owed to you").map { (type, name) -> Share(name, sum(type)) }, state)
+        listOf("account" to "Accounts", "asset" to "Vehicles and home", "goals" to "Savings goals", "trading" to "Open trades", "owed" to "Owed to you").map { (type, name) -> Share(name, sum(type)) }, state)
 }
 
 internal fun owedToYouDonut(state: State) = tile("owed-to-you", "Who owes you", null, "Owed to you", state.people.map { Share(it.name, Ledger.personBalance(it)) }, state)

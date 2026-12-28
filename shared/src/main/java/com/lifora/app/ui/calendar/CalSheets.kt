@@ -86,7 +86,7 @@ internal fun CalSheet(title: String, onDismiss: () -> Unit, footer: (@Composable
 
 
 /* =====================================================================
-   New event sheet: quick add with a live preview
+   New task sheet: quick add with a live preview
    ===================================================================== */
 
 /** The task a quick-add text stands for (taskFromQuick in Calendar.tsx). */
@@ -122,16 +122,16 @@ internal fun NewEventSheet(initialText: String = "", onClose: () -> Unit, onMore
         if (q == null) onFullForm()
         else onMore(presetTask(state.settings.taskReminders, q.title, q.date, q.time, q.durationMin, q.recurrence, q.category, q.priority ?: Priority.MEDIUM))
     }
-    CalSheet("New event", onClose, footer = {
+    CalSheet("New task", onClose, footer = {
         MoreMenu("More ways to add", listOf(
             MoreItem("Full form", Icons.Outlined.EditNote, onFullForm),
-            MoreItem("Expense, bill or asset", Icons.Outlined.Add, onMenu),
+            MoreItem("Something else", Icons.Outlined.Add, onMenu),
         ), glass = true)
         Spacer(Modifier.weight(1f))
         GhostButton("More options", ::more)
         PrimaryButton("Add", ::add, enabled = q != null && q.title.isNotEmpty())
     }) {
-        CalField(text, { text = it }, "Gym tomorrow 7pm", "Quick add an event", Modifier.fillMaxWidth(), leading = Icons.Outlined.Add, onDone = ::add)
+        CalField(text, { text = it }, "Gym tomorrow 7pm", "What needs doing?", Modifier.fillMaxWidth(), leading = Icons.Outlined.Add, onDone = ::add)
         if (q != null) Text(summaryOf(q, state.categories), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     }
 }

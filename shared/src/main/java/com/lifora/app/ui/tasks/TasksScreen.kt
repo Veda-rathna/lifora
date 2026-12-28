@@ -104,7 +104,7 @@ private val SORTS = listOf("date" to "Date", "importance" to "Importance")
 
 /**
  * The Tasks tab (Tasks.tsx): list tabs, search / filters / sort, task rows, Plans, and the area page.
- * [focus] as the web: "plans", "inbox", "area:<id>" (filters by that area) or a task id (opens the task).
+ * [focus] is one of [Inbox.TASK_TABS], "area:<id>" (filters by that area) or a task id (opens the task).
  * [initialTab] and [openArea] only set where the screen starts (previews and screenshots).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -113,7 +113,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    var tab by rememberSaveable { mutableStateOf(initialTab ?: when (focus) { "plans" -> Inbox.TAB_PLANS; "inbox" -> Inbox.TAB_INBOX; else -> Inbox.TAB_ACTIVE }) }
+    var tab by rememberSaveable { mutableStateOf(initialTab ?: focus?.takeIf { it in Inbox.TASK_TABS } ?: Inbox.TAB_ACTIVE) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
     var plan by rememberSaveable { mutableStateOf("") }
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
@@ -129,8 +129,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     OnFocus(focus) { f ->
         AppLock.hiddenAt = null
         when {
-            f == "plans" -> tab = Inbox.TAB_PLANS
-            f == "inbox" -> tab = Inbox.TAB_INBOX
+            f in Inbox.TASK_TABS -> { tab = f; areaOpen = false }
             f.startsWith("area:") -> { area = f.substring(5); areaOpen = false }
             else -> app.seen.tasks.find { it.id == f }?.let { editId = it.id }
         }

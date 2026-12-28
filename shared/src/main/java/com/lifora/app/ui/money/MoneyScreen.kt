@@ -100,7 +100,7 @@ internal val MONEY_VIEWS = listOf(
     "owed" to "Owed", "groups" to "Groups", "trading" to "Trading",
 )
 
-private val FOCUS_TABS = setOf("accounts", "bills", "repeats", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received", "expenses", "income", "subs")
+private val FOCUS_TABS = setOf("overview", "accounts", "bills", "repeats", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received", "expenses", "income", "subs")
 private val NARROW = pageWidth(760.dp)
 private val WIDE = pageWidth(1100.dp)
 

@@ -301,7 +301,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             MoreItem(if (full) "Show my day only" else "Show all 24 hours", Icons.Outlined.Schedule, { setFull(!full) }, hidden = view != CalendarRules.CalView.DAY && view != CalendarRules.CalView.THREE_DAY),
                         ), glass = true)
                     }
-                    GlassIconButton(Icons.Outlined.Add, "New event", { quickOpen = true }, primary = true)
+                    GlassIconButton(Icons.Outlined.Add, "New task", { quickOpen = true }, primary = true)
                 }
                 if (!tabsInline && !(phone && searchOpen)) ViewTabs(view, { setView(it); query = "" }, Modifier.fillMaxWidth())
             }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,11 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckBox
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay
@@ -59,19 +55,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lifora.app.model.Habit
 import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.Balance
-import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Brief
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Focus
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Health
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.domain.Workload
-import com.lifora.app.domain.money
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.ui.components.GhostButton
@@ -83,15 +78,12 @@ import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.Segmented
-import com.lifora.app.ui.components.StrikeText
 import com.lifora.app.ui.sheets.SheetFrame
-import com.lifora.app.ui.sheets.TODAY_SEEN_KEY
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.checkHabit
-import com.lifora.app.ui.shell.finishTask
 import com.lifora.app.ui.shell.habitKey
 import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
@@ -192,14 +184,13 @@ fun HealthCard(modifier: Modifier = Modifier) {
 
 /* ---------- The day (right panel "Today") ---------- */
 
-/** Beside Home on a wide window: how far the day is and the habits that are left. The tasks and bills themselves stand on Home, so they are not said again here. */
+/** Beside Home on a wide window: how far the day is. The tasks, bills and habits themselves stand on Home, so they are not said again here. */
 @Composable
 fun BriefCard(modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
     val b = remember(state, ref) { Brief.dailyBrief(state, ref) }
-    var more by remember { mutableStateOf(false) }
     val total = b.timed.size + b.dueToday.size
     val done = b.timed.count { it.done == true } + b.dueToday.count { it.done == true }
     val kept = b.habitsPlanned - b.habitsLeft.size
@@ -209,11 +200,6 @@ fun BriefCard(modifier: Modifier = Modifier) {
         if (b.habitsPlanned > 0) DayLine("Habits", "$kept of ${b.habitsPlanned} done", kept.toFloat() / b.habitsPlanned)
         if (b.focusMin > 0) DayLine("Focus", Focus.fmtDuration(b.focusMin))
         if (total == 0 && b.habitsPlanned == 0 && b.focusMin == 0) Text("Nothing planned for today.", color = Lc.muted, modifier = Modifier.padding(vertical = Space.md))
-        if (b.habitsLeft.isNotEmpty()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Habits left", style = MaterialTheme.typography.labelLarge, color = Lc.muted, modifier = Modifier.padding(top = Space.md))
-            for (h in if (more) b.habitsLeft else b.habitsLeft.take(6)) androidx.compose.runtime.key(h.id) { HabitLine(h.id, h.name) }
-            if (b.habitsLeft.size > 6) GhostButton(if (more) "Show less" else "${b.habitsLeft.size - 6} more", { more = !more })
-        }
         Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.Start) {
             SecondaryButton("Full summary", { app.modal = ShellModal.Today })
         }
@@ -229,14 +215,13 @@ private fun DayLine(name: String, how: String, part: Float? = null) = Column(Mod
     if (part != null) ProgressBar(part, height = 6.dp, description = "$name: $how")
 }
 
+/** A habit of today on Home: its tick, and how far it is when it is done several times a day. */
 @Composable
-private fun HabitLine(id: String, name: String) {
+internal fun HabitRow(h: Habit, modifier: Modifier = Modifier, gapBelow: Dp = 0.dp) {
     val app = LocalApp.current
-    val going = habitKey(id) in app.finishing
-    Row(Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        GlassCheck(going, Modifier.rowCheck().semantics { contentDescription = "Check in $name" }, onChange = { app.checkHabit(id, leaves = true) })
-        StrikeText(name, going, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-    }
+    val going = habitKey(h.id) in app.finishing
+    ListRow(h.name, modifier, gapBelow = gapBelow, leaving = going, meta = if (h.target > 1) "${Habits.countOn(h, Dates.today())} of ${h.target}" else null, onClick = { app.go(Tab.TRACK, h.id) },
+        leading = { GlassCheck(going, Modifier.rowCheck().semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) }) })
 }
 
 /* ---------- Focus: right panel ---------- */

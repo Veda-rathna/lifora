@@ -95,7 +95,7 @@ internal fun CurrencySettings() {
         if (m != MoneyStyle(c)) SBlock { BtnRow { SecondaryButton("Use the usual style", { set(::usual) }) } }
     }
     SHead("Net worth")
-    SCard { SwitchRow("Estimate asset values", s.netWorthDepreciation != false, { on -> set { it.copy(netWorthDepreciation = on) } }, desc = "Things you own count for less as they get older") }
+    SCard { SwitchRow("Estimate values of your things", s.netWorthDepreciation != false, { on -> set { it.copy(netWorthDepreciation = on) } }, desc = "Things you own count for less as they get older") }
 }
 
 private const val SAMPLE = 123456.5

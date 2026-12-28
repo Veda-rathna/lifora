@@ -216,8 +216,9 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Corners come from `ui/theme/Shapes.kt` and nowhere else, the same on the phone and the computer. One line you press or type in is a full pill (`Corners.Pill`), what holds
   more is a box (`Corners.Box`: cards, rows, fields, menus), what floats over the page is a window (`Corners.Window`, `Corners.Sheet`), events in the calendar are
   `Corners.Event`. A pressable row whose words stand on the page's left line uses `Modifier.pressRow`, so the round light never cuts a letter. `ShapesTest` looks for others.
-- The chosen tab is always `glassPill` (tab bar, section tabs), never solid white. The tab bar places everything from two
-  animated numbers (`tabEdges`), so pill, icons and name cannot drift apart. Dim an icon with `ModulateAlpha`: a plain
+- "Search everything" finds the app's own pages and actions first (`ui/shell/Finder.kt`). They come from the lists the menus use; a new page also gets the everyday words for it there.
+- The chosen tab is always `glassPill` (tab bar, section tabs), never solid white. Each tab always shows its name under its icon.
+  Dim an icon with `ModulateAlpha`: a plain
   layer alpha drops it for one frame when it leaves 1.
 - Everything that can be ticked goes through `ui/shell/Ticks.kt` (`finishTask`, `tickStep`, `checkHabit`, `paySub`, `receiveIncome`): the row
   strikes its name out (`StrikeText`, `ListRow(done=)`, or `leaving=` when the row goes away), then the data changes, then a message offers

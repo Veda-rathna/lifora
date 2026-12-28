@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 /** The main places. Home, Calendar, Tasks and Money are in the bar; the rest is reached through the [Place]s under More. */
 enum class Tab(val route: String, val label: String) {
     HOME("home", "Home"), CALENDAR("calendar", "Calendar"), TASKS("tasks", "Tasks"), MONEY("money", "Money"),
-    TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
+    TRACK("track", "Track"), ASSETS("assets", "Vehicles and home"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
 
     companion object {
         val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)

@@ -154,7 +154,7 @@ final class WalkTest: XCTestCase {
         tap("Save", part: true)
         see("Buy a new lamp")
         picture("32-tasks-after")
-        for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Assets", "Renewals"].enumerated() {
+        for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Vehicles and home", "Renewals"].enumerated() {
             tap("More"); tap(t)
             picture("4\(n)-\(t.lowercased())")
         }

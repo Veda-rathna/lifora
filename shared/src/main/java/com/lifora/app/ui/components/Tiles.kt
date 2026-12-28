@@ -30,7 +30,7 @@ import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** One place in a [TileSheet]: a picture and one word. */
+/** One place in a [TileSheet]: a picture and its name. */
 data class Tile(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 /** The sheet behind every "More" with places in it: big tiles, three in a row (two with large text), which can be moved ([MoveWall], [place]). [below] is for what is not a place of its own. */
@@ -57,5 +57,5 @@ private fun TileBox(t: Tile, modifier: Modifier) = Column(
     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm, Alignment.CenterVertically),
 ) {
     Icon(t.icon, null, Modifier.size(24.dp), tint = Lc.ink)
-    Text(t.label, style = MaterialTheme.typography.labelLarge, color = Lc.ink, maxLines = 1, softWrap = false)
+    Text(t.label, style = MaterialTheme.typography.labelLarge, color = Lc.ink, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }

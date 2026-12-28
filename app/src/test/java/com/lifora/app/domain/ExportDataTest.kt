@@ -58,7 +58,7 @@ class ExportDataTest {
         assertEquals(2, by(l, "Owed entries")!!.rows.size)
         match(by(l, "Groups")!!.rows[0], "group" to "Ooty", "paidBy" to "You", "kind" to "Expense")
         match(by(l, "Trading")!!.rows[0], "symbol" to "INFY", "pnl" to 190)
-        match(by(l, "Assets")!!.rows[0], "make" to "Honda", "value" to 60000)
+        match(by(l, "Vehicles and home")!!.rows[0], "make" to "Honda", "value" to 60000)
         match(by(l, "Renewals")!!.rows[0], "kind" to "Vehicle insurance", "asset" to "Activa", "status" to "Active")
         match(by(l, "Habits")!!.rows[0], "name" to "Walk", "done" to 2)
         match(by(l, "Goals")!!.rows[0], "name" to "Buy a bike", "pct" to 25)

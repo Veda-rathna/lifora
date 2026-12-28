@@ -57,7 +57,7 @@ import com.lifora.app.ui.tasks.tipIcon
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-private const val NW_TEXT = "Add your bank balance, cash and loans. Lifora adds your savings, trades and assets, and tracks the total each month."
+private const val NW_TEXT = "Add your bank balance, cash and loans. Lifora adds your savings, trades, vehicles and home items, and tracks the total each month."
 private val MON = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 private fun monName(id: String) = MON[id.substring(5, 7).toInt() - 1]
 
@@ -117,9 +117,9 @@ fun NetWorthView() {
             val rest = listOf("savings" to "Goals not kept in an account", "trading" to "Open trades at the last price", "owedToYou" to null, "youOwe" to null).mapNotNull { (k, meta) -> other(k)?.let { it to meta } }
             CardGroups("networth", buildList<WallTile> {
                 add("Accounts" to { if (accountRows.isNotEmpty()) accountRows.forEach { account(it) } else Hint("No accounts yet.") })
-                if (loanRows.isNotEmpty()) add("Loans and cards" to { loanRows.forEach { account(it) } })
+                if (loanRows.isNotEmpty()) add("Cards and loans" to { loanRows.forEach { account(it) } })
                 if (rest.isNotEmpty()) add("From the rest of Lifora" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = f(r.amount)) })
-                if (assetRows.isNotEmpty()) add("Assets" to {
+                if (assetRows.isNotEmpty()) add("Vehicles and home" to {
                     assetRows.forEach { r ->
                         val a = state.assets.firstOrNull { it.id == r.key } ?: return@forEach
                         val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "As of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"

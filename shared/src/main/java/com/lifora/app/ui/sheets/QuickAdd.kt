@@ -14,11 +14,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.CheckBox
-import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Accounts
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
@@ -55,7 +53,6 @@ import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LTextField
-import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.SelectField
@@ -72,6 +69,9 @@ import kotlinx.coroutines.delay
 
 private val HABIT_COLORS = listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#b69cff", "#8fbcff", "#f2a0c0")
 internal val RECEIVED_TYPES = listOf("onetime" to "One-time", "gift" to "Gift", "refund" to "Refund", "cashback" to "Cashback", "reimbursed" to "Reimbursed")
+
+/** What an entry can be, the most used first. */
+private val KINDS = listOf("task", "expense", "bill", "habit", "income", "received")
 
 private fun needsAmount(p: Parsed) = p is Parsed.Bill || p is Parsed.Expense || p is Parsed.Income || p is Parsed.Received
 
@@ -94,7 +94,7 @@ internal fun quickTitle(p: Parsed): String = when (p) {
 }
 
 internal fun quickIcon(kind: String) = when (kind) {
-    "bill" -> Icons.Outlined.Repeat; "habit" -> Icons.Outlined.LocalFireDepartment; "expense" -> Icons.Outlined.Receipt
+    "bill" -> Icons.Outlined.Repeat; "habit" -> Icons.Outlined.CheckCircle; "expense" -> Icons.Outlined.Receipt
     "income" -> Icons.Outlined.Payments; "received" -> Icons.Outlined.CardGiftcard; else -> Icons.Outlined.CheckBox
 }
 
@@ -220,12 +220,9 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", compa
         if (p != null) {
             val alts = if (p.confidence == "low" && p.alternatives != null) listOf(p.kind) + p.alternatives!! else null
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                // not sure what it is: the kind is a choice, otherwise a plain label
+                // not sure what it is: the likely kinds stand side by side. Sure: any other kind can still be chosen
                 if (alts != null) Segmented(alts.map { it to (Quick.KIND_LABEL[it] ?: it) }, p.kind, { forced = it })
-                else ListRow(
-                    Quick.KIND_LABEL[p.kind] ?: p.kind, meta = accountOf(p) ?: repeatOf(p),
-                    leading = { Icon(quickIcon(p.kind), null, Modifier.size(20.dp), tint = Lc.muted) },
-                )
+                else SelectField(KINDS.map { it to Quick.KIND_LABEL.getValue(it) }, p.kind, { forced = it }, label = "Add as")
                 val fields: List<@Composable () -> Unit> = when (p) {
                     is Parsed.TaskItem -> listOf(
                         { LTextField(p.title, { parsed = edit(p, Edit(title = it)) }, label = "What") },
@@ -270,7 +267,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", compa
                         Column(Modifier.weight(1f)) { fields[i + 1]() }
                     } else if (i != pair + 1) fields[i]()
                 } else Grid2List(fields)
-                if (alts != null) (accountOf(p) ?: repeatOf(p))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
+                (accountOf(p) ?: repeatOf(p))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
                     GhostButton("Open full form", { openFull(app, p); text = ""; parsed = null; forced = null; onDone?.invoke() })
                     PrimaryButton("Save", { save() }, enabled = quickValid(p))

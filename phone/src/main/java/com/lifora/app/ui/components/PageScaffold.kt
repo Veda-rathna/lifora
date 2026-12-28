@@ -52,9 +52,9 @@ fun PageHeader(title: String, addLabel: String? = null, onAdd: (() -> Unit)? = n
     Row(Modifier.widthIn(max = width).fillMaxWidth().padding(start = if (onBack != null) 12.dp else 20.dp, end = 13.dp, top = Space.sm, bottom = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (onBack != null) GlassIconButton(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack, Modifier.padding(end = 6.dp))
         val big = MaterialTheme.typography.headlineMedium
-        // a long name gets smaller beside the buttons, it is never cut
+        // a long name gets smaller beside the buttons, with large words it takes a second line; it is never cut
         Text(
-            title, style = big, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
+            title, style = big, maxLines = if (tight()) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = big.fontSize * .45f, maxFontSize = big.fontSize),
         )
         if (title == Tab.HOME.label && onBack == null) com.lifora.app.ui.shell.HeaderUpdate()

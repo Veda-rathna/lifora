@@ -43,7 +43,7 @@ object ReleaseNotes {
             NewThing("Nothing typed gets lost", "A form with something in it asks before it closes, and says what is missing while Save is off."),
             NewThing("Undo after every delete", "Press Undo in the message at the bottom, and only what you deleted comes back."),
             NewThing("Done and Snooze on reminders", "Finish a task or a bill from the notification itself, or let it come again later.", A + I),
-            NewThing("Quiet hours of your own", "Choose when Lifora stays silent, in Settings > Notifications."),
+            NewThing("Quiet hours of your own", "Choose when Lifora stays silent, in Settings > Reminders."),
             NewThing("A category for each group expense", "Food, travel and tickets of one trip count under their own names, and the group has a chart."),
             NewThing("Your categories in the chart", "Choose up to five with the button beside the chart. The rest goes together as others."),
             NewThing("Calmer and simpler", "Tiles no longer jump while you move them, a task has the same menu on every page, and a bill has one short form."),
