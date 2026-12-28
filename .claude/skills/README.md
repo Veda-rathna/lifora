@@ -5,5 +5,8 @@
 | `lifora-design`, `lifora-design-audit`, `lifora-release`, `lifora-quick-check` | Lifora's own rules | written for this project |
 | `jetpack-compose-performance`, `android-permissions-security`, `play-policy-insights` | smooth movement, permissions, Play Store rules | [android/skills](https://github.com/android/skills), commit c3391a1, unchanged, Apache 2.0 |
 | `kotlin-tooling-native-build-performance` | slow iPhone builds | [Kotlin/kotlin-agent-skills](https://github.com/Kotlin/kotlin-agent-skills), commit 698af2d, unchanged, Apache 2.0 |
+| `information-architecture`, `navigation-patterns`, `critique-information-density`, `hicks-law`, `form-design`, `search-ux`, `onboarding-design`, `teslers-law`, `click-test-plan` | where things are, how many choices, short forms, first start, testing with people | [Owl-Listener/designer-skills](https://github.com/Owl-Listener/designer-skills), commit 42241ae, unchanged, MIT |
+| `ux-heuristics` | is a page easy to use, which problem matters most | [wondelai/skills](https://github.com/wondelai/skills), commit 5702729, unchanged, MIT |
+| `distill` | what to remove, combine or hide | one guide of [pbakaus/impeccable](https://github.com/pbakaus/impeccable), commit 4216d6b, only a heading added, Apache 2.0 |
 
 Where one of the general skills and Lifora's own differ, Lifora's own wins. `play-policy-insights` can work with helpers or alone: here it works alone.
