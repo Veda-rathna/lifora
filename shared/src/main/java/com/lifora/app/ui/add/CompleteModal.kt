@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.lifora.app.model.Task
+import com.lifora.app.domain.code
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Estimates
@@ -24,19 +25,22 @@ fun CompleteModal(task: Task, onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
     var date by remember { mutableStateOf(today()) }
-    var cost by remember { mutableStateOf<Double?>(null) }
+    // the money of the account it is paid from, or of the bill itself
+    val main = state.settings.currency
+    val code = (state.accounts.find { it.id == task.accountId }?.code(state) ?: main).takeIf { it != main } ?: task.foreign?.takeIf { it.holds(task.amount) }?.code
+    var cost by remember { mutableStateOf(priced(app.session.rates, main, code, 0.0, today())) }
     var notes by remember { mutableStateOf("") }
     var actual by remember { mutableStateOf(Estimates.focusMinutesFor(state, task.id).takeIf { it != 0 }) }
     AddSheet(title = "Complete: ${task.title}", onClose = onClose, saveLabel = "Mark done", onSave = {
         // the sheet closes first, so the row behind it is seen being ticked off
         onClose()
         app.finishTask(task.id, date) { c ->
-            c.copy(cost = cost, notes = notes.ifEmpty { null }).let { if (task.durationMin != null && task.durationMin != 0) it.copy(estimateMin = task.durationMin, actualMin = actual) else it }
+            c.copy(cost = cost.amount.takeIf { it != 0.0 }, foreign = cost.foreign?.takeIf { cost.amount != 0.0 }, notes = notes.ifEmpty { null }).let { if (task.durationMin != null && task.durationMin != 0) it.copy(estimateMin = task.durationMin, actualMin = actual) else it }
         }
     }) {
         Grid2(
             { DateField(date, { v -> if (v != null) date = v }, label = "Done on", max = today()) },
-            { AmountField(cost, { cost = it }, label = "Cost (optional)", currency = state.settings.money) },
+            { MoneyField(cost, { cost = it }, date, label = "Cost (optional)") },
         )
         LTextField(notes, { notes = it }, label = "Notes")
         if (task.durationMin != null && task.durationMin != 0) DurationField(actual, { actual = it }, label = "How long did it take? (optional)")

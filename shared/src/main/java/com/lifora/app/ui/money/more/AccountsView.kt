@@ -34,6 +34,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +52,12 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Accounts
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
+import com.lifora.app.domain.Foreigns
+import com.lifora.app.domain.code
+import com.lifora.app.domain.style
 import com.lifora.app.model.Account
+import com.lifora.app.model.Arrived
+import com.lifora.app.model.State
 import com.lifora.app.model.ManualExpense
 import com.lifora.app.model.ReceivedMoney
 import com.lifora.app.model.Transfer
@@ -85,6 +92,10 @@ internal fun accountIcon(kind: String): ImageVector = when (kind) {
     else -> Icons.Outlined.Lock
 }
 
+/** " · about ₹1,20,000" for an account in another currency, else nothing. */
+private fun inMain(a: Account, balance: Double, state: State): String =
+    if (a.code(state) == state.settings.currency) "" else Accounts.inMain(state, a, balance)?.let { " \u00B7 about ${state.settings.money.format(it)}" } ?: " \u00B7 no rate yet, not in the total"
+
 /** The page Accounts: the net worth, what is in hand, every account with its balance now, or one account opened with what moved it. Draws only the content. */
 @Composable
 fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
@@ -110,7 +121,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
         } else {
             val mine = Accounts.receivable(state)
             val stale = nw.rows.filter { it.stale == true }.map { it.key }.toSet()
-            fun sum(l: List<Account>) = fmtMoney(l.sumOf { Accounts.balance(it, moved) }, cur)
+            fun sum(l: List<Account>) = fmtMoney(l.sumOf { Accounts.worth(state, it, moved) ?: 0.0 }, cur)
             MoreCard {
                 Text("In hand", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 Text(sum(mine), style = MaterialTheme.typography.headlineMedium)
@@ -125,7 +136,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                 "Deposits and gold" to live.filter { !it.liability && it !in mine },
             ).filter { it.second.isNotEmpty() }.map { (name, list) -> name to @Composable {
                 MoveWall("accounts", list.map { a -> a.id to { ListRow(
-                    a.name, meta = if (a.id in stale) "Update due" else if (a.liability) "${KIND_LABEL[a.kind]} \u00B7 you owe" else KIND_LABEL[a.kind], metaColor = if (a.id in stale) Lc.warn else Color.Unspecified, amount = fmtMoney(Accounts.balance(a, moved), cur),
+                    a.name, meta = if (a.id in stale) "Update due" else if (a.liability) "${KIND_LABEL[a.kind]} \u00B7 you owe" else KIND_LABEL[a.kind] + inMain(a, Accounts.balance(a, moved), state), metaColor = if (a.id in stale) Lc.warn else Color.Unspecified, amount = a.style(state).format(Accounts.balance(a, moved)),
                     leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
                 ) } }, 1, gap = Space.sm)
             } } + others)
@@ -136,7 +147,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
         if (away.isNotEmpty()) {
             GhostButton(if (archived) "Hide archived" else "Show archived (${away.size})", { archived = !archived })
             if (archived) CardRows(away, pageColumns(), { it.id }) { a -> ListRow(
-                a.name, meta = KIND_LABEL[a.kind], amount = fmtMoney(Accounts.balance(a, moved), cur),
+                a.name, meta = KIND_LABEL[a.kind], amount = a.style(state).format(Accounts.balance(a, moved)),
                 leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
             ) }
         }
@@ -150,7 +161,7 @@ private const val PAGE = 40
 @Composable
 private fun AccountDetail(a: Account, balance: Double, onBack: () -> Unit) {
     val state = appState()
-    val cur = state.settings.money
+    val cur = a.style(state)
     val rows = remember(state, a.id) { Accounts.entries(state, a.id) }
     var shown by remember(a.id) { mutableIntStateOf(PAGE) }
     var edit by remember { mutableStateOf(false) }
@@ -169,6 +180,7 @@ private fun AccountDetail(a: Account, balance: Double, onBack: () -> Unit) {
         MoreCard {
             Text(if (a.liability) "You owe" else "Balance", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             Text(fmtMoney(balance, cur), style = MaterialTheme.typography.headlineMedium, color = if (balance < 0) Lc.bad else Lc.ink)
+            inMain(a, balance, state).removePrefix(" \u00B7 ").let { if (it.isNotEmpty()) Text(it.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
             Text("Counted from ${fmtMoney(a.balance, cur)} on ${Dates.nice(a.asOf, true)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -226,11 +238,20 @@ internal fun TransferForm(item: Transfer?, onClose: () -> Unit, from: String? = 
         })
     }
     val names = (live + state.accounts.filter { it.id == item?.from || it.id == item?.to }).distinctBy { it.id }.map { it.id to it.name }
+    // two currencies: what leaves one account and what reaches the other are two amounts
+    val a = state.accounts.find { it.id == t.from }; val b = state.accounts.find { it.id == t.to }
+    val two = a != null && b != null && a.code(state) != b.code(state)
+    val book = app.session.rates
+    val last by book.last.collectAsState()
+    var typed by remember { mutableStateOf(item?.arrived?.takeIf { it.of == item.amount }?.amount) }
+    if (two) LaunchedEffect(t.date) { book.on(t.date) }
+    val guess = if (!two || t.amount <= 0) null else (book.have(t.date) ?: last)?.rate(a!!.code(state), b!!.code(state))?.let { Foreigns.turn(t.amount, it, b.code(state)) }
+    val arrived = typed ?: guess
     AddSheet(
-        if (item != null) "Edit transfer" else "Transfer", onClose, saveEnabled = t.amount > 0 && t.from != t.to,
-        missing = if (t.amount <= 0) "Add an amount" else "Pick two different accounts",
+        if (item != null) "Edit transfer" else "Transfer", onClose, saveEnabled = t.amount > 0 && t.from != t.to && (!two || (arrived ?: 0.0) > 0),
+        missing = if (t.amount <= 0) "Add an amount" else if (two) "Add what arrived" else "Pick two different accounts",
         onSave = {
-            val out = t.copy(note = t.note?.trim()?.ifEmpty { null })
+            val out = t.copy(note = t.note?.trim()?.ifEmpty { null }, arrived = if (two) Arrived(arrived!!, t.amount) else null)
             app.update { st -> st.copy(transfers = st.transfers.replaceOrAddFirst({ it.id == out.id }, out)) }
             app.toast(if (item != null) "Transfer saved" else "Transfer added"); onClose()
         },
@@ -240,12 +261,13 @@ internal fun TransferForm(item: Transfer?, onClose: () -> Unit, from: String? = 
             onClose()
         },
     ) {
-        AmountField(if (t.amount == 0.0) null else t.amount, { t = t.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.money)
+        AmountField(if (t.amount == 0.0) null else t.amount, { t = t.copy(amount = it ?: 0.0); typed = null }, label = if (two) "Amount sent" else "Amount", currency = a?.style(state) ?: state.settings.money)
         // choosing the other side's account swaps the two
         Grid2(
-            { SelectField(names, t.from, { v -> t = if (v == t.to) t.copy(from = v, to = t.from) else t.copy(from = v) }, label = "From") },
-            { SelectField(names, t.to, { v -> t = if (v == t.from) t.copy(to = v, from = t.to) else t.copy(to = v) }, label = "To") },
+            { SelectField(names, t.from, { v -> typed = null; t = if (v == t.to) t.copy(from = v, to = t.from) else t.copy(from = v) }, label = "From") },
+            { SelectField(names, t.to, { v -> typed = null; t = if (v == t.from) t.copy(to = v, from = t.to) else t.copy(to = v) }, label = "To") },
         )
+        if (two) AmountField(arrived, { typed = it ?: 0.0 }, label = "Amount received", hint = if (typed == null && guess != null) "Worked out with the rate. Change it to what really arrived." else null, currency = b!!.style(state))
         Grid2(
             { DateField(t.date, { v -> if (v != null) t = t.copy(date = v) }, label = "Date", max = Dates.today()) },
             { LTextField(t.note ?: "", { t = t.copy(note = it) }, label = "Note", placeholder = "e.g. ATM, card bill") },

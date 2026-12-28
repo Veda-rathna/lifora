@@ -184,7 +184,7 @@ private fun dueOf(p: Parsed): String? = when (p) { is Parsed.TaskItem -> p.dueDa
 @Composable
 private fun MoneyFields(h: Heard.Money, money: Boolean, onChange: (Heard) -> Unit) {
     val state = appState()
-    val kinds = TalkKind.entries.filter { (it != TalkKind.TRANSFER || Accounts.live(state).size > 1) && (it != TalkKind.SAVING || state.savingsGoals.isNotEmpty()) || it == h.kind }
+    val kinds = TalkKind.entries.filter { (it != TalkKind.TRANSFER || Accounts.kept(state, Accounts.live(state)).size > 1) && (it != TalkKind.SAVING || state.savingsGoals.isNotEmpty()) || it == h.kind }
     SelectField(kinds.map { it.name to it.label } + (if (money) emptyList() else listOf("task" to "Task")), h.kind.name, { k ->
         onChange(if (k == "task") Heard.Other(Quick.parseEntry(h.text, Dates.today(), state, "task"), h.text) else MoneyTalk.turn(h, TalkKind.valueOf(k), state))
     }, label = "Kind")
@@ -192,22 +192,22 @@ private fun MoneyFields(h: Heard.Money, money: Boolean, onChange: (Heard) -> Uni
         { AmountField(h.amount.takeIf { it > 0 }, { onChange(h.copy(amount = it ?: 0.0)) }, label = "Amount", currency = state.settings.money) },
         { DateField(h.date, { if (it != null) onChange(h.copy(date = it)) }, label = "Date", max = Dates.today()) },
     )
-    val accounts = Accounts.live(state).map { it.id to it.name }
+    val accounts = Accounts.kept(state, Accounts.live(state)).map { it.id to it.name }
     @Composable fun words(label: String, hint: String = "") = LTextField(h.what, { onChange(h.copy(what = it)) }, label = label, placeholder = hint)
     when {
         h.kind == TalkKind.EXPENSE -> {
             words("Note", "e.g. Vegetables")
             CategoryField(state, h.categoryId, { onChange(h.copy(categoryId = it)) }, emptyLabel = "Other")
-            AccountField(state, h.accountId, { onChange(h.copy(accountId = it)) }, "Paid from", Accounts.payable(state), date = h.date)
+            AccountField(state, h.accountId, { onChange(h.copy(accountId = it)) }, "Paid from", Accounts.kept(state, Accounts.payable(state)), date = h.date)
         }
         h.kind == TalkKind.INCOME -> {
             words("Name", "e.g. Salary")
-            AccountField(state, h.accountId, { onChange(h.copy(accountId = it)) }, "Into", Accounts.receivable(state), "Not into an account", h.date)
+            AccountField(state, h.accountId, { onChange(h.copy(accountId = it)) }, "Into", Accounts.kept(state, Accounts.receivable(state)), "Not into an account", h.date)
         }
         h.kind == TalkKind.RECEIVED -> {
             LTextField(h.person, { onChange(h.copy(person = it)) }, label = "From", placeholder = "Anyone")
             SelectField(RECEIVED_TYPES, h.type, { onChange(h.copy(type = it)) }, label = "Type")
-            AccountField(state, h.accountId, { onChange(h.copy(accountId = it)) }, "Into", Accounts.receivable(state), "Not into an account", h.date)
+            AccountField(state, h.accountId, { onChange(h.copy(accountId = it)) }, "Into", Accounts.kept(state, Accounts.receivable(state)), "Not into an account", h.date)
         }
         h.kind == TalkKind.TRANSFER -> Grid2(
             { SelectField(accounts, h.accountId ?: "", { onChange(h.copy(accountId = it, toId = h.toId.takeIf { t -> t != it })) }, label = "From", placeholder = "Choose") },

@@ -143,7 +143,7 @@ internal fun savingsDonut(state: State) = tile("saved-by-goal", "Saved by goal",
 /** The cash and bank accounts with money in them. */
 internal fun accountsDonut(state: State): WallTile? {
     val moved = Accounts.moved(state)
-    return tile("where-it-is", "Where your money is", null, "In hand", Accounts.receivable(state).map { Share(it.name, Accounts.balance(it, moved)) }, state)
+    return tile("where-it-is", "Where your money is", null, "In hand", Accounts.receivable(state).map { Share(it.name, Accounts.worth(state, it, moved) ?: 0.0) }, state)
 }
 
 /** What the person owns, by kind. Loans are not part of it. */

@@ -30,7 +30,7 @@ internal fun Subscription.typed(from: Subscription?, start: String): Subscriptio
     if (from == null) return this
     val untouched = setOf(today(), com.lifora.app.domain.Dates.addMonths(today(), 1))
     return copy(
-        name = from.name, amount = from.amount, accountId = from.accountId, cycleEvery = from.cycleEvery, cycleUnit = from.cycleUnit, notes = from.notes,
+        name = from.name, amount = from.amount, foreign = from.foreign, accountId = from.accountId, cycleEvery = from.cycleEvery, cycleUnit = from.cycleUnit, notes = from.notes,
         nextRenewal = if (from.nextRenewal in untouched || from.nextRenewal.isEmpty()) start else from.nextRenewal,
     )
 }
@@ -44,8 +44,8 @@ internal fun NewIncome(gift: Boolean, onClose: () -> Unit, income: IncomeSource?
     val parts = if (isGift) receivedParts(null, onClose, asGift) else incomeParts(null, onClose, asIncome)
     fun change(to: Boolean) {
         when (val d = parts.draft) {
-            is IncomeSource -> { asIncome = d; asGift = (asGift ?: ReceivedMoney("", today(), 0.0, "onetime", createdAt = today())).copy(amount = d.amount, accountId = d.accountId) }
-            is ReceivedMoney -> { asGift = d; asIncome = (asIncome ?: IncomeSource(id = "", name = "Salary", type = "salary", amount = 0.0)).copy(amount = d.amount, accountId = d.accountId) }
+            is IncomeSource -> { asIncome = d; asGift = (asGift ?: ReceivedMoney("", today(), 0.0, "onetime", createdAt = today())).copy(amount = d.amount, foreign = d.foreign, accountId = d.accountId) }
+            is ReceivedMoney -> { asGift = d; asIncome = (asIncome ?: IncomeSource(id = "", name = "Salary", type = "salary", amount = 0.0)).copy(amount = d.amount, foreign = d.foreign, accountId = d.accountId) }
         }
         isGift = to
     }

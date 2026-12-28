@@ -43,6 +43,12 @@ object ReleaseNotes {
 
     private val ALL = listOf(
         // only out as a test version (docs/UPDATES.md): the next official release takes these over under its own number
+        ReleaseNote("2026-12-28", "3.15.2", "1.13.2", "1.10.2", listOf(
+            NewThing("Pay in any currency", "Press the sign beside an amount to pick another currency. Lifora shows what it is in your own, and you can correct it."),
+            NewThing("Accounts in their own currency", "A dollar account stays in dollars, and your totals count it at the latest rate. A transfer shows what was sent and what arrived."),
+            NewThing("Trips abroad", "Add group expenses in the local currency. Settling up stays in yours."),
+            NewThing("Another main currency", "Lifora can now convert everything you entered, or keep the numbers as they are."),
+        ), test = true),
         ReleaseNote("2026-12-28", "3.15.1", "1.13.1", "1.10.1", listOf(
             NewThing("Only the pages you use", "Settings > What you use puts the others under \"Not used yet\". Nothing is deleted, and opening one brings it back."),
             NewThing("Money in fewer pages", "Overview has one line for each page. Subscriptions are in Bills, net worth in Accounts, groups in Owed and shared."),

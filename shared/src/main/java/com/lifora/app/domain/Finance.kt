@@ -10,7 +10,7 @@ import kotlin.math.ceil
 data class Range(val from: String, val to: String)
 
 /** One income receipt with the name and type of its source (a Payment plus name/type). */
-data class IncomeReceipt(val id: String, val date: String, val amount: Double, val name: String, val type: String)
+data class IncomeReceipt(val id: String, val date: String, val amount: Double, val name: String, val type: String, val foreign: com.lifora.app.model.Foreign? = null)
 
 data class BudgetInfo(
     val range: Range,
@@ -78,7 +78,7 @@ object Finance {
 
     /** Income receipts in a range, newest first. */
     fun incomeIn(st: State, r: Range): List<IncomeReceipt> =
-        st.incomes.flatMap { i -> i.receipts.filter { inRange(it.date, r) }.map { IncomeReceipt(it.id, it.date, it.amount, i.name, i.type) } }
+        st.incomes.flatMap { i -> i.receipts.filter { inRange(it.date, r) }.map { IncomeReceipt(it.id, it.date, it.amount, i.name, i.type, it.foreign) } }
             .sortedByDescending { it.date }
 
     /** Received money (gifts, refunds, cashback...) in a range, newest first. Not income. */
@@ -155,7 +155,7 @@ object Finance {
 
     /** Mark a repeating income (salary) as received and move to the next pay date. Returns the updated income. */
     fun receiveIncome(i: IncomeSource, on: String = Dates.today(), amount: Double = i.amount): IncomeSource {
-        val receipts = listOf(Payment(Ids.uid(), on, amount, i.accountId)) + i.receipts
+        val receipts = listOf(Payment(Ids.uid(), on, amount, i.accountId, Foreigns.again(i.foreign, amount))) + i.receipts
         val every = i.every
         val unit = i.unit
         val nextDate = i.nextDate

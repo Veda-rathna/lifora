@@ -126,7 +126,7 @@ internal fun AccountField(state: State, value: String?, onChange: (String?) -> U
     val chosen = state.accounts.find { it.id == value }
     val list = if (chosen == null || options.any { it.id == chosen.id }) options else options + chosen
     if (list.isEmpty()) return
-    SelectField(listOf("" to none) + list.map { it.id to it.name }, chosen?.id ?: "", { onChange(it.ifEmpty { null }) }, label = label)
+    SelectField(listOf("" to none) + list.map { it.id to if (it.currency == null || it.currency == state.settings.currency) it.name else "${it.name} (${it.currency})" }, chosen?.id ?: "", { onChange(it.ifEmpty { null }) }, label = label)
     if (chosen != null && date != null && Accounts.beforeBalance(chosen, date)) Note("Dated before the balance you set for ${Dates.nice(chosen.asOf)}, so that balance stays as it is.")
 }
 

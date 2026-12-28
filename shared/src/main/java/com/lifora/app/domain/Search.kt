@@ -68,6 +68,7 @@ object Search {
         // [a, b, undefined].join(' ') turns null/undefined into ''
         fun join(vararg xs: String?): String = xs.joinToString(" ") { it ?: "" }
         val currency = st.settings.money
+        fun paid(f: com.lifora.app.model.Foreign?, n: Double) = Foreigns.text(f, n)?.let { " · $it" } ?: ""
         val cat = st.categories.associate { it.id to it.name }
         for (t in st.tasks) {
             val sub = listOfNotNull(
@@ -85,13 +86,13 @@ object Search {
         for (r in st.received) {
             val word = RECEIVED_WORD[r.kind]
             val title = if (!r.from.isNullOrEmpty()) (if (r.kind == "onetime" || word == null) "From ${r.from}" else "${word ?: "Received"} from ${r.from}") else word ?: "Received money"
-            add("received", r.id, title, "Received · ${Dates.nice(r.date, true)} · ${currency.format(r.amount)}", "money", r.id, join(r.note, r.kind, "received"))
+            add("received", r.id, title, "Received · ${Dates.nice(r.date, true)} · ${currency.format(r.amount)}${paid(r.foreign, r.amount)}", "money", r.id, join(r.note, r.kind, "received"))
         }
-        for (e in st.manualExpenses) add("expense", e.id, e.note?.takeIf { it.isNotEmpty() } ?: "Expense", "Expense · ${Dates.nice(e.date, true)} · ${currency.format(e.amount)}", "money", e.id, cat[e.categoryId ?: ""] ?: "")
+        for (e in st.manualExpenses) add("expense", e.id, e.note?.takeIf { it.isNotEmpty() } ?: "Expense", "Expense · ${Dates.nice(e.date, true)} · ${currency.format(e.amount)}${paid(e.foreign, e.amount)}", "money", e.id, cat[e.categoryId ?: ""] ?: "")
         for (p in st.plans) add("plan", p.id, p.name, "Plan", "tasks", "plans", "")
         for (r in st.renewals) add("renewal", r.id, r.title, "Renewal · ${if (r.notRenewing == true) "not renewing" else "expires ${Dates.nice(r.expires, true)}"}", "assets", r.id, join(r.provider, r.number, r.notes, r.kind))
         val moved = Accounts.moved(st)
-        for (a in st.accounts) if (a.archived != true) add("account", a.id, a.name, "${if (a.liability) "Owed" else "Account"} · ${currency.format(Accounts.balance(a, moved))}", "money", a.id, a.kind)
+        for (a in st.accounts) if (a.archived != true) add("account", a.id, a.name, "${if (a.liability) "Owed" else "Account"} · ${a.style(st).format(Accounts.balance(a, moved))}", "money", a.id, a.kind)
         for (g in st.goals) add("lifegoal", g.id, g.name, if (g.done == true) "Goal · done" else if (!g.targetDate.isNullOrEmpty()) "Goal · by ${Dates.nice(g.targetDate, true)}" else "Goal", "track", g.id, g.note ?: "")
         for (h in st.habits) add("habit", h.id, h.name, "Habit", "track", h.id, "")
         for (g in st.savingsGoals) add("goal", g.id, g.name, "Savings goal", "money", g.id, "")
@@ -102,7 +103,7 @@ object Search {
         }
         for (g in st.groups) {
             add("group", g.id, g.name, "Group · ${g.members.size} people", "money", g.id, g.members.joinToString(" ") { it.name })
-            for (x in g.expenses) if (x.kind == "expense") add("expense", x.id, x.title, "${g.name} · ${Dates.nice(x.date, true)} · ${currency.format(x.amount)}", "money", x.id, g.name)
+            for (x in g.expenses) if (x.kind == "expense") add("expense", x.id, x.title, "${g.name} · ${Dates.nice(x.date, true)} · ${currency.format(x.amount)}${paid(x.foreign, x.amount)}", "money", x.id, g.name)
         }
         for (t in st.trades) add("trade", t.id, t.symbol, "Trade · ${if (t.exitPrice == null) "open" else "closed"} · ${Dates.nice(t.entryDate, true)}", "money", t.id, join(t.strategy, t.notes, t.market))
         // stable sort, like Array#sort

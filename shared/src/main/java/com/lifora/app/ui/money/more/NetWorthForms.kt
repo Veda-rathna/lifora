@@ -11,7 +11,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.lifora.app.domain.Accounts
+import com.lifora.app.domain.Currencies
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Foreigns
+import com.lifora.app.domain.code
+import com.lifora.app.domain.style
+import com.lifora.app.ui.settings.CurrencySheet
+import androidx.compose.runtime.LaunchedEffect
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.NetWorth
 import com.lifora.app.model.Account
@@ -41,13 +47,19 @@ internal val FULL_MONTHS = listOf("January", "February", "March", "April", "May"
 @Composable
 internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.money
     val scope = rememberCoroutineScope()
     val state = appState()
+    var choosing by remember { mutableStateOf(false) }
     // what the balance is now, not the figure typed in long ago
     val shown = remember { account?.let { Accounts.balance(state, it) } ?: 0.0 }
     var a by remember { mutableStateOf(account?.copy(balance = shown) ?: Account(Ids.uid(), if (kind == "cash") "Wallet cash" else "", kind, 0.0, Dates.today(), false, createdAt = Dates.today())) }
     val ok = a.name.trim().isNotEmpty()
+    val free = remember { account == null || Accounts.entries(state, account.id, "9999-12-31").isEmpty() }
+    val book = app.session.rates
+    if (choosing) {
+        LaunchedEffect(Unit) { book.on(Dates.today()) }
+        CurrencySheet(a.code(state), { choosing = false }, listOf(state.settings.currency) + Foreigns.known(state)) { c -> a = a.copy(currency = c.takeIf { it != state.settings.currency }); choosing = false }
+    }
     TSheet(if (account != null) "Edit account" else "New account", onClose, footer = {
         if (!ok) MissingLine("Add a name")
         if (account != null) {
@@ -71,7 +83,8 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
         PrimaryButton("Save", {
             val named = a.copy(name = a.name.trim())
             // a new figure, date or side starts the count again; a new name alone leaves the balance as it is
-            val same = account != null && a.balance == shown && a.asOf == account.asOf && a.liability == account.liability
+            val same = account != null && a.balance == shown && a.asOf == account.asOf && a.liability == account.liability && a.currency == account.currency
+            // its currency is fixed once something is linked to it: those amounts are in it
             val out = if (same) named.copy(balance = account!!.balance) else Accounts.withBalance(app.state, named, a.balance, if (account != null && a.asOf == account.asOf) Dates.today() else a.asOf)
             app.update { st -> if (st.accounts.any { it.id == out.id }) st.copy(accounts = st.accounts.map { if (it.id == out.id) out else it }) else st.copy(accounts = st.accounts + out) }
             app.toast("Account saved"); onClose()
@@ -81,7 +94,8 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
         SelectField(AccountKind.ALL.map { it to KIND_LABEL.getValue(it) }, a.kind, { k ->
             a = a.copy(kind = k, name = if (k == "cash" && a.name.isBlank()) "Wallet cash" else a.name, liability = if (account != null) a.liability else (k == "loan" || k == "card"))
         }, label = "Kind")
-        AmountField(if (a.balance == 0.0) null else a.balance, { a = a.copy(balance = it ?: 0.0) }, label = if (a.liability) "Amount owed" else "Balance", currency = cur)
+        AmountField(if (a.balance == 0.0) null else a.balance, { a = a.copy(balance = it ?: 0.0) }, label = if (a.liability) "Amount owed" else "Balance", currency = a.style(state), onSign = if (free) ({ choosing = true }) else null,
+            hint = if (a.code(state) != state.settings.currency) "Kept in ${Currencies.of(a.code(state)).name}. Your totals count it at the latest rate." else null)
         DateField(a.asOf, { v -> if (v != null) a = a.copy(asOf = v) }, label = "As of", max = Dates.today())
         ToggleRow("This is money I owe", a.liability, { a = a.copy(liability = it) })
     }
@@ -90,7 +104,7 @@ internal fun AccountForm(account: Account?, kind: String = "bank", onClose: () -
 @Composable
 internal fun UpdateModal(account: Account, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.money
+    val cur = account.style(appState())
     var bal by remember { mutableStateOf<Double?>(Accounts.balance(app.state, account)) }
     var date by remember { mutableStateOf(Dates.today()) }
     AddSheet("Update ${account.name}", onClose, onSave = {

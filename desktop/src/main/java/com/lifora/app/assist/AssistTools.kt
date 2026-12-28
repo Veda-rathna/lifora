@@ -384,7 +384,7 @@ object AssistTools {
             val note = o.text("note", 500).orEmpty(); val from = o.text("from").orEmpty()
             if (kind == "income" && note.isEmpty()) bad("An income needs a \"note\" that says what it is, such as Salary.")
             if (kind != "expense" && !o.text("category").isNullOrEmpty()) bad("Only an expense has a category.")
-            val live = if (kind == "expense") Accounts.payable(all) else Accounts.receivable(all)
+            val live = Accounts.kept(all, if (kind == "expense") Accounts.payable(all) else Accounts.receivable(all))
             val account = o.text("account")?.ifEmpty { null }?.let { n ->
                 (live.find { it.name.equals(n, ignoreCase = true) } ?: bad("There is no account called \"$n\"." + if (allowed.seeMoney) " There are: ${live.joinToString(", ") { it.name }}." else " Leave \"account\" out, or ask the person for its exact name.")).id
             } ?: if (kind == "expense") Accounts.defaultFrom(all) else Accounts.defaultInto(all)
@@ -405,7 +405,7 @@ object AssistTools {
         val open = seen.copy(hiddenCosts = emptyList())
         val spent = Finance.spentIn(open, month)
         return read("Read money", "currency" to seen.settings.currency, "today" to ref,
-            "accounts" to Accounts.live(seen).map { obj("name" to it.name, "kind" to it.kind, "balance" to of0(Accounts.balance(it, moved)), "you_owe_this" to it.liability) },
+            "accounts" to Accounts.live(seen).map { obj("name" to it.name, "kind" to it.kind, "balance" to of0(Accounts.balance(it, moved)), "currency" to it.currency, "you_owe_this" to it.liability) },
             "this_month" to obj("spent" to of0(spent.sumOf { it.amount }), "income" to of0(Finance.incomeIn(seen, month).sumOf { it.amount }), "received" to of0(Finance.receivedIn(seen, month).sumOf { it.amount }),
                 "spent_by_category" to spent.groupBy { it.categoryId }.map { (c, l) -> obj("category" to (seen.categories.find { it.id == c }?.name ?: "Other"), "amount" to l.sumOf { it.amount }) }),
             "bills" to Bills.bills(seen).map { obj("name" to it.name, "amount" to it.amount, "every" to it.cycle, "next" to it.next, "autopay" to it.autopay) },

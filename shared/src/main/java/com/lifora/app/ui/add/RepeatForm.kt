@@ -72,19 +72,19 @@ fun RepeatForm(item: Subscription?, onClose: () -> Unit) {
     ) {
         LTextField(s.name, { s = s.copy(name = it) }, label = "Name", placeholder = "e.g. House rent, school fees, milk")
         Grid2(
-            { AmountField(if (s.amount == 0.0) null else s.amount, { s = s.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.money) },
+            { MoneyField(Paid(s.amount, s.foreign), { s = s.copy(amount = it.amount, foreign = it.foreign) }, today(), label = "Amount", coming = true) { s = s.copy(accountId = accountFor(state, s.accountId, it)) } },
             { CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) }) },
         )
         DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v).let { if (Engine.runsOn(it, v)) it else it.copy(ends = null) } }, label = "Next date")
         RepeatFields(s, { s = it }, s.nextRenewal)
-        AccountField(state, s.accountId, { s = s.copy(accountId = it) }, "Paid from", Accounts.payable(state))
+        AccountField(state, s.accountId, { id -> s = s.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(s.amount, s.foreign), today())?.let { s = s.copy(amount = it.amount, foreign = it.foreign) } }, "Paid from", Accounts.payable(state))
         if (item != null) SelectField(
             listOf(SubStatus.ACTIVE to "Active", SubStatus.PAUSED to "Paused", SubStatus.CANCELLED to "Ended"), s.status,
             { v -> s = s.copy(status = v, cancelledAt = if (v == SubStatus.CANCELLED) today() else null, ends = s.ends.takeIf { v == SubStatus.CANCELLED || Engine.runsOn(s, s.nextRenewal) }) }, label = "Status",
         )
         if (s.autopay != true || paid.isNotEmpty()) MoreDetails(more, { more = it }) {
             if (s.autopay != true) DaysBeforeField(s.reminders, { s = s.copy(reminders = it) }, label = "Remind me before")
-            if (paid.isNotEmpty()) PaymentList("Payments", paid.map { Payment(it.id, it.date, it.amount) }, state.settings.money)
+            if (paid.isNotEmpty()) PaymentList("Payments", paid.map { Payment(it.id, it.date, it.amount, foreign = it.foreign) }, state.settings.money)
         }
     }
 }

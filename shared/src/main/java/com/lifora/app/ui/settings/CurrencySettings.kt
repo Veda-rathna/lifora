@@ -37,6 +37,12 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.data.guessCurrency
 import com.lifora.app.domain.Currencies
 import com.lifora.app.domain.Currency
+import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Foreigns
+import com.lifora.app.core.StateMerge
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.GlassDialog
+import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.domain.NumberStyle
 import com.lifora.app.domain.money
@@ -61,7 +67,9 @@ internal fun CurrencySettings() {
     val c = m.currency
     fun set(f: (Settings) -> Settings) = app.update { it.copy(settings = f(it.settings)) }
     var choosing by remember { mutableStateOf(false) }
-    if (choosing) CurrencySheet(c.code, { choosing = false }) { setCurrency(app, it); choosing = false }
+    var picked by remember { mutableStateOf<String?>(null) }
+    picked?.let { ChangeCurrency(it) { picked = null } }
+    if (choosing) CurrencySheet(c.code, { choosing = false }) { picked = it; choosing = false }
 
     SCard {
         SBlock {
@@ -70,7 +78,8 @@ internal fun CurrencySettings() {
         }
         ActionRow(c.name, { choosing = true }, desc = if (c.name == c.code) "Tap to change" else "${c.code} \u00b7 tap to change")
     }
-    SNote("Changing the currency does not convert amounts. The numbers you entered stay the same.")
+    SNote("This is your main currency: all totals are in it. To add an amount in another one, press the sign beside the amount.")
+    SNote("Exchange rates come from central banks through frankfurter.dev. Lifora only asks for the rates of a day; your amounts are never sent.")
 
     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = Space.lg))
     SFold("How amounts look", if (m == MoneyStyle(c)) "The usual way for this currency" else "Your own way") {
@@ -102,7 +111,48 @@ private const val SAMPLE = 123456.5
 
 private fun usual(s: Settings) = s.copy(moneySign = null, moneyPlace = null, moneyNumbers = null, moneyDecimals = null)
 
-/** Changes the currency; how amounts look starts again from the usual way for the new one. */
+/** Another main currency was picked: when there are amounts already, this asks whether they are to be converted. */
+@Composable
+private fun ChangeCurrency(code: String, onClose: () -> Unit) {
+    val app = LocalApp.current
+    val was = app.state.settings.currency
+    val plain = remember(code) { code == was || !Foreigns.hasAmounts(app.state) }
+    var rate by remember(code) { mutableStateOf<Double?>(null) }
+    var asked by remember(code) { mutableStateOf(false) }
+    LaunchedEffect(code) {
+        if (plain) { setCurrency(app, code); onClose(); return@LaunchedEffect }
+        rate = app.session.rates.let { it.on(Dates.today(), again = true) ?: it.last.value }?.rate(was, code)
+        asked = true
+    }
+    if (plain || !asked) return
+    val r = rate
+    val to = Currencies.of(code).name
+    val body = if (r == null) "There is no exchange rate at the moment, so amounts cannot be converted. The numbers you entered would stay the same, with another sign."
+        else "Lifora can convert everything you entered at the latest rate, " + (if (r >= 1) "1 $was = ${MoneyStyle.of(code).format(Foreigns.turn(1.0, r, code))}" else "1 $code = ${MoneyStyle.of(was).format(Foreigns.turn(1.0, 1 / r, was))}") +
+            ". What you really paid stays beside each entry, and accounts stay in their own currency."
+    GlassDialog(onClose) { ChangeBody("Change to $to?", body, convert = if (r == null) null else ({
+        val before = app.state
+        app.update { Foreigns.settle(Foreigns.convert(it, code, r), Dates.today(), app.session.rates.last.value, app.session.rates::have) }
+        val after = app.state
+        app.toast("Converted to $to") { app.update { StateMerge.back(before, after, it) } }
+        onClose()
+    }), keep = { setCurrency(app, code); onClose() }, onClose) }
+}
+
+@Composable
+internal fun ChangeBody(title: String, body: String, convert: (() -> Unit)?, keep: () -> Unit, onClose: () -> Unit) {
+    Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            if (convert != null) PrimaryButton("Convert amounts", convert)
+            GhostButton("Keep the numbers", keep)
+            GhostButton("Cancel", onClose)
+        }
+    }
+}
+
+/** Changes the currency and keeps the numbers; how amounts look starts again from the usual way for the new one. */
 private fun setCurrency(app: AppController, code: String) {
     val was = app.state.settings
     if (code == was.currency) return
@@ -118,7 +168,9 @@ internal fun CurrencyField() {
     val app = LocalApp.current
     val c = appState().settings.money.currency
     var choosing by remember { mutableStateOf(false) }
-    if (choosing) CurrencySheet(c.code, { choosing = false }) { setCurrency(app, it); choosing = false }
+    var picked by remember { mutableStateOf<String?>(null) }
+    picked?.let { ChangeCurrency(it) { picked = null } }
+    if (choosing) CurrencySheet(c.code, { choosing = false }) { picked = it; choosing = false }
     val ctx = platformContext
     val here = remember { guessCurrency(ctx) }
     val name = if (c.symbol == c.name) c.name else "${c.name} (${c.symbol})"
@@ -130,16 +182,16 @@ internal fun suggested(ctx: PlatformContext, chosen: String): List<Currency> {
     return (listOf(Currencies.of(chosen)) + listOfNotNull(guessCurrency(ctx)) + listOf("INR", "USD", "EUR", "GBP", "AED").map(Currencies::of)).distinctBy { it.code }
 }
 
-/** Every currency, with a search by name, code, sign or country. */
+/** Every currency, with a search by name, code, sign or country. [known] are offered first: the ones the person has used. */
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-private fun CurrencySheet(chosen: String, onClose: () -> Unit, onPick: (String) -> Unit) = GlassSheet(onClose) { CurrencyList(chosen, onPick) }
+internal fun CurrencySheet(chosen: String, onClose: () -> Unit, known: List<String> = emptyList(), onPick: (String) -> Unit) = GlassSheet(onClose) { CurrencyList(chosen, onPick, known = known) }
 
 @Composable
-internal fun CurrencyList(chosen: String, onPick: (String) -> Unit, query: String = "") {
+internal fun CurrencyList(chosen: String, onPick: (String) -> Unit, query: String = "", known: List<String> = emptyList()) {
     val ctx = platformContext
     var q by remember { mutableStateOf(query) }
-    val first = remember(chosen) { suggested(ctx, chosen) }
+    val first = remember(chosen, known) { (listOf(chosen) + known.take(5)).map(Currencies::of).plus(suggested(ctx, chosen)).distinctBy { it.code } }
     val found = remember(q) { Currencies.search(q) }
     val list = rememberLazyListState()
     LaunchedEffect(q) { list.scrollToItem(0) }

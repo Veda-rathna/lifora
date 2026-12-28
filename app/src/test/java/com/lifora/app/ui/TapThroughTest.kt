@@ -583,13 +583,14 @@ class TapThroughTest {
         start(); goTab("Settings"); tap(button("Money and currency"))
         tap(button("Indian rupee"))
         tap(button("US dollar"))
+        assertEquals("there are amounts, so it asks first", "INR", state.settings.currency); tap(button("Keep the numbers"))
         assertEquals("USD", state.settings.currency)
         assertEquals(0, dialogs())
         assertTrue(exists(hasText("$123,456.50")))
         // a choice of one's own, then a new currency starts from its usual look
         tap(button("How amounts look")); tap(hasText("After") and hasClickAction())
         assertEquals("after", state.settings.moneyPlace)
-        tap(button("US dollar")); tap(button("Euro"))
+        tap(button("US dollar")); tap(button("Euro")); tap(button("Keep the numbers"))
         assertEquals("EUR" to null, state.settings.currency to state.settings.moneyPlace)
     }
 

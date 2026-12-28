@@ -19,6 +19,7 @@ import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Foreigns
 import com.lifora.app.domain.Ids
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
@@ -75,9 +76,9 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
     ) {
         Field("Amount") {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                AmountField(if (e.amount == 0.0) null else e.amount, { e = e.copy(amount = it ?: 0.0) }, Modifier.weight(1f), currency = cur)
+                MoneyField(Paid(e.amount, e.foreign), { e = e.copy(amount = it.amount, foreign = it.foreign) }, e.date, Modifier.weight(1f)) { e = e.copy(accountId = accountFor(state, e.accountId, it)) }
                 // saying it instead closes this form, so only while nothing is filled in
-                if (expense == null && e.amount == 0.0 && e.note.isNullOrEmpty()) VoiceButton(money = true, onOpen = onClose)
+                if (expense == null && Paid(e.amount, e.foreign).typed == 0.0 && e.note.isNullOrEmpty()) VoiceButton(money = true, onOpen = onClose)
             }
         }
         // most used categories first
@@ -87,7 +88,7 @@ fun ExpenseForm(expense: ManualExpense?, onClose: () -> Unit, initial: ManualExp
         }
         // nothing to choose from (every category deleted): no empty field
         if (cats.isNotEmpty()) SelectField(cats.map { it.id to it.name }, e.categoryId ?: "", { e = e.copy(categoryId = it) }, label = "Category", placeholder = "Choose a category")
-        AccountField(state, e.accountId, { e = e.copy(accountId = it) }, "Paid from", Accounts.payable(state), date = e.date)
+        AccountField(state, e.accountId, { id -> e = e.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(e.amount, e.foreign), e.date)?.let { e = e.copy(amount = it.amount, foreign = it.foreign) } }, "Paid from", Accounts.payable(state), date = e.date)
         if (hint != null) {
             if (hint.over) Note("This puts $catName ${money(-hint.after, cur)} over budget", bad = true)
             else Note("${hint.name} budget: ${money(hint.left, cur)} left, ${hint.daysLeft} ${if (hint.daysLeft == 1) "day" else "days"} to go")
@@ -149,7 +150,7 @@ internal fun incomeParts(income: IncomeSource?, onClose: () -> Unit, initial: In
         onSave = {
             var out = if (repeat) i.copy(name = i.name.trim(), anchorDay = i.nextDate?.takeIf { it.isNotEmpty() }?.let { Engine.anchorDayOf(it) })
             else i.copy(name = i.name.trim(), every = null, unit = null, nextDate = null, active = false)
-            if (receivedNow) out = out.copy(receipts = listOf(Payment(Ids.uid(), recvDate, out.amount, out.accountId)) + out.receipts)
+            if (receivedNow) out = out.copy(receipts = listOf(Payment(Ids.uid(), recvDate, out.amount, out.accountId, if (repeat) Foreigns.again(out.foreign, out.amount) else out.foreign)) + out.receipts)
             app.update { st -> st.copy(incomes = st.incomes.replaceOrAddFirst({ it.id == out.id }, formEdit(income, out, st.incomes.find { it.id == out.id }))) }
             app.toast(if (income != null) "Income saved" else "Income added"); onClose()
         },
@@ -167,9 +168,9 @@ internal fun incomeParts(income: IncomeSource?, onClose: () -> Unit, initial: In
         }, label = "Type")
         Grid2(
             { LTextField(i.name, { i = i.copy(name = it) }, label = "Name") },
-            { AmountField(if (i.amount == 0.0) null else i.amount, { i = i.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur, placeholder = "e.g. 45,000") },
+            { MoneyField(Paid(i.amount, i.foreign), { i = i.copy(amount = it.amount, foreign = it.foreign) }, recvDate, label = "Amount", placeholder = "e.g. 45,000", coming = repeat) { i = i.copy(accountId = accountFor(state, i.accountId, it, true)) } },
         )
-        AccountField(state, i.accountId, { i = i.copy(accountId = it) }, "Into", Accounts.receivable(state), "Not into an account", if (income == null && receivedNow) recvDate else null)
+        AccountField(state, i.accountId, { id -> i = i.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(i.amount, i.foreign), recvDate)?.let { i = i.copy(amount = it.amount, foreign = it.foreign) } }, "Into", Accounts.receivable(state), "Not into an account", if (income == null && receivedNow) recvDate else null)
         ToggleRow("Repeats", repeat, { repeat = it })
         if (repeat) {
             IntervalField(i.every ?: 1, { i = i.copy(every = it) }, i.unit ?: TimeUnit.MONTH, { i = i.copy(unit = it) },
@@ -191,7 +192,7 @@ internal fun incomeParts(income: IncomeSource?, onClose: () -> Unit, initial: In
 internal fun PaymentList(title: String, list: List<Payment>, currency: MoneyStyle) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
-        for (p in list) Note("${Dates.nice(p.date, true)} \u00B7 ${money(p.amount, currency)}")
+        for (p in list) Note(listOfNotNull(Dates.nice(p.date, true), money(p.amount, currency), Foreigns.meta(p.foreign, p.amount)).joinToString(" \u00B7 "))
     }
 }
 
@@ -226,13 +227,13 @@ internal fun receivedParts(item: ReceivedMoney?, onClose: () -> Unit, initial: R
             onClose()
         },
     ) {
-        AmountField(if (r.amount == 0.0) null else r.amount, { r = r.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.money)
+        MoneyField(Paid(r.amount, r.foreign), { r = r.copy(amount = it.amount, foreign = it.foreign) }, r.date, label = "Amount") { r = r.copy(accountId = accountFor(state, r.accountId, it, true)) }
         SelectField(RECEIVED_LABEL.map { it.key to it.value }, r.kind ?: "", { r = r.copy(kind = it) }, label = "Type")
         Grid2(
             { LTextField(r.from ?: "", { r = r.copy(from = it) }, label = "From", placeholder = RECEIVED_FROM_HINT[r.kind] ?: "") },
             { DateField(r.date, { v -> if (v != null) r = r.copy(date = v) }, label = "Date") },
         )
-        AccountField(state, r.accountId, { r = r.copy(accountId = it) }, "Into", Accounts.receivable(state), "Not into an account", r.date)
+        AccountField(state, r.accountId, { id -> r = r.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(r.amount, r.foreign), r.date)?.let { r = r.copy(amount = it.amount, foreign = it.foreign) } }, "Into", Accounts.receivable(state), "Not into an account", r.date)
         LTextField(r.note ?: "", { r = r.copy(note = it) }, label = "Note", placeholder = "e.g. For college fees, sold old bike")
     }
 }
@@ -278,7 +279,7 @@ internal fun subscriptionParts(sub: Subscription?, onClose: () -> Unit, typed: S
         },
     ) {
         LTextField(s.name, { s = s.copy(name = it) }, label = "Name", placeholder = "e.g. Netflix, gym, broadband")
-        val amount: @Composable () -> Unit = { AmountField(if (s.amount == 0.0) null else s.amount, { s = s.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur) }
+        val amount: @Composable () -> Unit = { MoneyField(Paid(s.amount, s.foreign), { s = s.copy(amount = it.amount, foreign = it.foreign) }, today(), label = "Amount", coming = true) { s = s.copy(accountId = accountFor(state, s.accountId, it)) } }
         val renewal: @Composable () -> Unit = { DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v) }, label = "Next renewal date") }
         val trialEnds: @Composable () -> Unit = { DateField(s.trialEnds, { v -> s = s.copy(trialEnds = v, nextRenewal = v?.ifEmpty { null } ?: s.nextRenewal) }, label = "Trial ends", optional = true) }
         val every: @Composable () -> Unit = {
@@ -304,7 +305,7 @@ internal fun subscriptionParts(sub: Subscription?, onClose: () -> Unit, typed: S
             every()
             Grid2(renewal, if (s.status == SubStatus.TRIAL) trialEnds else null)
         }
-        AccountField(state, s.accountId, { s = s.copy(accountId = it) }, "Paid from", Accounts.payable(state))
+        AccountField(state, s.accountId, { id -> s = s.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(s.amount, s.foreign), today())?.let { s = s.copy(amount = it.amount, foreign = it.foreign) } }, "Paid from", Accounts.payable(state))
         ToggleRow("Autopay", s.autopay == true, { s = s.copy(autopay = it) }, sub = "Recorded as paid on the renewal date")
         MoreDetails(more, { more = it }) {
             CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) })

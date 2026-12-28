@@ -231,7 +231,7 @@ object MoneyTalk {
 
     /** Finds the accounts named in [s] ("from HDFC", "by cash", "using gpay") and takes them out of the words. */
     private fun cutAccounts(s: String, st: State): NoAccounts {
-        val live = Accounts.live(st).filter { it.kind in Accounts.SPEND }
+        val live = Accounts.kept(st, Accounts.live(st)).filter { it.kind in Accounts.SPEND }
         val found = mutableListOf<Named>()
         var rest = s
         fun take(re: Regex, id: String?) {
@@ -341,7 +341,8 @@ object MoneyTalk {
         val said = if (amount == null) piece else words.filterIndexed { i, _ -> i != amount.at }.joinToString(" ")
         val acc = cutAccounts(said, st)
         val named = acc.found.filter { it.id != null }
-        val live = Accounts.live(st)
+        // what is said has no currency of its own, so it cannot move an account in another one
+        val live = Accounts.kept(st, Accounts.live(st))
         fun byId(id: String?) = live.find { it.id == id }
         val base = Heard.Money(TalkKind.EXPENSE, amount?.value ?: 0.0, ref)
         val s = acc.words
@@ -352,7 +353,7 @@ object MoneyTalk {
             if (live.size < 2) return null
             return base.copy(kind = TalkKind.TRANSFER, accountId = from, toId = to?.takeIf { it != from }, what = note)
         }
-        val firstBank = Accounts.receivable(st).firstOrNull { it.kind == "bank" }?.id
+        val firstBank = Accounts.kept(st, Accounts.receivable(st)).firstOrNull { it.kind == "bank" }?.id
         val cash = live.firstOrNull { it.kind == "cash" }?.id
         if (WITHDRAW.containsMatchIn(said)) {
             val from = (named.firstOrNull { byId(it.id)?.kind != "cash" })?.id ?: firstBank

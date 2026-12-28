@@ -58,6 +58,10 @@ import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Ledger
 import com.lifora.app.domain.QuickExpense
 import com.lifora.app.domain.Transfer
+import com.lifora.app.domain.Foreigns
+import com.lifora.app.domain.MoneyStyle
+import com.lifora.app.ui.add.MoneyField
+import com.lifora.app.ui.add.priced
 import com.lifora.app.model.ExpenseGroup
 import com.lifora.app.model.GroupExpense
 import com.lifora.app.model.MoneyPerson
@@ -114,11 +118,11 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val ids = group.members.map { it.id }
     val idsKey = ids.joinToString(",")
     var text by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf<Double?>(null) }
+    var paid by remember { mutableStateOf(lastPaid(app.session.rates, state, group)) }
     var category by remember { mutableStateOf<String?>(null) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(group.expenses.size) { text = ""; amount = null; category = null }
+    LaunchedEffect(group.expenses.size) { text = ""; paid = lastPaid(app.session.rates, state, group); category = null }
     val net = Ledger.groupBalances(group)
     val transfers = Ledger.settleUp(net)
     val total = Ledger.groupTotal(group)
@@ -126,7 +130,9 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     val sum = Ledger.memberSummary(group)
     val myNet = net[Ledger.ME] ?: 0.0
     // "Dinner 1800" in the first box still works
-    val parsed = amount.let { a -> if (a == null) Ledger.parseQuickExpense(text, cur) else if (a > 0 && text.isNotBlank()) QuickExpense(text.trim(), a) else null }
+    val parsed = if (paid.typed == 0.0) Ledger.parseQuickExpense(text, paid.foreign?.let { MoneyStyle.of(it.code) } ?: cur) else if (paid.amount > 0 && text.isNotBlank()) QuickExpense(text.trim(), paid.typed) else null
+    // "Dinner 1800" in the currency that is picked
+    fun worth(p: QuickExpense) = if (paid.typed != 0.0) paid else priced(app.session.rates, cur.code, paid.foreign?.code, p.amount, Dates.today())
     val list = group.expenses.withIndex().sortedWith { a, b -> if (a.value.date == b.value.date) b.index - a.index else if (a.value.date < b.value.date) 1 else -1 }.map { it.value }
     val days = list.fold(mutableListOf<Pair<String, MutableList<GroupExpense>>>()) { acc, x ->
         val last = acc.lastOrNull()
@@ -140,12 +146,15 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
 
     fun quickAdd() {
         val p = parsed ?: return
-        val x = GroupExpense(Ids.uid(), Dates.today(), p.title, p.amount, Ledger.ME, "expense", categoryId = category)
+        val w = worth(p)
+        // no rate at all: the full form asks for the amount
+        if (w.amount <= 0) { form = FormTarget.New; return }
+        val x = GroupExpense(Ids.uid(), Dates.today(), p.title, w.amount, Ledger.ME, "expense", categoryId = category, foreign = w.foreign)
         app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses + x) else it }) }
-        app.toast("${p.title} ${fmtMoney(p.amount, cur)} added") {
+        app.toast("${p.title} ${Foreigns.text(w.foreign, w.amount) ?: fmtMoney(w.amount, cur)} added") {
             app.update { st -> st.copy(groups = st.groups.map { if (it.id == group.id) it.copy(expenses = it.expenses.filter { v -> v.id != x.id }) else it }) }
         }
-        text = ""; amount = null; category = null
+        text = ""; paid = priced(app.session.rates, cur.code, w.foreign?.code, 0.0, Dates.today()); category = null
     }
     fun record(t: Transfer) {
         val x = GroupExpense(Ids.uid(), Dates.today(), "Settled", t.amount, t.from, "settle", to = t.to)
@@ -198,8 +207,8 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                 val what: @Composable (Modifier) -> Unit = { m ->
                     LTextField(text, { text = it }, m, placeholder = "e.g. Dinner", description = "What it was for", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                 }
-                if (tight()) { what(Modifier); AmountField(amount, { amount = it }, currency = cur, onDone = { quickAdd() }) }
-                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) { what(Modifier.weight(1.3f)); AmountField(amount, { amount = it }, Modifier.weight(1f), currency = cur, onDone = { quickAdd() }) }
+                if (tight()) { what(Modifier); MoneyField(paid, { paid = it }, Dates.today(), onDone = { quickAdd() }) }
+                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) { what(Modifier.weight(1.3f)); MoneyField(paid, { paid = it }, Dates.today(), Modifier.weight(1f), onDone = { quickAdd() }) }
                 if (state.categories.isNotEmpty()) SelectField(listOf("" to usualCategory(state, group)) + state.categories.map { it.id to it.name }, category ?: "", { category = it.ifEmpty { null } }, sheetTitle = "Category")
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Row(
@@ -273,7 +282,7 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
                             val split = if (x.kind == "settle") x.title else if (solo) null else
                                 "${memberName(group, x.paidBy)} paid \u00B7 ${if (!x.shares.isNullOrEmpty()) "exact split" else if (n == ids.size) "everyone" else "$n of ${ids.size}"}" +
                                     (s[Ledger.ME]?.takeIf { it != 0.0 }?.let { " \u00B7 your part ${fmtMoney(it, cur)}" } ?: "")
-                            val sub = listOfNotNull(cat?.name, split).joinToString(" \u00B7 ")
+                            val sub = listOfNotNull(Foreigns.meta(x.foreign, x.amount), cat?.name, split).joinToString(" \u00B7 ")
                             Row(Modifier.fillMaxWidth().heightIn(min = Space.tap).clickable(role = Role.Button) { form = FormTarget.Edit(x) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                                 if (categories.isNotEmpty()) { if (x.kind == "settle") Spacer(Modifier.size(8.dp)) else Dot(cat?.color ?: "#888888") }
                                 Column(Modifier.weight(1f)) {
@@ -298,7 +307,7 @@ internal fun GroupDetail(groupId: String, onBack: () -> Unit) {
     when (val f = form) {
         null -> {}
         // the typed line goes along into the full form
-        FormTarget.New -> GroupExpenseForm(group, null, parsed?.let { GroupExpense(Ids.uid(), Dates.today(), it.title, it.amount, Ledger.ME, "expense", among = ids, categoryId = category) } ?: category?.let { GroupExpense(Ids.uid(), Dates.today(), text.trim(), 0.0, Ledger.ME, "expense", among = ids, categoryId = it) }) { form = null }
+        FormTarget.New -> GroupExpenseForm(group, null, parsed?.let { p -> worth(p).let { GroupExpense(Ids.uid(), Dates.today(), p.title, it.amount, Ledger.ME, "expense", among = ids, categoryId = category, foreign = it.foreign) } } ?: category?.let { GroupExpense(Ids.uid(), Dates.today(), text.trim(), 0.0, Ledger.ME, "expense", among = ids, categoryId = it) }) { form = null }
         is FormTarget.Edit -> GroupExpenseForm(group, f.x, null) { form = null }
         FormTarget.Payment -> GroupExpenseForm(group, null, GroupExpense(Ids.uid(), Dates.today(), "", 0.0, ids.firstOrNull { it != Ledger.ME } ?: Ledger.ME, "settle", to = Ledger.ME)) { form = null }
     }

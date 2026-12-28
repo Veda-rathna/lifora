@@ -267,12 +267,12 @@ fun DurationField(
 
 /**
  * Money. Pass `appState().settings.money`: the sign stands before or after the number, digits are grouped when the box is not
- * being edited, and a "= 45,000" line shows them while typing.
+ * being edited, and a "= 45,000" line shows them while typing. With [onSign] the sign can be pressed, to pick another currency.
  */
 @Composable
 fun AmountField(
     value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, label: String? = null, hint: String? = null, error: String? = null,
-    currency: MoneyStyle, placeholder: String = "0", onDone: (() -> Unit)? = null,
+    currency: MoneyStyle, placeholder: String = "0", onDone: (() -> Unit)? = null, onSign: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(currency.raw(value)) }
@@ -291,7 +291,7 @@ fun AmountField(
                     typing[0] = true
                     onChange(currency.read(clean))
                 },
-                placeholder = placeholder, prefix = currency.sign.takeIf { it.isNotEmpty() && !currency.after }, suffix = currency.sign.takeIf { it.isNotEmpty() && currency.after }, description = label ?: "Amount", error = null,
+                placeholder = placeholder, prefix = currency.sign.takeIf { it.isNotEmpty() && !currency.after }, suffix = currency.sign.takeIf { it.isNotEmpty() && currency.after }, description = label ?: "Amount", error = null, onSign = onSign, signSays = "Currency: ${currency.currency.name}",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Unspecified),
                 keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
             )

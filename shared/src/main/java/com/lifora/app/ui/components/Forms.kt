@@ -167,6 +167,7 @@ fun LTextField(
     prefix: String? = null, suffix: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None, pill: Boolean = false, wraps: Boolean = false,
+    onSign: (() -> Unit)? = null, signSays: String? = null,
 ) {
     val tell = tellsForm(value)
     // a name on a phone goes on in the next line instead of out of sight; Enter still ends it
@@ -181,7 +182,17 @@ fun LTextField(
                 keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, visualTransformation = visualTransformation,
                 modifier = Modifier.fillMaxWidth().then((description ?: label)?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier),
                 decorationBox = { inner ->
-                    Row(Modifier.padding(horizontal = if (IS_COMPUTER) 14.dp else 18.dp, vertical = if (IS_COMPUTER) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val side = if (IS_COMPUTER) 14.dp else 18.dp
+                    val above = if (IS_COMPUTER) 8.dp else 12.dp
+                    // a sign that can be pressed reaches to the edges of the box, so that a finger finds it
+                    if (onSign != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (prefix != null) SignButton(prefix, signSays, onSign, Modifier.padding(start = side, end = 6.dp))
+                        Box(Modifier.weight(1f).padding(start = if (prefix == null) side else 0.dp, end = if (suffix == null) side else 0.dp, top = above, bottom = above)) {
+                            if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet)
+                            inner()
+                        }
+                        if (suffix != null) SignButton(suffix, signSays, onSign, Modifier.padding(start = 6.dp, end = side))
+                    } else Row(Modifier.padding(horizontal = side, vertical = above), verticalAlignment = Alignment.CenterVertically) {
                         if (prefix != null) Text(prefix, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, modifier = Modifier.padding(end = 6.dp))
                         Box(Modifier.weight(1f)) {
                             if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet)
@@ -198,6 +209,19 @@ fun LTextField(
         box()
         if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = Lc.bad, modifier = Modifier.padding(top = 6.dp))
         else if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Lc.faint, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** The sign in an amount box that opens the list of currencies. */
+@Composable
+private fun SignButton(sign: String, says: String?, onClick: () -> Unit, room: Modifier) {
+    Row(
+        Modifier.heightIn(min = if (IS_COMPUTER) 36.dp else 48.dp).clickable(role = Role.Button, onClickLabel = "Change", onClick = onClick)
+            .semantics(mergeDescendants = true) { if (says != null) contentDescription = says }.then(room),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(sign, style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, maxLines = 1, softWrap = false)
+        androidx.compose.material3.Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(16.dp), tint = Lc.quiet)
     }
 }
 

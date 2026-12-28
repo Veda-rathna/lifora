@@ -63,6 +63,8 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
  */
 class EveryPageTest {
     private val found = LinkedHashSet<String>()
+    /** the 28dp of fadeEnds */
+    private val FADE = 28f
 
     @Before fun pin() { waitingUpdate(); Dates.clock = { LocalDate.of(2026, 12, 18) } }
     @After fun back() { noUpdate(); AppLock.open(); WhatsNew.open = emptyList(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
@@ -136,6 +138,11 @@ class EveryPageTest {
         if (sp < 9.9f) found += "TINY\t$page\t$short\t$sp"
         // what cannot be used now may be faint, and so is what is half scrolled away
         if (picture == null || short.length < 2 || b.height < n.size.height - 1 || generateSequence(n) { it.parent }.any { SemanticsProperties.Disabled in it.config }) return
+        // a line that ends in the strip where a scrolling box melts away is on its way out of sight, as much as one that is cut (SheetScaffold.fadeEnds)
+        if (page.startsWith("box-")) generateSequence(n.parent) { it.parent }.firstOrNull { SemanticsProperties.VerticalScrollAxisRange in it.config }?.let { box ->
+            val at = box.config[SemanticsProperties.VerticalScrollAxisRange]; val edge = box.boundsInWindow
+            if (at.value() < at.maxValue() && b.bottom > edge.bottom - FADE || at.value() > 0f && b.top < edge.top + FADE) return
+        }
         val px = ArrayList<Color>()
         for (y in b.top.toInt().coerceAtLeast(0) until b.bottom.toInt().coerceAtMost(picture.height)) for (x in b.left.toInt().coerceAtLeast(0) until b.right.toInt().coerceAtMost(picture.width)) px += picture[x, y]
         if (px.isEmpty()) return
