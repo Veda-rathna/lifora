@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import com.lifora.app.domain.Dates
+import com.lifora.app.ui.money.MONEY_INSIDE
 import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.settings.SPage
 import com.lifora.app.ui.shell.AddKind
@@ -37,6 +38,7 @@ import java.time.LocalDate
 internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildList {
     for ((name, go) in SHORTCUT_PAGES) add(name.lowercase() to go)
     for ((id, _) in MONEY_VIEWS) if (id != "overview") add("money-$id" to { it.go(Tab.MONEY, id) })
+    for (x in MONEY_INSIDE) add("money-${x.id}" to { it.go(Tab.MONEY, x.id) })
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
     for (p in SPage.shown) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
@@ -74,7 +76,7 @@ class EveryPageTest {
         val places = everyPlace().filter { (name, _) -> only.isEmpty() || only.any { name.contains(it, ignoreCase = true) } }
         assertTrue("no page is called $only", places.isNotEmpty())
         if (only.isEmpty() || only.any { "first start".contains(it, ignoreCase = true) }) for ((name, step) in listOf<Pair<String, (Shot) -> Unit>>(
-            "first start" to {}, "first start, the look" to { s -> s.onUi { Setup.ask(); s.session.startOnPhone() } },
+            "first start" to {}, "first start, the look" to { s -> s.onUi { Setup.ask(); s.session.startOnPhone() } }, "first start, what you use" to { s -> s.onUi { Setup.asked(); s.session.startOnPhone() } },
         )) Shot(w, h, state = null).use { s ->
             try {
                 s.onUi { if (size == "light") Appearance.set(UiPrefs(s.ctx), Shade.LIGHT) }; step(s); s.quick(16)

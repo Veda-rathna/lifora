@@ -122,6 +122,9 @@ class FocusController(private val app: AppController, private val prefs: UiPrefs
 
     fun reset() = set(Focus.fresh(timer.copy(round = 0, breakMin = null), settings, Focus.FOCUS))
 
+    /** "Erase all data": the timer is kept beside the data, so it ends here, and nothing of it is saved. */
+    fun forget() = set(Focus.newTimer(settings))
+
     /** Timer, Pomodoro or Flowtime. Not while a session is under way. */
     fun setKind(kind: String) { if (!active && kind != timer.kind) set(Focus.withKind(timer, kind, settings)) }
 

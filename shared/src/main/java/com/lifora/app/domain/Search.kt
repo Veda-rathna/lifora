@@ -79,7 +79,7 @@ object Search {
                 (listOf(t.notes, cat[t.categoryId ?: ""]) + (t.tags ?: emptyList()) + (t.attachments ?: emptyList()).map { it.name }).joinToString(" ") { it ?: "" }, t.tags ?: emptyList())
         }
         if (tags.isNotEmpty()) return hits.sortedByDescending { it.score }.take(limit)
-        for (a in st.assets) add("asset", a.id, a.name, listOfNotNull(a.make, a.model, a.identifier).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { "Asset" }, "assets", a.id, join(a.make, a.model, a.identifier, a.notes))
+        for (a in st.assets) add("asset", a.id, a.name, listOfNotNull(a.make, a.model, a.identifier).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { "Vehicle or home item" }, "assets", a.id, join(a.make, a.model, a.identifier, a.notes))
         for (s in st.subscriptions) add("subscription", s.id, s.name, if (s.isExpense) "Repeating · ${if (s.status == "cancelled") "ended" else s.status}" else "Subscription · ${s.status}", "money", s.id, join(s.notes, s.paymentLabel))
         for (i in st.incomes) add("income", i.id, i.name, "Income", "money", i.id, i.notes ?: "")
         for (r in st.received) {

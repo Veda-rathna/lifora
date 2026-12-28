@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.tight
+import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.components.hasRoom
@@ -23,12 +26,8 @@ import androidx.compose.ui.Modifier
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Ids
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoFixHigh
 import com.lifora.app.ui.Tips
 import com.lifora.app.ui.components.EmptyState
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.tasks.tipIcon
 import com.lifora.app.model.Budget
@@ -68,9 +67,12 @@ private fun SuggestHost(state: State, onNew: () -> Unit) {
         // Lifora can only suggest after a full month of spending; until then the button makes a budget by hand
         val known = remember(state.manualExpenses, state.tasks, state.subscriptions) { Finance.suggestBudgets(state).rows.isNotEmpty() }
         EmptyState(tip.title, tip.text, tip.example, if (known) "Set up from my spending" else tip.actionLabel, if (known) ({ open = true }) else onNew, tipIcon(tip.icon))
+    } else if (tight()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        CardTitle("Budgets")
+        GhostButton("Set up from my spending", { open = true })
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CardTitle("Budgets", Modifier.weight(1f))
-        MoreMenu("More for budgets", listOf(MoreItem("Set up from my spending", Icons.Outlined.AutoFixHigh, { open = true })))
+        GhostButton("Set up from my spending", { open = true })
     }
     if (open) SuggestBudgets { open = false }
 }
@@ -97,6 +99,7 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
     val today = Dates.today()
     var b by remember { mutableStateOf(budget ?: Budget(id = Ids.uid(), name = "", amount = 0.0, period = "month", createdAt = today)) }
     val ok = b.amount > 0 && (b.period != "custom" || (!b.start.isNullOrEmpty() && !b.end.isNullOrEmpty() && b.start!! <= b.end!!))
+    var more by remember { mutableStateOf(budget?.warnAt != null && budget.warnAt != 0.8) }
     val warn = Math.round((b.warnAt ?: 0.8) * 100).toInt()
     AddSheet(
         title = if (budget != null) "Edit budget" else "New budget", onClose = onClose, saveEnabled = ok,
@@ -140,9 +143,11 @@ internal fun BudgetForm(budget: Budget?, onClose: () -> Unit) {
             { AmountField(if (b.amount == 0.0) null else b.amount, { b = b.copy(amount = it ?: 0.0) }, label = "Limit", currency = state.settings.money) },
         )
         LTextField(b.name, { b = b.copy(name = it) }, label = "Name (optional)", placeholder = "e.g. Diwali shopping")
-        SelectField(listOf(50, 60, 70, 80, 90, 95).map { it.toString() to "$it%" }, warn.toString(), { b = b.copy(warnAt = it.toDouble() / 100) }, label = "Warn me at")
         if (b.period == "month") ToggleRow("Carry over unspent money to next month", b.rollover == true, { b = b.copy(rollover = if (it) true else null) })
-        Note("You'll get an alert at $warn% and when the limit is crossed.")
+        MoreDetails(more, { more = it }, sub = "Warns you at $warn% and when the limit is crossed") {
+            SelectField(listOf(50, 60, 70, 80, 90, 95).map { it.toString() to "$it%" }, warn.toString(), { b = b.copy(warnAt = it.toDouble() / 100) }, label = "Warn me at")
+            Note("You'll get an alert at $warn% and when the limit is crossed.")
+        }
     }
 }
 

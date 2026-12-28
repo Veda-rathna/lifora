@@ -31,6 +31,9 @@ again until it is closed, and says nothing where Lifora is new. Settings > About
 - The tag must be the app's letters and the version (`computer-1.9.0`), and the names of the files must end as they do now: `.apk`, `-Windows.exe`, `-Linux.deb`, `-Linux.rpm`, `-Mac-Apple-chip.dmg`, `-Mac-Intel.dmg`.
   Publish with all files at once: everybody is offered it within 6 hours.
 - The first version with this has to be installed by hand once. From then on it goes by itself.
+- A **test version** goes out as a pre-release with a tag that begins with none of the three (`test-3.14.1`), all files on one page. No installed Lifora is offered it: each asks only for its own tags, and
+  leaves out pre-releases. Never give a test version a `v...` tag: apps would look at that one, see a pre-release and miss the official one below it. It replaces the installed Lifora and keeps its data, and the
+  next official version reaches it by the button when its number is higher. So the number of a test version is used up; its notes move to the next official number.
 - For the Play Store build `./gradlew bundlePlay`, not `bundleRelease`: it leaves out the permissions for installing (`app/src/play/AndroidManifest.xml`).
 
 ## Tests

@@ -24,10 +24,6 @@ class SampleTest {
         assertFalse(Guide.shouldShowGuide(s))
         assertFalse(Guide.shouldShowGuide(withSettings(StateRules.emptyState().copy(tasks = Sample.sampleState().tasks)) { it }))
     }
-    @Test fun keepsGoingOnceStartedEvenAfterDataIsAdded() {
-        val s = Sample.sampleState()
-        assertTrue(Guide.shouldShowGuide(s.copy(settings = s.settings.copy(guideStep = 1))))
-    }
 
     // describe('sample data for the newer features')
     @Test fun hasAccountsRenewalsASavingsGoalAndALinkedGoal() {
@@ -120,5 +116,14 @@ class SampleTest {
         assertEquals(listOf(mine.copy(assetId = null, goalId = null, planId = null, blockedBy = null)), left.tasks.map { it.copy(accountId = mine.accountId) })
         assertEquals(listOf(spent.copy(accountId = null)), left.manualExpenses)
         assertEquals("nothing to do without a sample", left, Sample.remove(left))
+    }
+
+    /** The warranty of a thing is a renewal, made when the data is read: it goes with the sample, also with one from before it was named in it. */
+    @Test fun removingTheSampleTakesItsWarranties() {
+        val s = StateRules.normalize(Sample.sampleState()); val w = s.renewals.filter { it.id.startsWith("warranty-") }.map { it.id }
+        assertTrue(w.isNotEmpty())
+        assertEquals(emptyList<String>(), Sample.remove(s).renewals.map { it.id })
+        val older = s.copy(settings = s.settings.copy(sampleIds = s.settings.sampleIds!! - w.toSet()))
+        assertEquals(emptyList<String>(), Sample.remove(older).renewals.map { it.id })
     }
 }

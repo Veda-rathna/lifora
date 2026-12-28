@@ -1,6 +1,5 @@
 package com.lifora.app.ui.track
 
-import com.lifora.app.ui.components.veryTight
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.Legend
@@ -20,10 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -53,10 +50,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lifora.app.domain.Balance
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Insights
 import com.lifora.app.domain.JsCompat
@@ -64,7 +59,6 @@ import com.lifora.app.domain.JsNumber
 import com.lifora.app.model.State
 import com.lifora.app.ui.add.TaskForm
 import com.lifora.app.ui.components.EmptyState
-import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.StatItem
@@ -90,7 +84,7 @@ private fun pc(x: Double) = Insights.percent(x)
 
 /** Insights sub-tab (Insights.tsx): a week, month or year with the change from the period before. */
 @Composable
-internal fun InsightsView(state: State, app: AppController, onBalance: () -> Unit) {
+internal fun InsightsView(state: State, app: AppController) {
     val ref = Dates.today()
     var kind by rememberSaveable { mutableStateOf("week") }
     var offset by rememberSaveable { mutableStateOf(0) }
@@ -103,7 +97,6 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
     val cur = remember(state, range.from, range.to, ref) { Insights.insights(state, range.from, range.to, ref) }
     val before = remember(state, prev.from, prev.to, ref) { Insights.insights(state, prev.from, prev.to, ref) }
     val d = Insights.changes(cur, before, ::hoursText)
-    val bal = remember(state, ref) { Balance.areaBalance(state, ref).filter { it.score != null }.sortedBy { it.score } }
     val t = cur.tasks
     val quiet = t.done == 0 && cur.focusMin == 0 && cur.habits.planned == 0 && cur.routines.planned == 0 && t.postponed == 0
     val est = cur.estimates
@@ -186,19 +179,6 @@ internal fun InsightsView(state: State, app: AppController, onBalance: () -> Uni
             if (cur.mostPostponed.isNotEmpty()) add("most-postponed" to { Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 SectionHeader("Most postponed")
                 for (m in cur.mostPostponed) ListRow(m.title, amount = "${m.count}x", onClick = { if (state.tasks.any { it.id == m.taskId }) editId = m.taskId })
-            } })
-            if (bal.isNotEmpty()) add("life-balance" to { InsCard("Life balance") {
-                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    for (b in bal) Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Dot(parseHexColor(b.color), 8.dp)
-                            Text(b.name, style = MaterialTheme.typography.bodyMedium, maxLines = if (tight()) 3 else 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (!veryTight()) Box(Modifier.width(80.dp)) { ProgressBar((b.score ?: 0) / 100f, parseHexColor(b.color)) }
-                        Text("${b.score}", Modifier.widthIn(min = 30.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, textAlign = TextAlign.End)
-                    }
-                }
-                GhostButton("Open Balance", onBalance)
             } })
         }
         if (cards.isNotEmpty()) MoveWall("insights", cards, pageColumns())

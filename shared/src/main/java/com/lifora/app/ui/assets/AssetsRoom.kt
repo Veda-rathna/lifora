@@ -51,7 +51,7 @@ internal fun AssetsRoom(state: State, ref: String, columns: Int, onOpen: (String
                 for ((s, r) in last) RoomLine(s.schedule.title, listOfNotNull(Dates.nice(r.date, true), s.asset.name).joinToString(" \u00b7 "), r.cost?.takeIf { it > 0 }?.let { fm(it, state) }) { onOpen(s.asset.id) }
             }
         })
-        if (cost.size > 1) add("service-costs-by-asset" to { SharesCard("Service costs by asset", "In all", cost, state) })
+        if (cost.size > 1) add("service-costs-by-asset" to { SharesCard("Service costs by item", "In all", cost, state) })
     })
 }
 

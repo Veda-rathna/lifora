@@ -34,7 +34,7 @@ import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** "Task from template": a tap adds it to the Inbox as it is, the pencil changes the template, the button at the end makes a new one. */
+/** "Task from template": a tap adds it under To sort as it is, the pencil changes the template, the button at the end makes a new one. */
 @Composable
 fun TemplatePicker(onClose: () -> Unit) {
     val app = LocalApp.current
@@ -51,7 +51,7 @@ fun TemplatePicker(onClose: () -> Unit) {
     fun use(tpl: TaskTemplate) {
         val t = make(tpl).copy(inbox = true)
         app.update { it.copy(tasks = listOf(t) + it.tasks) }
-        app.toast("Added to Inbox") { app.update { st -> st.copy(tasks = st.tasks.filter { it.id != t.id }) } }
+        app.toast("Added under To sort") { app.update { st -> st.copy(tasks = st.tasks.filter { it.id != t.id }) } }
         onClose()
     }
     TSheet("Task from template", onClose, footer = { SecondaryButton("New template", { adding = true }, icon = Icons.Outlined.Add) }) {

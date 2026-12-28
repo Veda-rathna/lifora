@@ -149,15 +149,13 @@ money "Money", assets "Assets", settings "Settings"; plus notifications "Notific
 One at a time; text + optional "Undo" link; 3 s, or 6 s when undo is present. Undo runs the callback and hides it.
 
 ### 1.4 Add menu (App.tsx `AddMenu`, sheet title "Add new")
-Top: Quick add box (§1.6). Then rows (title / subtitle → form):
-1. "Expense" / "Groceries, fuel, shopping" → ExpenseForm (§6.x)
-2. "Income" / "Salary, rent, business" → IncomeForm
-3. "Received money" / "One-time money from anyone" → ReceivedForm
-4. "Task or bill" / "Rent, bills, chores" → TaskForm
-5. "Asset and maintenance" / "Service by km or date" → AssetForm (on save `go('assets', newId)`)
-6. "Subscription" / "Streaming, mobile, gym" → SubscriptionForm
-7. "Import schedule (CSV / Excel)" / "CSV or Excel study plan" → ImportPlan (§3.8)
-8. "Task from template" / "Month-end bills, packing" → TemplatePicker (§3.9)
+Top: Quick add box (§1.6). Then eight boxes (title / what it is for → form):
+1. "Task" → TaskForm (a new one has "From template" → TemplatePicker, §3.9)
+2. "Expense" → ExpenseForm
+3. "Bill" → BillForm; "Bill | Subscription" on top changes to SubscriptionForm
+4. "Income" → IncomeForm; "Income | Received money" on top changes to ReceivedForm
+5. "Habit", 6. "Goal", 7. "Renewal", 8. "Vehicle or home item" → their forms
+Money's own menu: Expense, Bill, Income, Transfer, Budget, Account. The search also finds "Add subscription", "Add received money", "Add from template", "Import schedule".
 Footer "Cancel". Any page can open a form by dispatching `lifora:add` with the kind (task|asset|sub|expense|income|received|import|template|menu).
 
 ### 1.5 Search (src/Search.tsx; lib: `searchAll`, `allTags` (search.ts); `looksLikeEntry`, `parseEntry`, `summarize` (quick.ts))
@@ -271,6 +269,8 @@ Native equivalents required (behaviour, not look):
 ---
 
 ## 2. Home tab (src/pages/Home.tsx `Home`; default tab)
+> In the app now: Today, "This month", "Budgets to watch" and Goals; the rows for planning only when the week is at least 15 minutes too full. The nudge, "Due this week", "Bills coming up" and "Schedule health" are gone from Home: they are under Reminders, Tasks > To do, Money > Overview and Tasks > Plans.
+
 
 Header add button: default "Add" → Add menu (§1.4).
 lib: `allItems`, `needsAttention`, `upcomingObligations`, `monthlyEquivalent`, `completeTask`, `undoComplete`, `renewSub` (engine.ts);
@@ -354,6 +354,8 @@ lib: `listFor`, `TASK_TABS`, `inboxCount`, `waitingCount`, `waitingLine`, `bring
 `clashesForTask`, `describeClash`, `nextFreeSlot`, `niceTime`, `recurrenceToRepeat` (schedule.ts); `describePush` (pushes.ts); `focusMinutesFor` (estimates.ts).
 
 ### 3.1 Sub-tabs (SubNav "Task lists"; order; default "Active")
+> In the app now three tabs: "To do" (headings To sort, Overdue, Today, Next 7 days, Later, No date; closed: Waiting, Someday), "Plans", "Done" (closed: Archived). The lists and ids below are unchanged.
+
 `Inbox` (badge = inbox count), `Active` (default), `Waiting` (badge = waiting count), `Someday`, `Done`, `Archived`, `Plans`.
 Show caps: phone 3, tablet 4, wide 7 (rest under "More").
 List rules (`listFor`): Inbox = active & inbox; Waiting = active & waiting; Someday = active & someday; Active = active & not inbox/waiting/someday;
@@ -365,8 +367,8 @@ Done = status done; Archived = status archived.
 - Button "Filters" with badge count → **Filter and sort** modal: "Category" (All categories), "Plan" (All plans; only if plans exist),
   "Sort" (Date | Importance; Active only), "Tag" chips "#tag" (top 14), "Area" chips "All" + areas that have tasks; "Open area" (opens AreaPage §3.10).
   Footer "Clear filters" (when any set), "Done".
-- ⋯ "More task actions": "From template" (Active only → TemplatePicker), "Auto-plan" (Active only → §1.8), "Export" (→ PdfModal with "Task list" preselected, §12.3).
-- Active filter chips (removable): category name, plan name, area name, "#tag".
+- ⋯ "More task actions": "From template" (Active only → TemplatePicker), "Import schedule" (Active only → §3.8), "Auto-plan" (Active only → §1.8), "Export" (→ PdfModal with "Task list" preselected, §12.3).
+- A line "Only" with the active filters (removable): category name, plan name, area name, "#tag", and "Clear". In the sheet Plan and Tag are under "More filters".
 - Sorting: by importance (`scoreTask` desc, Active + importance) then due date asc (no date last).
 
 ### 3.3 Task row
@@ -378,7 +380,7 @@ Done = status done; Archived = status archived.
   "Starts after: <title> (+N more)".
 - Pill: "Paused" (plan paused) / "Buffer used" / "Overdue".
 - Tap row → TaskForm (edit).
-- ⋯ "More actions for <title>": `TaskMenu` (ui/tasks/TaskMenu.kt), the same on Tasks, Home, the summary and the hidden ones: "Tomorrow", "Pick date" (`TaskFlow.putOff`), "Edit",
+- ⋯ "More actions for <title>": `TaskMenu` (ui/tasks/TaskMenu.kt), the same on Tasks, Home, the summary and the hidden ones: "Tomorrow", "Pick date" (`TaskFlow.putOff`), "Edit", "Skip to next", "Delete", then "More actions" for the rest,
   "Done with details", "Hide", "Delete" (Undo); "Skip to next" (active recurring; `completeTask(..., {skipped:true})`, toast "Skipped to next occurrence");
   "Waiting for…" (opens WaitingDialog) / "No longer waiting" (clear waiting; toast "Back on your lists" / Undo) — only if `canWait`;
   "Bring back" (Someday tab; `bringBack`: undated → inbox); "Reopen" (done → active); "Archive" (toast "Archived" / Undo); "Restore" (archived → active).
@@ -399,7 +401,8 @@ Fields:
 - "Length" DurationInput (placeholder = settings.defaultDurationMin ?? 60); hint "Ends <time>, used to warn you about clashes" when a time is set, else "Add a time to check clashes".
 - "Deadline (optional)" DateTimeInput (date-only deadlines shown with 23:59). Hint "Shows overdue once this passes"; on a new task whose due date is empty/today
   and bufferDays>0, setting a deadline also sets dueDate = `aimDate(deadline, bufferDays)` and hint becomes "Aim date is set N days earlier".
-- Collapsible "More details" (starts open when any optional field has a value):
+- "Repeat" (Never, Every day, Every week, Every month, Other) and "Remind me before" stand above; "Other" shows the interval below.
+- Collapsible "More details" (starts open with notes, steps, files, a deadline, waiting or an amount; else its row names what is set):
   - "Category" CategorySelect; "Area" AreaSelect ("No area" + visible areas); "Priority" Low | Medium | High | Urgent.
   - Waiting box: checkbox "Waiting on someone" → "Waiting for" (placeholder "Who or what") + "Follow up on" date (default `defaultFollowUp()`); lib `startWaiting` (waiting.ts).
   - Checkbox "Repeats" → "Every" NumberInput (1–999) + unit select days|weeks|months|years + anchor select "on a fixed schedule" | "after I complete it";
@@ -453,10 +456,9 @@ lib: `parseCSV`, `readFileToRows` (CSV/XLSX), `tableToRows`, `resolveRow`, `buil
 Step 1:
 - Text "Bring a plan from a CSV or Excel file, for example a DSA prep schedule from ChatGPT or Claude. You can check and change everything before anything is saved."
 - File picker "Choose a CSV or Excel (.xlsx) file" / "or drop it here" (accept .csv .xlsx .xlsm .txt). Errors: "No rows found. The first row should be the column names, e.g. title, day, time." / "Could not read that file."
-- "Copy prompt for ChatGPT / Claude" (clipboard; toast "Prompt copied. Paste it into ChatGPT or Claude." / "Could not copy. Select the text below instead.");
-  "Download template CSV" (`lifora-plan-template.csv`); expandable "See the prompt" (AI_PROMPT verbatim from planImport.ts).
+- "Use an AI app" (closed): "Copy the text" (clipboard; toast "Copied. Paste it into ChatGPT or Claude.") and "Read it first" (AI_PROMPT verbatim from planImport.ts).
 - "Or paste CSV text" textarea, hint "Paste what the AI replied, including the header row.", placeholder "title,day,time,duration_min,deadline,repeat,category,notes\nArrays,1,07:00,90,23:00,none,DSA,".
-- Buttons "Preview pasted rows" (strips ``` fences), "Try the sample DSA plan", "Start blank".
+- Buttons "Preview pasted rows" (strips ``` fences), "Try an example", "Download an empty table" (`lifora-plan-template.csv`, only the column names), "Type it row by row".
 Step 2 (editable grid):
 - Note "Read N rows from <file>. Columns added to notes: <unknown headers>."
 - Settings: "Plan name" (placeholder "e.g. DSA placement prep"; defaults to file name), "Start date" (hint "Day 1 falls on this date"),
@@ -515,10 +517,10 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
   Week/3 days "14–20 Dec 2026" (phone "14–20 Dec"); week view adds "W<ISO week>". While searching: "Search".
 - Search: magnifier "Search events" → input placeholder "Search events" with close. Results (`SearchResults`): events from 60 days ago to 365 days ahead
   matching title/detail (habits only next occurrence), max 80: "N(+) matches from 2 months ago to a year ahead" / "No matches.", each with date + row.
-- Filter popover (tablet/desktop; badge = number hidden + show-completed (+ active search when folded)): title "Calendars" + CalFilters.
-  On phones ⋯ "More calendar options": "Search events", "Tasks and calendars" (opens drawer), "Show or hide calendars" (drawer with filters expanded).
-- **CalFilters**: checkboxes for kinds Tasks, Habits, Subscriptions, Income, Servicing, Warranties; each category used by tasks/subscriptions;
-  "Areas" heading + each visible area used by tasks/habits; "Show completed". Hidden keys `kind:<k>`, `cat:<id>`, `area:<id>`.
+- Filter popover (tablet/desktop; badge = number hidden + show-completed (+ active search when folded)): title "Show or hide" + CalFilters.
+  On phones ⋯ "More calendar options": "Search events", "Show or hide" (CalFilters with the open tasks below), "Show all 24 hours".
+- **CalFilters**: checkboxes for kinds Tasks, Habits, Subscriptions, Income, Servicing, Warranties; "Show completed";
+  closed below, "Areas and categories": each area and category in use, one box for two of the same name. Hidden keys `kind:<k>`, `cat:<id>`, `area:<id>`.
 - "New" button ("New event") → New event sheet (§4.6).
 - Empty notice when no events in range: "<b>Nothing in this view.</b> Tasks with a date and time appear on the calendar. For example: Doctor appointment tomorrow 4:30pm." + button "New task" (opens New event sheet).
 
@@ -544,6 +546,8 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
 - Compact (phones/touch tablets): cells show day number + up to 3 coloured dots; first tap selects the day, second opens Day view. Below the grid: selected day heading
   "<date>" (→ Day view) and its event list (AgendaRow) or "Nothing planned. Plan something" (→ TaskForm with that date).
 ### 4.5 Phone week, Year, List
+> In the app now a phone has four views: Day, 3 days, Month, List. "Show one week" folds the month, a tap on the date opens the year.
+
 - **Phone week**: 7-day strip (weekday, number, dots); tap selects, second tap opens Day; list for the selected day as above.
 - **Year** (phones: one full-width month per row): 12 mini-months with per-day heat (count of non-habit events, 3 levels) and "N event(s)" per month; tap day/month → Day view (touch: whole month card → Day view of the 1st; auto-scroll to current month).
 - **List (agenda)**: next 30 days from cursor, only days with events: day number, weekday, month; rows: "All day" or time + length ("30 min", "1 h", "1 h 30"),
@@ -552,8 +556,8 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
 - **QuickAddInput**: placeholder "Quick add: Gym tomorrow 7pm 1h"; hint "Try “Team call fri 10-11am”, “Pay rent 5 jan !”, “Walk every day 6:30am 30 min #health”.";
   live preview chips: title (or "Untitled"), date or "No date", time · N min, repeat ("weekdays" / "every [N] unit(s)"), category. Buttons "More options" (→ TaskForm prefilled) and "Add".
   Add → task (priority from "!" else medium; inbox when no date & no repeat; reminders = settings.taskReminders); toast "Added <title> on <date>, <time>" / Undo.
-- Footer: "Full form" (TaskForm with dueDate = Day-view date or today), "Expense, bill or asset" (opens the Add menu).
-- **Drawer "Tasks & calendars"** (phones/tablets) containing the TaskPanel and (when not wide) a "Calendars" expandable with CalFilters.
+- "More options" with nothing typed: TaskForm with dueDate = Day-view date or today.
+- **"Show or hide"** (phones/tablets): CalFilters, then the TaskPanel.
 - **TaskPanel**: header "Tasks" (tooltip "Drag a task onto the calendar to plan it"); input "Add a task" (+) → `parseQuickAdd` → task; toast "Added for <date>" or
   "Added. Drag it onto the calendar to plan it."; groups "Overdue", "Today", "No date", "Next 7 days" (counts; first 8 each; active, non-someday tasks):
   checkbox (complete → toast "<title> done"), title + sub ("<date> · <time> · repeats"), grip; drag onto grid/day to schedule; tap → TaskForm.
@@ -577,6 +581,8 @@ lib: `spentIn`, `incomeIn`, `receivedIn`, `expectedIncome`, `monthlyIncome`, `mo
 `netWorth` (networth.ts); `goalInfo` (bills.ts); `peopleTotals`, `tradeStats` (ledger.ts); `unitLabel`, `relative`, `nice`, `addDays`, `addMonths` (dates.ts); `rangeLabel` (pages/rangeLabel.ts).
 
 ### 5.1 Sub-tabs (SubNav "Money sections"; order; default Overview; show caps phone 3, tablet 5, wide 7)
+> In the app now nine pages: Overview, Expenses, Bills, Budgets, Income, Accounts, Savings, "Owed and shared", Trading. Inside them: Month report (Expenses), Repeating expenses and Subscriptions (Bills), Received money (Income), Net worth (Accounts), Groups (Owed and shared).
+
 `Overview`, `Expenses`, `Accounts`, `Budgets`, `Bills`, `Subscriptions`, `Income`, `Received`, `Savings` (id goals), `Net worth`, `Report`, `Owed`, `Groups`, `Trading`.
 Focus routing (`go('money', x)`): subscription id → Subscriptions + edit form; income id → Income; received id → Received + edit; budget id → Budgets; savings goal id → Savings;
 person id → Owed; group id or group-expense id → Groups with that group open; trade id → Trading; account id → Accounts with it open; literal `accounts|bills|budgets|report|owed|groups|trading|goals|networth|received` → that tab.
@@ -599,6 +605,8 @@ Select "Period": Week | Month (default) | Quarter | Year | Custom. Non-custom: p
 Custom: From/To DateInputs (default last 30 days).
 
 ### 5.3 Overview
+> In the app now: this month (Income, Spent, Left), "Due next" (5 lines) and one row for each page. The period is chosen on Expenses, the round chart is there too.
+
 - Empty (no income and no spend in range): TIPS `money-overview` "Nothing here yet" / "Add your salary and what you spend, and this page shows where your money goes." / "Petrol 500" / "Add expense".
 - Stat cards: "Income", "Spent", "Left"/"Overspent" with "N% of income" (tone ok ≥20%, warn ≥0, over <0).
 - "Cash flow, last 6 months": paired bars income/spending per month, legend "Income", "Spending"; empty "No income or spending in the last 6 months yet."
@@ -625,7 +633,7 @@ Save (disabled unless amount>0) → upsert `manualExpenses` (new at top); toast 
   "<Weekly|Monthly|Quarterly|Yearly|Custom dates> · <from> to <to>"; "<spent> of <limit>" (+ "(<amount> + <carried> carried over)"); "<left> left · <perDay>/day for N days" or "<x> over budget";
   "At this pace: <projected> by <end>". Tap → BudgetForm.
 - **BudgetForm** ("New budget"/"Edit budget"): "Time period" segmented Weekly | Monthly (default) | Quarterly | Yearly | Custom dates; custom → "From"/"To" (default today..+29);
-  "Applies to" select "All spending" + categories; "Limit" AmountInput; "Name (optional)" placeholder "e.g. Diwali shopping"; "Warn me at" 50|60|70|80 (default)|90|95 %;
+  "Applies to" select "All spending" + categories; "Limit" AmountInput; "Name (optional)" placeholder "e.g. Diwali shopping"; under "More details" "Warn me at" 50|60|70|80 (default)|90|95 %;
   monthly only: checkbox "Carry over unspent money to next month" (`rollover`); hint "You'll get an alert at N% and when the limit is crossed. Spending counts expenses you add, services, paid bills and subscription payments."
   Save (amount>0, custom needs start≤end) → name defaults to category name or "All spending"; toast "Budget saved". Delete (no confirm) toast "Budget deleted".
 - **SuggestBudgets** ("Set up from my spending"; lib `suggestBudgets`): <1 full month: "Add expenses for a month first, then Lifora can suggest budgets."; no rows: "No category has enough spending to suggest a budget yet.";
@@ -638,7 +646,7 @@ Save (disabled unless amount>0) → upsert `manualExpenses` (new at top); toast 
   Actions: "Paid" (active; `renewSub`, toast "Payment recorded, next renewal moved"); ⋯ "Edit", "Mark cancelled" (danger; status cancelled + cancelledAt; toast "Marked cancelled").
 - Empty TIPS `money-subscriptions` "No subscriptions yet" / "Keep streaming, mobile, broadband and gym payments in one place, with a reminder before each renewal." / "Mobile postpaid 399 a month" / "New subscription".
 - **SubscriptionForm** (exported; "New subscription"/"Edit subscription"): defaults amount 0, every 1 month, nextRenewal today+1 month, status active, reminders = settings.subReminders, categoryId 'entertainment'.
-  Fields: "Name" placeholder "e.g. Netflix, gym, broadband"; "Amount"; "Status" Free trial | Active | Paused | Cancelled (cancelled sets cancelledAt today);
+  Fields: "Name" placeholder "e.g. Netflix, gym, broadband"; "Amount"; a new one has the switch "Free trial", an old one "Status" Free trial | Active | Paused | Cancelled (cancelled sets cancelledAt today);
   "Billed every" N (1–99) + days|weeks|months|years + hint "(3 months = quarterly)"; "Next renewal date"; (trial) "Trial ends" optional (also sets nextRenewal);
   "Category"; "Paid with" placeholder "e.g. HDFC card, UPI" hint "A label only, never a full card number" (strips 9+ digit runs);
   checkbox "Autopay: paid automatically by bank or card (recorded as paid on the renewal date)"; "Remind me (days before)" OffsetsInput; (edit) "Payments" history "<date> · <amount>".
@@ -836,6 +844,8 @@ Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts
   (toast "Goal added"/"Goal saved").
 
 ### 6.5 Balance (src/pages/Balance.tsx; lib `areaBalance` (balance.ts))
+> In the app now under the heading "Life balance" on Insights, not a page of its own.
+
 Intro "How much attention each part of your life got in the last 30 days."; toggle "How the score works" → "Half of the score comes from tasks finished on time, a quarter from habits you kept, and a quarter from progress on goals. It looks at the last 30 days and only counts what you have set up for that area."
 Rows (neglected first, then lowest score): colour dot, name, "Neglected" pill, score or "Nothing planned", bar, "Last activity today/yesterday/N days ago" or "No activity yet"; tap → `go('tasks','area:<id>')` (AreaPage).
 Collapsed "N area(s) with nothing yet".
@@ -1061,6 +1071,8 @@ Reached: header bell (badge = unread visible count), `?tab=notifications`, legac
 ---
 
 ## 10. First-run guide and sample data (`src/Guide.tsx`, `src/lib/guide.ts`, `src/lib/sample.ts`)
+> In the app now one page, "What do you use?": the currency, eleven pages to tick, "Try with sample data", "Start". Settings > What you use has the same list. Reminders are asked for when the first thing with a date is there. There is no "Quick guide" row in Settings any more. See ARCHITECTURE.md, "The first start".
+
 
 Shown (full-screen sheet, aria "Quick guide") when `shouldShowGuide(state)`: not `guideDone`, and (`guideStep ≥ 1` or (empty account and not `onboarded`)). Empty account = no tasks, assets, subscriptions, incomes (in the app: nothing added of any kind). Also opened by Settings "Show guide" (event `lifora:guide`). Current step persisted in `settings.guideStep` (0–3). Back button steps back through the guide.
 Top: 4 progress dots (aria "Step n of 4"), link "Skip" → guideDone=true, close.

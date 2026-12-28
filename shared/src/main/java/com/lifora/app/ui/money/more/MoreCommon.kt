@@ -49,17 +49,15 @@ import com.lifora.app.ui.theme.Space
 
 /**
  * Lets the Money tab's header "+" open the add form of the sub-tab on show, like the web's `adding` flag.
- * Call e.g. `MoneyMoreAdd.owed()`; the matching view (OwedView, GroupsView, TradingView, NetWorthView) opens its form.
+ * Call e.g. `MoneyMoreAdd.owed()`; the matching view (OwedView, GroupsView, TradingView) opens its form.
  */
 object MoneyMoreAdd {
     internal val owedTick: MutableIntState = mutableIntStateOf(0)
     internal val groupTick: MutableIntState = mutableIntStateOf(0)
     internal val tradeTick: MutableIntState = mutableIntStateOf(0)
-    internal val accountTick: MutableIntState = mutableIntStateOf(0)
     fun owed() { owedTick.intValue++ }
     fun group() { groupTick.intValue++ }
     fun trade() { tradeTick.intValue++ }
-    fun account() { accountTick.intValue++ }
 }
 
 /** Runs [action] each time [tick] changes after this view was shown. */

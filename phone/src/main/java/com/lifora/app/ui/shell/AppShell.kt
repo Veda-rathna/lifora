@@ -1,15 +1,11 @@
 package com.lifora.app.ui.shell
 
 import com.lifora.app.ui.components.move
-import androidx.compose.runtime.mutableIntStateOf
 import com.lifora.app.ui.components.pageExit
 import com.lifora.app.ui.components.pageEnter
-import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.layout.Layout
 import com.lifora.app.ui.components.glassPill
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -31,12 +27,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.lifora.app.ui.components.GlassAsk
 import com.lifora.app.ui.components.ListRow
+import com.lifora.app.ui.components.NotUsed
+import com.lifora.app.ui.components.NotUsedPage
 import com.lifora.app.ui.components.Tile
 import com.lifora.app.ui.components.TileSheet
 import com.lifora.app.ui.components.LocalBottomBar
@@ -47,7 +44,6 @@ import com.lifora.app.ui.components.FADE
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.liquidGlass
 import com.lifora.app.ui.components.swell
-import com.lifora.app.ui.theme.LiforaColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
@@ -185,9 +181,10 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
         if (moreOpen) {
             fun open(p: Place) { moreOpen = false; app.open(p) }
-            TileSheet("more", "More", Place.TILES.map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
+            TileSheet("more", "More", Place.used(app.state.settings).map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
                 val saved = saveState(app)
                 ListRow(Place.SETTINGS.label, meta = saved.text, metaColor = if (saved.trouble) Lc.warn else androidx.compose.ui.graphics.Color.Unspecified, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
+                NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } })
             }
         }
 
@@ -232,88 +229,37 @@ private fun RailItem(icon: ImageVector, label: String, on: Boolean, showLabel: B
 
 /** Tab label: follows the phone's text size up to 1.15x, so "Calendar" still fits under its icon with large text. */
 @Composable
-private fun NavLabel(text: String, color: androidx.compose.ui.graphics.Color) {
+private fun NavLabel(text: String, color: androidx.compose.ui.graphics.Color, base: Float = 12f) {
     val scale = LocalDensity.current.fontScale
-    val size = 12f * minOf(scale, 1.15f) / scale
-    Text(text, color = color, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp))
+    val size = base * minOf(scale, 1.15f) / scale
+    val sp = androidx.compose.ui.unit.TextUnitType.Sp
+    Text(text, color = color, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(size, sp), lineHeight = androidx.compose.ui.unit.TextUnit(size * 1.3f, sp))
 }
 
-/** How much wider than the others the open tab is while it shows its name. */
-private const val OPEN_TAB = 1.4f
-
-/** Left edges of [n] tabs over [width]; the tabs near [pos] are wider by [open]. The last value is the right end. */
-internal fun tabEdges(n: Int, width: Float, pos: Float, open: Float): FloatArray {
-    val w = FloatArray(n) { 1f + OPEN_TAB * open * (1f - kotlin.math.abs(it - pos)).coerceAtLeast(0f) }
-    val unit = width / w.sum()
-    val x = FloatArray(n + 1)
-    for (i in 0 until n) x[i + 1] = x[i] + w[i] * unit
-    return x
-}
-
-/**
- * The phone tab bar: a floating pill of clear glass over the page. A glass pill glides to the current tab and, right after a
- * tap (also on the tab that is open already), opens for a moment to show its name. Two numbers ([pos] of the pill, how far it is [open]) place everything in one
- * go, so the pill, the icons and the name can never run apart.
- */
+/** The phone tab bar: a floating pill of clear glass over the page, each icon with its name under it. A glass pill glides to the open tab. */
 @Composable
 private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
     val c = Lc
-    val inMore = tab in Tab.MORE
     val items = Tab.PHONE_MAIN.map { Triple(it, it.icon, it.label) } + Triple(null, Icons.Outlined.Menu, "More")
-    val n = items.size
-    val current = if (inMore) items.lastIndex else Tab.PHONE_MAIN.indexOf(tab)
-    var saying by remember { mutableStateOf(false) }
-    var first by remember { mutableStateOf(true) }
-    var again by remember { mutableIntStateOf(0) }
-    LaunchedEffect(tab, again) {
-        if (first) { first = false; return@LaunchedEffect }
-        saying = true; kotlinx.coroutines.delay(1700); saying = false
-    }
+    val current = if (tab in Tab.MORE) items.lastIndex else Tab.PHONE_MAIN.indexOf(tab)
     val pos = animateFloatAsState(current.toFloat(), move(spring(dampingRatio = .9f, stiffness = 380f)), label = "pos")
-    val open = animateFloatAsState(if (saying) 1f else 0f, move(spring(dampingRatio = 1f, stiffness = 300f)), label = "open")
     fun near(i: Int) = (1f - kotlin.math.abs(i - pos.value)).coerceIn(0f, 1f)
-    fun edges(width: Float) = tabEdges(n, width, pos.value.coerceIn(0f, n - 1f), open.value.coerceIn(0f, 1f))
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
-        Layout(
-            modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().liquidGlass(CircleShape, bend = 12.dp).padding(6.dp).drawBehind {
-                val x = edges(size.width)
-                val p = pos.value.coerceIn(0f, n - 1f)
-                val i = p.toInt().coerceAtMost(n - 2)
-                val left = x[i] + (x[i + 1] - x[i]) * (p - i)
-                val right = x[i + 1] + (x[i + 2] - x[i + 1]) * (p - i)
-                glassPill(c, left, right - left, size.height)
-            },
-            content = {
-                val textSize = with(LocalDensity.current) { 14.dp.toSp() }
-                for ((i, item) in items.withIndex()) {
-                    val (t, icon, label) = item
-                    val press = remember(i) { MutableInteractionSource() }
-                    Box(
-                        Modifier.fillMaxSize().clickable(role = Role.Tab, interactionSource = press, indication = null) { if (t == null) onMore() else { if (t == tab) again++; onGo(t) } }
-                            .semantics { contentDescription = label; selected = i == current },
-                    )
-                    Icon(icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f).graphicsLayer { compositingStrategy = FADE; alpha = .66f + .34f * near(i) })
-                    Text(
-                        label, color = c.ink, fontSize = textSize, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, softWrap = false,
-                        modifier = Modifier.clearAndSetSemantics {}.graphicsLayer { compositingStrategy = FADE; val o = (open.value * near(i)).coerceIn(0f, 1f); alpha = ((o - .6f) / .4f).coerceIn(0f, 1f) },
-                    )
-                }
-            },
-        ) { parts, cs ->
-            val h = 52.dp.roundToPx()
-            val x = edges(cs.maxWidth.toFloat())
-            val loose = Constraints()
-            val hit = List(n) { parts[it * 3].measure(Constraints.fixed((x[it + 1] - x[it]).toInt(), h)) }
-            val icon = List(n) { parts[it * 3 + 1].measure(loose) }
-            val name = List(n) { parts[it * 3 + 2].measure(loose) }
-            layout(cs.maxWidth, h) {
-                for (i in 0 until n) {
-                    val o = (open.value * near(i)).coerceIn(0f, 1f)
-                    val extra = o * (8.dp.toPx() + name[i].width)
-                    val start = x[i] + (x[i + 1] - x[i] - icon[i].width - extra) / 2
-                    hit[i].place(x[i].toInt(), 0)
-                    icon[i].place(start.roundToInt(), (h - icon[i].height) / 2)
-                    name[i].place((start + icon[i].width + 8.dp.toPx()).roundToInt(), (h - name[i].height) / 2)
+        Row(Modifier.widthIn(max = 400.dp).fillMaxWidth().liquidGlass(CircleShape, bend = 12.dp).padding(6.dp).drawBehind {
+            val w = size.width / items.size
+            glassPill(c, w * pos.value.coerceIn(0f, items.size - 1f), w, size.height)
+        }) {
+            for ((i, item) in items.withIndex()) {
+                val (t, icon, label) = item
+                val press = remember(i) { MutableInteractionSource() }
+                Column(
+                    Modifier.weight(1f).height(52.dp).clickable(role = Role.Tab, interactionSource = press, indication = null) { if (t == null) onMore() else onGo(t) }
+                        .semantics(mergeDescendants = true) { contentDescription = label; selected = i == current }
+                        .graphicsLayer { compositingStrategy = FADE; alpha = .72f + .28f * near(i) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+                ) {
+                    Icon(icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f))
+                    Box(Modifier.clearAndSetSemantics {}) { NavLabel(label, c.ink, 11f) }
                 }
             }
         }

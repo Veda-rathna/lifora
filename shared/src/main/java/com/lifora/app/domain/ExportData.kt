@@ -194,10 +194,10 @@ object ExportData {
             })
 
         val dep = st.settings.netWorthDepreciation != false
-        add("Assets", listOf(col("name", "Name", "string", 26), col("type", "Type", "string", 12), col("make", "Make"), col("model", "Model"), col("id", "Identifier", "string", 18), col("date", "Purchase date", "date", 14), col("price", "Price", "money", 12), col("value", "Current value", "money", 14)),
+        add("Vehicles and home", listOf(col("name", "Name", "string", 26), col("type", "Type", "string", 12), col("make", "Make"), col("model", "Model"), col("id", "Identifier", "string", 18), col("date", "Purchase date", "date", 14), col("price", "Price", "money", 12), col("value", "Current value", "money", 14)),
             st.assets.map { a -> linkedMapOf("name" to a.name, "type" to cap(a.type), "make" to (a.make ?: ""), "model" to (a.model ?: ""), "id" to (a.identifier ?: ""), "date" to a.purchaseDate, "price" to a.purchasePrice, "value" to roundMoney(NetWorth.assetValue(a, ref, dep))) })
 
-        add("Renewals", listOf(col("title", "Title", "string", 28), col("kind", "Kind", "string", 22), col("asset", "Asset"), col("provider", "Provider"), col("number", "Number", "string", 18), col("expires", "Expires", "date", 13), col("cost", "Cost", "money", 12), col("status", "Status", "string", 12)),
+        add("Renewals", listOf(col("title", "Title", "string", 28), col("kind", "Kind", "string", 22), col("asset", "Vehicle or item"), col("provider", "Provider"), col("number", "Number", "string", 18), col("expires", "Expires", "date", 13), col("cost", "Cost", "money", 12), col("status", "Status", "string", 12)),
             st.renewals.map { r ->
                 linkedMapOf("title" to r.title, "kind" to (Renewals.RENEWAL_KINDS[r.kind]?.label ?: r.kind), "asset" to if (!r.assetId.isNullOrEmpty()) assetName[r.assetId] ?: "" else "", "provider" to (r.provider ?: ""), "number" to (r.number ?: ""),
                     "expires" to r.expires, "cost" to r.cost, "status" to if (r.notRenewing == true) "Not renewing" else if (r.expires < ref) "Expired" else "Active")

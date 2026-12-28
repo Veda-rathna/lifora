@@ -83,9 +83,10 @@ internal fun LookSettings() {
     SNote("Off: this $DEVICE keeps its own. Home screen widgets have their own setting.".let { if (com.lifora.app.platform.IS_COMPUTER) it.substringBefore(" Home screen") else it })
 }
 
-/** Theme, light or dark, colour, background. Also the page a new installation asks with (ui/login/Setup.kt), where there is no app yet: [toast] says that a colour is gone and offers it back. */
+/** Theme, light or dark, colour, background. Also the page a new installation asks with (ui/login/Setup.kt), where there is no app yet: [toast] says that a colour is gone and offers it back.
+ * On that page ([first]) only what is quickly chosen: own colours and the background wait in Settings. */
 @Composable
-internal fun LookChoices(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)? = null) {
+internal fun LookChoices(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)? = null, first: Boolean = false) {
     SHead("Theme")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val small = maxWidth < 520.dp // three small ones beside each other, without the line that says what they are like
@@ -105,8 +106,8 @@ internal fun LookChoices(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)? 
     }
     SHead("Colour")
     SCard {
-        SBlock { Accents(prefs, toast) }
-        SBlock {
+        SBlock { Accents(prefs, toast, own = !first) }
+        if (!first) SBlock {
             CardTitle("Background", Modifier.found("Background"))
             SettingChoice(listOf(false to "Plain", true to "Gradient"), Appearance.gradient, { Appearance.setGradient(prefs, it) })
             Text(if (!Appearance.gradient) "One even colour on the whole page." else if (Appearance.accent == null) "Soft lights at the top of the page." else "Your colour runs softly into the one beside it.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -175,7 +176,7 @@ private fun Preview(c: LiforaColors) {
 
 /** Two rows: the app without a colour (white on a dark page, black on a light one) and the seven ready ones, and the colours the person made. Below each other, or side by side where there is room. */
 @Composable
-private fun Accents(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)?) {
+private fun Accents(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)?, own: Boolean) {
     val none = if (Lc.light) "Black" else "White"
     val worn = Appearance.accent
     // the wheel: open for a new colour, or for the one with this id
@@ -188,7 +189,7 @@ private fun Accents(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)?) {
                 for (a in listOf<Accent?>(null) + Accent.entries) Swatch(a, a?.label ?: none, worn == a, cell) { Appearance.setAccent(prefs, a) }
             }
         }
-        val own: @Composable () -> Unit = {
+        val mine: @Composable () -> Unit = {
             ColourRow("Your own colours", worn?.label?.takeIf { worn.own }) {
                 for (a in Appearance.own) Swatch(a, "Your colour: ${a.label}", worn == a, cell, again = "Change this colour") { if (worn == a) wheel = a.id else Appearance.setAccent(prefs, a) }
                 val room = Appearance.ROOM - Appearance.own.size
@@ -200,8 +201,9 @@ private fun Accents(prefs: UiPrefs, toast: ((String, () -> Unit) -> Unit)?) {
                 Modifier.padding(top = Space.xs), style = MaterialTheme.typography.bodySmall, color = Lc.muted,
             )
         }
-        if (beside) Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) { Column(Modifier.weight(1f)) { ready() }; Column(Modifier.weight(1f)) { own() } }
-        else Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { ready(); Column { own() } }
+        if (!own) ready()
+        else if (beside) Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) { Column(Modifier.weight(1f)) { ready() }; Column(Modifier.weight(1f)) { mine() } }
+        else Column(verticalArrangement = Arrangement.spacedBy(Space.md)) { ready(); Column { mine() } }
     }
     wheel?.let { id ->
         val old = Appearance.own.find { it.id == id }

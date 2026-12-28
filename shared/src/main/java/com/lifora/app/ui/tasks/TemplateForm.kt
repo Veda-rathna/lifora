@@ -64,17 +64,18 @@ fun TemplateForm(template: TaskTemplate?, onClose: () -> Unit) {
         MoreDetails(more, { more = it }) {
             LTextField(t.notes ?: "", { t = t.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 3)
             DurationField(t.durationMin, { t = t.copy(durationMin = it) }, label = "Length")
+            val hidden = Areas.areaById(state, t.areaId)?.takeIf { it.hidden == true }
             Grid2(
-                { CategoryField(state, t.categoryId, { t = t.copy(categoryId = it) }) },
                 {
-                    val hidden = Areas.areaById(state, t.areaId)?.takeIf { it.hidden == true }
                     SelectField(
                         listOf("" to "No area") + (listOfNotNull(hidden) + Areas.visibleAreas(state)).map { it.id to it.name },
                         t.areaId ?: "", { t = t.copy(areaId = it.ifEmpty { null }) }, label = "Area", placeholder = "No area",
                     )
                 },
+                { SelectField(listOf(Priority.LOW to "Low", Priority.MEDIUM to "Medium", Priority.HIGH to "High", Priority.URGENT to "Urgent"), t.priority, { t = t.copy(priority = it) }, label = "Priority") },
             )
-            SelectField(listOf(Priority.LOW to "Low", Priority.MEDIUM to "Medium", Priority.HIGH to "High", Priority.URGENT to "Urgent"), t.priority, { t = t.copy(priority = it) }, label = "Priority")
+            // a template has no amount: a category is only shown when it has one from before
+            if (!template?.categoryId.isNullOrEmpty()) CategoryField(state, t.categoryId, { t = t.copy(categoryId = it) })
             TagField(t.tags.orEmpty(), { v -> t = t.copy(tags = v.ifEmpty { null }) }, allTagNames(state))
         }
     }

@@ -15,7 +15,7 @@ import com.lifora.app.ui.calendar.CalPrefs
 import com.lifora.app.ui.calendar.EventDetail
 import com.lifora.app.ui.calendar.LocalCalInline
 import com.lifora.app.ui.calendar.NewEventSheet
-import com.lifora.app.ui.calendar.TasksAndCalendarsSheet
+import com.lifora.app.ui.calendar.ShowOrHideSheet
 import com.lifora.app.ui.calendar.nowMinOverride
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
@@ -71,9 +71,9 @@ class CalendarShots {
 
     private fun events() = CalendarRules.buildEvents(sample, "2026-12-14", "2027-01-31", "2026-12-18", true)
 
-    @Test fun newEvent() = sheet("cal_new_event", sample) { NewEventSheet("", {}, {}, {}, {}) }
-    @Test fun newEventText() = sheet("cal_new_event_text", sample) { NewEventSheet("Gym tomorrow 7pm 1h every week", {}, {}, {}, {}) }
-    @Test fun tasksDrawer() = sheet("cal_tasks_drawer", sample) { TasksAndCalendarsSheet(emptyList(), {}, false, {}, true, {}, {}) }
+    @Test fun newEvent() = sheet("cal_new_event", sample) { NewEventSheet("", {}, {}, {}) }
+    @Test fun newEventText() = sheet("cal_new_event_text", sample) { NewEventSheet("Gym tomorrow 7pm 1h every week", {}, {}, {}) }
+    @Test fun tasksDrawer() = sheet("cal_tasks_drawer", sample) { ShowOrHideSheet(emptyList(), {}, false, {}, {}, {}) }
     @Test fun detailTask() { val ev = events().first { it.kind == "task" && it.start != null && it.recurring }; sheet("cal_detail_task", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }
     @Test fun detailOverdue() { val ev = events().first { it.kind == "task" && it.status == "overdue" }; sheet("cal_detail_overdue", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }
     @Test fun detailOther() { val ev = events().first { it.kind != "task" && it.kind != "habit" }; sheet("cal_detail_other", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }

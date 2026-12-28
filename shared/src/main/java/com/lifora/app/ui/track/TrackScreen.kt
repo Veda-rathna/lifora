@@ -1,5 +1,8 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.scrollToKey
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import com.lifora.app.ui.components.goTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +44,8 @@ import com.lifora.app.ui.shell.Showing
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Space
 
-/** The page "Progress": three ways to look back. Habits, Goals and Focus are pages of their own (see Place). */
-internal val PROGRESS = listOf("review" to "Week review", "balance" to "Balance", "insights" to "Insights")
+/** The page "Progress": what to do about last week, and how it went. Habits, Goals and Focus are pages of their own (see Place). */
+internal val PROGRESS = listOf("review" to "Week review", "insights" to "Insights")
 
 /**
  * What the web has in its Track tab (Track.tsx), as four pages: Habits, Goals, Focus and Progress.
@@ -56,7 +59,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
         f == "insights" -> "insights"
         f == "timer" -> "focus"
         f == "review" -> "review"
-        f == "balance" -> "balance"
+        f == "balance" -> "insights"
         f == "goals" || (f != null && state.goals.any { it.id == f }) -> "goals"
         else -> "habits"
     }
@@ -68,7 +71,9 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     var editGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var from by rememberSaveable { mutableStateOf(CalendarRules.weekStart(Dates.today())) }
     var picking by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+    var toBalance by remember { mutableStateOf(false) }
     OnFocus(focus) { f ->
+        toBalance = f == "balance"
         AppLock.hiddenAt = null
         view = viewFor(f)
         if (state.habits.any { it.id == f }) pick = f
@@ -76,7 +81,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     }
     val place = when (view) { "habits" -> Place.HABITS; "goals" -> Place.GOALS; "focus" -> Place.FOCUS; else -> Place.PROGRESS }
     val hidden = view == "habits" && AppLock.hiddenAt == HiddenAt.HABITS
-    Showing(place.takeIf { if (view == "habits") !showArchived && !hidden else view != "balance" && view != "insights" })
+    Showing(place.takeIf { if (view == "habits") !showArchived && !hidden else view != "insights" })
 
     PageFade(place.takeIf { !hidden }) { onPlace ->
     if (onPlace == null) { HiddenPage(HiddenAt.HABITS, TrackMaxWidth); return@PageFade }
@@ -97,6 +102,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
             val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true)
             if (i >= 0) list.goTo(i)
         }
+        LaunchedEffect(toBalance) { if (toBalance && at == "insights") { list.scrollToKey("balance"); toBalance = false } }
         ScrollBar(list)
         LazyColumn(
             Modifier.widthIn(max = TrackMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
@@ -109,8 +115,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
                 "goals" -> goalsItems(columns, state, focus, showDone, { showDone = it }, { editGoal = it })
                 "focus" -> focusItems(columns, state, app)
                 "review" -> reviewItems(state, app, from, { from = it }, { picking = it })
-                "balance" -> balanceItems(columns, state, app)
-                else -> item("insights") { InsightsView(state, app, onBalance = { view = "balance" }) }
+                else -> { item("insights") { InsightsView(state, app) }; balanceItems(columns, state, app) }
             }
         }
     }

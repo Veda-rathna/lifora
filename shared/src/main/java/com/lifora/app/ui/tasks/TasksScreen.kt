@@ -1,5 +1,11 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.components.scrollToKey
+import androidx.compose.runtime.LaunchedEffect
+import com.lifora.app.ui.components.FoldHeader
+import com.lifora.app.domain.Todo
+import com.lifora.app.ui.add.MoreDetails
+import androidx.compose.material.icons.outlined.UploadFile
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.pageColumns
@@ -27,7 +33,6 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.MaterialTheme
@@ -85,26 +90,24 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
 
-/**
- * The tabs of Tasks. The web has seven lists; two pairs share a tab here, with a switch at the top of the page, so that all five
- * tabs fit on a phone. [icon] is for the tiles under More, which only very narrow screens and large text need.
- */
+/** The tabs of Tasks: what is to do, the plans, and what is finished. [lists] are the web's seven lists; those that share a page are headings on it ([Todo], [ARCHIVED]). */
 private class TaskTab(val label: String, val icon: ImageVector, val lists: List<String>)
 
 private val TABS = listOf(
-    TaskTab("Active", Icons.Outlined.CheckBox, listOf(Inbox.TAB_ACTIVE)),
-    TaskTab("Inbox", Icons.Outlined.Inbox, listOf(Inbox.TAB_INBOX)),
-    TaskTab("Later", Icons.Outlined.Schedule, listOf(Inbox.TAB_WAITING, Inbox.TAB_SOMEDAY)),
+    TaskTab("To do", Icons.Outlined.CheckBox, listOf(Inbox.TAB_ACTIVE, Inbox.TAB_INBOX, Inbox.TAB_WAITING, Inbox.TAB_SOMEDAY)),
     TaskTab("Plans", Icons.Outlined.Map, listOf(Inbox.TAB_PLANS)),
     TaskTab("Done", Icons.Outlined.TaskAlt, listOf(Inbox.TAB_DONE, Inbox.TAB_ARCHIVED)),
 )
+private const val ARCHIVED = "Archived"
+/** Tasks under one heading; the finished ones have none. [list] is what the rows behave like. */
+private class TaskGroup(val title: String?, val list: String, val tasks: List<Task>)
 /** Stands for the page of the hidden tasks where an open area has its id. */
 private const val HIDDEN = "/hidden"
 private val SORTS = listOf("date" to "Date", "importance" to "Importance")
 
 /**
  * The Tasks tab (Tasks.tsx): list tabs, search / filters / sort, task rows, Plans, and the area page.
- * [focus] as the web: "plans", "inbox", "area:<id>" (filters by that area) or a task id (opens the task).
+ * [focus] is one of [Inbox.TASK_TABS], "area:<id>" (filters by that area) or a task id (opens the task).
  * [initialTab] and [openArea] only set where the screen starts (previews and screenshots).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -113,7 +116,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    var tab by rememberSaveable { mutableStateOf(initialTab ?: when (focus) { "plans" -> Inbox.TAB_PLANS; "inbox" -> Inbox.TAB_INBOX; else -> Inbox.TAB_ACTIVE }) }
+    var tab by rememberSaveable { mutableStateOf(pageOf(initialTab ?: focus?.takeIf { it in Inbox.TASK_TABS } ?: Inbox.TAB_ACTIVE)) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
     var plan by rememberSaveable { mutableStateOf("") }
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
@@ -125,12 +128,19 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     var filtering by rememberSaveable { mutableStateOf(false) }
     var exporting by rememberSaveable { mutableStateOf(false) }
     val stepsOpen = remember { mutableStateListOf<String>() }
+    // the headings that are folded, and the one a link or the search asked for
+    var folded by rememberSaveable { mutableStateOf(Todo.entries.filter { it.closed }.map { it.title } + ARCHIVED) }
+    var jump by remember { mutableStateOf<String?>(null) }
+    fun openList(list: String) {
+        tab = pageOf(list); areaOpen = false
+        headingOf(list)?.let { folded = folded - it; jump = it }
+    }
+    LaunchedEffect(Unit) { if (initialTab != null) openList(initialTab) }
 
     OnFocus(focus) { f ->
         AppLock.hiddenAt = null
         when {
-            f == "plans" -> tab = Inbox.TAB_PLANS
-            f == "inbox" -> tab = Inbox.TAB_INBOX
+            f in Inbox.TASK_TABS -> openList(f)
             f.startsWith("area:") -> { area = f.substring(5); areaOpen = false }
             else -> app.seen.tasks.find { it.id == f }?.let { editId = it.id }
         }
@@ -139,9 +149,9 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     val tags = Search.allTags(state)
     val paused = state.plans.filter { it.paused }.map { it.id }.toSet()
     val areaChips = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } }
-    val list = remember(state.tasks, state.goals, tab, plan, cat, area, tag, q, sort) {
+    val groups = remember(state.tasks, state.goals, tab, plan, cat, area, tag, q, sort, ref) {
         val needle = q.lowercase()
-        val base = Inbox.listFor(tab, state.tasks)
+        val base = TABS.first { tab in it.lists }.lists.flatMap { Inbox.listFor(it, state.tasks) }.distinctBy { it.id }
             .filter { plan.isEmpty() || it.planId == plan }
             .filter { cat == null || it.categoryId == cat }
             .filter { area == null || it.areaId == area }
@@ -149,22 +159,20 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             .filter { needle.isEmpty() || "${it.title} ${it.notes ?: ""} ${(it.tags ?: emptyList()).joinToString(" ")}".lowercase().contains(needle) }
         val byImportance = tab == Inbox.TAB_ACTIVE && sort == "importance"
         val scores = if (byImportance) base.associate { it.id to Critical.scoreTask(it, state, ref).score } else emptyMap()
-        base.sortedWith { a, b ->
+        val sorted = base.sortedWith { a, b ->
             val d = if (byImportance) (scores[b.id] ?: 0) - (scores[a.id] ?: 0) else 0
             if (d != 0) d else JsCompat.localeCompare(a.dueDate ?: "9999", b.dueDate ?: "9999")
         }
+        if (tab == Inbox.TAB_ACTIVE) Inbox.todo(sorted, ref).map { (h, tasks) -> TaskGroup(h.title, h.list, tasks) }
+        else listOf(TaskGroup(null, Inbox.TAB_DONE, Inbox.listFor(Inbox.TAB_DONE, sorted)), TaskGroup(ARCHIVED, Inbox.TAB_ARCHIVED, Inbox.listFor(Inbox.TAB_ARCHIVED, sorted))).filter { it.tasks.isNotEmpty() }
     }
     val nFilters = listOf(cat != null, plan.isNotEmpty(), area != null, tag != null).count { it }
     val narrowed = nFilters > 0 || q.isNotEmpty()
-    val hideTools = list.isEmpty() && !narrowed
+    val hideTools = groups.isEmpty() && !narrowed
     val crit = if (tab == Inbox.TAB_ACTIVE) Critical.criticalTasks(state, ref).associate { it.task.id to it.reasons.firstOrNull() } else emptyMap()
     fun areaLabel(t: Task): String =
         (if (!t.areaId.isNullOrEmpty()) areaChips.find { it.id == t.areaId }?.name else null) ?: state.categories.find { it.id == t.categoryId }?.name ?: ""
 
-    val group = TABS.first { tab in it.lists }
-    val counts = mapOf(Inbox.TAB_INBOX to Inbox.inboxCount(state.tasks))
-    /** "Waiting 2": the number stands in the switch, where it says what is counted. */
-    fun listLabel(l: String): String = l.replaceFirstChar { it.uppercase() } + (if (l == Inbox.TAB_WAITING) Inbox.waitingCount(state.tasks).let { if (it > 0) "  $it" else "" } else "")
 
     PageFade(if (AppLock.hiddenAt == HiddenAt.TASKS) HIDDEN else area.takeIf { areaOpen }) { atArea ->
     if (atArea == HIDDEN) { HiddenPage(HiddenAt.TASKS, PageMaxWidth); return@PageFade }
@@ -178,8 +186,8 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
         )
         if (!inArea) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             OverflowTabs(
-                TABS.map { it.lists.first() to it.label }, group.lists.first(), { tab = it }, Modifier.widthIn(max = PageMaxWidth).padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs),
-                counts = counts, icons = TABS.associate { it.lists.first() to it.icon }, tight = true,
+                TABS.map { it.lists.first() to it.label }, tab, { tab = it }, Modifier.widthIn(max = PageMaxWidth).padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs),
+                icons = TABS.associate { it.lists.first() to it.icon }, tight = true,
             )
         }
     }) { at, pad ->
@@ -187,55 +195,62 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
             Box(Modifier.widthIn(max = PageMaxWidth).align(Alignment.TopCenter)) { AreaPage(atArea, onBack = { areaOpen = false }, pad = pad) }
         } else {
             // the list that fades out keeps its own rows
-            val list = kept(at == tab, list)
+            val groups = kept(at == tab, groups)
             val narrowed = kept(at == tab, narrowed)
             val hideTools = kept(at == tab, hideTools)
-            val lists = TABS.first { at in it.lists }.lists
             val rows = rememberLazyListState()
             // a line of text across a very wide window is hard to follow
             val columns = pageColumns().coerceAtMost(2)
             ScrollBar(rows)
+            // looking for a word looks under the closed headings as well
+            fun open(g: TaskGroup) = g.title == null || narrowed || g.title !in folded
+            LaunchedEffect(jump) { if (at == tab) jump?.let { rows.scrollToKey("head-$it"); jump = null } }
             LazyColumn(
                 Modifier.widthIn(max = PageMaxWidth).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter), rows,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Space.pageX, end = Space.pageX, top = pad.calculateTopPadding() + Space.sm, bottom = pad.calculateBottomPadding() + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                if (lists.size > 1) item("switch") { Segmented(lists.map { it to listLabel(it) }, if (tab in lists) tab else at, { tab = it }) }
                 if (at != Inbox.TAB_PLANS && !hideTools) {
                     item("tools") {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                             // on a computer the buttons stay beside a field of a usual length
                             Box(Modifier.weight(1f)) { LTextField(q, { q = it }, Modifier.widthIn(min = 96.dp, max = if (IS_COMPUTER) 420.dp else androidx.compose.ui.unit.Dp.Infinity).fillMaxWidth(), placeholder = "Search tasks", description = "Search tasks") }
                             FiltersButton(nFilters) { filtering = true }
-                            MoreMenu("More task actions", listOf(
-                                MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }, hidden = at != Inbox.TAB_ACTIVE),
-                                MoreItem("Auto-plan", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }, hidden = at != Inbox.TAB_ACTIVE),
+                            if (at == Inbox.TAB_ACTIVE) MoreMenu("More task actions", listOf(
+                                MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }),
+                                MoreItem("Import schedule", Icons.Outlined.UploadFile, { app.add = AddKind.IMPORT }),
+                                MoreItem("Auto-plan", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }),
                                 MoreItem("Export", Icons.Outlined.Download, { exporting = true }),
                             ), glass = true)
                         }
                     }
                     if (nFilters > 0) item("chips") {
-                        FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "Active filters" }, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "Active filters" }, horizontalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
+                            Text("Only", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                             if (cat != null) { val n = state.categories.find { it.id == cat }?.name ?: "Category"; RemovableChip(n, "Remove category filter $n") { cat = null } }
                             if (plan.isNotEmpty()) RemovableChip(state.plans.find { it.id == plan }?.name ?: "Plan", "Remove plan filter") { plan = "" }
                             if (area != null) RemovableChip(areaChips.find { it.id == area }?.name ?: "Area", "Remove area filter") { area = null; areaOpen = false }
                             if (tag != null) RemovableChip("#$tag", "Remove tag filter $tag") { tag = null }
+                            GhostButton("Clear", { cat = null; plan = ""; area = null; areaOpen = false; tag = null })
                         }
                     }
                 }
                 if (at == Inbox.TAB_PLANS) plansItems(state, { app.add = AddKind.IMPORT })
-                else if (list.isEmpty()) item("empty") {
+                else if (groups.isEmpty()) item("empty") {
                     if (narrowed) EmptyState("Nothing matches", "Try another word or fewer filters.", actionLabel = "Clear", onAction = { q = ""; cat = null; plan = ""; area = null; tag = null }, icon = Icons.Outlined.Search)
                     else TabEmpty(at) { app.add = AddKind.TASK }
-                } else items(list.chunked(columns), key = { it[0].id }, contentType = { "task" }) { line -> Columns(line, columns) { t -> androidx.compose.runtime.key(t.id) {
+                } else for (g in groups) {
+                    if (g.title != null) item("head-${g.title}", contentType = "head") { FoldHeader(g.title, g.tasks.size, open(g), Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { folded = if (g.title in folded) folded - g.title else folded + g.title } }
+                    if (open(g)) items(g.tasks.chunked(columns), key = { it[0].id }, contentType = { "task" }) { line -> Columns(line, columns) { t -> androidx.compose.runtime.key(t.id) {
                     // rows below one that left slide up; nothing fades, the row does that itself
                     Box(if (columns == 1) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null) else Modifier) { TaskRow(
-                        t, at, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
+                        t, g.list, state, ref, paused = !t.planId.isNullOrEmpty() && t.planId in paused, critReason = crit[t.id]?.takeIf { it != "High" }, isCrit = crit.containsKey(t.id),
                         areaLabel = areaLabel(t), stepsOpen = t.id in stepsOpen, onToggleSteps = { if (t.id in stepsOpen) stepsOpen.remove(t.id) else stepsOpen.add(t.id) },
-                        onOpen = { editId = t.id },
+                        onOpen = { editId = t.id }, underHeading = true,
                         onDone = { app.finishAsking(t) },
                     ) }
                 } } }
+                }
             }
         }
     }
@@ -250,6 +265,15 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
     )
 }
 
+/** The page of Tasks a list stands on, called after its first list. */
+private fun pageOf(list: String) = TABS.first { list in it.lists }.lists.first()
+
+/** The heading a link to a list opens; null when the list is the page itself. */
+private fun headingOf(list: String): String? = when (list) {
+    Inbox.TAB_INBOX -> Todo.SORT.title; Inbox.TAB_WAITING -> Todo.WAITING.title; Inbox.TAB_SOMEDAY -> Todo.SOMEDAY.title; Inbox.TAB_ARCHIVED -> ARCHIVED
+    else -> null
+}
+
 /** The round Filters button with a count badge. */
 @Composable
 private fun FiltersButton(n: Int, onClick: () -> Unit) = GlassIconButton(Icons.Outlined.FilterList, if (n > 0) "Filters, $n set" else "Filters", onClick, badge = if (n > 0) ({
@@ -258,7 +282,7 @@ private fun FiltersButton(n: Int, onClick: () -> Unit) = GlassIconButton(Icons.O
     }
 }) else null)
 
-/** "Filter and sort" (category, plan, sort, tag, area). */
+/** "Filter and sort": what is used often, and the rest under "More filters". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterSheet(
@@ -269,19 +293,13 @@ private fun FilterSheet(
     val tags = Search.allTags(state)
     val areaChips = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } }
     val n = listOf(cat != null, plan.isNotEmpty(), area != null, tag != null).count { it }
+    var more by remember { mutableStateOf(plan.isNotEmpty() || tag != null) }
     TSheet("Filter and sort", onClose, footer = {
         if (n > 0) GhostButton("Clear filters", onClear)
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         PrimaryButton("Done", onClose)
     }) {
-        SelectField(listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { setCat(it.ifEmpty { null }) }, label = "Category", placeholder = "All categories", sheetTitle = "Filter by category")
-        if (state.plans.isNotEmpty()) SelectField(listOf("" to "All plans") + state.plans.map { it.id to it.name }, plan, setPlan, label = "Plan", placeholder = "All plans")
         if (tab == Inbox.TAB_ACTIVE) Field("Sort") { Segmented(SORTS, sort, setSort) }
-        if (tags.isNotEmpty()) Field("Tag") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                for (g in tags.take(14)) TChip("#${g.tag}", tag == g.tag, { setTag(if (tag == g.tag) null else g.tag) })
-            }
-        }
         if (areaChips.isNotEmpty()) Field("Area") {
             Column {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
@@ -289,6 +307,15 @@ private fun FilterSheet(
                     for (a in areaChips) TChip(a.name, area == a.id, { setArea(if (area == a.id) null else a.id) }, dot = parseHexColor(a.color))
                 }
                 if (area != null) GhostButton("Open area", onOpenArea)
+            }
+        }
+        if (cat != null || state.tasks.any { !it.categoryId.isNullOrEmpty() }) SelectField(listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { setCat(it.ifEmpty { null }) }, label = "Category", placeholder = "All categories", sheetTitle = "Filter by category")
+        if (state.plans.isNotEmpty() || tags.isNotEmpty()) MoreDetails(more, { more = it }, "More filters", sub = listOfNotNull("Plan".takeIf { state.plans.isNotEmpty() }, "Tag".takeIf { tags.isNotEmpty() }).joinToString(", ")) {
+            if (state.plans.isNotEmpty()) SelectField(listOf("" to "All plans") + state.plans.map { it.id to it.name }, plan, setPlan, label = "Plan", placeholder = "All plans")
+            if (tags.isNotEmpty()) Field("Tag") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    for (g in tags.take(14)) TChip("#${g.tag}", tag == g.tag, { setTag(if (tag == g.tag) null else g.tag) })
+                }
             }
         }
     }
