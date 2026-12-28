@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.FoldHeader
 import com.lifora.app.ui.money.ownedDonut
 import androidx.compose.ui.graphics.Color
 import com.lifora.app.domain.NetWorth
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -122,13 +122,13 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
             val mine = Accounts.receivable(state)
             val stale = nw.rows.filter { it.stale == true }.map { it.key }.toSet()
             fun sum(l: List<Account>) = fmtMoney(l.sumOf { Accounts.worth(state, it, moved) ?: 0.0 }, cur)
-            MoreCard {
+            MoreCard { Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("In hand", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 Text(sum(mine), style = MaterialTheme.typography.headlineMedium)
                 val cash = mine.filter { it.kind == "cash" }
                 val rest = mine - cash.toSet()
                 if (cash.isNotEmpty() && rest.isNotEmpty()) Text("Cash ${sum(cash)} \u00B7 Bank ${sum(rest)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            }
+            } }
             if (live.size > 1) SecondaryButton("Transfer between accounts", { transfer = true }, Modifier.wideButton(), icon = Icons.Outlined.SwapHoriz)
             CardGroups("account-groups", listOf(
                 "Cash and bank" to mine,
@@ -145,7 +145,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
         ownedDonut(nw, state)?.second?.invoke()
         val away = state.accounts.filter { it.archived == true }
         if (away.isNotEmpty()) {
-            GhostButton(if (archived) "Hide archived" else "Show archived (${away.size})", { archived = !archived })
+            FoldHeader("Archived", away.size, archived) { archived = !archived }
             if (archived) CardRows(away, pageColumns(), { it.id }) { a -> ListRow(
                 a.name, meta = KIND_LABEL[a.kind], amount = a.style(state).format(Accounts.balance(a, moved)),
                 leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },

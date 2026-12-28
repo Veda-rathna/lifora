@@ -43,7 +43,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -83,8 +82,6 @@ import androidx.compose.ui.text.style.TextAlign
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.theme.glass
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.lifora.app.ui.components.ColorField
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
@@ -96,6 +93,9 @@ import com.lifora.app.ui.theme.Space
 
 // Building blocks of the Settings page (More.tsx / SettingsMore.tsx): SHead, SRow, SwitchRow.
 // They are internal to the app module so the notification section can use the same rows.
+
+/** Above and below the words of a settings row: a finger needs more room than a mouse. */
+private val ROW_PAD = if (IS_COMPUTER) Space.sm else Space.md
 
 /** Section heading (the web's `SHead`). */
 @Composable
@@ -180,7 +180,7 @@ internal fun SRow(
     control: (@Composable () -> Unit)? = null,
 ) {
     val stacked = control != null && (screen().screenWidthDp < 340 || LocalDensity.current.fontScale > 1.2f)
-    val base = modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).found(label).heightIn(min = Space.row).padding(vertical = Space.sm)
+    val base = modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).found(label).heightIn(min = Space.row).padding(vertical = ROW_PAD)
     val text: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -200,7 +200,7 @@ internal fun SRow(
 @Composable
 internal fun ActionRow(label: String, onClick: () -> Unit, desc: String? = null, danger: Boolean = false, line: Boolean = true, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Row(
-        Modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).found(label).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = Space.sm),
+        Modifier.fillMaxWidth().then(if (line) Modifier.topLine() else Modifier).found(label).clickable(role = Role.Button, onClick = onClick).heightIn(min = Space.row).padding(vertical = ROW_PAD),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = Lc.muted)
@@ -219,7 +219,7 @@ internal fun SFold(label: String, sub: String, content: @Composable ColumnScope.
     var open by rememberSaveable(led) { mutableStateOf(led) }
     SCard {
         Row(
-            Modifier.fillMaxWidth().found(label).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = if (open) "Open" else "Closed" }.heightIn(min = Space.row).padding(vertical = Space.sm),
+            Modifier.fillMaxWidth().found(label).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = if (open) "Open" else "Closed" }.heightIn(min = Space.row).padding(vertical = ROW_PAD),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

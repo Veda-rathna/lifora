@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.GroupTitle
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.IS_COMPUTER
@@ -94,8 +95,8 @@ internal fun MoreColumn(content: @Composable ColumnScope.() -> Unit) {
 /** Named groups of rows that can be moved: one below the other, and beside each other where a computer's window has the room. */
 @Composable
 internal fun CardGroups(place: String, groups: List<WallTile>) = MoveWall(place, groups.map { (name, rows) -> name to {
-    Column(if (IS_COMPUTER) Modifier.fillMaxWidth().padding(bottom = Space.sm) else Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (IS_COMPUTER) Space.sm else Space.md)) {
-        SubTitle(name)
+    Column(if (IS_COMPUTER) Modifier.fillMaxWidth().padding(bottom = Space.sm) else Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        GroupTitle(name)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { rows() }
     }
 } }, pageColumns(), bare = true)

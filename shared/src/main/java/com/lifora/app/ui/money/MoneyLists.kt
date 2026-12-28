@@ -118,7 +118,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
     if (!hasRoom(columns)) incomeDonut(state, ref)?.let { (_, chart) -> item("inc-donut") { chart() } }
     if (earned.isNotEmpty()) {
         item("inc-hist-title") { SectionHeader("Paid to you, ${Dates.nice(range.from)} \u2013 ${Dates.nice(range.to)}") }
-        cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = listOfNotNull(Dates.nice(e.date, true), Foreigns.meta(e.foreign, e.amount)).joinToString(" \u00B7 "), amount = fm(e.amount, state)) }
+        cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = listOfNotNull(Dates.nice(e.date, true), Foreigns.meta(e.foreign, e.amount)).joinToString(" \u00B7 "), amount = "+" + fm(e.amount, state), amountColor = Lc.ok) }
     }
     if (hasRoom(columns) && state.incomes.isNotEmpty()) item("inc-room") { IncomeRoom(state, ref, columns) }
 }

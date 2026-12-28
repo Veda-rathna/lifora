@@ -1,5 +1,7 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.components.FoldHeader
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import com.lifora.app.ui.components.monthName
 import com.lifora.app.ui.components.BarChart
@@ -16,9 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Balance
 import com.lifora.app.domain.Dates
@@ -69,7 +67,7 @@ internal fun LazyListScope.balanceItems(columns: Int, state: State, app: AppCont
 @Composable
 private fun HowItWorks() {
     var how by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(top = Space.lg), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = Space.md).heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Life balance", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             Text("Last 30 days", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -89,10 +87,7 @@ private fun HowItWorks() {
 private fun IdleList(idle: List<Balance.AreaBalance>, app: AppController) {
     var show by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        ListRow(
-            "${idle.size} area${if (idle.size == 1) "" else "s"} with nothing yet", Modifier.semantics { stateDescription = if (show) "Open" else "Closed" }, onClick = { show = !show },
-            trailing = { Icon(if (show) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(end = Space.md), tint = Lc.muted) },
-        )
+        FoldHeader("Areas with nothing yet", idle.size, show) { show = !show }
         if (show) for (r in idle) BalanceRow(r) { app.go(Tab.TASKS, "area:" + r.id) }
     }
 }

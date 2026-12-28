@@ -4,17 +4,15 @@ import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.GroupsRoom
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.platform.IS_COMPUTER
-import com.lifora.app.ui.components.wideButton
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.BackHandler
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
-import com.lifora.app.ui.components.SecondaryButton
+import com.lifora.app.ui.components.FoldHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,7 +63,7 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
             } else {
                 if (live.isNotEmpty()) GroupGrid(live, cur, { setOpenId(it) })
                 else Text("No open groups.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                if (done.isNotEmpty()) SecondaryButton("${if (showDone) "Hide" else "Show"} finished (${done.size})", { showDone = !showDone }, Modifier.wideButton())
+                if (done.isNotEmpty()) FoldHeader("Finished", done.size, showDone) { showDone = !showDone }
                 if (showDone) GroupGrid(done, cur, { setOpenId(it) })
                 if (hasRoom(pageColumns())) GroupsRoom(state, pageColumns()) { setOpenId(it) }
             }

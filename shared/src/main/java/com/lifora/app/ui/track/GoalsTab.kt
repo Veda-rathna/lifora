@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,13 +45,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Goals
 import com.lifora.app.domain.money
 import com.lifora.app.model.Goal
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
-import com.lifora.app.ui.components.GhostButton
+import com.lifora.app.ui.components.FoldHeader
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.RingProgress
@@ -90,7 +88,7 @@ internal fun LazyListScope.goalsItems(columns: Int, state: State, focus: String?
     cards(active)
     if (done.isNotEmpty()) {
         item("goals-done") {
-            GhostButton("Done  ${done.size}", { setShowDone(!showDone) })
+            FoldHeader("Done", done.size, showDone) { setShowDone(!showDone) }
         }
         if (showDone) cards(done)
     }

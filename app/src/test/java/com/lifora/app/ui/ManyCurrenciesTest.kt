@@ -102,7 +102,7 @@ class ManyCurrenciesTest {
 
     @Test fun whatTheBankTookCanBeEntered() {
         open(state()) { ExpenseForm(null, {}) }
-        type("Amount", "10"); pick("US dollar"); press("Correct"); type("Amount in Indian rupee", "880"); press("Save")
+        type("Amount", "10"); pick("US dollar"); press("Change"); type("Amount in Indian rupee", "880"); press("Save")
         assertEquals(880.0, st.manualExpenses.single().amount, 0.0); assertEquals(true, st.manualExpenses.single().foreign!!.own)
     }
 

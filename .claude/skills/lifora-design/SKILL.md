@@ -20,7 +20,8 @@ Where one of the outside guides below says something else, Lifora's rule wins. T
 | --- | --- |
 | a line in a list | `ListRow`: name, one small line, one amount or control, "..." |
 | two to four numbers | `StatPanel` |
-| a card and its title | `LCard` with `CardTitle` or `SubTitle`; `SectionHeader` above a group |
+| a card and its title | `LCard` with `CardTitle` or `SubTitle`; `SectionHeader` above a part of the page, `GroupTitle` above a group inside it |
+| what is finished or set aside | under a `FoldHeader` ("Settled 3"), not behind a "Show" button |
 | a name with a bar and a value | `NameBar` (Money), `ProgressCard` |
 | how a sum splits into parts | `Donut`; in Money `DonutCard`, listed in `MoneyDonuts.kt` |
 | moving through weeks, months, years | `PeriodBar` |

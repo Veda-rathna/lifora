@@ -115,7 +115,7 @@ internal fun MoneyField(
                     on >= Dates.today() -> "About $worth at today's rate"
                     else -> "About $worth at the rate of ${Dates.nice(on)}"
                 }
-                if (coming) Note(words) else EndOrBelow(Modifier.fillMaxWidth(), { Note(words) }) { GhostButton("Correct", { correcting = true }) }
+                if (coming) Note(words) else EndOrBelow(Modifier.fillMaxWidth(), { Note(words) }) { GhostButton("Change", { correcting = true }) }
             }
         }
     }

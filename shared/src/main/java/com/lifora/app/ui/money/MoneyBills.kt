@@ -38,12 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Shares
 import com.lifora.app.ui.components.Donut
 import com.lifora.app.model.State
@@ -101,7 +98,7 @@ internal fun LazyListScope.billsItems(
         if (monthly > 0) StatItem("Per month", fm(monthly, state), if (trials > 0) "$trials ${if (trials == 1) "trial" else "trials"}" else null) else null,
         if (monthly > 0 && subsOnly) StatItem("Per year", fm(Math.round(list.sumOf { it.monthly } * 12).toDouble(), state)) else null,
         week.takeIf { it.isNotEmpty() }?.let { StatItem("Due in 7 days", fm(week.sumOf { it.amount }, state), "${week.size} bill${if (week.size == 1) "" else "s"}") },
-        auto.takeIf { it.isNotEmpty() && !subsOnly }?.let { StatItem("On autopay", "${auto.size} / ${list.size}", "${fm(Math.round(auto.sumOf { it.monthly }).toDouble(), state)} a month") },
+        auto.takeIf { it.isNotEmpty() && !subsOnly }?.let { StatItem("On autopay", "${auto.size} of ${list.size}", "${fm(Math.round(auto.sumOf { it.monthly }).toDouble(), state)} a month") },
     )
     if (stats.isNotEmpty()) item("bill-head") { StatPanel(stats) }
     val anyCheck = list.any { checkable(it, weekEnd) }
@@ -135,7 +132,7 @@ private fun BillRow(b: Bills.Bill, sub: Subscription?, state: State, ref: String
     ListRow(
         b.name,
         meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, time, com.lifora.app.domain.Foreigns.text(b.foreign, b.amount), if (b.autopay && !trial) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && !trial && it.length <= 7) }).joinToString(" \u00B7 "),
-        metaColor = if (late) Lc.bad else if (trial) Lc.warn else Lc.muted, onClick = open, amount = fm(b.amount, state), done = key in app.finishing,
+        metaColor = if (late) Lc.bad else if (trial) Lc.warn else Lc.muted, metaLines = if (b.foreign != null) 2 else 1, onClick = open, amount = fm(b.amount, state), done = key in app.finishing,
         trailing = {
             if (checkable(b, weekEnd) && !trial) RowCheck("Mark ${b.name} paid", key in app.finishing) {
                 if (b.kind == "sub") app.paySub(b.id, key) else app.finishTask(b.id, key = key) { it.copy(cost = b.amount) }

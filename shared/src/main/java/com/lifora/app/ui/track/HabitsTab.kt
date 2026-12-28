@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -92,13 +93,10 @@ internal fun LazyListScope.habitsItems(
     val week = (0 until 7).map { Dates.addDays(ref, it - 6) }
 
     item("habits-bar") {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
             if (habits.isNotEmpty()) {
-                if (showArchived) Text("Archived", style = MaterialTheme.typography.titleMedium)
-                else {
-                    Text("Today", style = MaterialTheme.typography.titleMedium)
-                    Text("  $doneCount/${todays.size}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                }
+                Text(if (showArchived) "Archived" else "Today", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                if (!showArchived) Text("  $doneCount of ${todays.size}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
             Box(Modifier.weight(1f))
             if (state.habits.any { it.archived == true }) GhostButton(if (showArchived) "Active" else "Archived", { setArchived(!showArchived) })

@@ -703,7 +703,7 @@ Save (amount>0) toast "Received money added"/"Saved". Delete (no confirm) toast 
 lib: `personBalance`, `peopleTotals`, `sortedEntries`, `settleKind`, `ENTRY_SIGN` (ledger.ts). Balance > 0 = they owe you.
 - Stats "People owe you" (+ "N person/people"), "You owe" (+ count).
 - Active list sorted (non-zero first, by balance): avatar initial, name, "Owes you"/"You owe" + " · was due <date>" (late, red) / " · by <date>" / " · last <date>"; amount. Tap → PersonDetail.
-  "Everyone is settled up." when none active. Toggle "Show settled (N)"/"Hide settled (N)" → settled rows "Settled · last <date>".
+  "Everyone is settled up." when none active. The rest folds under "Settled N" → settled rows "Settled · last <date>".
 - Empty TIPS `money-owed` "Nobody owes you yet" / "Keep track of money you lent or borrowed, and when it should come back." / "Ravi borrowed 2,000 for petrol" / button "Add money owed".
 - **PersonForm** ("Add money owed"): segmented "They owe me" (default) | "I owe them"; "Person" placeholder "e.g. Ravi" (existing match hint "Already in your list (<balance text>). This adds to it.");
   quick-pick chips of up to 8 existing people; "Amount" big (Enter saves); "Given on"/"Taken on" (past, default today); "Pay back by (optional)"; "Note (optional)" placeholder "e.g. Hospital bill, hand loan".
@@ -720,7 +720,7 @@ lib: `personBalance`, `peopleTotals`, `sortedEntries`, `settleKind`, `ENTRY_SIGN
 ### 5.14 Groups (`GroupsView`, `GroupForm`, `GroupDetail`, `GroupExpenseForm`)
 lib: `groupBalances`, `settleUp`, `groupTotal`, `myGroupShare`, `memberSummary`, `memberInUse`, `expenseShares`, `parseQuickExpense`, `ME` (ledger.ts).
 - List: explainer "Split costs for trips and shared homes. Settle up when you are back."; cards for open groups: name, members ("Just you" or "You, A, B"), "Spent <total>",
-  "You get back <x>" / "You owe <x>" / "All square" (or "N expense(s)" for solo); tile "New group". "No open groups." Toggle "Show finished (N)"/"Hide finished (N)".
+  "You get back <x>" / "You owe <x>" / "All square" (or "N expense(s)" for solo); tile "New group". "No open groups." The rest folds under "Finished N".
 - Empty TIPS `money-groups` title "No groups yet", custom text "Going on a trip or sharing a flat? Make a group, add your friends and type each expense as it happens. Lifora works out who owes whom. A \"Just me\" group keeps your own spending for one thing together.", example "Ooty trip with 4 friends", button "New group".
 - **GroupForm** ("New group"/"Edit group"): segmented "With others" | "Just me" (disabled "Others already have expenses in this group"); "Group name" placeholder "e.g. Ooty trip, flat expenses" (solo: "e.g. Wedding shopping, house repair, Goa trip");
   solo hint "A solo group keeps your own spending for one thing together, like a trip or a project. You can add people later."; "People" chips (You locked; members with expenses locked), input "Add a friend"/"Add more"
@@ -822,7 +822,7 @@ lib: `checkIn`, `countOn`, `doneOn`, `heatmap`, `plannedOn`, `streak` (habits.ts
 - Stats: "Done of planned" % + "±N vs last week" or "d of p"; "Done" d / p + "N on time · N skipped"; "Focus time" + "N session(s)"; "Habits" % + "d of p check-ins".
 - "Time by category": stacked bars (solid focus, faded finished timed tasks) + hint "Solid: focus timer. Faded: scheduled tasks you finished."; empty "Finish timed tasks or use the focus timer to see your time here.";
   "Spent this week" + "±N% vs last week".
-- "Missed N": "Auto-plan all" (Auto-plan with these ids, 7 days); rows title + "was due <date>": "Tomorrow" (`moveTask(...,'review')`; toast "Moved to tomorrow"),
+- "Missed N": "Auto-plan all" (Auto-plan with these ids, 7 days); rows title + "Was due <date>": "Tomorrow" (`moveTask(...,'review')`; toast "Moved to tomorrow"),
   "Pick date" (DateButton / phones: menu → modal "Move to a new date"; toast "Moved to <date>"), ⋯ "Someday" (toast "Moved to Someday"), "Done" (toast "Marked done"). Empty "Nothing missed. Well done."
 - **Stuck** (src/pages/StuckSection.tsx; lib `stuckTasks`): "Stuck N"; rows title + label; "New date" (inline DateInput min today → `moveTask(...,'review')`, toast "Moved to <iso date>" / Undo);
   ⋯ "Keep" (`stuckOkUntil` = today+30; toast "Hidden from Stuck for 30 days" / Undo), "Someday" (toast "Moved to Someday" / Undo), "Drop" (archive; toast "Dropped" / Undo). Empty "Nothing stuck. Nice."
@@ -848,7 +848,7 @@ Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts
 
 Intro "How much attention each part of your life got in the last 30 days."; toggle "How the score works" → "Half of the score comes from tasks finished on time, a quarter from habits you kept, and a quarter from progress on goals. It looks at the last 30 days and only counts what you have set up for that area."
 Rows (neglected first, then lowest score): colour dot, name, "Neglected" pill, score or "Nothing planned", bar, "Last activity today/yesterday/N days ago" or "No activity yet"; tap → `go('tasks','area:<id>')` (AreaPage).
-Collapsed "N area(s) with nothing yet".
+Folded under "Areas with nothing yet N".
 
 ### 6.6 Insights (src/pages/Insights.tsx; lib `insights`, `compare`, `periodRange`, `prevRange` (insights.ts), `areaBalance`; `buildPdf`, `saveBlob` (exportFiles.ts))
 - Period tabs "Week" (default) | "Month" | "Year"; prev/next ("Previous week" …; next disabled at current); label from lib.
@@ -951,7 +951,7 @@ Reached from AssetDetail row button "Record service" and from Home when marking 
 
 ### 7.8 Renewals tab (`Renewals`)
 - Empty (TIPS `renewals`): "No renewals yet" / "Never miss insurance, PUC or a licence renewal. Lifora reminds you 30, 7 and 1 day before." / example "Bike insurance, expires 12 March" / button "New renewal".
-- `RenewalList` groups (`groupRenewals`, each sorted by expiry): "Expired", "Next 30 days", "Later"; toggle button "Show not renewing (N)" / "Hide not renewing (N)" → section "Not renewing".
+- `RenewalList` groups (`groupRenewals`, each sorted by expiry): "Expired", "Next 30 days", "Later"; the rest folds under "Not renewing N".
 - Row: kind icon; title + cost (muted); sub "<kind label> · <provider> · expires|expired <date> (<in N days | relative>)" (relative shown when <14 days; "in N days" for 14–59). Row class overdue/soon/ok/none.
 - Row actions: primary "Renew" → RenewDialog; ⋯ "Edit", "Not renewing" / "Renewing again" (toggle `notRenewing`), "Delete" → ask "Delete <title>?" / "Its renewal history is deleted too." / "Delete" danger.
 - Tap row → RenewalForm (edit).

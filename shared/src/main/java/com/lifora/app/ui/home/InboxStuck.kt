@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Stuck
@@ -61,7 +60,7 @@ fun StuckSection(modifier: Modifier = Modifier) {
             for ((task, _, label) in items) {
                 val words: @Composable (Modifier) -> Unit = { m ->
                     Column(m) {
-                        Text(task.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(task.title, style = MaterialTheme.typography.bodyLarge)
                         Text(label, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                     }
                 }

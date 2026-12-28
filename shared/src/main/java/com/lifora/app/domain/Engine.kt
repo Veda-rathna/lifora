@@ -75,6 +75,7 @@ data class Obligation(val date: String, val label: String, val amount: Double)
  */
 object Engine {
     private fun jsRound(x: Double): Long = floor(x + 0.5).toLong()
+    private fun grouped(x: Double): String = InputsParse.groupAmount(jsRound(x).toDouble())
     private fun truthy(s: String?) = !s.isNullOrEmpty()
 
     /** A new id (web uid()). */
@@ -306,7 +307,7 @@ object Engine {
             val parts = mutableListOf<String>()
             val rem = m.remainingUnits
             if (rem != null && truthy(a?.meterUnit))
-                parts += if (rem < 0) "${kotlin.math.abs(jsRound(rem))} ${a!!.meterUnit} over" else "${jsRound(rem)} ${a!!.meterUnit} left"
+                parts += if (rem < 0) "${grouped(-rem)} ${a!!.meterUnit} over" else "${grouped(rem)} ${a!!.meterUnit} left"
             out += Item(
                 key = "maintenance:${s.id}", kind = "maintenance", id = s.id, title = s.title,
                 detail = (listOf(a?.name ?: "Vehicle or home") + parts).joinToString(" · "),
@@ -425,7 +426,7 @@ object Engine {
             if (m.status == "overdue") push("mnt:${s.id}:$occ:over", "maintenance", s.id, "Overdue: ${s.title}", "${a?.name ?: ""} needs service")
             else if (m.status == "due" || m.status == "soon") {
                 val rem = m.remainingUnits
-                val why = if (rem != null && truthy(a?.meterUnit)) "${maxOf(0L, jsRound(rem))} ${a!!.meterUnit} left"
+                val why = if (rem != null && truthy(a?.meterUnit)) "${grouped(maxOf(0.0, rem))} ${a!!.meterUnit} left"
                     else if (truthy(m.effectiveDate)) "Due ${Dates.nice(m.effectiveDate)}" else "Due"
                 push("mnt:${s.id}:$occ:soon", "maintenance", s.id, "${s.title} coming up", "${a?.name ?: ""} · $why")
             }

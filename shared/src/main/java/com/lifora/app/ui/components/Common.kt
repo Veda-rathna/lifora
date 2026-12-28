@@ -74,10 +74,10 @@ fun LCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
     )
 }
 
-/** Section title with an optional count and actions on the right. */
+/** Title of a section of a page, with an optional count and actions on the right. With or without a button, folding or not ([FoldHeader]), it is equally high and nearer to what it names than to what is above it. */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    val line = modifier.fillMaxWidth().padding(top = Space.lg, bottom = Space.sm)
+    val line = modifier.fillMaxWidth().padding(top = HEAD_GAP).heightIn(min = Space.tap)
     val name: @Composable (Modifier) -> Unit = { m ->
         Row(m, verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -87,6 +87,13 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = nu
     if (tight()) EndOrBelow(line, { name(Modifier) }) { Row(verticalAlignment = Alignment.CenterVertically, content = actions) }
     else Row(line, verticalAlignment = Alignment.CenterVertically) { name(Modifier.weight(1f).padding(end = Space.sm)); actions() }
 }
+
+/** What a section keeps above its title, beside the gap of the list it stands in. */
+private val HEAD_GAP = Space.md
+
+/** The title of a group inside a section ("Habits" under Today, "Cash and bank" in Accounts): smaller than [SectionHeader]. */
+@Composable
+fun GroupTitle(text: String, modifier: Modifier = Modifier) = CardTitle(text, modifier.padding(top = Space.sm))
 
 /** Brings the item called [key] to the top, wherever it stands in the list. Does nothing when there is none. */
 suspend fun LazyListState.scrollToKey(key: Any) {
@@ -104,7 +111,7 @@ suspend fun LazyListState.scrollToKey(key: Any) {
 @Composable
 fun FoldHeader(title: String, count: Int, open: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().padding(top = Space.sm).heightIn(min = Space.tap)
+        modifier.fillMaxWidth().padding(top = HEAD_GAP).heightIn(min = Space.tap)
             .pressRow(Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onToggle).semantics(mergeDescendants = true) { heading(); stateDescription = if (open) "Open" else "Closed" }),
         verticalAlignment = Alignment.CenterVertically,
     ) {

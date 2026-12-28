@@ -72,7 +72,7 @@ fun TemplateSettings() {
             }
         }
     }
-    SNote("To use one, press Add and choose From template.")
+    SNote("To use one, start a new task and press From template.")
     if (adding) TemplateForm(null) { adding = false }
     editing?.let { TemplateForm(it) { editing = null } }
 }
