@@ -122,7 +122,11 @@ object ExportData {
         val cat = st.categories.associate { it.id to it.name }
         fun catName(id: String?) = if (!id.isNullOrEmpty()) cat[id] ?: "" else ""
         val out = ArrayList<Sheet>()
-        fun add(name: String, columns: List<SheetColumn>, rows: List<Map<String, Any?>>) { if (rows.isNotEmpty()) out.add(Sheet(name, columns, rows)) }
+        fun add(name: String, columns: List<SheetColumn>, rows: List<Map<String, Any?>>) {
+            if (rows.isEmpty()) return
+            // what was paid in another currency has a column only where there is some
+            if (rows.any { it["paid"] != null }) out.add(Sheet(name, columns + col("paid", "In its own currency", "string", 18), rows)) else out.add(Sheet(name, columns, rows.map { it - "paid" }))
+        }
         val goalName = st.goals.associate { it.id to it.name }
         val assetName = st.assets.associate { it.id to it.name }
 
@@ -146,18 +150,18 @@ object ExportData {
         val sourceWord = mapOf("task" to "Task cost", "service" to "Service", "subscription" to "Subscription", "repeat" to "Repeating", "manual" to "Manual", "group" to "Group share")
         add("Expenses", listOf(col("date", "Date", "date", 13), col("amount", "Amount", "money", 12), col("category", "Category"), col("note", "Note", "string", 34), col("source", "Source", "string", 14)),
             Engine.expenses(st).filter { inR(it.date, range) }.map { e ->
-                linkedMapOf("date" to e.date, "amount" to e.amount, "category" to catName(e.categoryId), "note" to e.label, "source" to sourceWord[e.source])
+                linkedMapOf("date" to e.date, "amount" to e.amount, "category" to catName(e.categoryId), "note" to e.label, "source" to sourceWord[e.source], "paid" to Foreigns.text(e.foreign, e.amount))
             })
 
-        data class Receipt(val date: String, val source: String, val type: String, val amount: Double)
-        val receipts = jsSort(st.incomes.flatMap { i -> i.receipts.filter { inR(it.date, range) }.map { p -> Receipt(p.date, i.name, cap(i.type), p.amount) } }) { a, b -> NEWEST_FIRST(a.date, b.date) }
+        data class Receipt(val date: String, val source: String, val type: String, val amount: Double, val paid: String?)
+        val receipts = jsSort(st.incomes.flatMap { i -> i.receipts.filter { inR(it.date, range) }.map { p -> Receipt(p.date, i.name, cap(i.type), p.amount, Foreigns.text(p.foreign, p.amount)) } }) { a, b -> NEWEST_FIRST(a.date, b.date) }
         add("Income", listOf(col("date", "Date", "date", 13), col("source", "Source", "string", 26), col("type", "Type", "string", 12), col("amount", "Amount", "money", 12)),
-            receipts.map { linkedMapOf("date" to it.date, "source" to it.source, "type" to it.type, "amount" to it.amount) })
+            receipts.map { linkedMapOf("date" to it.date, "source" to it.source, "type" to it.type, "amount" to it.amount, "paid" to it.paid) })
 
         val kindWord = mapOf("onetime" to "One-time", "gift" to "Gift", "refund" to "Refund", "cashback" to "Cashback", "reimbursed" to "Reimbursed")
         add("Received", listOf(col("date", "Date", "date", 13), col("kind", "Kind", "string", 14), col("from", "From", "string", 22), col("amount", "Amount", "money", 12), col("note", "Note", "string", 30)),
             jsSort(st.received.filter { inR(it.date, range) }) { a, b -> NEWEST_FIRST(a.date, b.date) }
-                .map { x -> linkedMapOf("date" to x.date, "kind" to (kindWord[x.kind] ?: x.kind), "from" to (x.from ?: ""), "amount" to x.amount, "note" to (x.note ?: "")) })
+                .map { x -> linkedMapOf("date" to x.date, "kind" to (kindWord[x.kind] ?: x.kind), "from" to (x.from ?: ""), "amount" to x.amount, "note" to (x.note ?: ""), "paid" to Foreigns.text(x.foreign, x.amount)) })
 
         add("Subscriptions", listOf(col("name", "Name", "string", 28), col("amount", "Amount", "money", 12), col("cycle", "Every", "string", 12), col("next", "Next date", "date", 13), col("status", "Status", "string", 10), col("category", "Category"), col("autopay", "Autopay", "string", 9)),
             st.subscriptions.filter { !it.isExpense }.map { s -> linkedMapOf("name" to s.name, "amount" to s.amount, "cycle" to Dates.unitLabel(s.cycleEvery, s.cycleUnit), "next" to s.nextRenewal, "status" to cap(s.status), "category" to catName(s.categoryId), "autopay" to if (s.autopay == true) "Yes" else "No") })
@@ -181,7 +185,7 @@ object ExportData {
         val groupRows = ArrayList<Map<String, Any?>>()
         for (g in st.groups) {
             val who = g.members.associate { it.id to if (it.id == Ledger.ME) "You" else it.name }
-            for (x in g.expenses) if (inR(x.date, range)) groupRows.add(linkedMapOf("group" to g.name, "date" to x.date, "title" to x.title, "category" to (if (x.kind == "settle") "" else st.categories.find { it.id == g.categoryOf(x) }?.name ?: ""), "amount" to x.amount, "paidBy" to (who[x.paidBy] ?: ""), "kind" to if (x.kind == "settle") "Settlement" else "Expense"))
+            for (x in g.expenses) if (inR(x.date, range)) groupRows.add(linkedMapOf("group" to g.name, "date" to x.date, "title" to x.title, "category" to (if (x.kind == "settle") "" else st.categories.find { it.id == g.categoryOf(x) }?.name ?: ""), "amount" to x.amount, "paid" to Foreigns.text(x.foreign, x.amount), "paidBy" to (who[x.paidBy] ?: ""), "kind" to if (x.kind == "settle") "Settlement" else "Expense"))
         }
         add("Groups", listOf(col("group", "Group", "string", 22), col("date", "Date", "date", 13), col("title", "Title", "string", 28), col("category", "Category", "string", 20), col("amount", "Amount", "money", 12), col("paidBy", "Paid by", "string", 16), col("kind", "Kind", "string", 12)), groupRows)
 

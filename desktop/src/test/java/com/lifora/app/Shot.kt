@@ -38,6 +38,7 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
     init {
         com.lifora.app.platform.SystemUnlock.looked = true
         com.lifora.app.ui.shell.WhatsNew.shows = news
+        com.lifora.app.data.RateBook.asks = false
         if (menu) com.lifora.app.ui.shell.UiPrefs(ctx).set("desktop.menu", "open")
         // the pictures of the README show what a new installation starts with
         if (System.getenv("LIFORA_CLEAN_SHOTS") == "1") onUi { com.lifora.app.ui.theme.Appearance.set(com.lifora.app.ui.shell.UiPrefs(ctx), com.lifora.app.ui.theme.Look.FLAT) }

@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Accounts
+import com.lifora.app.domain.style
+import com.lifora.app.domain.money
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
@@ -82,16 +84,18 @@ internal fun AccountsRoom(state: State, columns: Int, onOpen: (String) -> Unit) 
     val rows = remember(state) { Accounts.latest(state) }
     val chart = accountsDonut(state)
     if (rows.isEmpty()) { if (chart != null) RoomWall("accounts-room", columns, listOf(chart)); return }
-    val names = state.accounts.associate { it.id to it.name }
+    val names = state.accounts.associateBy { it.id }
     val months = Finance.monthsBack(6)
     val real = rows.filter { it.kind != "transfer" }
-    fun by(sign: Int) = months.map { r -> Outlook.Month(Dates.monthKey(r.from), roundMoney(real.filter { Finance.inRange(it.date.take(10), r) && it.delta * sign > 0 }.sumOf { it.delta * sign })) }
+    // months are added up in the main currency
+    fun Accounts.Entry.main() = names[accountId]?.let { Accounts.inMain(state, it, delta) } ?: 0.0
+    fun by(sign: Int) = months.map { r -> Outlook.Month(Dates.monthKey(r.from), roundMoney(real.filter { Finance.inRange(it.date.take(10), r) && it.delta * sign > 0 }.sumOf { it.main() * sign })) }
     val came = by(1); val went = by(-1)
     RoomWall("accounts-room", columns, buildList<WallTile> {
         if (chart != null) add(chart)
         add("latest-activity" to {
             RoomCard("Latest activity") {
-                for (e in rows.take(8)) RoomLine(e.title, "${Dates.nice(e.date)} \u00b7 ${names[e.accountId] ?: ""}", (if (e.delta > 0) "+" else MINUS) + fm(Math.abs(e.delta), state), if (e.delta > 0) Lc.ok else Lc.ink) { onOpen(e.accountId) }
+                for (e in rows.take(8)) RoomLine(e.title, "${Dates.nice(e.date)} \u00b7 ${names[e.accountId]?.name ?: ""}", (if (e.delta > 0) "+" else MINUS) + (names[e.accountId]?.style(state) ?: state.settings.money).format(Math.abs(e.delta)), if (e.delta > 0) Lc.ok else Lc.ink) { onOpen(e.accountId) }
             }
         })
         add("this-month" to {

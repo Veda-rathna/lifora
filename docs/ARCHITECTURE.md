@@ -166,13 +166,27 @@ Each expense in a group can have its own category (`GroupExpense.categoryId`); w
 
 ## Currency
 
-`domain/Money.kt`. One currency for the whole app (`Settings.currency`) plus four optional choices about how amounts look; changing it never converts
-amounts. `settings.money` gives the `MoneyStyle`: pass that on and call `format` (or `fmtMoney`), `short` for widgets, `full` for reports, `read` for
+`domain/Money.kt`. One main currency for the whole app (`Settings.currency`), which every total is in, plus four optional choices about how amounts look. Changing it asks
+whether to convert what is there (next part). `settings.money` gives the `MoneyStyle`: pass that on and call `format` (or `fmtMoney`), `short` for widgets, `full` for reports, `read` for
 typed numbers, `marked` for sentences. Never format from the code or write a sign by hand. `Currencies` lists every currency with its sign, decimals
 (0 to 3) and usual look. Sums are kept to a thousandth (`roundMoney`), because some currencies have three decimals.
 Somebody new starts with the currency of their country (`Session.fresh`, `Currencies.guess`): the SIM card, then the region the device is set to, then its time zone (`Zones`), which
 also decides when the region is "United States", because devices say that when nobody chose. No permission, no request to a server. Google tells an app nothing about a person's country without
 an extra permission. Data already in Google Drive keeps its currency. When nothing is known it is INR.
+
+## Amounts in other currencies
+
+`domain/Foreigns.kt` (rules), `data/RateBook.kt` (rates), `ui/add/MoneyField.kt` (the box in the forms).
+- The `amount` of an entry is always in the main currency, so totals, budgets and charts know nothing of this. What was really paid stands beside it: `foreign` (`Foreign`: currency, amount, its
+  value, into which currency). It counts only while `holds(amount)`: an older Lifora keeps fields it does not know, but can change the amount. Write it with `Foreigns.text` or `meta`.
+- A payment gets the rate of its day once and never changes again. Without the internet it gets the last rate and `about = true`; `RateBook.look` puts that right later. `own = true` is what the person entered
+  ("Correct"), and is never touched. A subscription, a bill to come or an income follows the rate, from half a percent on.
+- An account may be kept in its own currency (`Account.currency`). Its balance and entries are in that one; `Accounts.worth` gives the main currency at the last rate (`State.rates`), or null when there is none, and
+  then it is left out of a sum rather than counted wrongly. Such an account is only linked to amounts in its own currency; the forms see to that. A transfer between two currencies has two amounts (`Arrived`).
+- A group is counted in the main currency; an exact split keeps the parts as they were typed (`GroupExpense.parts`).
+- Another main currency: "Convert amounts" (`Foreigns.convert`, one rate for everything, accounts stay in their own currency) or "Keep the numbers".
+- Rates come from https://frankfurter.dev, without a key. A question holds a day and nothing else, no currency and no amount, and none is asked while everything is in one currency and nobody opens the list. Tests never ask (`RateBook.asks`).
+- Only in the main currency: Owed, budgets, savings, trading, renewals, service costs, voice, quick add, widgets and the AI assistants.
 
 ## Adding by voice
 

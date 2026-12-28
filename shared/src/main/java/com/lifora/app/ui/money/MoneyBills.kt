@@ -134,7 +134,7 @@ private fun BillRow(b: Bills.Bill, sub: Subscription?, state: State, ref: String
     val time = b.next?.let { if (trial) "Trial ends ${Dates.nice(it)}" else dueText(it, ref, if (sub != null) "Renews" else "Due") }
     ListRow(
         b.name,
-        meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, time, if (b.autopay && !trial) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && !trial && it.length <= 7) }).joinToString(" \u00B7 "),
+        meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, time, com.lifora.app.domain.Foreigns.text(b.foreign, b.amount), if (b.autopay && !trial) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && !trial && it.length <= 7) }).joinToString(" \u00B7 "),
         metaColor = if (late) Lc.bad else if (trial) Lc.warn else Lc.muted, onClick = open, amount = fm(b.amount, state), done = key in app.finishing,
         trailing = {
             if (checkable(b, weekEnd) && !trial) RowCheck("Mark ${b.name} paid", key in app.finishing) {

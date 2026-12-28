@@ -70,6 +70,10 @@ class Session(
     val auth: StateFlow<Auth> = _auth.asStateFlow()
     private val user: User? get() = (_auth.value as? Auth.SignedIn)?.user
 
+    /** What other currencies are worth. */
+    val rates = RateBook(File(context.filesDir, "rates.json"))
+    private var rateWatch: Job? = null
+
     /** Attached files. */
     val files = DriveFiles(File(context.filesDir, "attachments"))
 
@@ -127,7 +131,14 @@ class Session(
         val s = store(u, drive?.let { DriveCopy(it, device()) })
         s.startEmpty()
         if (u.email.isNotEmpty()) watchCalendar(s, u.email)
+        opened(u, s)
+    }
+
+    private fun opened(u: User, s: StateStore) {
         _auth.value = Auth.SignedIn(u, s)
+        // a new currency, or a payment whose day still needs its rate
+        rateWatch?.cancel()
+        rateWatch = scope.launch { s.state.map(RateBook::wants).distinctUntilChanged().collect { rates.look(s) } }
     }
 
     /** "Use without Google": the data stays on this phone. */
@@ -157,7 +168,7 @@ class Session(
         watchCalendar(s, email)
         s.finishWriting()
         save(u)
-        _auth.value = Auth.SignedIn(u, s)
+        opened(u, s)
         files.sync(d, s.state.value)
     }
 
@@ -168,6 +179,7 @@ class Session(
     suspend fun sync(): Boolean = withContext(Dispatchers.Main.immediate) {
         val a = _auth.value as? Auth.SignedIn ?: return@withContext true
         moveRest()
+        scope.launch { rates.look(a.store, again = true) }
         val d = drive ?: return@withContext true
         openLabels(d)
         a.store.load()
@@ -193,7 +205,7 @@ class Session(
     suspend fun signOut(force: Boolean = false): Boolean {
         val s = _auth.value as? Auth.SignedIn ?: return true
         if (!force && (s.user.email.isEmpty() || !sync())) return false
-        calendarWatch?.cancel(); calendar = null; rings.clear()
+        calendarWatch?.cancel(); rateWatch?.cancel(); calendar = null; rings.clear()
         s.store.clearCache()
         files.clear()
         drive = null

@@ -56,6 +56,23 @@ object TradeMarket { val ALL = listOf("stocks", "fno", "crypto", "forex", "commo
 object RenewalKind { val ALL = listOf("insurance", "health", "warranty", "licence", "rc", "puc", "passport", "amc", "fastag", "rental", "document", "other") }
 object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan", "card", "other") }
 
+/**
+ * What was really paid or received when that was not in the main currency: [amount] of [code]. The amount beside it in the entry is what that was worth in the main currency; every
+ * total uses that one. [value] is that same figure and [into] the main currency, as they were when this was written: an older Lifora changes the amount without knowing
+ * about this, and then the two differ and this no longer counts. Ask [holds]. Rules: domain/Foreigns.kt.
+ */
+@Serializable data class Foreign(
+    val code: String, val amount: Double, val value: Double, val into: String,
+    /** worked out without the rate of its day (no internet, or a payment that came by itself); corrected once there is one */
+    val about: Boolean? = null,
+    /** the person typed what their bank really took: no rate changes it */
+    val own: Boolean? = null,
+) {
+    fun holds(amount: Double?): Boolean = value == amount
+}
+/** What one of [id] is worth in the currency [into], [on] a day. Only for the currencies in use, so that every page and widget can add accounts up without the internet. */
+@Serializable data class Rate(val id: String, val into: String, val rate: Double, val on: String)
+
 @Serializable data class Category(val id: String, val name: String, val color: String)
 
 @Serializable data class Recurrence(
@@ -79,6 +96,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val actualMin: JInt? = null,
     val estimateMin: JInt? = null,
     val accountId: String? = null,
+    /** in another currency, see [Foreign] */
+    val foreign: Foreign? = null,
 )
 
 @Serializable data class TaskStep(val id: String, val title: String, val done: Boolean = false)
@@ -146,6 +165,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val stuckOkUntil: String? = null,
     /** kept out of every page, reminder and widget; only the pages behind the lock show it (domain/Hidden.kt) */
     val hidden: Boolean? = null,
+    /** in another currency, see [Foreign] */
+    val foreign: Foreign? = null,
 )
 
 @Serializable data class Attachment(val id: String, val name: String, val type: String, val size: Long, val addedAt: String, val pending: Boolean? = null)
@@ -201,7 +222,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val records: List<ServiceRecord> = emptyList(),
 )
 
-@Serializable data class Payment(val id: String, val date: String, val amount: Double, val accountId: String? = null)
+@Serializable data class Payment(val id: String, val date: String, val amount: Double, val accountId: String? = null, val foreign: Foreign? = null)
 
 @Serializable data class Subscription(
     val id: String,
@@ -228,6 +249,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val kind: String? = null,
     /** the last day a repeating expense can fall on; null = until it is ended by hand */
     val ends: String? = null,
+    /** in another currency, see [Foreign] */
+    val foreign: Foreign? = null,
 ) {
     val isExpense: Boolean get() = kind == SubKind.EXPENSE
 }
@@ -248,6 +271,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val createdAt: String = "",
     /** comes into this account; each receipt keeps its own */
     val accountId: String? = null,
+    /** in another currency, see [Foreign] */
+    val foreign: Foreign? = null,
 )
 
 @Serializable data class ReceivedMoney(
@@ -259,11 +284,15 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val note: String? = null,
     val createdAt: String = "",
     val accountId: String? = null,
+    /** in another currency, see [Foreign] */
+    val foreign: Foreign? = null,
 )
 
 @Serializable data class ManualExpense(val id: String, val date: String, val amount: Double, val categoryId: String? = null, val note: String? = null, val accountId: String? = null,
     /** the repeating expense (a [Subscription] of kind expense) that made this one */
     val repeatId: String? = null,
+    /** in another currency, see [Foreign] */
+    val foreign: Foreign? = null,
 )
 
 @Serializable data class Budget(
@@ -421,6 +450,9 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val to: String? = null,
     /** what this one was for; null = the category of its group. Ask [ExpenseGroup.categoryOf]. */
     val categoryId: String? = null,
+    val foreign: Foreign? = null,
+    /** the parts of [shares] as they were typed, in the currency of [foreign] */
+    val parts: Map<String, Double>? = null,
 )
 
 @Serializable data class Trade(
@@ -464,9 +496,13 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val createdAt: String = "",
 )
 /** [balance] is the figure typed in for [asOf]; [counted] is the sum of that day's linked entries already in it, valid while [countedOn] is [asOf]. See domain/Accounts. */
-@Serializable data class Account(val id: String, val name: String, val kind: String = "bank", val balance: Double, val asOf: String, val liability: Boolean = false, val archived: Boolean? = null, val createdAt: String = "", val counted: Double? = null, val countedOn: String? = null)
-/** Money moved between two of your own accounts: cash from the ATM, a card bill paid. Not spending, not income. */
-@Serializable data class Transfer(val id: String, val date: String, val amount: Double, val from: String, val to: String, val note: String? = null, val createdAt: String = "")
+@Serializable data class Account(val id: String, val name: String, val kind: String = "bank", val balance: Double, val asOf: String, val liability: Boolean = false, val archived: Boolean? = null, val createdAt: String = "", val counted: Double? = null, val countedOn: String? = null,
+    /** the currency the account is kept in; null = the main one */
+    val currency: String? = null)
+/** What arrived of a transfer of [of], when the other account is in another currency. It counts only while [of] is still the amount sent. */
+@Serializable data class Arrived(val amount: Double, val of: Double)
+/** Money moved between two of your own accounts: cash from the ATM, a card bill paid. Not spending, not income. [amount] is in the currency of [from]. */
+@Serializable data class Transfer(val id: String, val date: String, val amount: Double, val from: String, val to: String, val note: String? = null, val createdAt: String = "", val arrived: Arrived? = null)
 @Serializable data class NetWorthSnap(val id: String, val date: String, val total: Double, val assets: Double, val liabilities: Double, val parts: Map<String, Double> = emptyMap(), val manual: Boolean? = null)
 @Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "")
 
@@ -523,6 +559,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val lifeAreas: List<LifeArea> = emptyList(),
     val templates: List<TaskTemplate> = emptyList(),
     val googleCalendars: List<GoogleCalendar> = emptyList(),
+    val rates: List<Rate> = emptyList(),
     val settings: Settings = Settings(),
     /** Choices each device keeps for itself but passes on to the others (ui/shell/SharedChoices.kt). */
     val choices: List<Choice> = emptyList(),
@@ -533,7 +570,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 /** One such choice; an empty [value] means the usual. A list of these and not a map, because lists with ids are merged one by one. */
 @Serializable data class Choice(val id: String, val value: String = "")
 
-data class HiddenCost(val id: String, val date: String, val amount: Double, val categoryId: String?, val accountId: String?)
+data class HiddenCost(val id: String, val date: String, val amount: Double, val categoryId: String?, val accountId: String?, val foreign: Foreign? = null)
 
 /** Whose data this is: [id] names it on this phone only, [email] is the connected Google account (empty without one). */
 @Serializable data class User(val id: String, val email: String, val name: String = "")

@@ -46,7 +46,7 @@ internal fun billParts(bill: Task?, onClose: () -> Unit, prefill: Task? = null, 
         mutableStateOf(
             if (from == null || typed != null) new.copy(categoryId = "bills".takeIf { id -> state.categories.any { it.id == id } }, autopay = null, reminders = state.settings.subReminders).typed(typed, today())
             else new.copy(
-                name = from.title, amount = from.amount ?: 0.0, categoryId = from.categoryId, nextRenewal = from.dueDate ?: if (bill == null) today() else "", autopay = from.autopay,
+                name = from.title, amount = from.amount ?: 0.0, foreign = from.foreign, categoryId = from.categoryId, nextRenewal = from.dueDate ?: if (bill == null) today() else "", autopay = from.autopay,
                 reminders = if (bill == null) state.settings.subReminders else from.reminders, notes = from.notes, accountId = if (bill == null) new.accountId else from.accountId,
                 cycleEvery = from.recurrence?.every ?: new.cycleEvery, cycleUnit = from.recurrence?.unit ?: new.cycleUnit,
             ),
@@ -79,7 +79,7 @@ internal fun billParts(bill: Task?, onClose: () -> Unit, prefill: Task? = null, 
     ) {
         LTextField(s.name, { s = s.copy(name = it) }, label = "Name", placeholder = "e.g. Electricity, school fees")
         Grid2(
-            { AmountField(if (s.amount == 0.0) null else s.amount, { s = s.copy(amount = it ?: 0.0) }, label = "Amount", currency = state.settings.money) },
+            { MoneyField(Paid(s.amount, s.foreign), { s = s.copy(amount = it.amount, foreign = it.foreign) }, today(), label = "Amount", coming = true) { s = s.copy(accountId = accountFor(state, s.accountId, it)) } },
             { DateField(s.nextRenewal.ifEmpty { null }, { v -> if (v != null) s = s.copy(nextRenewal = v).let { if (Engine.runsOn(it, v)) it else it.copy(ends = null) } }, label = "Due date") },
         )
         if (bill == null) Segmented(listOf(false to "Once", true to "Repeats"), again, { again = it })
@@ -87,7 +87,7 @@ internal fun billParts(bill: Task?, onClose: () -> Unit, prefill: Task? = null, 
         else ToggleRow("Autopay", s.autopay == true, { s = s.copy(autopay = it) }, sub = if (s.autopay == true) "Marked paid on the due date" else "Waits for your tick")
         MoreDetails(more, { more = it }) {
             CategoryField(state, s.categoryId, { s = s.copy(categoryId = it) })
-            AccountField(state, s.accountId, { s = s.copy(accountId = it) }, "Paid from", Accounts.payable(state))
+            AccountField(state, s.accountId, { id -> s = s.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(s.amount, s.foreign), today())?.let { s = s.copy(amount = it.amount, foreign = it.foreign) } }, "Paid from", Accounts.payable(state))
             if (s.autopay != true) DaysBeforeField(s.reminders, { s = s.copy(reminders = it) }, label = "Remind me before")
         }
         if (bill != null) SecondaryButton("Open as task", { onClose(); app.go(Tab.TASKS, bill.id) })

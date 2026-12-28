@@ -26,6 +26,7 @@ object Bills {
         val monthly: Double,
         /** repeats, and is not a subscription */
         val repeats: Boolean = false,
+        val foreign: com.lifora.app.model.Foreign? = null,
     )
 
     private val DAYS = mapOf("day" to 1.0, "week" to 7.0, "month" to 30.4375, "year" to 365.25)
@@ -37,7 +38,7 @@ object Bills {
             out += Bill(
                 "sub", s.id, s.name, s.amount, "every ${Dates.unitLabel(s.cycleEvery, s.cycleUnit)}", Engine.subDue(s),
                 s.autopay == true, s.categoryId, if (s.status == SubStatus.PAUSED) 0.0 else Engine.monthlyEquivalent(s),
-                repeats = s.isExpense,
+                repeats = s.isExpense, foreign = s.foreign,
             )
         }
         for (t in st.tasks) {
@@ -48,7 +49,7 @@ object Bills {
                 "task", t.id, t.title, amount, if (r != null) "every ${Dates.unitLabel(r.every, r.unit)}" else "one time", t.dueDate,
                 t.autopay == true, t.categoryId,
                 if (r != null) (amount / ((DAYS[r.unit] ?: Double.NaN) * r.every)) * 30.4375 else 0.0,
-                repeats = r != null,
+                repeats = r != null, foreign = t.foreign,
             )
         }
         return out.sortedWith { a, b -> JsCompat.localeCompare(a.next ?: "9999", b.next ?: "9999") }
@@ -70,7 +71,7 @@ object Bills {
     private fun spend(s: Subscription, on: String): Pair<ManualExpense, Subscription> {
         val next = after(s, s.nextRenewal)
         val moved = s.copy(nextRenewal = next, snoozedUntil = null)
-        return ManualExpense(expenseId(s, s.nextRenewal), on, s.amount, s.categoryId, s.name, s.accountId, s.id) to
+        return ManualExpense(expenseId(s, s.nextRenewal), on, s.amount, s.categoryId, s.name, s.accountId, s.id, Foreigns.again(s.foreign, s.amount)) to
             if (Engine.runsOn(s, next)) moved else moved.copy(status = SubStatus.CANCELLED, cancelledAt = on)
     }
 
@@ -94,7 +95,7 @@ object Bills {
      * dates that went by before are not made up. An expense dated after [ref] is not spent yet: it waits for its day.
      */
     fun startRepeating(st: State, e: ManualExpense, s: Subscription, ref: String = Dates.today()): State {
-        var sub = s.copy(kind = SubKind.EXPENSE, amount = e.amount, categoryId = e.categoryId, accountId = e.accountId, nextRenewal = e.date, anchorDay = Engine.anchorDayOf(e.date))
+        var sub = s.copy(kind = SubKind.EXPENSE, amount = e.amount, categoryId = e.categoryId, accountId = e.accountId, foreign = e.foreign, nextRenewal = e.date, anchorDay = Engine.anchorDayOf(e.date))
         val rest = st.manualExpenses.filter { it.id != e.id }
         if (e.date > ref) return st.copy(subscriptions = listOf(sub) + st.subscriptions, manualExpenses = rest)
         var next = after(sub, e.date)
@@ -112,7 +113,7 @@ object Bills {
     fun once(t: Task, s: Subscription): Task {
         val due = s.nextRenewal.ifEmpty { null }
         val moved = if (due != null && !t.dueDate.isNullOrEmpty()) TaskFlow.moveTask(t, due) else t.copy(dueDate = due)
-        return moved.copy(title = s.name.trim(), amount = s.amount, categoryId = s.categoryId, accountId = s.accountId, autopay = if (s.autopay == true) true else null, reminders = s.reminders)
+        return moved.copy(title = s.name.trim(), amount = s.amount, foreign = s.foreign, categoryId = s.categoryId, accountId = s.accountId, autopay = if (s.autopay == true) true else null, reminders = s.reminders)
     }
 
     data class Paid(val name: String, val amount: Double, val date: String)

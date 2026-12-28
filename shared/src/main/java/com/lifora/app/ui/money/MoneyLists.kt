@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Foreigns
 import com.lifora.app.domain.Range
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
@@ -62,7 +63,7 @@ internal fun LazyListScope.expensesItems(
         val group = if (manual == null && e.source == "group") state.groups.firstOrNull { g -> g.expenses.any { it.id == e.id } } else null
         val from = if (e.source == "group") listOfNotNull(cat?.name, "your share").joinToString(" \u00B7 ") else if (e.source == "repeat") listOfNotNull(cat?.name, "repeats").joinToString(" \u00B7 ") else if (e.source != "manual") "from ${e.source}" else cat?.name
         ListRow(
-            e.label, meta = listOfNotNull(Dates.nice(e.date), from).joinToString(" \u00B7 "),
+            e.label, meta = listOfNotNull(Dates.nice(e.date), Foreigns.meta(e.foreign, e.amount), from).joinToString(" \u00B7 "),
             onClick = if (manual != null) ({ onEdit(manual) }) else if (group != null) ({ openGroup(group.id) }) else null,
             leading = { Dot(cat?.color ?: "#888") }, amount = MINUS + fm(e.amount, state),
         )
@@ -103,7 +104,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
             ListRow(
                 i.name,
                 meta = if (due) listOfNotNull(
-                    (if (next!! < ref) "Was due " else "Next ") + Dates.nice(next),
+                    (if (next!! < ref) "Was due " else "Next ") + Dates.nice(next), Foreigns.text(i.foreign, i.amount),
                     if (roomy && every != null && every != 0 && unit != null) cycleText("every ${Dates.unitLabel(every, unit)}") else null,
                 ).joinToString(" \u00B7 ") else "One-time",
                 onClick = { onEdit(i) }, amount = fm(i.amount, state), done = "income:${i.id}" in app.finishing,
@@ -117,7 +118,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
     if (!hasRoom(columns)) incomeDonut(state, ref)?.let { (_, chart) -> item("inc-donut") { chart() } }
     if (earned.isNotEmpty()) {
         item("inc-hist-title") { SectionHeader("Paid to you, ${Dates.nice(range.from)} \u2013 ${Dates.nice(range.to)}") }
-        cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = Dates.nice(e.date, true), amount = fm(e.amount, state)) }
+        cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = listOfNotNull(Dates.nice(e.date, true), Foreigns.meta(e.foreign, e.amount)).joinToString(" \u00B7 "), amount = fm(e.amount, state)) }
     }
     if (hasRoom(columns) && state.incomes.isNotEmpty()) item("inc-room") { IncomeRoom(state, ref, columns) }
 }
@@ -148,7 +149,7 @@ internal fun LazyListScope.receivedItems(state: State, range: Range, onEdit: (Re
     receivedDonut(state, range)?.let { (_, chart) -> item("rec-donut") { chart() } }
     cardRows(got, columns, { it.id }) { e ->
         ListRow(
-            receivedTitle(e), meta = Dates.nice(e.date) + (if (!e.note.isNullOrEmpty()) " \u00B7 ${e.note}" else ""), onClick = { onEdit(e) },
+            receivedTitle(e), meta = listOfNotNull(Dates.nice(e.date), Foreigns.meta(e.foreign, e.amount), e.note?.ifEmpty { null }).joinToString(" \u00B7 "), onClick = { onEdit(e) },
             leading = { Icon(RECEIVED_ICON[e.kind] ?: Icons.Outlined.Payments, null, Modifier.size(20.dp), tint = Lc.muted) },
             amount = "+" + fm(e.amount, state), amountColor = Lc.ok,
         )

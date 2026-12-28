@@ -41,7 +41,12 @@ import com.lifora.app.domain.Ledger
 import com.lifora.app.model.ExpenseGroup
 import com.lifora.app.model.GroupExpense
 import com.lifora.app.model.GroupMember
+import com.lifora.app.domain.Foreigns
+import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.ui.add.AddSheet
+import com.lifora.app.ui.add.MoneyField
+import com.lifora.app.ui.add.Paid
+import com.lifora.app.ui.add.priced
 import com.lifora.app.ui.add.CategoryField
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.Segmented
@@ -139,31 +144,40 @@ internal fun GroupForm(group: ExpenseGroup?, onClose: () -> Unit, onSaved: (Stri
     }
 }
 
+/** An empty amount in the currency of the group's last expense: on a trip the next one is in the same. */
+internal fun lastPaid(book: com.lifora.app.data.RateBook, st: State, g: ExpenseGroup): Paid =
+    priced(book, st.settings.currency, g.expenses.withIndex().maxWithOrNull(compareBy({ it.value.date }, { it.index }))?.value?.takeIf { it.kind == "expense" }?.let { x -> x.foreign?.takeIf { it.holds(x.amount) }?.code }, 0.0, Dates.today())
+
 /** Full form for one group expense or payment, with exact amounts per person. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start: GroupExpense?, onClose: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.money
+    val main = state.settings.money
     val scope = rememberCoroutineScope()
     val ids = group.members.map { it.id }
-    var x by remember { mutableStateOf(expense ?: start ?: GroupExpense(Ids.uid(), Dates.today(), "", 0.0, Ledger.ME, "expense", among = ids)) }
+    var x by remember { mutableStateOf(expense ?: (start ?: GroupExpense(Ids.uid(), Dates.today(), "", 0.0, Ledger.ME, "expense", among = ids)).let { if (it.amount == 0.0 && it.foreign == null) it.copy(foreign = lastPaid(app.session.rates, state, group).foreign) else it }) }
     var exact by remember { mutableStateOf(!expense?.shares.isNullOrEmpty()) }
     val among = if (!x.among.isNullOrEmpty()) x.among!! else ids
-    val shares = x.shares ?: emptyMap()
+    // the parts are typed in the currency of the expense; what they are in the main one is worked out when it is saved
+    val paid = Paid(x.amount, x.foreign)
+    val cur = paid.foreign?.let { MoneyStyle.of(it.code) } ?: main
+    val shares = (if (paid.foreign == null) x.shares else x.parts ?: x.shares?.let { Foreigns.split(it, paid.typed, cur.code) }) ?: emptyMap()
+    fun parts(p: Map<String, Double>?) { x = if (paid.foreign == null) x.copy(shares = p, parts = null) else x.copy(parts = p, shares = p) }
     val assigned = cur.round(shares.values.sum())
-    val left = cur.round(x.amount - assigned)
+    val left = cur.round(paid.typed - assigned)
     val settle = x.kind == "settle"
     val ok = x.amount > 0 && (if (settle) !x.to.isNullOrEmpty() && x.to != x.paidBy else if (exact) Math.abs(left) < 0.0005 && assigned > 0 else among.isNotEmpty())
-    val each = if (!exact && among.isNotEmpty()) Ledger.expenseShares(x.copy(shares = null, among = among), ids) else emptyMap()
+    val each = if (!exact && among.isNotEmpty()) Ledger.expenseShares(x.copy(amount = paid.typed, shares = null, among = among), ids) else emptyMap()
     val title = if (expense != null) (if (settle) "Edit payment" else "Edit expense") else if (settle) "Record a payment" else "Add to ${group.name}"
     AddSheet(title, onClose, onSave = {
         if (!ok) return@AddSheet
-        val out = if (settle) GroupExpense(x.id, x.date, x.title.trim().ifEmpty { "Payment" }, x.amount, x.paidBy, "settle", to = x.to)
+        val out = if (settle) GroupExpense(x.id, x.date, x.title.trim().ifEmpty { "Payment" }, x.amount, x.paidBy, "settle", to = x.to, foreign = paid.foreign)
         else GroupExpense(x.id, x.date, x.title.trim().ifEmpty { "Expense" }, x.amount, x.paidBy, "expense",
             among = if (exact) null else if (among.size == ids.size) null else among,
-            shares = if (exact) shares.filterValues { it > 0 } else null, categoryId = x.categoryId)
+            shares = if (!exact) null else shares.filterValues { it > 0 }.let { if (paid.foreign == null) it else Foreigns.split(it, x.amount, main.code) }, categoryId = x.categoryId,
+            foreign = paid.foreign, parts = if (exact && paid.foreign != null) shares.filterValues { it > 0 } else null)
         app.update { st ->
             st.copy(groups = st.groups.map { gg ->
                 if (gg.id != group.id) gg
@@ -184,7 +198,7 @@ internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start
             x = if (s) x.copy(kind = "settle", to = ids.firstOrNull { it != x.paidBy }) else x.copy(kind = "expense", to = null)
         })
         if (!settle) LTextField(x.title, { x = x.copy(title = it) }, label = "What", placeholder = "e.g. Dinner, petrol, room")
-        AmountField(if (x.amount == 0.0) null else x.amount, { x = x.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur)
+        MoneyField(paid, { x = x.copy(amount = it.amount, foreign = it.foreign) }, x.date, label = "Amount") { x = x.copy(parts = shares.ifEmpty { null }.takeIf { _ -> it != null }, shares = shares.ifEmpty { null }) }
         if (!settle && state.categories.isNotEmpty()) CategoryField(state, x.categoryId, { x = x.copy(categoryId = it) }, emptyLabel = usualCategory(state, group))
         DateField(x.date, { v -> if (v != null) x = x.copy(date = v) }, label = "Date", max = Dates.today())
         if (ids.size > 1) {
@@ -195,14 +209,14 @@ internal fun GroupExpenseForm(group: ExpenseGroup, expense: GroupExpense?, start
             } else {
                 Segmented(listOf(false to "Split equally", true to "Exact amounts"), exact, { e ->
                     exact = e
-                    x = if (e) x.copy(shares = each) else x.copy(shares = null)
+                    parts(if (e) each else null)
                 })
                 if (exact) Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                    for (m in group.members) AmountField(shares[m.id]?.takeIf { it != 0.0 }, { v -> x = x.copy(shares = shares + (m.id to (v ?: 0.0))) }, label = "${memberName(group, m.id)}'s part", currency = cur)
+                    for (m in group.members) AmountField(shares[m.id]?.takeIf { it != 0.0 }, { v -> parts(shares + (m.id to (v ?: 0.0))) }, label = "${memberName(group, m.id)}'s part", currency = cur)
                     Hint(
-                        if (x.amount == 0.0) "Enter the total amount first." else if (Math.abs(left) < 0.0005) "Parts add up to the total."
+                        if (paid.typed == 0.0) "Enter the total amount first." else if (Math.abs(left) < 0.0005) "Parts add up to the total."
                         else if (left > 0) "${fmtMoney(left, cur)} still to share out" else "${fmtMoney(-left, cur)} more than the total",
-                        bad = x.amount != 0.0 && Math.abs(left) >= 0.0005,
+                        bad = paid.typed != 0.0 && Math.abs(left) >= 0.0005,
                     )
                 } else Field("Split between") {
                     ChipRow { for (m in group.members) {

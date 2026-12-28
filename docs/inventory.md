@@ -1010,6 +1010,7 @@ Order of sections on the page (top → bottom):
 
 ### 8.4 Money and reminders
 - (Android since 3.1.0: a page of its own with every currency and how amounts look, see docs/ARCHITECTURE.md "Currency".) "Currency" desc "Used for every amount" → Select INR, USD, EUR, GBP, AED, SGD, AUD, CAD, LKR, MYR → `currency` (default INR; the apps start with the currency of the person's country).
+- (Apps only, not yet released when written.) Other currencies in Money: the sign in the amount box opens the list (expense, income, received, bill, subscription, repeating expense, group expense, account balance); the line under it says the amount in the main currency, with "Correct". Lists show both amounts. Accounts in another currency, transfers with "Amount sent" and "Amount received". Another main currency: "Convert amounts", "Keep the numbers", "Cancel". See docs/ARCHITECTURE.md "Amounts in other currencies".
 - "Task reminders" desc "Days before the due date, e.g. 1 or 3, 1" → OffsetsInput → `taskReminders`.
 - "Bill reminders" desc "Days before a subscription renews, e.g. 7, 1" → OffsetsInput → `subReminders`.
 

@@ -64,7 +64,7 @@ data class Item(
 )
 
 /** source: 'task' | 'service' | 'subscription' | 'manual' | 'repeat' | 'group' */
-data class Expense(val date: String, val amount: Double, val label: String, val categoryId: String? = null, val source: String, val id: String? = null)
+data class Expense(val date: String, val amount: Double, val label: String, val categoryId: String? = null, val source: String, val id: String? = null, val foreign: com.lifora.app.model.Foreign? = null)
 
 data class Obligation(val date: String, val label: String, val amount: Double)
 
@@ -112,6 +112,7 @@ object Engine {
         var c = extra(Completion(id = uid(), dueDate = due, doneDate = doneDate))
         // a bill paid from an account takes its cost out of it
         if ((c.cost ?: 0.0) != 0.0 && c.accountId == null) c = c.copy(accountId = t.accountId)
+        if (c.foreign == null && c.cost != null && c.cost == t.amount) c = c.copy(foreign = Foreigns.again(t.foreign, t.amount))
         val r = t.recurrence
         if (r == null) {
             return t.copy(status = TaskStatus.DONE, snoozedUntil = null, history = listOf(c) + t.history)
@@ -249,7 +250,7 @@ object Engine {
             trialEnds = null,
             nextRenewal = next,
             snoozedUntil = null,
-            payments = listOf(Payment(uid(), on, s.amount, s.accountId)) + s.payments,
+            payments = listOf(Payment(uid(), on, s.amount, s.accountId, Foreigns.again(s.foreign, s.amount))) + s.payments,
         )
     }
 
@@ -500,7 +501,7 @@ object Engine {
         val out = mutableListOf<Expense>()
         for (t in st.tasks) for (c in t.history) {
             val cost = c.cost
-            if (cost != null && cost != 0.0) out += Expense(c.doneDate, cost, t.title, t.categoryId, "task")
+            if (cost != null && cost != 0.0) out += Expense(c.doneDate, cost, t.title, t.categoryId, "task", foreign = c.foreign)
         }
         for (c in st.hiddenCosts) out += Expense(c.date, c.amount, Hidden.COST_NAME, c.categoryId, "task")
         val assetById = st.assets.associateBy { it.id }
@@ -511,8 +512,8 @@ object Engine {
                 out += Expense(r.date, cost, "${s.title} · ${a?.name ?: ""}", a?.categoryId, "service")
             }
         }
-        for (s in st.subscriptions) for (p in s.payments) out += Expense(p.date, p.amount, s.name, s.categoryId, "subscription")
-        for (m in st.manualExpenses) out += Expense(m.date, m.amount, m.note?.takeIf { it.isNotEmpty() } ?: "Expense", m.categoryId, if (m.repeatId.isNullOrEmpty()) "manual" else "repeat", m.id)
+        for (s in st.subscriptions) for (p in s.payments) out += Expense(p.date, p.amount, s.name, s.categoryId, "subscription", foreign = p.foreign)
+        for (m in st.manualExpenses) out += Expense(m.date, m.amount, m.note?.takeIf { it.isNotEmpty() } ?: "Expense", m.categoryId, if (m.repeatId.isNullOrEmpty()) "manual" else "repeat", m.id, m.foreign)
         // your own share of shared-group spending (trips), when the group counts it
         for (g in st.groups) {
             if (!g.countMyShare) continue

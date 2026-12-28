@@ -47,7 +47,8 @@ object NetWorth {
         for (a in st.accounts) {
             if (a.archived == true) continue
             val stale = Dates.diffDays(changed.getValue(a.id), ref) > STALE_DAYS
-            val bal = Accounts.balance(a, moved)
+            // no rate yet for its currency: it waits, and the page says so
+            val bal = Accounts.worth(st, a, moved) ?: continue
             if (a.liability) { loans += bal; rows += NetRow(a.id, a.name, bal, "owe", stale, Ref("account", a.id)) }
             else { accounts += bal; rows += NetRow(a.id, a.name, bal, "own", stale, Ref("account", a.id)) }
         }

@@ -25,7 +25,7 @@ object Hidden {
             notifications = st.notifications.filter { !(it.ref.kind == "task" && it.ref.id in ids) },
             // the time spent stays in the totals, the name does not
             focusSessions = st.focusSessions.map { f: FocusSession -> if (f.taskId in ids) f.copy(taskId = null, title = "Focus") else f },
-            hiddenCosts = hidden.flatMap { t -> t.history.mapNotNull { c -> c.cost?.takeIf { it != 0.0 }?.let { HiddenCost(c.id, c.doneDate, it, t.categoryId, c.accountId) } } },
+            hiddenCosts = hidden.flatMap { t -> t.history.mapNotNull { c -> c.cost?.takeIf { it != 0.0 }?.let { HiddenCost(c.id, c.doneDate, it, t.categoryId, c.accountId, c.foreign) } } },
         )
     }
 }
