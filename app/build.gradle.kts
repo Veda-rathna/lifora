@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 32
-        versionName = "3.14.0"
+        versionCode = 33
+        versionName = "3.14.1"
         // only the APK of the releases on GitHub installs new versions of itself (docs/UPDATES.md)
         buildConfigField("boolean", "SELF_UPDATE", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

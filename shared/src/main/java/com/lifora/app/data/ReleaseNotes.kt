@@ -39,6 +39,16 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        // only out as a test version (docs/UPDATES.md): the next official release takes these over under its own number
+        ReleaseNote("2026-12-28", "3.14.1", "1.12.1", "1.9.1", listOf(
+            NewThing("Only the pages you use", "Settings > What you use puts the others under \"Not used yet\". Nothing is deleted, and opening one brings it back."),
+            NewThing("Money in fewer pages", "Overview has one line for each page. Subscriptions are in Bills, net worth in Accounts, groups in Owed and shared."),
+            NewThing("All tasks in one list", "Waiting and Someday are headings in To do."),
+            NewThing("The search finds pages too", "Type what you want to do, such as \"dark\" or \"fuel\"."),
+            NewThing("Shorter forms and menus", "What is rarely needed is under More details and More actions."),
+            NewThing("Vehicles and home", "The new name of Assets."),
+            NewThing("Erase all data also clears notifications", "Reminders that were showing and the focus timer go away with the data."),
+        )),
         ReleaseNote("2026-12-26", "3.14.0", "1.12.0", "1.9.0", listOf(
             NewThing("Nothing typed gets lost", "A form with something in it asks before it closes, and says what is missing while Save is off."),
             NewThing("Undo after every delete", "Press Undo in the message at the bottom, and only what you deleted comes back."),
