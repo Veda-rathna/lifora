@@ -28,7 +28,7 @@ Never delete Lifora to refresh it: that deletes data which is not in Google Driv
 
 Apple gives a free account 10 app names a week; Lifora takes one or two (the app and its widgets).
 
-These steps follow iLoader's own instructions and code (version 2.4.8). They have not been tried with Lifora on a real iPhone yet.
+Lifora has been installed with iLoader on three real devices. The steps follow iLoader's own instructions and code (version 2.4.8).
 
 ## Google Drive
 

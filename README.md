@@ -188,7 +188,7 @@ The iPhone app is an early version. Apple lets you install it from a computer wi
 5. On the iPhone, trust your Apple account and turn on Developer Mode. [Where to find both](docs/IPHONE.md#install-it-with-iloader)
 
 With a free Apple account the app works for 7 days. Do steps 2 to 4 again before they are over, and your data stays. Never delete Lifora to refresh it.
-The app has been tested on Apple's simulator, not on a real iPhone yet, and neither have these steps.
+The app has been installed this way on three real devices.
 
 ## Questions
 
