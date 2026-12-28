@@ -98,7 +98,7 @@ class UpdaterTest {
             Updates.ask(ctx, Updates.found!!).let { assertTrue("one box for both", "backup" in it.body && "Allow from this source" in it.body); assertEquals("Continue", it.ok) }
             Updates.setTests(prefs, false); assertNull(Updates.found); assertTrue(!Updates.asking)
             until { Updates.newest }; assertNull(Updates.found)
-        } finally { Updates.setTests(prefs, false); Updates.releases = { Releases(Updater.feed) }; server.shutdown() }
+        } finally { Updates.asks = false; Updates.setTests(prefs, false); Updates.releases = { Releases(Updater.feed) }; server.shutdown() }
     }
 
     @Test fun `hands Android the file and hears its answer`() = runBlocking {
