@@ -3,14 +3,16 @@ package com.lifora.app.ui.add
 import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ShoppingCart
 import com.lifora.app.platform.IS_COMPUTER
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,6 +54,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.lifora.app.domain.Use
+import com.lifora.app.domain.Uses
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.GlassDialog
 import com.lifora.app.ui.components.GlassIconButton
@@ -63,37 +67,43 @@ import com.lifora.app.ui.components.WIDE_DP
 import com.lifora.app.ui.components.swell
 import com.lifora.app.ui.components.typeAtOnce
 import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.voice.VoiceButton
 
-private class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector)
+/** [use] is the page it goes to, when that is one the person can do without: then it is offered only to who uses that page. The search has them all. */
+internal class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector, val use: Use? = null)
 
 private val EXPENSE = AddItem(AddKind.EXPENSE, "Expense", "Groceries, fuel, shopping", Icons.Outlined.ShoppingCart)
-private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, school fees", Icons.Outlined.Receipt)
-private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, rent, business", Icons.Outlined.Payments)
+private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, subscriptions", Icons.Outlined.Receipt)
+private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, business, gifts, refunds", Icons.Outlined.Payments, Use.INCOME)
 private val RECEIVED = AddItem(AddKind.RECEIVED, "Received money", "One-time money from anyone", Icons.Outlined.CardGiftcard)
 private val SUB = AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions)
 
-/** What is added most often first; the ways to bring in many things at once last. */
-private val ITEMS = listOf(
-    AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox), EXPENSE, BILL, INCOME, RECEIVED, SUB,
-    AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.LocalFireDepartment),
-    AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag),
-    AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew),
-    AddItem(AddKind.ASSET, "Asset", "Service by km or date", Icons.Outlined.Inventory2),
-    AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
-    AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
+/** What is added most often first. No more than eight: a kind of one of them is a choice inside its form ([MoneyKinds.kt]). */
+internal val ITEMS = listOf(
+    AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox), EXPENSE, BILL, INCOME,
+    AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.CheckCircle, Use.HABITS),
+    AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag, Use.GOALS),
+    AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew, Use.RENEWALS),
+    AddItem(AddKind.ASSET, "Vehicle or home item", "Bike, car, AC, purifier", Icons.Outlined.Inventory2, Use.ASSETS),
 )
 
 /** The Money overview's "+": what moves money, each one tap away. */
-private val MONEY_ITEMS = listOf(
-    EXPENSE, BILL, INCOME, RECEIVED, SUB,
-    AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz),
-    AddItem(AddKind.BUDGET, "Budget", "A limit for a week or month", Icons.Outlined.DonutLarge),
-    AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance),
+internal val MONEY_ITEMS = listOf(
+    EXPENSE, BILL, INCOME,
+    AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz, Use.ACCOUNTS),
+    AddItem(AddKind.BUDGET, "Budget", "A limit for a week or month", Icons.Outlined.DonutLarge, Use.BUDGETS),
+    AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance, Use.ACCOUNTS),
+)
+
+/** Not in the menu, but found by the search: they stand inside Bill, Income, New task and Tasks. */
+internal val INSIDE = listOf(
+    RECEIVED, SUB, AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
+    AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
 )
 
 /**
@@ -129,24 +139,28 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
             }
             // one tile per row on very small screens and with large text, so no name breaks inside a word
             val cfg = screen()
-            for (pair in (if (money) MONEY_ITEMS else ITEMS).chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (it in pair) AddTile(it, Modifier.weight(1f)) { onPick(it.kind) }
+            val settings = appState().settings
+            for (pair in (if (money) MONEY_ITEMS else ITEMS).filter { it.use == null || Uses.used(settings, it.use) }.chunked(if (cfg.fontScale > 1.2f || cfg.screenWidthDp < 340) 1 else 2)) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (it in pair) AddTile(it, Modifier.weight(1f).fillMaxHeight()) { onPick(it.kind) }
             }
         }
         Spacer(Modifier.navigationBarsPadding().height(Space.sm))
     }
 }
 
-/** One thing to add: icon and name on a glass tile. What it is for is read out by TalkBack. */
+/** One thing to add: icon, name and what it is for, on a glass tile. */
 @Composable
 private fun AddTile(item: AddItem, modifier: Modifier, onClick: () -> Unit) {
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        modifier.swell(press, .03f).heightIn(min = if (IS_COMPUTER) 46.dp else 60.dp).glass(Lc, Corners.Pill, Lc.field)
-            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = item.sub, onClick = onClick).padding(horizontal = 14.dp, vertical = if (IS_COMPUTER) 6.dp else 10.dp),
+        modifier.swell(press, .03f).heightIn(min = if (IS_COMPUTER) 52.dp else 64.dp).glass(Lc, Corners.Box, Lc.field)
+            .clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = if (IS_COMPUTER) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         Icon(item.icon, null, Modifier.size(22.dp), tint = Lc.ink)
-        Text(item.title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(item.title, style = MaterialTheme.typography.labelLarge)
+            Text(item.sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
     }
 }

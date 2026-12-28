@@ -49,8 +49,8 @@ class SetupTest {
         assertFalse(begin(ctx, again)); assertTrue(Setup.waiting); assertEquals(Accent.TEAL, Appearance.accent)
         Shot(state = null, ctx = ctx, session = again, menu = false).use { s ->
             assertTrue(s.sees("Make Lifora yours")); assertEquals("what was picked stays", Accent.TEAL, Appearance.accent)
-            s.press("Open Lifora"); s.save("setup-3-guide")
-            assertTrue(s.sees("Welcome to Lifora")); assertTrue("the names in the menu show", s.onUi { SideMenu.open })
+            s.press("Open Lifora"); s.save("setup-3-use")
+            assertTrue(s.sees("What do you use?")); assertTrue("the names in the menu show", s.onUi { SideMenu.open })
         }
         assertFalse(begin(ctx, onUi { Session(ctx) })); assertFalse("asked once", Setup.waiting)
         assertEquals(listOf(Look.FLAT, Shade.LIGHT), listOf(Appearance.look, Appearance.shade))
@@ -76,7 +76,7 @@ class SetupTest {
         Shot(state = null, ctx = ctx, session = session, menu = false).use { s ->
             assertTrue(s.sees("the look you had before")); s.save("setup-2-look-from-backup")
             assertEquals(listOf(Look.GLASS, Accent.TEAL), listOf(Appearance.look, Appearance.accent))
-            s.press("Open Lifora"); assertFalse(s.sees("Welcome to Lifora")); assertTrue(s.onUi { s.app.state.tasks.isNotEmpty() })
+            s.press("Open Lifora"); assertFalse(s.sees("What do you use?")); assertTrue(s.onUi { s.app.state.tasks.isNotEmpty() })
         }
     }
 

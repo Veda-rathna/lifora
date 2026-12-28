@@ -45,7 +45,7 @@ class TaskAsk(val task: Task, val what: What) { enum class What { EDIT, DETAILS,
 
 /**
  * The "..." of a task, the same on every page: Tasks, Home, the summary and the hidden ones. [steps] opens and closes the steps of the row, null where a
- * row has none. A new action of a task goes in here. An unsorted task ([tab] Inbox) starts with what sorts it.
+ * row has none. A new action of a task goes in here; only what is needed often stands in the first five, all else is [MoreItem.rest]. An unsorted task ([tab] Inbox) starts with what sorts it.
  */
 @Composable
 internal fun TaskMenu(t: Task, tab: String = Inbox.TAB_ACTIVE, stepsOpen: Boolean = false, steps: (() -> Unit)? = null) {
@@ -60,19 +60,19 @@ internal fun TaskMenu(t: Task, tab: String = Inbox.TAB_ACTIVE, stepsOpen: Boolea
         MoreItem("Today", Icons.Outlined.Today, { putOff(app, t.id, Dates.today()) }, hidden = !inbox),
         MoreItem("Tomorrow", Icons.Outlined.Event, { putOff(app, t.id, tomorrow) }, hidden = !active || due == tomorrow),
         MoreItem("Pick date", Icons.Outlined.CalendarMonth, { ask(TaskAsk.What.DATE) }, hidden = !active),
-        MoreItem("Someday", Icons.Outlined.Bedtime, { change("Moved to Someday") { Inbox.sortToSomeday(it) } }, hidden = !inbox),
-        MoreItem("Set area", Icons.Outlined.Category, { ask(TaskAsk.What.AREA) }, hidden = !inbox),
-        MoreItem("Done sorting", Icons.Outlined.Check, { change("Sorted") { Inbox.doneSorting(it) } }, hidden = !inbox || t.areaId.isNullOrEmpty()),
+        MoreItem("Someday", Icons.Outlined.Bedtime, { change("Moved to Someday") { Inbox.sortToSomeday(it) } }, hidden = !inbox, rest = true),
+        MoreItem("Set area", Icons.Outlined.Category, { ask(TaskAsk.What.AREA) }, hidden = !inbox, rest = true),
+        MoreItem("Done sorting", Icons.Outlined.Check, { change("Sorted") { Inbox.doneSorting(it) } }, hidden = !inbox || t.areaId.isNullOrEmpty(), rest = true),
         MoreItem("Bring back", Icons.Outlined.Undo, { change("Back on your lists") { Inbox.bringBack(it) } }, hidden = tab != Inbox.TAB_SOMEDAY),
         MoreItem("Reopen", Icons.Outlined.Undo, { reopen(app, t.id) }, hidden = t.status != TaskStatus.DONE),
         MoreItem("Restore", Icons.Outlined.Undo, { change("Restored") { it.copy(status = TaskStatus.ACTIVE) } }, hidden = t.status != TaskStatus.ARCHIVED),
         MoreItem("Edit", Icons.Outlined.Edit, { ask(TaskAsk.What.EDIT) }),
-        MoreItem("Done with details", Icons.Outlined.TaskAlt, { app.whenFree(t) { ask(TaskAsk.What.DETAILS) } }, hidden = !active),
-        MoreItem(if (stepsOpen) "Hide steps" else "Show steps", Icons.Outlined.Checklist, { steps?.invoke() }, hidden = steps == null || Steps.stepProgress(t).total == 0),
+        MoreItem("Done with details", Icons.Outlined.TaskAlt, { app.whenFree(t) { ask(TaskAsk.What.DETAILS) } }, hidden = !active, rest = true),
+        MoreItem(if (stepsOpen) "Hide steps" else "Show steps", Icons.Outlined.Checklist, { steps?.invoke() }, hidden = steps == null || Steps.stepProgress(t).total == 0, rest = true),
         MoreItem("Skip to next", Icons.Outlined.SkipNext, { app.skipTask(t.id) }, hidden = !(active && t.recurrence != null)),
-        MoreItem(if (t.waiting != null) "No longer waiting" else "Waiting for\u2026", Icons.Outlined.Schedule, { if (t.waiting != null) notWaiting(app, t) else ask(TaskAsk.What.WAIT) }, hidden = inbox || !canWait(t)),
-        MoreItem("Archive", Icons.Outlined.Inventory2, { change("Archived") { it.copy(status = TaskStatus.ARCHIVED) } }, hidden = inbox || t.status == TaskStatus.ARCHIVED),
-        (t.hidden == true).let { was -> MoreItem(if (was) "Show again" else "Hide", if (was) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, { app.hideTask(t, !was) }) },
+        MoreItem(if (t.waiting != null) "No longer waiting" else "Waiting for\u2026", Icons.Outlined.Schedule, { if (t.waiting != null) notWaiting(app, t) else ask(TaskAsk.What.WAIT) }, hidden = inbox || !canWait(t), rest = true),
+        MoreItem("Archive", Icons.Outlined.Inventory2, { change("Archived") { it.copy(status = TaskStatus.ARCHIVED) } }, hidden = inbox || t.status == TaskStatus.ARCHIVED, rest = true),
+        (t.hidden == true).let { was -> MoreItem(if (was) "Show again" else "Hide", if (was) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, { app.hideTask(t, !was) }, rest = true) },
         MoreItem("Delete", Icons.Outlined.Delete, {
             app.scope.launch { if (app.ask("Delete this task?", ok = "Delete", danger = true)) app.deleteTask(t.id) }
         }, danger = true),

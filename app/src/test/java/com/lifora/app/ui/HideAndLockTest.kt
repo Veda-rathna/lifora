@@ -55,6 +55,7 @@ class HideAndLockTest {
     private fun seen(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     private fun menu(of: String, item: String) {
         rule.onAllNodes(hasContentDescription("More actions for $of")).onFirst().performClick(); rule.waitForIdle()
+        if (!seen(item)) { rule.onNode(hasText("More actions")).performClick(); rule.waitForIdle() }
         rule.onNode(hasText(item)).performClick(); rule.waitForIdle()
     }
 

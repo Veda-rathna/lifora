@@ -9,16 +9,12 @@ import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.pageColumns
 import com.lifora.app.platform.screen
 import com.lifora.app.domain.money
-import com.lifora.app.domain.MoneyStyle
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
@@ -100,18 +96,17 @@ internal fun LazyListScope.reviewItems(state: State, app: AppController, from: S
     }
     if (nothingYet) item("rv-none") { Text("Nothing recorded this week.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
     else item("rv-stats") {
-        StatPanel(listOf(
+        // on time, habits and focus are on Insights
+        StatPanel(listOfNotNull(
             StatItem("Done", "${r.done} of ${r.planned}", "${JsCompat.round(r.rate * 100)}%" + if (r.prevRate != 0.0) ", last week ${JsCompat.round(r.prevRate * 100)}%" else "", if (delta < 0 && r.prevRate != 0.0) Lc.bad else Color.Unspecified),
-            StatItem("Done on time", "${r.onTime} of ${r.done}", if (r.skipped > 0) "${r.skipped} skipped" else null),
-            StatItem("Focus time", Focus.fmtDuration(r.focusMin), "${r.sessions} session${if (r.sessions == 1) "" else "s"}"),
-            StatItem("Habits", "${if (r.habits.planned > 0) JsCompat.round(r.habits.done.toDouble() / r.habits.planned * 100) else 0}%", "${r.habits.done} of ${r.habits.planned} check-ins"),
+            if (r.spent != 0.0 || r.prevSpent != 0.0) StatItem("Spent", fmtMoney(r.spent, cur), if (r.prevSpent != 0.0) "${signedPercent(JsCompat.round((r.spent - r.prevSpent) / r.prevSpent * 100).toInt())} vs last week" else null) else null,
         ))
     }
 
-    val showTime = r.byCategory.isNotEmpty() || r.spent != 0.0 || r.prevSpent != 0.0
+    val showTime = r.byCategory.isNotEmpty()
     if (showTime || r.missed.isNotEmpty()) item("rv-cols") {
         val two = (if (IS_COMPUTER) pageColumns() > 1 else screen().screenWidthDp >= 820) && showTime && r.missed.isNotEmpty()
-        val time: @Composable () -> Unit = { if (showTime) TimeCard(r, cur) }
+        val time: @Composable () -> Unit = { if (showTime) TimeCard(r) }
         val missed: @Composable () -> Unit = {
             if (r.missed.isNotEmpty()) MissedList(r, ref, ::move, ::someday, ::done, { id, title -> setPicking(id to title) }, app)
         }
@@ -171,12 +166,11 @@ internal fun PickNewDate(app: AppController, task: Pair<String, String>, onClose
 }
 
 @Composable
-private fun TimeCard(r: Review.ReviewData, cur: MoneyStyle) {
+private fun TimeCard(r: Review.ReviewData) {
     val maxCat = max(1, r.byCategory.maxOfOrNull { it.focusMin + it.taskMin } ?: 1)
     LCard(Modifier.fillMaxWidth()) {
         CardTitle("Time by category")
-        if (r.byCategory.isEmpty()) Text("Finish timed tasks or use the focus timer to see your time here.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted, modifier = Modifier.padding(top = Space.xs))
-        else Column(Modifier.padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Column(Modifier.padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             for (c in r.byCategory) {
                 val col = com.lifora.app.ui.components.parseHexColor(c.color)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -188,15 +182,6 @@ private fun TimeCard(r: Review.ReviewData, cur: MoneyStyle) {
                     ProgressBar((c.focusMin + c.taskMin).toFloat() / maxCat, col)
                 }
             }
-        }
-        Box(Modifier.padding(top = Space.md).fillMaxWidth().height(1.dp).background(Lc.line))
-        FlowRow(Modifier.padding(top = Space.md), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.Bottom) {
-            Text("Spent this week", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            Text(fmtMoney(r.spent, cur), style = MaterialTheme.typography.titleSmall)
-            if (r.prevSpent != 0.0) Text(
-                "${signedPercent(JsCompat.round((r.spent - r.prevSpent) / r.prevSpent * 100).toInt())} vs last week",
-                style = MaterialTheme.typography.bodySmall, color = Lc.muted,
-            )
         }
     }
 }

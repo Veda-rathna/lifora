@@ -1,6 +1,10 @@
 package com.lifora.app.ui.money
 
-import androidx.compose.material.icons.outlined.Check
+import com.lifora.app.ui.theme.Space
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.BarChart
+import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.components.hasRoom
 import com.lifora.app.ui.components.cardRows
 import androidx.compose.foundation.layout.size
@@ -11,37 +15,28 @@ import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material.icons.outlined.CardGiftcard
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Store
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Icon
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
-import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Range
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
 import com.lifora.app.model.ReceivedMoney
 import com.lifora.app.model.State
-import com.lifora.app.model.SubStatus
-import com.lifora.app.model.Subscription
 import com.lifora.app.ui.components.ListRow
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import com.lifora.app.ui.shell.LocalApp
-import com.lifora.app.ui.shell.paySub
 import com.lifora.app.ui.shell.receiveIncome
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
@@ -49,13 +44,15 @@ import com.lifora.app.ui.theme.Lc
 // ---------- Expenses (5.4) ----------
 
 internal fun LazyListScope.expensesItems(
-    state: State, range: Range, onEdit: (ManualExpense) -> Unit, onAdd: () -> Unit, openGroup: (String) -> Unit, columns: Int = 1,
+    state: State, range: Range, onEdit: (ManualExpense) -> Unit, onAdd: () -> Unit, openGroup: (String) -> Unit, columns: Int = 1, onReport: (() -> Unit)? = null,
 ) {
+    val report: LazyListScope.() -> Unit = { if (onReport != null) item("exp-report") { ListRow("Month report", meta = "This month beside the last one", onClick = onReport, leading = { Icon(Icons.Outlined.BarChart, null, Modifier.size(20.dp), tint = Lc.muted) }, trailing = { Icon(Icons.Outlined.ChevronRight, null, Modifier.padding(end = Space.sm), tint = Lc.muted) }) } }
     val spent = Finance.spentIn(state, range)
-    if (spent.isEmpty()) { item("exp-empty") { TipEmpty("money-expenses", onAdd) }; return }
+    if (spent.isEmpty()) { item("exp-empty") { TipEmpty("money-expenses", onAdd) }; report(); return }
     item("exp-head") {
         StatPanel(listOf(StatItem("Spent in period", fm(spent.sumOf { it.amount }, state)), StatItem("Entries", "${spent.size}")))
     }
+    report()
     spentDonut(state, range)?.let { (_, chart) -> item("exp-donut") { chart() } }
     // looked up once for the list, not in every row that scrolls in
     val categories = state.categories.associateBy { it.id }; val byHand = state.manualExpenses.associateBy { it.id }
@@ -89,7 +86,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
             val month = Finance.incomeIn(state, Finance.periodRange("month", ref)).sumOf { it.amount }
             val items = listOfNotNull(
                 if (monthly != 0.0) StatItem("Regular / month", fm(monthly, state)) else null,
-                if (month != 0.0) StatItem("Received this month", fm(month, state)) else null,
+                if (month != 0.0) StatItem("Paid this month", fm(month, state)) else null,
                 expected.firstOrNull()?.let { StatItem("Next payday", Dates.nice(it.date)) },
             ).take(2)
             if (items.isNotEmpty()) StatPanel(items)
@@ -119,7 +116,7 @@ internal fun LazyListScope.incomeItems(state: State, ref: String, range: Range, 
     }
     if (!hasRoom(columns)) incomeDonut(state, ref)?.let { (_, chart) -> item("inc-donut") { chart() } }
     if (earned.isNotEmpty()) {
-        item("inc-hist-title") { SectionHeader("Received ${Dates.nice(range.from)} \u2013 ${Dates.nice(range.to)}") }
+        item("inc-hist-title") { SectionHeader("Paid to you, ${Dates.nice(range.from)} \u2013 ${Dates.nice(range.to)}") }
         cardRows(earned, columns, { "r" + it.id }) { e -> ListRow(e.name, meta = Dates.nice(e.date, true), amount = fm(e.amount, state)) }
     }
     if (hasRoom(columns) && state.incomes.isNotEmpty()) item("inc-room") { IncomeRoom(state, ref, columns) }
@@ -142,7 +139,9 @@ internal fun receivedTitle(r: ReceivedMoney): String {
 
 internal fun LazyListScope.receivedItems(state: State, range: Range, onEdit: (ReceivedMoney) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
     val got = Finance.receivedIn(state, range)
-    if (got.isEmpty()) { item("rec-empty") { TipEmpty("money-received", onAdd) }; return }
+    if (state.received.isEmpty()) { item("rec-empty") { TipEmpty("money-received", onAdd) }; return }
+    item("rec-note") { Note("Gifts, refunds and cashback. It is not counted as income." + if (got.isEmpty()) " Nothing in this period." else "") }
+    if (got.isEmpty()) return
     item("rec-head") {
         StatPanel(listOf(StatItem("Received in period", fm(got.sumOf { it.amount }, state)), StatItem("All time", fm(state.received.sumOf { it.amount }, state))))
     }
@@ -156,63 +155,4 @@ internal fun LazyListScope.receivedItems(state: State, range: Range, onEdit: (Re
     }
 }
 
-// ---------- Subscriptions (5.7) ----------
 
-internal fun LazyListScope.subsItems(state: State, ref: String, onEdit: (Subscription) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
-    val subs = state.subscriptions.filter { !it.isExpense }.sortedBy { Engine.subDue(it) ?: "9999" }
-    if (subs.isEmpty()) { item("sub-empty") { TipEmpty("money-subscriptions", onAdd) }; return }
-    val live = subs.filter { it.status == SubStatus.ACTIVE || it.status == SubStatus.TRIAL }
-    val monthly = live.sumOf { Engine.monthlyEquivalent(it) }
-    val trials = subs.count { it.status == SubStatus.TRIAL }
-    item("sub-head") {
-        val items = listOfNotNull(
-            if (monthly != 0.0) StatItem("Per month", fm(Math.round(monthly).toDouble(), state), "${live.size} active" + if (trials > 0) ", $trials ${if (trials == 1) "trial" else "trials"}" else "") else null,
-            if (monthly != 0.0) StatItem("Per year", fm(Math.round(monthly * 12).toDouble(), state)) else null,
-            if (trials > 0 && monthly == 0.0) StatItem("Trials", "$trials", "running") else null,
-        )
-        if (items.isNotEmpty()) StatPanel(items)
-    }
-    val weekEnd = Dates.addDays(ref, 7)
-    val anyCheck = subs.any { payable(it, weekEnd) }
-    cardRows(subs, columns, { it.id }) { s -> SubRow(s, state, ref, weekEnd, anyCheck, onEdit) }
-    if (hasRoom(columns)) item("sub-room") { BillsRoom(state, ref, columns, state.copy(tasks = emptyList(), manualExpenses = emptyList(), subscriptions = subs), subsDonut(state)) }
-    else subsDonut(state)?.let { (_, chart) -> item("sub-donut") { chart() } }
-}
-
-/** The circle stands beside a subscription only when it is due within a week and does not pay itself, as on the page of the bills. */
-internal fun payable(s: Subscription, weekEnd: String) = s.status == SubStatus.ACTIVE && s.autopay != true && s.nextRenewal <= weekEnd
-
-@Composable
-private fun SubRow(s: Subscription, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEdit: (Subscription) -> Unit) {
-    val app = LocalApp.current
-    val st = Engine.subStatus(s, ref)
-    val due = Engine.subDue(s)
-    val cycle = cycleText("every ${Dates.unitLabel(s.cycleEvery, s.cycleUnit)}")
-    val meta = when (s.status) {
-        SubStatus.CANCELLED -> "Cancelled ${Dates.nice(s.cancelledAt)}"
-        SubStatus.PAUSED -> "Paused \u00B7 $cycle"
-        else -> {
-            val time = due?.let { if (s.status == SubStatus.TRIAL) "Trial ends ${Dates.nice(it)}" else dueText(it, ref, "Renews") }
-            // the cycle only where it fits: a short date and not the usual monthly one
-            listOfNotNull(time, cycle.takeIf { time == null || (it != "Monthly" && time.length <= 13) }).joinToString(" \u00B7 ")
-        }
-    }
-    val live = s.status == SubStatus.ACTIVE || s.status == SubStatus.TRIAL
-    ListRow(
-        s.name, meta = meta, metaColor = if (live && st == "overdue") Lc.bad else if (s.status == SubStatus.TRIAL || (live && st != "ok")) Lc.warn else Lc.muted,
-        onClick = { onEdit(s) }, amount = fm(s.amount, state), done = "pay:${s.id}" in app.finishing,
-        trailing = {
-            if (payable(s, weekEnd)) RowCheck("Mark ${s.name} paid", "pay:${s.id}" in app.finishing) { app.paySub(s.id, "pay:${s.id}") }
-            else if (keepGap) CheckGap()
-            MoreMenu("More for ${s.name}", listOf(
-                MoreItem("Edit", Icons.Outlined.Edit, { onEdit(s) }),
-                // paid before its time: no circle, but still possible
-                MoreItem("Mark paid", Icons.Outlined.Check, { app.paySub(s.id, "pay:${s.id}") }, hidden = s.status != SubStatus.ACTIVE || payable(s, weekEnd)),
-                MoreItem("Mark cancelled", Icons.Outlined.Close, {
-                    app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) it.copy(status = SubStatus.CANCELLED, cancelledAt = ref) else it }) }
-                    app.toast("Marked cancelled") { app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == s.id) s else it }) } }
-                }, danger = true, hidden = s.status == SubStatus.CANCELLED),
-            ))
-        },
-    )
-}

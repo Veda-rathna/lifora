@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavHostController
 import com.lifora.app.domain.Focus
@@ -137,12 +138,24 @@ class FocusTest {
         rule.runOnIdle { assertEquals("48:00", left()) }
     }
 
+    @Test fun eraseEndsTheTimerWithoutSavingIt() {
+        open()
+        rule.runOnIdle {
+            app.focus.start(); assertTrue(app.focus.active)
+            val before = app.state.focusSessions
+            app.focus.forget()
+            assertTrue(!app.focus.active); assertEquals(before, app.state.focusSessions)
+            assertTrue(!com.lifora.app.ui.shell.FocusController(app, app.prefs).active)
+        }
+    }
+
     @Test fun aSessionCanBeDeletedFromHistory() {
         open()
         val before = app.state.focusSessions
-        rule.onNodeWithContentDescription("Focus history").performClick()
-        rule.onAllNodes(hasContentDescription("More actions for", substring = true))[0].performClick()
-        rule.onNode(hasText("Delete session")).performClick()
+        rule.onNodeWithText("History and stats").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onAllNodes(hasText(before.first().title) and hasClickAction())[0].performClick(); rule.waitForIdle()
+        // the question itself is drawn by the app's shell
+        rule.runOnIdle { val q = app.asking!!; assertEquals("Delete session", q.ok); q.answer.complete(true) }
         rule.runOnIdle { assertEquals(before.size - 1, app.state.focusSessions.size) }
     }
 }

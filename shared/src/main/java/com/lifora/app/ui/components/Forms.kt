@@ -166,13 +166,17 @@ fun LTextField(
     singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, description: String? = null,
     prefix: String? = null, suffix: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None, pill: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None, pill: Boolean = false, wraps: Boolean = false,
 ) {
     val tell = tellsForm(value)
+    // a name on a phone goes on in the next line instead of out of sight; Enter still ends it
+    val name = wraps && !IS_COMPUTER
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val typed: (String) -> Unit = if (name) ({ v -> if ('\n' in v) focus.clearFocus(); v.replace('\n', ' ').let { tell(it); onChange(it) } }) else ({ tell(it); onChange(it) })
     val box: @Composable () -> Unit = {
         InputBox(bad = error != null, pill = pill) {
             BasicTextField(
-                value, { tell(it); onChange(it) }, enabled = enabled, singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
+                value, typed, enabled = enabled, singleLine = singleLine && !name, minLines = if (singleLine) 1 else minLines,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Lc.ink), cursorBrush = SolidColor(Lc.ink),
                 keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, visualTransformation = visualTransformation,
                 modifier = Modifier.fillMaxWidth().then((description ?: label)?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier),

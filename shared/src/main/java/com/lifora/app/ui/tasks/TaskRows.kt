@@ -100,7 +100,7 @@ internal fun canWait(t: Task): Boolean = t.status == TaskStatus.ACTIVE && !((t.r
 @Composable
 internal fun TaskRow(
     t: Task, tab: String, state: State, ref: String, paused: Boolean, critReason: String?, isCrit: Boolean, areaLabel: String,
-    stepsOpen: Boolean, onToggleSteps: () -> Unit, onOpen: () -> Unit, onDone: () -> Unit,
+    stepsOpen: Boolean, onToggleSteps: () -> Unit, onOpen: () -> Unit, underHeading: Boolean = false, onDone: () -> Unit,
 ) {
     val app = LocalApp.current
     val inbox = tab == Inbox.TAB_INBOX
@@ -116,7 +116,7 @@ internal fun TaskRow(
         tab == Inbox.TAB_WAITING && w != null -> (if (!w.followUp.isNullOrEmpty()) "Follow up ${Dates.nice(w.followUp)}" else "Since ${Dates.nice(w.since)}") + " \u00b7 ${w.who.ifEmpty { "Someone" }}"
         doneOn != null -> "Done ${Dates.nice(doneOn)}"
         off != null -> "Put off until ${whenText(off, null, ref).replaceFirstChar { it.lowercase() }}"
-        t.dueDate.isNullOrEmpty() -> if (inbox || tab == Inbox.TAB_SOMEDAY) null else "No date"
+        t.dueDate.isNullOrEmpty() -> if (inbox || tab == Inbox.TAB_SOMEDAY || underHeading) null else "No date"
         overdue -> overdueText(t.dueDate, ref)
         else -> whenText(t.dueDate, t.dueTime, ref)
     }

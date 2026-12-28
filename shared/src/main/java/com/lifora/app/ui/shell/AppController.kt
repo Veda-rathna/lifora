@@ -1,6 +1,9 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.Use
+import com.lifora.app.domain.Uses
 import com.lifora.app.platform.DEVICE
+import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.prefs
 import com.lifora.app.ui.calendar.CalPrefs
 import com.lifora.app.ui.theme.Appearance
@@ -32,7 +35,7 @@ import kotlinx.coroutines.launch
 /** The main places. Home, Calendar, Tasks and Money are in the bar; the rest is reached through the [Place]s under More. */
 enum class Tab(val route: String, val label: String) {
     HOME("home", "Home"), CALENDAR("calendar", "Calendar"), TASKS("tasks", "Tasks"), MONEY("money", "Money"),
-    TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
+    TRACK("track", "Track"), ASSETS("assets", "Vehicles and home"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
 
     companion object {
         val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)
@@ -156,7 +159,14 @@ class AppController(
     val myName: String get() = (state.settings.myName ?: user.name).trim()
 
     /** Changes the data; saved on this phone at once and in Google Drive shortly after. */
-    fun update(fn: (State) -> State) = store.update(fn)
+    fun update(fn: (State) -> State) = store.update { was -> Uses.woken(was, fn(was)) }
+
+    /** The person opened a page that stood under "Not used yet": it goes back to its place. */
+    fun bringBack(u: Use) {
+        if (Uses.used(state.settings, u)) return
+        update { it.copy(settings = Uses.set(it.settings, u, true)) }
+        toast("Back in ${if (u.inMoney) "Money" else if (IS_COMPUTER) "the menu" else "More"}: ${u.label}") { update { it.copy(settings = Uses.set(it.settings, u, false)) } }
+    }
 
     /** Deletes those of [files] that nothing uses any more. Call it once the change that let go of them is saved, never from an open form. */
     fun dropFiles(files: List<com.lifora.app.model.Attachment>?) {
@@ -169,6 +179,7 @@ class AppController(
     /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. The tab that is open stays as it is and only gets the new [focus]. */
     fun go(tab: Tab, focus: String? = null) {
         if (nav == null) return leave(tab, focus)
+        Place.entries.find { it.tab == tab && it.focus == focus }?.use?.let(::bringBack)
         // never navigate to the tab that is open: NavHost then draws the page anew from nothing, which looks like it disappears and comes back
         if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.let { it["go"] = FocusSent.next(it["go"], focus) }; return }
         val route = if (focus != null) "${tab.route}?focus=${java.net.URLEncoder.encode(focus, "UTF-8").replace("+", "%20")}" else tab.route

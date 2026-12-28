@@ -129,9 +129,6 @@ internal fun incomeDonut(state: State, ref: String): WallTile? {
 /** What each bill takes in a usual month. */
 internal fun billsDonut(state: State) = tile("each-month", "What costs most", "In a usual month", "Bills", Bills.bills(state).map { Share(it.name, it.monthly) }, state)
 
-/** The same for what repeats and is not a subscription. */
-internal fun repeatDonut(state: State) = tile("each-month", "What costs most", "In a usual month", "In all", Bills.bills(state).filter { it.repeats }.map { Share(it.name, it.monthly) }, state)
-
 internal fun subsDonut(state: State) = tile("each-month", "What costs most", "In a usual month", "In all",
     state.subscriptions.filter { !it.isExpense && (it.status == SubStatus.ACTIVE || it.status == SubStatus.TRIAL) }.map { Share(it.name, Engine.monthlyEquivalent(it)) }, state)
 
@@ -153,7 +150,7 @@ internal fun accountsDonut(state: State): WallTile? {
 internal fun ownedDonut(nw: NetWorth.Summary, state: State): WallTile? {
     fun sum(type: String) = nw.rows.filter { it.kind == "own" && it.ref?.type == type }.sumOf { it.amount }
     return tile("what-you-own", "What you own", "Before loans", "Owned",
-        listOf("account" to "Accounts", "asset" to "Assets", "goals" to "Savings goals", "trading" to "Open trades", "owed" to "Owed to you").map { (type, name) -> Share(name, sum(type)) }, state)
+        listOf("account" to "Accounts", "asset" to "Vehicles and home", "goals" to "Savings goals", "trading" to "Open trades", "owed" to "Owed to you").map { (type, name) -> Share(name, sum(type)) }, state)
 }
 
 internal fun owedToYouDonut(state: State) = tile("owed-to-you", "Who owes you", null, "Owed to you", state.people.map { Share(it.name, Ledger.personBalance(it)) }, state)

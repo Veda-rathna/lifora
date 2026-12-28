@@ -31,6 +31,7 @@ import com.lifora.app.model.State
 import com.lifora.app.platform.platformContext
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.ambient
+import com.lifora.app.ui.guide.ASK_REMINDERS
 import com.lifora.app.ui.settings.LookChoices
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.shell.WhatsNew
@@ -40,8 +41,8 @@ import com.lifora.app.ui.theme.Look
 import com.lifora.app.ui.theme.Space
 
 /**
- * A new installation: it starts flat, dark and white, asks for the data (LoginScreen: Google, a backup file, or nothing yet), then for the look ([SetupGate]), and only then
- * opens the app. A device that had Lifora before sees none of this and keeps its look, also after signing out.
+ * A new installation asks three things. It starts flat, dark and white, asks for the data (LoginScreen: Google, a backup file, or nothing yet), then for the look ([SetupGate]), and
+ * opens the app, which asks what the person uses (ui/guide/GuideHost.kt). A device that had Lifora before sees none of this and keeps its look, also after signing out.
  */
 object Setup {
     private const val KEY = "setup"
@@ -72,7 +73,7 @@ object Setup {
             val open = Appearance.KEYS.filter { k -> s.choices.none { it.id == k } }
             if (open.isNotEmpty()) store.update { st -> st.copy(choices = st.choices + open.map { Choice(it, "") }) }
         }
-        prefs.set(KEY, "done"); asked()
+        prefs.set(KEY, "done"); prefs.set(ASK_REMINDERS, ASK); asked()
     }
 
     /** Also for tests, which open the page without a new installation. */
@@ -106,7 +107,7 @@ internal fun LookStep(store: StateStore) {
                         style = MaterialTheme.typography.bodyMedium, color = Lc.quiet,
                     )
                 }
-                LookChoices(prefs)
+                LookChoices(prefs, first = true)
             }
             Box(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.md)) {
                 PrimaryButton("Open Lifora", { Setup.finish(prefs, store) }, Modifier.fillMaxWidth())

@@ -42,7 +42,7 @@ class NoKeyboardTest {
         box.assertIsFocused()
     }
 
-    @Test fun newEvent() = check { NewEventSheet("", {}, {}, {}, {}) }
+    @Test fun newEvent() = check { NewEventSheet("", {}, {}, {}) }
     @Test fun addIt() = check { QuickSheet("Petrol 500") {} }
     @Test fun search() = check { SearchSheet({}) }
 }

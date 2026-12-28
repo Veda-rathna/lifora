@@ -99,6 +99,10 @@ import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.WindowFrame
 import com.lifora.app.platform.Zoom
 import com.lifora.app.platform.platformContext
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.lifora.app.ui.components.NOT_USED
 import com.lifora.app.ui.components.GlassAsk
 import com.lifora.app.ui.components.LocalBottomBar
 import com.lifora.app.ui.components.LocalMessages
@@ -236,7 +240,11 @@ private fun SideBar(app: AppController, tab: Tab, t: Float, rail: Dp, floating: 
             Box(Modifier.weight(1f)) { Box(Modifier.matchParentSize().offset(x = 10.dp)) { ScrollBar(pages) }; Column(Modifier.fillMaxSize().verticalScroll(pages), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (x in Tab.PHONE_MAIN) SideItem(x.icon, x.label, t, start, on = tab == x) { pick { app.go(x) } }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).height(1.dp).background(c.line))
-                for (p in Place.TILES) SideItem(p.icon, p.label, t, start, on = tab == p.tab && app.showing == p) { pick { app.open(p) } }
+                for (p in Place.used(state.settings)) SideItem(p.icon, p.label, t, start, on = tab == p.tab && app.showing == p) { pick { app.open(p) } }
+                val rest = Place.unused(state.settings)
+                var more by rememberSaveable { mutableStateOf(false) }
+                if (rest.isNotEmpty()) SideItem(if (more) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, NOT_USED, t, start, quiet = true) { more = !more }
+                if (more) for (p in rest) SideItem(p.icon, p.label, t, start, on = tab == p.tab && app.showing == p, quiet = true) { pick { app.open(p) } }
             } }
             DriveLine(app, t, start) { pick { app.open(Place.SETTINGS) } }
             SideItem(Icons.Outlined.Notifications, "Notifications", t, start, on = tab == Tab.NOTIFICATIONS, count = unread) { pick { app.go(Tab.NOTIFICATIONS) } }

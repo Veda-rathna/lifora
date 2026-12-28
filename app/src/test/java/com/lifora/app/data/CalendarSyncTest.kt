@@ -55,7 +55,7 @@ class CalendarSyncTest {
             override fun getSharedPreferences(n: String, mode: Int) = ctx.getSharedPreferences("$name.$n", mode)
             override fun getApplicationContext(): Context = this
         }
-        return Session(c, google, OldAccount(c, "http://127.0.0.1:9/"), { t, e -> cal.api(t, e) }) { t, e -> drive.drive(t, e) }.also { s -> main { s.connect("t") } }
+        return Session(c, google, OldAccount(c, "http://127.0.0.1:9/"), { t, e -> cal.api(t, e) }) { t, e -> drive.drive(t, e) }.also { s -> s.rings.clock = { ms("2026-12-25", "09:00") }; main { s.connect("t") } }
     }
 
     private val Session.store get() = (auth.value as Session.Auth.SignedIn).store

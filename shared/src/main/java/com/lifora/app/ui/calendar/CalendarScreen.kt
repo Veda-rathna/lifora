@@ -1,5 +1,8 @@
 package com.lifora.app.ui.calendar
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import com.lifora.app.ui.components.move
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
@@ -48,7 +51,6 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.ViewSidebar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -91,7 +93,6 @@ import com.lifora.app.ui.components.OverflowTabs
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.pageLight
-import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.checkHabit
@@ -110,6 +111,9 @@ private val VIEW_TABS = listOf(
     CalendarRules.CalView.MONTH to "Month", CalendarRules.CalView.YEAR to "Year", CalendarRules.CalView.AGENDA to "List",
 )
 
+/** On a phone a week is the month folded to one line, and the year opens from the month's name; both stand under Month. */
+private val PHONE_TABS = VIEW_TABS.filter { it.first != CalendarRules.CalView.WEEK && it.first != CalendarRules.CalView.YEAR }
+
 /** Tests pin the "now" line here (minutes from midnight); null = the real clock. */
 internal var nowMinOverride: Int? = null
 
@@ -118,7 +122,7 @@ private data class FormTarget(val task: Task? = null, val prefill: Task? = null)
 
 /**
  * The Calendar tab (src/pages/Calendar.tsx). [focus] may be a date (YYYY-MM-DD) to open on; [nowMin] pins the "now" line (minutes from midnight) for screenshots.
- * Views: Day, 3 days, Week (a day strip with a list on phones), Month, Year, List. The chosen view, 24h toggle, hidden calendars and "show completed"
+ * Views: Day, 3 days, Week, Month, Year, List; on a phone Day, 3 days, Month and List ([PHONE_TABS]). The chosen view, 24h toggle, hidden calendars and "show completed"
  * are remembered under the web app's keys (remember.cal.view, .full, .hidden, .done).
  */
 @Composable
@@ -131,6 +135,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     val ref = Dates.today()
     val phone = cfg.screenWidthDp < if (IS_COMPUTER) 560 else 700
     val short = cfg.screenHeightDp < 500
+    val fewTabs = phone && !IS_COMPUTER
     val foldSearch = !phone && cfg.screenWidthDp < 900
 
     var view by remember { mutableStateOf(prefs.view() ?: if (phone) CalendarRules.CalView.DAY else CalendarRules.CalView.WEEK) }
@@ -158,7 +163,6 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var popOpen by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
-    var filtersOpen by remember { mutableStateOf(false) }
     var quickOpen by rememberSaveable { mutableStateOf(false) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var detail by remember { mutableStateOf<CalEvent?>(null) }
@@ -255,15 +259,18 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         GlassIconButton(Icons.Outlined.ChevronRight, "Next", { step(1) })
                         // after the arrows, so they stay under the mouse when it comes and goes
                         if (!phone) Appear(offerToday) { GhostButton("Today", ::goToday, Modifier.padding(start = 4.dp)) }
-                        Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val toYear = fewTabs && !searching && (view == CalendarRules.CalView.MONTH || view == CalendarRules.CalView.WEEK)
+                        val fromYear = fewTabs && !searching && view == CalendarRules.CalView.YEAR
+                        Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 8.dp)) {
                             Text(
                                 titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.semantics { heading() }.then(if (phone) Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = "Go to today") { goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier.weight(1f, fill = false)),
+                                modifier = Modifier.semantics { heading() }.then(if (phone) Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = if (toYear) "Show the year" else if (fromYear) "Show the month" else "Go to today") { if (toYear) setView(CalendarRules.CalView.YEAR) else if (fromYear) setView(CalendarRules.CalView.MONTH) else goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier).weight(1f, fill = false),
                             )
+                            if (toYear || fromYear) Icon(if (toYear) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowUp, null, Modifier.size(20.dp), tint = Lc.muted)
                             if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(front.days.first())}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
                         }
                     }
-                    if (tabsInline) ViewTabs(view, { setView(it); query = "" }, Modifier.widthIn(max = if (IS_COMPUTER && barW < 980.dp) 400.dp else 460.dp))
+                    if (tabsInline) ViewTabs(VIEW_TABS, view, { setView(it); query = "" }, Modifier.widthIn(max = if (IS_COMPUTER && barW < 980.dp) 400.dp else 460.dp))
                     if (phone && searchOpen) CalField(query, { query = it }, "Search events", "Search events", Modifier.weight(1f), leading = Icons.Outlined.Search,
                         trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
                     if (!phone && !foldSearch) {
@@ -274,7 +281,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                     if (!phone) Box {
                         val badge = hidden.size + (if (showDone) 1 else 0) + (if (foldSearch && searching) 1 else 0)
                         Box {
-                            GlassIconButton(Icons.Outlined.FilterList, if (foldSearch) "Search and show or hide calendars" else "Show or hide calendars", { popOpen = !popOpen })
+                            GlassIconButton(Icons.Outlined.FilterList, if (foldSearch) "Search, show or hide" else "Show or hide", { popOpen = !popOpen })
                             if (badge > 0) Text(
                                 "$badge", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold), color = Lc.onAccent, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp).heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 4.dp),
@@ -284,7 +291,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).width(312.dp)) {
                                 if (foldSearch) CalField(query, { query = it }, "Search events", "Search events", Modifier.fillMaxWidth().padding(bottom = 8.dp), leading = Icons.Outlined.Search,
                                     trailing = { if (query.isNotEmpty()) IconTap(Icons.Outlined.Close, "Clear search", { query = "" }, width = 44.dp) else Spacer(Modifier.width(8.dp)) })
-                                Text("Calendars", style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(bottom = 4.dp))
+                                Text("Show or hide", style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(bottom = 4.dp))
                                 CalFilters(hidden, setHidden, showDone, setShowDone, columns = 2)
                                 ToggleRow("Show all 24 hours", full, setFull)
                             }
@@ -296,14 +303,13 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         MoreMenu("More calendar options", listOf(
                             MoreItem("Today", Icons.Outlined.Today, ::goToday, hidden = !foldToday || !offerToday),
                             MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
-                            MoreItem("Tasks and calendars", Icons.Outlined.ViewSidebar, { drawer = true }),
-                            MoreItem("Show or hide calendars", Icons.Outlined.FilterList, { drawer = true; filtersOpen = true }),
+                            MoreItem("Show or hide", Icons.Outlined.FilterList, { drawer = true }),
                             MoreItem(if (full) "Show my day only" else "Show all 24 hours", Icons.Outlined.Schedule, { setFull(!full) }, hidden = view != CalendarRules.CalView.DAY && view != CalendarRules.CalView.THREE_DAY),
                         ), glass = true)
                     }
-                    GlassIconButton(Icons.Outlined.Add, "New event", { quickOpen = true }, primary = true)
+                    GlassIconButton(Icons.Outlined.Add, "New task", { quickOpen = true }, primary = true)
                 }
-                if (!tabsInline && !(phone && searchOpen)) ViewTabs(view, { setView(it); query = "" }, Modifier.fillMaxWidth())
+                if (!tabsInline && !(phone && searchOpen)) ViewTabs(if (fewTabs) PHONE_TABS else VIEW_TABS, if (fewTabs && (view == CalendarRules.CalView.WEEK || view == CalendarRules.CalView.YEAR)) CalendarRules.CalView.MONTH else view, { setView(it); query = "" }, Modifier.fillMaxWidth())
             }
         }
         Spacer(Modifier.size(Space.md))
@@ -325,7 +331,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                 else -> SlidePages(slide, pages, edge) { p ->
                     val current = p.rel == 0f
                     when (at) {
-                        CalendarRules.CalView.MONTH -> MonthView(p.days, p.cursor, ref, p.byDay, phone, if (current) selDay else firstPick(p.cursor, ref), { selDay = it }, ::pickDay, ::openEv, onNew = new, seek = seek)
+                        CalendarRules.CalView.MONTH -> MonthView(p.days, p.cursor, ref, p.byDay, phone, if (current) selDay else firstPick(p.cursor, ref), { selDay = it }, ::pickDay, ::openEv, onNew = new, seek = seek, onFold = if (fewTabs) ({ cursor = selDay; setView(CalendarRules.CalView.WEEK) }) else null)
                         CalendarRules.CalView.YEAR -> {
                             val year = p.cursor.take(4)
                             val counts = remember(state, year, ref, visible) {
@@ -334,7 +340,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             FixedWords { YearView(year, ref, counts, ::pickDay, seek, onSeen = { seen = p.key to it }) }
                         }
                         CalendarRules.CalView.AGENDA -> Agenda(p.days, p.byDay, ref, ::openEv, onMore = { step(1) }, onNew = new, seek = seek, onSeen = { seen = p.key to it })
-                        else -> PhoneWeek(p.days, p.byDay, ref, if (far != null && !current) ref else selDay, { selDay = it }, ::pickDay, ::openEv, onNew = new, seek = seek)
+                        else -> PhoneWeek(p.days, p.byDay, ref, if (far != null && !current) ref else selDay, { selDay = it }, ::pickDay, ::openEv, onNew = new, seek = seek, onUnfold = if (fewTabs) ({ cursor = selDay; setView(CalendarRules.CalView.MONTH) }) else null)
                     }
                 }
             }
@@ -345,12 +351,11 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     }
 
     // ---------- sheets ----------
-    if (drawer) TasksAndCalendarsSheet(hidden, setHidden, showDone, setShowDone, filtersOpen, onClose = { drawer = false; filtersOpen = false }, onOpenTask = { form = FormTarget(task = it) })
+    if (drawer) ShowOrHideSheet(hidden, setHidden, showDone, setShowDone, onClose = { drawer = false }, onOpenTask = { form = FormTarget(task = it) })
     if (quickOpen) NewEventSheet(
         onClose = { quickOpen = false },
         onMore = { t -> quickOpen = false; openNew(t) },
         onFullForm = { quickOpen = false; openNew(presetTask(reminders(), date = if (view == CalendarRules.CalView.DAY) cursor else ref)) },
-        onMenu = { quickOpen = false; app.add = AddKind.MENU },
     )
     many?.let { SameTimeSheet(it, onClose = { many = null }, onOpen = { ev -> many = null; openEv(ev) }) }
     detail?.let { ev ->
@@ -387,15 +392,15 @@ private fun RowScope.Appear(on: Boolean, content: @Composable () -> Unit) {
 
 private fun Modifier.wrapCenter(): Modifier = this.then(Modifier.padding(horizontal = 4.dp))
 
-/** The six view tabs. They share the width evenly; when the labels do not fit (small screens, large text) the last ones move under "More". */
+/** The view tabs. They share the width evenly; when the labels do not fit (small screens, large text) the last ones move under "More". */
 @Composable
-private fun ViewTabs(view: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+private fun ViewTabs(tabs: List<Pair<String, String>>, view: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
     val m = Modifier.fillMaxWidth().semantics { contentDescription = "Calendar view" }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
     val density = LocalDensity.current
-    val need = remember(density, style) { with(density) { VIEW_TABS.sumOf { measurer.measure(it.second, style).size.width }.toDp() } } + 24.dp * VIEW_TABS.size + 8.dp
-    if (need <= maxWidth) GlassTabs(VIEW_TABS, view, onChange, m, stretch = true)
+    val need = remember(density, style, tabs) { with(density) { tabs.sumOf { measurer.measure(it.second, style).size.width }.toDp() } } + 24.dp * tabs.size + 8.dp
+    if (need <= maxWidth) GlassTabs(tabs, view, onChange, m, stretch = true)
     // keyed: the calendar's back button leaves the page, it does not go back through the views
-    else key(view) { OverflowTabs(VIEW_TABS, view, onChange, m, tabletCap = VIEW_TABS.size) }
+    else key(view) { OverflowTabs(tabs, view, onChange, m, tabletCap = tabs.size) }
 }

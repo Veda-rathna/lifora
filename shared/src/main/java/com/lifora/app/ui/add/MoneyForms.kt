@@ -112,7 +112,11 @@ private val INCOME_LABEL = linkedMapOf("salary" to "Salary", "business" to "Busi
  * "Add income" / "Edit income". [initial] is a ready draft for a new income (quick add); with it the form starts with "Repeats" off.
  */
 @Composable
-fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource? = null) {
+fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource? = null) =
+    if (income == null) NewIncome(false, onClose, initial) else PartsSheet(incomeParts(income, onClose), onClose)
+
+@Composable
+internal fun incomeParts(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource? = null): FormParts {
     val app = LocalApp.current
     val state = appState()
     val cur = state.settings.money
@@ -131,7 +135,7 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
             } ?: base).let { if (income == null && it.accountId == null) it.copy(accountId = Accounts.defaultInto(state)) else it },
         )
     }
-    var repeat by remember { mutableStateOf(if (income != null) (income.every ?: 0) != 0 else initial == null) }
+    var repeat by remember { mutableStateOf(if (income != null) (income.every ?: 0) != 0 else initial == null || initial.every != null) }
     // money that comes again is only set up; whether the first one is already here, the person says. Money that comes once is written down because it came
     var already by remember { mutableStateOf(false) }
     val receivedNow = income == null && (already || !repeat)
@@ -139,8 +143,8 @@ fun IncomeForm(income: IncomeSource?, onClose: () -> Unit, initial: IncomeSource
     var recvDate by remember { mutableStateOf(today()) }
     val ok = i.name.trim().isNotEmpty() && i.amount > 0
 
-    AddSheet(
-        title = if (income != null) "Edit income" else "Add income", onClose = onClose, saveEnabled = ok,
+    return FormParts(
+        title = if (income != null) "Edit income" else "Add income", draft = if (repeat) i else i.copy(every = null, unit = null), saveEnabled = ok,
         missing = if (i.name.trim().isEmpty()) "Add a name" else "Add an amount",
         onSave = {
             var out = if (repeat) i.copy(name = i.name.trim(), anchorDay = i.nextDate?.takeIf { it.isNotEmpty() }?.let { Engine.anchorDayOf(it) })
@@ -201,12 +205,16 @@ private val RECEIVED_FROM_HINT = mapOf(
 
 /** "Add received money" / "Edit received money": one-time money, kept apart from income. */
 @Composable
-fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMoney? = null) {
+fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMoney? = null) =
+    if (item == null) NewIncome(true, onClose, received = initial) else PartsSheet(receivedParts(item, onClose), onClose)
+
+@Composable
+internal fun receivedParts(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMoney? = null): FormParts {
     val app = LocalApp.current
     val state = appState()
     var r by remember { mutableStateOf(item ?: (initial?.let { if (it.id.isBlank()) it.copy(id = Ids.uid()) else it } ?: ReceivedMoney(Ids.uid(), today(), 0.0, "onetime", createdAt = today())).let { it.copy(accountId = it.accountId ?: Accounts.defaultInto(state)) }) }
-    AddSheet(
-        title = if (item != null) "Edit received money" else "Add received money", onClose = onClose, saveEnabled = r.amount > 0, missing = "Add an amount",
+    return FormParts(
+        title = if (item != null) "Edit received money" else "Add received money", draft = r, saveEnabled = r.amount > 0, missing = "Add an amount",
         onSave = {
             val out = r.copy(from = r.from?.trim()?.ifEmpty { null }, note = r.note?.trim()?.ifEmpty { null })
             app.update { st -> st.copy(received = st.received.replaceOrAddFirst({ it.id == out.id }, out)) }
@@ -233,7 +241,12 @@ fun ReceivedForm(item: ReceivedMoney?, onClose: () -> Unit, initial: ReceivedMon
 
 /** "New subscription" / "Edit subscription". */
 @Composable
-fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
+fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) =
+    if (sub == null) NewBill(true, onClose) else PartsSheet(subscriptionParts(sub, onClose), onClose)
+
+/** [typed]: what was filled in already as the other kind. */
+@Composable
+internal fun subscriptionParts(sub: Subscription?, onClose: () -> Unit, typed: Subscription? = null): FormParts {
     val app = LocalApp.current
     val state = appState()
     val cur = state.settings.money
@@ -242,13 +255,13 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
             sub ?: Subscription(
                 id = Ids.uid(), name = "", amount = 0.0, cycleEvery = 1, cycleUnit = TimeUnit.MONTH, nextRenewal = Dates.addMonths(today(), 1), status = SubStatus.ACTIVE,
                 reminders = state.settings.subReminders, payments = emptyList(), createdAt = today(), categoryId = "entertainment", accountId = Accounts.defaultFrom(state),
-            ),
+            ).typed(typed, Dates.addMonths(today(), 1)),
         )
     }
     var more by remember { mutableStateOf(!s.paymentLabel.isNullOrEmpty() || s.reminders != state.settings.subReminders) }
     val ok = s.name.trim().isNotEmpty() && s.amount >= 0 && s.nextRenewal.isNotEmpty()
-    AddSheet(
-        title = if (sub != null) "Edit subscription" else "New subscription", onClose = onClose, saveEnabled = ok,
+    return FormParts(
+        title = if (sub != null) "Edit subscription" else "New subscription", draft = s, saveEnabled = ok,
         missing = if (s.name.trim().isEmpty()) "Add a name" else if (s.amount < 0) "Enter zero or more" else "Pick the next renewal date",
         onSave = {
             val out = s.copy(name = s.name.trim(), anchorDay = Engine.anchorDayOf(s.nextRenewal))
@@ -265,21 +278,32 @@ fun SubscriptionForm(sub: Subscription?, onClose: () -> Unit) {
         },
     ) {
         LTextField(s.name, { s = s.copy(name = it) }, label = "Name", placeholder = "e.g. Netflix, gym, broadband")
-        Grid2(
-            { AmountField(if (s.amount == 0.0) null else s.amount, { s = s.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur) },
-            {
-                SelectField(
-                    listOf(SubStatus.TRIAL to "Free trial", SubStatus.ACTIVE to "Active", SubStatus.PAUSED to "Paused", SubStatus.CANCELLED to "Cancelled"), s.status,
-                    { v -> s = s.copy(status = v, cancelledAt = if (v == SubStatus.CANCELLED) today() else null) }, label = "Status",
-                )
-            },
-        )
-        IntervalField(s.cycleEvery, { s = s.copy(cycleEvery = it) }, s.cycleUnit, { s = s.copy(cycleUnit = it) },
-            listOf(TimeUnit.DAY to "days", TimeUnit.WEEK to "weeks", TimeUnit.MONTH to "months", TimeUnit.YEAR to "years"), "Billed every", max = 99)
-        Grid2(
-            { DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v) }, label = "Next renewal date") },
-            if (s.status == SubStatus.TRIAL) ({ DateField(s.trialEnds, { v -> s = s.copy(trialEnds = v, nextRenewal = v?.ifEmpty { null } ?: s.nextRenewal) }, label = "Trial ends", optional = true) }) else null,
-        )
+        val amount: @Composable () -> Unit = { AmountField(if (s.amount == 0.0) null else s.amount, { s = s.copy(amount = it ?: 0.0) }, label = "Amount", currency = cur) }
+        val renewal: @Composable () -> Unit = { DateField(s.nextRenewal, { v -> if (v != null) s = s.copy(nextRenewal = v) }, label = "Next renewal date") }
+        val trialEnds: @Composable () -> Unit = { DateField(s.trialEnds, { v -> s = s.copy(trialEnds = v, nextRenewal = v?.ifEmpty { null } ?: s.nextRenewal) }, label = "Trial ends", optional = true) }
+        val every: @Composable () -> Unit = {
+            IntervalField(s.cycleEvery, { s = s.copy(cycleEvery = it) }, s.cycleUnit, { s = s.copy(cycleUnit = it) },
+                listOf(TimeUnit.DAY to "days", TimeUnit.WEEK to "weeks", TimeUnit.MONTH to "months", TimeUnit.YEAR to "years"), "Billed every", max = 99)
+        }
+        if (sub == null) {
+            Grid2(amount, renewal)
+            every()
+            // a new one runs from today; paused and cancelled only come later
+            ToggleRow("Free trial", s.status == SubStatus.TRIAL, { on -> s = if (on) s.copy(status = SubStatus.TRIAL) else s.copy(status = SubStatus.ACTIVE, trialEnds = null) }, sub = "Costs nothing until the trial ends")
+            if (s.status == SubStatus.TRIAL) trialEnds()
+        } else {
+            Grid2(
+                amount,
+                {
+                    SelectField(
+                        listOf(SubStatus.TRIAL to "Free trial", SubStatus.ACTIVE to "Active", SubStatus.PAUSED to "Paused", SubStatus.CANCELLED to "Cancelled"), s.status,
+                        { v -> s = s.copy(status = v, cancelledAt = if (v == SubStatus.CANCELLED) today() else null) }, label = "Status",
+                    )
+                },
+            )
+            every()
+            Grid2(renewal, if (s.status == SubStatus.TRIAL) trialEnds else null)
+        }
         AccountField(state, s.accountId, { s = s.copy(accountId = it) }, "Paid from", Accounts.payable(state))
         ToggleRow("Autopay", s.autopay == true, { s = s.copy(autopay = it) }, sub = "Recorded as paid on the renewal date")
         MoreDetails(more, { more = it }) {

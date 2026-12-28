@@ -13,7 +13,7 @@ import org.junit.Test
 class DonutTest {
     private val sample = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
     private val charts = mapOf(
-        "overview" to "Where the money went", "expenses" to "By category", "report" to "By type", "bills" to "What costs most", "subs" to "What costs most", "income" to "Where it came from",
+        "expenses" to "By category", "report" to "By type", "bills" to "What costs most", "income" to "Where it came from",
         "received" to "By kind", "accounts" to "Where your money is", "networth" to "What you own", "goals" to "Saved by goal", "trading" to "What you hold",
     )
 

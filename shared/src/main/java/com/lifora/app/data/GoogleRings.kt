@@ -23,6 +23,9 @@ import java.time.ZoneId
  * exactly as it should be now, and early enough for Google to pass it on. Everything else (just changed, offline, waiting for a yes, paused, no permission) it reminds of itself.
  */
 class GoogleRings(private val context: PlatformContext) {
+    /** What time it is; a test sets its own, like Dates.clock. */
+    internal var clock: () -> Long = { System.currentTimeMillis() }
+
     /** @property calendar the calendar [events] are in: key to version ([CalendarOut.Event]) and since when they are there */
     @Serializable private data class Held(val calendar: String = "", val events: Map<String, Since> = emptyMap())
     @Serializable private data class Since(val version: String, val at: Long)
@@ -40,7 +43,7 @@ class GoogleRings(private val context: PlatformContext) {
         set(v) { prefs.edit().putBoolean("here", v).apply(); _changes.value++ }
 
     /** What Google holds now of [calendar]: key to version, only what is as it should be. */
-    fun holds(calendar: String, events: Map<String, String>, now: Long = System.currentTimeMillis()) {
+    fun holds(calendar: String, events: Map<String, String>, now: Long = clock()) {
         val was = held()
         val next = Held(calendar, events.mapValues { (k, v) -> was.events[k]?.takeIf { was.calendar == calendar && it.version == v } ?: Since(v, now) })
         if (next == was) return

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.platform.rememberFilePicker
 import com.lifora.app.platform.screen
 import androidx.compose.foundation.background
@@ -17,18 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Redo
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,8 +74,6 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.GlassDialog
 import com.lifora.app.ui.components.LTextField
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.NumberField
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SelectField
@@ -134,6 +129,7 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
     var paste by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var aiOpen by remember { mutableStateOf(false) }
     var promptOpen by remember { mutableStateOf(false) }
     val widePhone = screen().screenWidthDp >= 700
     var defaultsOpen by remember { mutableStateOf(widePhone) }
@@ -178,16 +174,9 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
     }
     if (startWithSample && !loaded && rows.isEmpty()) androidx.compose.runtime.LaunchedEffect(Unit) { load(PlanImport.parseCSV(PlanImport.TEMPLATE_CSV)) }
 
-    fun copyPrompt() { clipboard.setText(AnnotatedString(PlanImport.AI_PROMPT)); app.toast("Prompt copied. Paste it into ChatGPT or Claude.") }
+    fun copyPrompt() { clipboard.setText(AnnotatedString(PlanImport.AI_PROMPT)); app.toast("Copied. Paste it into ChatGPT or Claude.") }
     if (!loaded) {
         TSheet("Import a schedule", onClose, footer = {
-            MoreMenu("More import options", listOf(
-                MoreItem("Copy prompt for ChatGPT / Claude", Icons.Outlined.ContentCopy, { copyPrompt() }),
-                MoreItem("See the prompt", Icons.Outlined.Visibility, { promptOpen = true }),
-                MoreItem("Download template CSV", Icons.Outlined.Download, { saveCsv("lifora-plan-template.csv", PlanImport.TEMPLATE_CSV.toByteArray()) }),
-                MoreItem("Try the sample DSA plan", Icons.Outlined.Description, { load(PlanImport.parseCSV(PlanImport.TEMPLATE_CSV)) }),
-                MoreItem("Start blank", Icons.Outlined.Add, { val r = PlanImport.blankRow(day = "1"); rows = listOf(r); open = setOf(r.id); loaded = true }),
-            ), glass = true)
             Spacer(Modifier.weight(1f))
             PrimaryButton("Preview", { load(PlanImport.parseCSV(FENCES.replace(paste, ""))) }, enabled = paste.isNotBlank())
         }) {
@@ -205,8 +194,20 @@ fun ImportPlan(onClose: () -> Unit, startWithSample: Boolean = false) {
                 paste, { paste = it }, label = "Or paste CSV text", singleLine = false, minLines = 5,
                 placeholder = "title,day,time\nArrays,1,07:00",
             )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                SecondaryButton("Try an example", { load(PlanImport.parseCSV(PlanImport.TEMPLATE_CSV)) })
+                SecondaryButton("Download an empty table", { saveCsv("lifora-plan-template.csv", PlanImport.EMPTY_CSV.toByteArray()) })
+                SecondaryButton("Type it row by row", { val r = PlanImport.blankRow(day = "1"); rows = listOf(r); open = setOf(r.id); loaded = true })
+            }
+            MoreDetails(aiOpen, { aiOpen = it }, "Use an AI app", sub = "Let ChatGPT or Claude write the table") {
+                Text("Copy the text, paste it into ChatGPT or Claude and add what you want to plan. Then paste its answer above.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    SecondaryButton("Copy the text", { copyPrompt() })
+                    GhostButton("Read it first", { promptOpen = true })
+                }
+            }
         }
-        if (promptOpen) TSheet("The prompt", { promptOpen = false }, footer = { PrimaryButton("Copy prompt", { copyPrompt(); promptOpen = false }) }) {
+        if (promptOpen) TSheet("The text for the AI app", { promptOpen = false }, footer = { PrimaryButton("Copy the text", { copyPrompt(); promptOpen = false }) }) {
             Text(PlanImport.AI_PROMPT, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
         return

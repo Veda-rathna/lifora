@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isOff
@@ -22,6 +23,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTextReplacement
@@ -29,9 +32,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.lifora.app.data.StateStore
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Inbox
 import com.lifora.app.domain.Sample
 import com.lifora.app.shots.Harness
 import com.lifora.app.ui.calendar.nowMinOverride
+import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.theme.LiforaTheme
 import org.junit.After
@@ -114,7 +119,7 @@ class TapThroughTest {
     }
 
     /** Every place under More, by name. */
-    private val PLACES = listOf("Habits", "Goals", "Focus", "Progress", "Assets", "Renewals", "Settings")
+    private val PLACES = listOf("Habits", "Goals", "Focus", "Progress", "Vehicles and home", "Renewals", "Settings")
 
     /** A tab of the bar, or a place under More. */
     private fun goTab(label: String) {
@@ -140,11 +145,11 @@ class TapThroughTest {
         rule.onNode(isTab and hasText(label)).assertIsSelected()
     }
 
-    /** The switch at the top of a page that holds two sections, like Bills and Subscriptions. */
-    private fun switchTo(label: String) {
-        val side = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasText(label, substring = true)
-        tap(side)
-        rule.onNode(side).assertIsSelected()
+    /** Down a list until [m] is there: what is far below is not drawn yet. */
+    private fun scrollTo(m: SemanticsMatcher) {
+        if (!exists(m)) rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(m)
+        rule.waitForIdle()
+        assertTrue("not on the page", exists(m))
     }
 
     /** Every "..." on the page (first two of a kind) and the header button open something that Back closes. */
@@ -180,9 +185,9 @@ class TapThroughTest {
     @Test fun `every bottom bar and More page opens, and its menus`() {
         start()
         val pages = listOf(
-            "Home" to listOf("Add"), "Calendar" to listOf("New event"), "Tasks" to listOf("New task"), "Money" to listOf("Add to Money"),
+            "Home" to listOf("Add"), "Calendar" to listOf("New task"), "Tasks" to listOf("New task"), "Money" to listOf("Add to Money"),
             "Habits" to listOf("New habit"), "Goals" to listOf("New goal"), "Focus" to emptyList(), "Progress" to emptyList(),
-            "Assets" to listOf("New asset"), "Renewals" to listOf("New renewal"), "Settings" to emptyList(), "Home" to emptyList(),
+            "Vehicles and home" to listOf("New item"), "Renewals" to listOf("New renewal"), "Settings" to emptyList(), "Home" to emptyList(),
         )
         var last = emptyList<String>()
         for ((page, header) in pages) {
@@ -204,51 +209,49 @@ class TapThroughTest {
 
     @Test fun `tasks sections`() {
         start(); goTab("Tasks")
-        // tab, then its two lists when it has a switch; all seven lists of the web are here
-        for ((tab, sides) in listOf("Inbox" to listOf(null), "Later" to listOf("Someday", "Waiting"), "Done" to listOf("Archived", "Done"), "Plans" to listOf(null), "Active" to listOf(null))) {
-            goSection(tab)
-            for (s in sides) { if (s != null) switchTo(s); pokePage("Tasks/$tab/${s.orEmpty()}", listOf(if (tab == "Plans") "Import schedule" else "New task")) }
-        }
+        for (tab in listOf("Plans", "Done", "To do")) { goSection(tab); pokePage("Tasks/$tab", listOf(if (tab == "Plans") "Import schedule" else "New task")) }
+        // Waiting and Someday are closed headings on To do, Archived on Done
+        val waiting = Inbox.listFor(Inbox.TAB_WAITING, state.tasks).first().title
+        assertFalse("Waiting is open", exists(hasText(waiting) and hasClickAction()))
+        scrollTo(hasText("Waiting") and hasClickAction()); tap(hasText("Waiting") and hasClickAction()); scrollTo(hasText(waiting) and hasClickAction())
         report()
     }
 
     @Test fun `money sections`() {
         start(); goTab("Money")
-        // tab, then its two sections when it has a switch; all 14 sections of the web are here, and Repeating
         val adds = listOf(
-            "Overview" to listOf(null to "Add to Money"), "Expenses" to listOf("Expenses" to "Add expense", "Report" to "Add expense"),
-            "Bills" to listOf("Upcoming" to "New bill", "Repeating" to "New repeating expense", "Subscriptions" to "New subscription"), "Budgets" to listOf(null to "New budget"),
-            "Income" to listOf("Income" to "Add income", "Received" to "Add received money"), "Accounts" to listOf("Accounts" to "New account", "Net worth" to "New account"),
-            "Savings" to listOf(null to "New savings goal"), "Shared" to listOf("Owed" to "Add money owed", "Groups" to "New group"), "Trading" to listOf(null to "New trade"),
+            "Overview" to "Add to Money", "Expenses" to "Add expense", "Bills" to "New bill", "Budgets" to "New budget", "Income" to "Add income",
+            "Accounts" to "New account", "Savings" to "New savings goal", "Owed and shared" to "Add money owed", "Trading" to "New trade",
         )
-        assertEquals(15, adds.sumOf { it.second.size })
-        for ((tab, sides) in adds) {
-            goSection(tab)
-            for ((side, add) in sides) { if (side != null) switchTo(side); pokePage("Money/$tab/${side.orEmpty()}", listOf(add)) }
-        }
+        assertEquals(MONEY_VIEWS.map { it.second }, adds.map { it.first })
+        for ((tab, add) in adds) { goSection(tab); pokePage("Money/$tab", listOf(add)) }
+        // what stands inside a page
+        goSection("Bills"); tap(hasText("Subscriptions only") and hasClickAction()); pokePage("Money/Bills/subscriptions", listOf("New subscription"))
+        goSection("Expenses"); scrollTo(hasText("Month report") and hasClickAction()); tap(hasText("Month report") and hasClickAction())
+        assertTrue(exists(cd("All expenses"))); back(); assertFalse("Back did not close the month report", exists(cd("All expenses")))
         report()
     }
 
     @Test fun `places under More`() {
         start(); goTab("Progress")
-        for (s in listOf("Balance", "Insights", "Week review")) { goSection(s); pokePage("Progress/$s", emptyList()) }
+        for (s in listOf("Insights", "Week review")) { goSection(s); pokePage("Progress/$s", emptyList()) }
         // from one place to another of the same kind, and Back goes Home, not through each of them
         goTab("Goals"); goTab("Habits")
         assertTrue(exists(cd("New habit")))
         back()
         rule.onNode(barTab("Home")).assertIsSelected()
-        goTab("Renewals"); goTab("Assets")
+        goTab("Renewals"); goTab("Vehicles and home")
         // one asset's own page, and back
         tap(hasText("Swift car") and hasClickAction())
         pokePage("Asset page", listOf("New schedule"))
         back()
-        assertTrue("Back from an asset page did not return to the list", exists(cd("New asset")))
+        assertTrue("Back from an asset page did not return to the list", exists(cd("New item")))
         report()
     }
 
     @Test fun `every Add menu item opens its form and Close closes it`() {
         start()
-        for (item in listOf("Task", "Expense", "Bill", "Income", "Received money", "Subscription", "Habit", "Goal", "Renewal", "Asset", "From template", "Import schedule")) {
+        for (item in listOf("Task", "Expense", "Bill", "Income", "Habit", "Goal", "Renewal", "Vehicle or home item")) {
             goTab("Home")
             tap(cd("Add"))
             assertTrue("Add menu did not open", dialogs() > 0)
@@ -262,7 +265,7 @@ class TapThroughTest {
 
     @Test fun `a template can be made, edited and used`() {
         start(); goTab("Home")
-        fun openPicker() { tap(cd("Add")); tap(inDialog(hasText("From template") and hasClickAction())) }
+        fun openPicker() { tap(cd("Add")); tap(inDialog(hasText("Task") and hasClickAction())); tap(inDialog(button("From template"))) }
         fun field(label: String) = inDialog(hasSetTextAction() and hasContentDescription(label))
         openPicker()
         tap(inDialog(button("New template")))
@@ -316,8 +319,8 @@ class TapThroughTest {
 
     @Test fun `ticks on Home and in the day summary`() {
         start(); tickAndUndo("Home", Regex("Mark .* done"), 4)
-        if (exists(button("Full summary"))) {
-            tap(button("Full summary"))
+        if (exists(button("Summary"))) {
+            tap(button("Summary"))
             tickAndUndo("Day summary", Regex("Mark .* done"))
             tickAndUndo("Day summary", Regex("Check in (Read|No sugar|Meditate).*"))
         }
@@ -335,9 +338,8 @@ class TapThroughTest {
     @Test fun `ticks on Money`() {
         start(); goTab("Money")
         goSection("Bills"); tickAndUndo("Bills", Regex("Mark .* paid"))
-        switchTo("Repeating"); tickAndUndo("Repeating", Regex("Mark .* paid"))
         // the circle stands beside a subscription only in the week it is due
-        switchTo("Subscriptions")
+        tap(hasText("Subscriptions only") and hasClickAction())
         val sub = state.subscriptions.first { !it.isExpense && it.status == "active" }
         fun due(date: String) { rule.runOnUiThread { store.update { st -> st.copy(subscriptions = st.subscriptions.map { if (it.id == sub.id) it.copy(nextRenewal = date, autopay = null) else it }) } }; rule.waitForIdle() }
         due("2027-03-01"); assertTrue("a circle months before the date", !exists(cd("Mark ${sub.name} paid")))
@@ -434,6 +436,48 @@ class TapThroughTest {
         assertTrue(again.isExpense && again.autopay != true); assertEquals("Water", again.name)
     }
 
+    @Test fun `a subscription is a kind of bill, and what was typed stays`() {
+        start(); goTab("Money")
+        val before = state
+        tap(cd("Add to Money")); tap(inDialog(button("Bill"))); type(0, "Netflix"); type(1, "199")
+        tap(inDialog(hasText("Subscription") and hasClickAction()))
+        assertTrue(exists(inDialog(hasText("New subscription"))))
+        tap(inDialog(hasText("Free trial") and hasClickAction())); tap(inDialog(button("Save")))
+        val s = state.subscriptions.single { s -> before.subscriptions.none { it.id == s.id } }
+        assertEquals("Netflix", s.name); assertEquals(199.0, s.amount, 0.0); assertTrue(!s.isExpense)
+        assertEquals("trial", s.status); assertEquals(com.lifora.app.domain.Dates.addMonths(com.lifora.app.domain.Dates.today(), 1), s.nextRenewal)
+        // and back again
+        tap(cd("Add to Money")); tap(inDialog(button("Bill"))); type(0, "Milk"); type(1, "60")
+        tap(inDialog(hasText("Subscription") and hasClickAction())); tap(inDialog(hasText("Bill") and hasClickAction())); tap(inDialog(button("Save")))
+        val b = state.subscriptions.single { x -> x.id != s.id && before.subscriptions.none { it.id == x.id } }
+        assertEquals("Milk", b.name); assertTrue(b.isExpense); assertEquals(com.lifora.app.domain.Dates.today(), b.nextRenewal)
+    }
+
+    @Test fun `received money is a kind of income, and the amount stays`() {
+        start(); goTab("Money")
+        val before = state
+        tap(cd("Add to Money")); tap(inDialog(button("Income"))); type(1, "500")
+        tap(inDialog(hasText("Received money") and hasClickAction())); tap(inDialog(button("Save")))
+        assertEquals(500.0, state.received.single { r -> before.received.none { it.id == r.id } }.amount, 0.0)
+        assertEquals(before.incomes, state.incomes)
+    }
+
+    @Test fun `a new task shows how often and the reminder at once`() {
+        start(); goTab("Tasks")
+        val before = state
+        fun make(name: String, repeat: String): com.lifora.app.model.Task {
+            tap(cd("New task")); type(0, name)
+            assertTrue(exists(inDialog(hasContentDescription("Remind me before", substring = true))))
+            tap(inDialog(hasContentDescription("Repeat: Never"))); tap(inDialog(hasText(repeat) and hasClickAction())); tap(inDialog(button("Save"))); 
+            if (dialogs() > 0) tap(inDialog(button("Keep both")))
+            return state.tasks.single { t -> t.title == name && before.tasks.none { it.id == t.id } }
+        }
+        val w = make("Water plants", "Every week").recurrence!!
+        assertEquals(1 to "week", w.every to w.unit)
+        val o = make("Haircut", "Other").recurrence!!
+        assertEquals(1 to "month", o.every to o.unit)
+    }
+
     @Test fun `income that repeats is not received until the person says so`() {
         start(); goTab("Money"); goSection("Income")
         val had = state.incomes.map { it.id }
@@ -445,8 +489,9 @@ class TapThroughTest {
     }
 
     @Test fun `an expense in a group gets its own category`() {
-        start(); goTab("Money"); goSection("Shared"); switchTo("Groups")
+        start(); goTab("Money"); goSection("Owed and shared")
         val g = state.groups.first { it.members.size > 1 }
+        scrollTo(hasText(g.name) and hasClickAction())
         tap(hasText(g.name) and hasClickAction())
         rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Snacks"); rule.onAllNodes(hasSetTextAction())[1].performTextReplacement("80"); rule.waitForIdle()
         tap(SemanticsMatcher("the category") { n -> n.descriptions.any { it.startsWith("Category: ") } } and hasClickAction())
@@ -475,7 +520,7 @@ class TapThroughTest {
 
     @Test fun `the plus on Money adds everything that moves money`() {
         start(); goTab("Money")
-        for (item in listOf("Expense", "Bill", "Income", "Received money", "Subscription", "Transfer", "Budget", "Account")) {
+        for (item in listOf("Expense", "Bill", "Income", "Transfer", "Budget", "Account")) {
             tap(cd("Add to Money")); tap(inDialog(button(item)))
             assertTrue("$item opened nothing", dialogs() > 0)
             back(); closeAll()
@@ -542,20 +587,36 @@ class TapThroughTest {
         assertEquals(0, dialogs())
         assertTrue(exists(hasText("$123,456.50")))
         // a choice of one's own, then a new currency starts from its usual look
-        tap(hasText("After") and hasClickAction())
+        tap(button("How amounts look")); tap(hasText("After") and hasClickAction())
         assertEquals("after", state.settings.moneyPlace)
         tap(button("US dollar")); tap(button("Euro"))
         assertEquals("EUR" to null, state.settings.currency to state.settings.moneyPlace)
     }
 
+    @Test fun `a page that is not used waits at the end, and opening it brings it back`() {
+        start(); goTab("Settings"); tap(button("What you use"))
+        tap(hasText("Trading") and hasClickAction()); tap(hasText("Renewals") and hasClickAction())
+        assertEquals(setOf("trading", "renewals"), state.settings.unused!!.toSet())
+        // not in the Add menu, not in More, not in Money's pages
+        goTab("Home"); tap(cd("Add")); assertFalse(exists(inDialog(button("Renewal")))); closeAll()
+        tap(isTab and hasContentDescription("More")); assertFalse(exists(inDialog(button("Renewals"))))
+        tap(inDialog(button("Not used yet"))); tap(inDialog(button("Renewals")))
+        assertTrue(exists(cd("New renewal"))); assertEquals(listOf("trading"), state.settings.unused)
+        goTab("Money"); assertFalse(exists(isTab and hasText("Trading"))); assertFalse(exists(button("Trading")))
+        tap(button("Not used yet")); tap(button("Trading"))
+        assertTrue(exists(cd("New trade"))); assertEquals(emptyList<String>(), state.settings.unused)
+        tap(button("Undo")); assertEquals(listOf("trading"), state.settings.unused)
+    }
+
     @Test fun `every page of Settings opens, and Back returns to the list`() {
         start(); goTab("Settings")
         val pages = mapOf(
-            "Notifications" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "How early", "Alert before timed tasks", "Tasks", "Bills"),
+            "What you use" to listOf("Habits", "Vehicles and home", "Trading"),
+            "Reminders" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "All on", "How early", "Alert before timed tasks", "Tasks", "Bills"),
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Finish early", "Use my real task lengths"),
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
-            "Money and currency" to listOf("Indian rupee", "How amounts look", "Numbers", "Decimals", "Estimate asset values"),
-            "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill", "First steps"),
+            "Money and currency" to listOf("Indian rupee", "How amounts look", "The usual way for this currency", "Estimate values of your things"),
+            "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill"),
             "Widgets and voice" to listOf("Home screen widgets", "Quick Settings buttons", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )
@@ -573,14 +634,20 @@ class TapThroughTest {
     @Test fun `change calendar through all views`() {
         start(); goTab("Calendar")
         val seen = HashSet<List<String>>()
-        for (v in listOf("Day", "3 days", "Week", "Month", "Year", "List")) {
+        fun look() { seen += words(); for (step in listOf("Next", "Previous")) tap(cd(step)) }
+        for (v in listOf("Day", "3 days", "List", "Month")) {
             tap(isTab and hasText(v))
             rule.onNode(isTab and hasText(v)).assertIsSelected()
-            seen += words()
-            for (step in listOf("Next", "Previous")) tap(cd(step))
+            look()
         }
+        // a phone keeps the week and the year inside the month: a line folds it, the date above leads to the year
+        tap(cd("Show one week")); look()
+        rule.onNode(isTab and hasText("Month")).assertIsSelected()
+        fun title(leads: String) = SemanticsMatcher(leads) { it.config.getOrNull(SemanticsActions.OnClick)?.label == leads }
+        tap(title("Show the year")); look()
+        tap(title("Show the month")); assertTrue(exists(cd("Show one week")))
         assertEquals("some views look the same", 6, seen.size)
-        tap(cd("New event"))
+        tap(cd("New task"))
         assertTrue(dialogs() > 0)
         back()
         assertEquals(0, dialogs())

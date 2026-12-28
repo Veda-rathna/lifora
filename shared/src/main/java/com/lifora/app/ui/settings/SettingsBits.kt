@@ -4,7 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -205,6 +209,26 @@ internal fun ActionRow(label: String, onClick: () -> Unit, desc: String? = null,
             if (desc != null) Text(desc, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
         Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = if (danger) Lc.bad else Lc.muted)
+    }
+}
+
+/** A card that is one line until it is opened: [sub] says how things stand, so most people never need to. Open at once when the search led here ([found]). */
+@Composable
+internal fun SFold(label: String, sub: String, content: @Composable ColumnScope.() -> Unit) {
+    val led = LocalFound.current == label
+    var open by rememberSaveable(led) { mutableStateOf(led) }
+    SCard {
+        Row(
+            Modifier.fillMaxWidth().found(label).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = if (open) "Open" else "Closed" }.heightIn(min = Space.row).padding(vertical = Space.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
+            Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.size(20.dp), tint = Lc.muted)
+        }
+        if (open) content()
     }
 }
 

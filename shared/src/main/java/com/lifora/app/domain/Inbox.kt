@@ -5,6 +5,12 @@ import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.model.Waiting
 
+/** The headings of the page To do. [list] is the list of [Inbox] its rows behave like; the ones that start [closed] are looked at now and then. */
+enum class Todo(val title: String, val list: String, val closed: Boolean = false) {
+    SORT("To sort", Inbox.TAB_INBOX), OVERDUE("Overdue", Inbox.TAB_ACTIVE), TODAY("Today", Inbox.TAB_ACTIVE), WEEK("Next 7 days", Inbox.TAB_ACTIVE), LATER("Later", Inbox.TAB_ACTIVE),
+    NO_DATE("No date", Inbox.TAB_ACTIVE), WAITING("Waiting", Inbox.TAB_WAITING, closed = true), SOMEDAY("Someday", Inbox.TAB_SOMEDAY, closed = true),
+}
+
 /** The inbox and the task list tabs, ported from src/lib/inbox.ts. Tabs are plain strings as on the web. */
 object Inbox {
     const val TAB_INBOX = "inbox"; const val TAB_ACTIVE = "active"; const val TAB_WAITING = "waiting"; const val TAB_SOMEDAY = "someday"
@@ -22,6 +28,26 @@ object Inbox {
         TAB_DONE -> tasks.filter { it.status == TaskStatus.DONE }
         TAB_ARCHIVED -> tasks.filter { it.status == TaskStatus.ARCHIVED }
         else -> emptyList()
+    }
+
+    /**
+     * To do by its headings, in their order; a heading without tasks is left out and every task stands once. What was put off until a day stands on that day.
+     * [tasks] keep the order they come in.
+     */
+    fun todo(tasks: List<Task>, ref: String = Dates.today()): List<Pair<Todo, List<Task>>> {
+        val week = Dates.addDays(ref, 7)
+        fun heading(t: Task): Todo? {
+            if (!live(t)) return null
+            if (t.inbox == true) return Todo.SORT
+            if (t.waiting != null) return Todo.WAITING
+            if (t.someday == true) return Todo.SOMEDAY
+            val off = t.snoozedUntil?.takeIf { it > ref }
+            if (off == null && Engine.taskStatus(t, ref) == "overdue") return Todo.OVERDUE
+            val day = off ?: t.dueDate?.ifEmpty { null } ?: return Todo.NO_DATE
+            return if (day <= ref) Todo.TODAY else if (day <= week) Todo.WEEK else Todo.LATER
+        }
+        val by = tasks.groupBy(::heading)
+        return Todo.entries.mapNotNull { h -> by[h]?.let { h to it } }
     }
 
     fun inboxCount(tasks: List<Task>): Int = listFor(TAB_INBOX, tasks).size

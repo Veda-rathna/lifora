@@ -35,12 +35,14 @@ object NotifyRuntime {
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     @Synchronized
     fun start(app: Application, session: Session, debounceMs: Long = DEBOUNCE_MS) {
+        session.onGone = { out -> clear(app, if (out) null else currentState(app)) }
         if (scope != null) return
         Notifier.createChannels(app)
         runCatching { enqueuePeriodic(app) }
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         scope = s
         val scheduler = ReminderScheduler(app)
+        s.launch { session.emptied.collect { clear(app, currentState(app)) } }
         s.launch {
             val states: Flow<State?> = session.auth.flatMapLatest { a ->
                 when (a) {
@@ -51,6 +53,12 @@ object NotifyRuntime {
             // the timer's pill is a window: only the main thread may take it away
             states.collect { if (it == null) s.launch(Dispatchers.Main) { FocusLive.hide(app) }; runCatching { scheduler.reschedule(it) } }
         }
+    }
+
+    /** The data is gone: first the alarms, so none goes off meanwhile, then what is on the screen already. */
+    private fun clear(context: Context, st: State?) {
+        runCatching { ReminderScheduler(context).reschedule(st) }
+        runCatching { Notifier.clear(context) }
     }
 
     /** For tests: forget the running collector so [start] can run again. */

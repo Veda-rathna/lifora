@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import androidx.compose.ui.semantics.heading
 import com.lifora.app.ui.components.monthName
 import com.lifora.app.ui.components.BarChart
 import com.lifora.app.ui.components.hasRoom
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -35,13 +35,11 @@ import com.lifora.app.domain.Balance
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.JsCompat
 import com.lifora.app.model.State
-import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.Pill
 import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.parseHexColor
-import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.tasks.TSheet
@@ -50,7 +48,7 @@ import com.lifora.app.ui.theme.Space
 
 private fun ago(n: Int) = if (n == 0) "today" else if (n == 1) "yesterday" else "$n days ago"
 
-/** Balance sub-tab (Balance.tsx): one row per life area with its 30-day score. */
+/** "Life balance" on Insights (Balance.tsx): one row per life area with its 30-day score. */
 internal fun LazyListScope.balanceItems(columns: Int, state: State, app: AppController) {
     val ref = Dates.today()
     val rows = Balance.areaBalance(state, ref).sortedWith { a, b ->
@@ -62,13 +60,8 @@ internal fun LazyListScope.balanceItems(columns: Int, state: State, app: AppCont
     }
     val idle = rows.filter { it.score == null && it.daysSince == null }
     val active = rows.filter { it !in idle }
-    if (active.isEmpty()) {
-        item("bal-empty") {
-            EmptyState("Nothing to score yet", "Add tasks, habits or goals to a life area to see its score.", actionLabel = "Add task", onAction = { app.add = AddKind.TASK }, icon = Icons.Outlined.DonutLarge)
-        }
-        return
-    }
-    item("bal-how") { HowItWorks() }
+    if (active.isEmpty()) return
+    item("balance") { HowItWorks() }
     cardRows(active, columns, { "b-" + it.id }) { a -> BalanceRow(a, if (hasRoom(columns)) state else null) { app.go(Tab.TASKS, "area:" + a.id) } }
     if (idle.isNotEmpty()) item("bal-idle") { IdleList(idle, app) }
 }
@@ -76,8 +69,11 @@ internal fun LazyListScope.balanceItems(columns: Int, state: State, app: AppCont
 @Composable
 private fun HowItWorks() {
     var how by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Last 30 days", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth().padding(top = Space.lg), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Life balance", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            Text("Last 30 days", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        }
         GlassIconButton(Icons.Outlined.Info, "How the score works", { how = true })
     }
     if (how) TSheet("How the score works", { how = false }) {

@@ -618,6 +618,9 @@ object PlanImport {
         )
     }
 
+    /** Only the names of the columns, to fill in. */
+    val EMPTY_CSV: String get() = TEMPLATE_CSV.lineSequence().first() + "\n"
+
     val TEMPLATE_CSV: String = toCSV(listOf(
         listOf("title", "day", "time", "duration_min", "deadline", "repeat", "category", "notes"),
         listOf("Arrays: two pointers and sliding window", "1", "07:00", "90", "23:00", "none", "DSA", "Solve 5 easy + 2 medium"),

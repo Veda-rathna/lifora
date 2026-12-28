@@ -1,5 +1,9 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.money.ownedDonut
+import androidx.compose.ui.graphics.Color
+import com.lifora.app.domain.NetWorth
+import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.money.accountsDonut
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.AccountsRoom
@@ -64,8 +68,6 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.ListRow
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.home.fmtMoney
@@ -83,13 +85,14 @@ internal fun accountIcon(kind: String): ImageVector = when (kind) {
     else -> Icons.Outlined.Lock
 }
 
-/** The Accounts sub-tab: what is in hand, every account with its balance now, or one account opened with what moved it. Draws only the content. */
+/** The page Accounts: the net worth, what is in hand, every account with its balance now, or one account opened with what moved it. Draws only the content. */
 @Composable
 fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
     val state = appState()
     val cur = state.settings.money
     val moved = remember(state) { Accounts.moved(state) }
     val live = Accounts.live(state)
+    val nw = remember(state) { NetWorth.netWorth(state, Dates.today()) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     var transfer by rememberSaveable { mutableStateOf(false) }
     var archived by rememberSaveable { mutableStateOf(false) }
@@ -97,12 +100,16 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
     BackHandler(enabled = open != null) { setOpenId(null) }
     if (open != null) AccountDetail(open, Accounts.balance(open, moved), onBack = { setOpenId(null) })
     else MoreColumn {
+        val others = otherWorth(nw)
+        if (nw.rows.isNotEmpty()) NetWorthCard(nw)
         if (live.isEmpty()) {
             val tip = Tips.TIPS.getValue("money-accounts")
             EmptyState(tip.title, tip.text, tip.example, "Add wallet cash", { adding = "cash" }, Icons.Outlined.AccountBalanceWallet)
             SecondaryButton("Add a bank account", { adding = "bank" }, Modifier.wideButton(), icon = Icons.Outlined.AccountBalance)
+            if (others.isNotEmpty()) CardGroups("account-groups", others)
         } else {
             val mine = Accounts.receivable(state)
+            val stale = nw.rows.filter { it.stale == true }.map { it.key }.toSet()
             fun sum(l: List<Account>) = fmtMoney(l.sumOf { Accounts.balance(it, moved) }, cur)
             MoreCard {
                 Text("In hand", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
@@ -111,7 +118,6 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                 val rest = mine - cash.toSet()
                 if (cash.isNotEmpty() && rest.isNotEmpty()) Text("Cash ${sum(cash)} \u00B7 Bank ${sum(rest)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             }
-            if (!hasRoom(pageColumns())) accountsDonut(state)?.second?.invoke()
             if (live.size > 1) SecondaryButton("Transfer between accounts", { transfer = true }, Modifier.wideButton(), icon = Icons.Outlined.SwapHoriz)
             CardGroups("account-groups", listOf(
                 "Cash and bank" to mine,
@@ -119,12 +125,13 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
                 "Deposits and gold" to live.filter { !it.liability && it !in mine },
             ).filter { it.second.isNotEmpty() }.map { (name, list) -> name to @Composable {
                 MoveWall("accounts", list.map { a -> a.id to { ListRow(
-                    a.name, meta = if (a.liability) "${KIND_LABEL[a.kind]} \u00B7 you owe" else KIND_LABEL[a.kind], amount = fmtMoney(Accounts.balance(a, moved), cur),
+                    a.name, meta = if (a.id in stale) "Update due" else if (a.liability) "${KIND_LABEL[a.kind]} \u00B7 you owe" else KIND_LABEL[a.kind], metaColor = if (a.id in stale) Lc.warn else Color.Unspecified, amount = fmtMoney(Accounts.balance(a, moved), cur),
                     leading = { Icon(accountIcon(a.kind), null, Modifier.size(22.dp), tint = Lc.muted) }, onClick = { setOpenId(a.id) },
                 ) } }, 1, gap = Space.sm)
-            } })
-            if (hasRoom(pageColumns())) AccountsRoom(state, pageColumns()) { setOpenId(it) }
+            } } + others)
+            if (hasRoom(pageColumns())) AccountsRoom(state, pageColumns()) { setOpenId(it) } else accountsDonut(state)?.second?.invoke()
         }
+        ownedDonut(nw, state)?.second?.invoke()
         val away = state.accounts.filter { it.archived == true }
         if (away.isNotEmpty()) {
             GhostButton(if (archived) "Hide archived" else "Show archived (${away.size})", { archived = !archived })
@@ -156,8 +163,9 @@ private fun AccountDetail(a: Account, balance: Double, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "All accounts", onBack)
             Text(a.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MoreMenu("More for ${a.name}", listOf(MoreItem("Edit account", Icons.Outlined.Edit, { edit = true })))
+            if (!tight()) GhostButton("Edit account", { edit = true })
         }
+        if (tight()) GhostButton("Edit account", { edit = true })
         MoreCard {
             Text(if (a.liability) "You owe" else "Balance", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             Text(fmtMoney(balance, cur), style = MaterialTheme.typography.headlineMedium, color = if (balance < 0) Lc.bad else Lc.ink)

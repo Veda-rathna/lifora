@@ -128,7 +128,7 @@ class PageFadeTest {
 
     @Test fun placeThatIsOpenStaysStill() {
         open("home")
-        for (p in listOf("Habits", "Goals", "Progress", "Assets", "Renewals", "Settings")) {
+        for (p in listOf("Habits", "Goals", "Progress", "Vehicles and home", "Renewals", "Settings")) {
             bar("More").performClick(); rule.waitForIdle()
             fades("place_$p") { more(p).performClick() }
             bar("More").performClick(); rule.waitForIdle()
@@ -138,7 +138,7 @@ class PageFadeTest {
 
     @Test fun settingsPagesFade() {
         open("settings")
-        for (p in listOf("Notifications", "Planning", "Life areas", "Categories", "Templates", "Money and currency", "Widgets and voice", "About and updates", "Backup and export")) {
+        for (p in listOf("Reminders", "Planning", "Life areas", "Categories", "Templates", "Money and currency", "Widgets and voice", "About and updates", "Backup and export")) {
             // the last ones lie under the tab bar until the page is scrolled
             rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performScrollTo(); rule.waitForIdle()
             fades("settings_$p") { rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performClick() }
@@ -149,7 +149,7 @@ class PageFadeTest {
     @Test fun sectionsFade() {
         open("money")
         fades("money_expenses") { button("Expenses").performClick() }
-        fades("money_report") { button("Report").performClick() }
+        fades("money_bills") { button("Bills").performClick() }
     }
 
     @Test fun calendarViewsFade() {
@@ -163,7 +163,7 @@ class PageFadeTest {
         open("home")
         bar("More").performClick(); rule.waitForIdle()
         more("Progress").performClick(); rule.waitForIdle()
-        fades("progress_balance") { button("Balance").performClick() }
+        fades("progress_insights") { button("Insights").performClick() }
     }
 
     @Test fun anAssetFades() {
@@ -175,6 +175,8 @@ class PageFadeTest {
     @Test fun anAccountFades() {
         val name = Sample.sampleState().accounts.first().name
         open("money")
+        button("All money pages").performClick(); rule.waitForIdle()
+        more("Accounts").performClick(); rule.waitForIdle()
         fades("account") { rule.onAllNodes(hasText(name, substring = true) and hasClickAction()).onFirst().performClick() }
     }
 }

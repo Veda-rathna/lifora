@@ -118,10 +118,11 @@ class EveryPageTest {
         val store = Harness.store(Sample.sampleState().let { s -> s.copy(tasks = s.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = s.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) }, true)
         val session = Harness.session()
         Harness.online()
-        // the two pages before the app, then the app
+        // the three pages of a new installation, then the app
+        val new = Harness.store(com.lifora.app.domain.StateRules.emptyState(), false)
         var start by mutableStateOf("First start")
-        rule.setContent { LiforaTheme { when (start) { "First start" -> LoginScreen(session); LOOK_STEP -> LookStep(store); else -> LockGate(session) { AppShell(session, Harness.user, store) } } } }
-        for (p in listOf("First start", LOOK_STEP)) { rule.runOnUiThread { start = p }; rule.waitForIdle(); if (wanted(p)) look(p) }
+        rule.setContent { LiforaTheme { when (start) { "First start" -> LoginScreen(session); LOOK_STEP -> LookStep(store); USE_STEP -> AppShell(session, Harness.user, new); else -> LockGate(session) { AppShell(session, Harness.user, store) } } } }
+        for (p in listOf("First start", LOOK_STEP, USE_STEP)) { rule.runOnUiThread { start = p }; rule.waitForIdle(); if (wanted(p)) look(p) }
         rule.runOnUiThread { start = "" }; rule.waitForIdle(); closeAll()
         bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         if (wanted("Home")) look("Home")
@@ -142,13 +143,14 @@ class EveryPageTest {
             closeAll()
             for (p in places) if (wanted(p) || p == "Settings" && wanted("Locked")) step(p) { closeAll(); val open = { tap(isTab and hasContentDescription("More")); tap(inDialog(hasText(p) and hasClickAction())) }; open(); if (p == "Settings") settings() else page(p, open) }
         }
-        if (wanted("Asset page")) step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Assets") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
+        if (wanted("Asset page")) step("Asset page") { closeAll(); tap(isTab and hasContentDescription("More")); tap(inDialog(hasText("Vehicles and home") and hasClickAction())); tap(hasText("Swift car") and hasClickAction()); look("Asset page"); back() }
     }
 
     /** The last section tab, which opens the ones that have no room. */
     private val MORE = listOf("More sections", "All money pages")
 
     private val LOOK_STEP = "First start, the look"
+    private val USE_STEP = "First start, what you use"
     private fun wanted(name: String) = ONLY == null || ONLY.any { name.contains(it, ignoreCase = true) }
 
     /** One place: all its sections, the two sides some of them have, and what its add button opens. */

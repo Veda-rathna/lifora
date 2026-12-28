@@ -1,7 +1,7 @@
 package com.lifora.app.ui.add
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckBox
+import com.lifora.app.model.Subscription
+import com.lifora.app.ui.components.SecondaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,8 +18,6 @@ import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.ui.components.LTextField
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.shell.LocalApp
@@ -32,7 +30,12 @@ import kotlinx.coroutines.launch
  * once as a task with an amount ([Bills.once]). [bill] is such a task to edit; [prefill] is a draft for a new bill (quick add).
  */
 @Composable
-fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) {
+fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) =
+    if (bill == null) NewBill(false, onClose, prefill) else PartsSheet(billParts(bill, onClose), onClose)
+
+/** [typed]: what was filled in already as the other kind. */
+@Composable
+internal fun billParts(bill: Task?, onClose: () -> Unit, prefill: Task? = null, typed: Subscription? = null): FormParts {
     val app = LocalApp.current
     val state = appState()
     // the task a bill that comes once is kept in, with all it has besides
@@ -41,7 +44,7 @@ fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) {
         val from = bill ?: prefill
         val new = newRepeat(state)
         mutableStateOf(
-            if (from == null) new.copy(categoryId = "bills".takeIf { id -> state.categories.any { it.id == id } }, autopay = null, reminders = state.settings.subReminders)
+            if (from == null || typed != null) new.copy(categoryId = "bills".takeIf { id -> state.categories.any { it.id == id } }, autopay = null, reminders = state.settings.subReminders).typed(typed, today())
             else new.copy(
                 name = from.title, amount = from.amount ?: 0.0, categoryId = from.categoryId, nextRenewal = from.dueDate ?: if (bill == null) today() else "", autopay = from.autopay,
                 reminders = if (bill == null) state.settings.subReminders else from.reminders, notes = from.notes, accountId = if (bill == null) new.accountId else from.accountId,
@@ -49,10 +52,10 @@ fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) {
             ),
         )
     }
-    var again by remember { mutableStateOf(bill == null && (prefill == null || prefill.recurrence != null)) }
+    var again by remember { mutableStateOf(bill == null && (prefill == null || prefill.recurrence != null || typed != null)) }
     var more by remember { mutableStateOf(false) }
-    AddSheet(
-        title = if (bill != null) "Edit bill" else "New bill", onClose = onClose, saveEnabled = s.name.isNotBlank() && s.amount > 0 && (bill != null || s.nextRenewal.isNotEmpty()),
+    return FormParts(
+        title = if (bill != null) "Edit bill" else "New bill", saveEnabled = s.name.isNotBlank() && s.amount > 0 && (bill != null || s.nextRenewal.isNotEmpty()),
         missing = if (s.name.isBlank()) "Add a name" else if (s.amount <= 0) "Add an amount" else "Pick the due date",
         onSave = {
             if (again) {
@@ -72,9 +75,7 @@ fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) {
                 }
             }
         }) else null,
-        actions = if (bill != null) ({
-            MoreMenu("More actions", listOf(MoreItem("Open as task", Icons.Outlined.CheckBox, { onClose(); app.go(Tab.TASKS, bill.id) })), glass = true)
-        }) else null,
+        draft = s,
     ) {
         LTextField(s.name, { s = s.copy(name = it) }, label = "Name", placeholder = "e.g. Electricity, school fees")
         Grid2(
@@ -89,5 +90,6 @@ fun BillForm(bill: Task?, onClose: () -> Unit, prefill: Task? = null) {
             AccountField(state, s.accountId, { s = s.copy(accountId = it) }, "Paid from", Accounts.payable(state))
             if (s.autopay != true) DaysBeforeField(s.reminders, { s = s.copy(reminders = it) }, label = "Remind me before")
         }
+        if (bill != null) SecondaryButton("Open as task", { onClose(); app.go(Tab.TASKS, bill.id) })
     }
 }

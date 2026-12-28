@@ -1,5 +1,6 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.Guide
 import com.lifora.app.platform.deviceOnlyDir
 import com.lifora.app.platform.googleAccess
 import com.lifora.app.platform.countries
@@ -18,14 +19,21 @@ import com.lifora.app.model.State
 import com.lifora.app.model.User
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -81,6 +89,11 @@ class Session(
 
     /** Told when the person signed out (true) or erased everything (false), for what a device keeps beside the data. */
     var onGone: (signedOut: Boolean) -> Unit = {}
+
+    /** Tells each time the last of the data goes, also when it was erased on another device: what this device still shows of it must go too. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val emptied: Flow<Unit> = _auth.flatMapLatest { a -> if (a is Auth.SignedIn) a.store.state.map { Guide.isEmptyAccount(it) } else flowOf(true) }
+        .distinctUntilChanged().drop(1).filter { it }.map { }
 
     /** True once after an update from the old, account-based Lifora: the app then says where the data is now. */
     var justMoved: Boolean

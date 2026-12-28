@@ -83,6 +83,19 @@ final class WalkTest: XCTestCase {
         }
     }
 
+    /// "What do you use?", answered with the sample. The box has only just come up, so on a busy Mac this press can get lost like the one before it.
+    private func trySample(file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Try with sample data")).firstMatch
+        for n in 1...3 {
+            guard tap("Try with sample data", wait: 30, file: file, line: line) else { return }
+            let from = Date()
+            while button.exists, Date().timeIntervalSince(from) < 15 { Thread.sleep(forTimeInterval: 0.5) }
+            if !button.exists { return }
+            print("Test note: press \(n) on Try with sample data did nothing")
+        }
+        XCTFail("the sample data did not come", file: file, line: line)
+    }
+
     /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this.
     private func start() {
         app.launch()
@@ -90,7 +103,7 @@ final class WalkTest: XCTestCase {
         let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
         let from = Date()
         while !home.exists, !empty.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
-        if empty.exists { useWithoutGoogle(); tap("Try with sample data"); tap("Skip") }
+        if empty.exists { useWithoutGoogle(); trySample() }
         see("Home", wait: 40)
     }
 
@@ -102,9 +115,8 @@ final class WalkTest: XCTestCase {
         // this build machine has no Google account: signing in is only opened where a client is set up
         useWithoutGoogle()
         see("Try with sample data")
-        picture("02-guide")
-        tap("Try with sample data")
-        tap("Skip")
+        picture("02-use")
+        trySample()
         walk()
     }
 
@@ -116,8 +128,8 @@ final class WalkTest: XCTestCase {
         for (n, t) in ["Calendar", "Tasks", "Money"].enumerated() { openTab(t); picture("0\(n + 4)-\(t.lowercased())") }
         app.swipeUp()
         picture("07-money-down")
-        tap("Bills"); tap("Repeating")
-        picture("14-repeating")
+        tap("Bills"); tap("Subscriptions only")
+        picture("14-subscriptions")
         tap("More")
         picture("08-more")
         tap("Settings")
@@ -152,9 +164,12 @@ final class WalkTest: XCTestCase {
         write("Buy a new lamp", into: "What needs doing?")
         picture("31-new-task-typed")
         tap("Save", part: true)
+        // the first thing with a date: Lifora asks once whether it may remind
+        let later = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Not now")).firstMatch
+        if later.waitForExistence(timeout: 8) { picture("32-get-reminders"); tap("Not now") }
         see("Buy a new lamp")
         picture("32-tasks-after")
-        for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Assets", "Renewals"].enumerated() {
+        for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Vehicles and home", "Renewals"].enumerated() {
             tap("More"); tap(t)
             picture("4\(n)-\(t.lowercased())")
         }
@@ -164,7 +179,8 @@ final class WalkTest: XCTestCase {
     func testTemplate() {
         start()
         tap("Add")
-        tap("From template", part: true)
+        tap("Chores", part: true)
+        tap("From template")
         see("Tap one to add it to your tasks")
         picture("50-templates")
         tap("New template")
@@ -177,7 +193,7 @@ final class WalkTest: XCTestCase {
         picture("52-edit-template")
         tap("Cancel")
         tap("Monthly shopping", part: true)
-        see("Added to Inbox")
+        see("Added under To sort")
         picture("53-template-used")
     }
 
@@ -265,13 +281,13 @@ final class WalkTest: XCTestCase {
         XCTAssertTrue(UIAccessibility.isReduceMotionEnabled, "Reduce Motion is not on")
         start()
         for t in ["Calendar", "Tasks", "Money"] { openTab(t) }
-        tap("Bills"); tap("Repeating")
+        tap("Bills"); tap("Subscriptions only")
         app.swipeUp()
         openTab("Home")
         tap("More"); tap("Habits")
         see("New habit")
         openTab("Home")
-        tap("Add"); tap("From template", part: true)
+        tap("Add"); tap("Chores", part: true); tap("From template")
         see("Tap one to add it to your tasks")
         tap("New template")
         see("Template name")

@@ -1,5 +1,7 @@
 package com.lifora.app.shots
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -47,6 +49,7 @@ class MessageShots {
         open("tasks")
         rule.onAllNodes(hasContentDescription("Morning walk", substring = true) and hasContentDescription("ore", substring = true) and hasClickAction()).onLast().performClick()
         rule.waitForIdle()
+        rule.onAllNodes(hasText("More actions") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
         rule.onAllNodes(hasText("Archive") and hasClickAction()).onFirst().performClick()
         rule.waitForIdle()
         rule.onAllNodes(hasText("Undo")).onFirst().assertExists()
@@ -117,9 +120,9 @@ class MessageShots {
 
     private fun year(name: String) {
         open("calendar")
-        // narrow phones keep Year and List under "More"
-        rule.onAllNodes(hasContentDescription("More sections") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
-        rule.onAllNodes(hasText("Year") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
+        // on a phone the date above the month leads to the year
+        rule.onAllNodes(hasText("Month") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
+        rule.onNode(androidx.compose.ui.test.SemanticsMatcher("leads to the year") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Show the year" }).performClick(); rule.waitForIdle()
         save(name)
     }
     @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun yearOnAPhone() = year("year_phone")
