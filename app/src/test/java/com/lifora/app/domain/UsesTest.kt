@@ -45,6 +45,7 @@ class UsesTest {
 
     @Test fun remindersAreAskedForWhenThereIsADate() {
         assertFalse(Uses.dated(State())); assertFalse("the sample does not count", Uses.dated(Sample.sampleState()))
+        assertFalse("nor at the second start, when the data was read back", Uses.dated(StateRules.normalize(Sample.sampleState())))
         val t = Task(id = "a", title = "Call", createdAt = "2026-01-01")
         assertFalse(Uses.dated(State(tasks = listOf(t)))); assertTrue(Uses.dated(State(tasks = listOf(t.copy(dueDate = "2026-12-20")))))
     }

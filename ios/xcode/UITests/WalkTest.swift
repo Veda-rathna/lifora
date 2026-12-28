@@ -151,6 +151,9 @@ final class WalkTest: XCTestCase {
         write("Buy a new lamp", into: "What needs doing?")
         picture("31-new-task-typed")
         tap("Save", part: true)
+        // the first thing with a date: Lifora asks once whether it may remind
+        let later = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Not now")).firstMatch
+        if later.waitForExistence(timeout: 8) { picture("32-get-reminders"); tap("Not now") }
         see("Buy a new lamp")
         picture("32-tasks-after")
         for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Vehicles and home", "Renewals"].enumerated() {
