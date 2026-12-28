@@ -61,7 +61,7 @@ class ReadmeShots {
     private val folder = Harness.LOOK?.let { "looks/$it" } ?: "readme"
     /** Always 10:40 in the morning: the greeting and "Ends at" read the real clock, so the time zone is moved to match. */
     @Before fun pin() {
-        Harness.wearLook()
+        Harness.wearLook(Harness.NEW)
         Dates.clock = { LocalDate.of(2026, 12, 18) }; nowMinOverride = 10 * 60 + 40
         val utc = LocalTime.now(ZoneOffset.UTC)
         val ahead = Math.floorMod(10 * 60 + 40 - (utc.hour * 60 + utc.minute), 1440).let { if (it > 14 * 60) it - 1440 else it }

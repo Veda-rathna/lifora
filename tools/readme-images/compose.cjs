@@ -91,7 +91,7 @@ async function main() {
   }
   const only = process.argv.slice(2)
   for (const [name, p] of Object.entries(panels)) {
-    if (only.length && !only.includes(name)) continue
+    if (only.length ? !only.includes(name) : name.startsWith('new-in-')) continue // a release's picture only by its name
     const w = p.phones.length === 4 ? 384 : 400
     html[name] = `<div class="panel" style="--glow:${p.glow};gap:${p.phones.length === 4 ? 40 : 90}px;padding:70px 0 80px">${p.phones.map((s, i) => phone(s, w, i % 2 ? 44 : 0)).join('')}</div>`
   }

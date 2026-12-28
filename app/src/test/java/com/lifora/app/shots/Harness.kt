@@ -81,10 +81,12 @@ object Harness {
 
     fun session(): Session = Session(ctx)
 
+    /** What a new installation starts with, so the pictures of the README and the website show that. */
+    const val NEW = "flat-dark"
     /** Draw the README pages in another look: LIFORA_LOOK=flat-light, flat-dark-pink with a main colour, glass-dark-pink-plain or -gradient with that background, into the folder looks/<name>. */
     val LOOK: String? = System.getenv("LIFORA_LOOK")?.lowercase()?.takeIf { it.isNotBlank() }
-    fun wearLook() {
-        val (look, shade, accent, page) = (LOOK ?: "glass-dark").split("-") + listOf("", "")
+    fun wearLook(usual: String = "glass-dark") {
+        val (look, shade, accent, page) = (LOOK ?: usual).split("-") + listOf("", "")
         val prefs = com.lifora.app.ui.shell.UiPrefs(ctx)
         Appearance.set(prefs, Look.entries.first { it.id == look })
         Appearance.set(prefs, Shade.entries.first { it.id == shade })
@@ -99,7 +101,7 @@ object Harness {
         if (ONLY.isNotEmpty() && device.name.lowercase() !in ONLY) return
         RuntimeEnvironment.setQualifiers(device.qualifiers)
         if (device == Device.FONT_LARGE_360) RuntimeEnvironment.setFontScale(1.3f) else RuntimeEnvironment.setFontScale(1f)
-        if (CLEAN) online()
+        if (CLEAN) { online(); wearLook(NEW) }
         captureRoboImage("build/outputs/roborazzi/${device.name.lowercase()}/$name.png") {
             LiforaTheme { content() }
         }
