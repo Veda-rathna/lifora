@@ -3,19 +3,32 @@
 The same pages, rules and Google Drive copy as on Android, in Kotlin (Compose Multiplatform, compiled to a native iPhone program). Swift starts the app, keeps the key of Google's sign-in
 in the Keychain and draws the widgets.
 
-## Install it from Windows, without a paid Apple account
+<a id="install-it-from-windows-without-a-paid-apple-account"></a>
 
-Apple lets everybody put a few apps of their own on their own iPhone. An app installed so works for **7 days**, then it has to be refreshed; the data stays. At most 3 such apps fit on an iPhone.
+## Install it with iLoader
+
+Apple lets everybody put a few apps of their own on their own iPhone, without a paid account. An app installed so works for **7 days**, then it has to be refreshed; the data stays. At most 3 such apps fit on an iPhone.
+
+We recommend [iLoader](https://iloader.app), a free, open program for Windows, Mac and Linux. It is made by [others](https://github.com/nab138/iloader), not by Lifora or Apple. Download it only from these two pages.
 
 1. Download the `.ipa` file from the newest iPhone version on the [releases page](https://github.com/Veda-rathna/lifora/releases).
-2. On the PC install iTunes from [Apple's site](https://support.apple.com/en-us/106372) (not from the Microsoft Store) and [Sideloadly](https://sideloadly.io).
+2. Install iLoader. On Windows also install iTunes from [Apple's site](https://support.apple.com/en-us/106372). On Linux install `usbmuxd` if it is not there. A Mac needs nothing more.
 3. Connect the iPhone by cable, unlock it and press Trust.
-4. Open Sideloadly, drag the file into it, type your Apple account and press Start.
-5. On the iPhone: Settings, General, VPN & Device Management, your Apple account, Trust.
-6. On iOS 16 and newer also: Settings, Privacy & Security, Developer Mode, on. The iPhone starts again.
+4. Open iLoader, sign in with your Apple account, type the code Apple sends you and choose your iPhone.
+5. Press **Import IPA** and pick the Lifora file. Not "Install SideStore": that is another app, and Lifora does not need it.
+6. On the iPhone: Settings, General, VPN & Device Management, your Apple account, Trust.
+7. Also: Settings, Privacy & Security, Developer Mode, on. The iPhone starts again.
 
-Refresh: Sideloadly's automatic refresh does it while the PC is on and the iPhone is connected by cable or in the same Wi-Fi. Never delete Lifora to refresh it: that deletes data which is not in Google Drive.
-Apple gives a free account 10 app names a week; Lifora takes two (the app and its widgets).
+**Refresh:** iLoader does not do it by itself. Do steps 3 to 5 again before the 7 days are over, with the same Apple account and over the Lifora you have. A new version is installed the same way.
+Never delete Lifora to refresh it: that deletes data which is not in Google Drive.
+
+**If you want it refreshed by itself:** [Sideloadly](https://sideloadly.io) (Windows and Mac) can do that while the computer is on and the iPhone is connected by cable or in the same Wi-Fi. Drag the file into it, type your Apple account and press Start.
+
+**Stay with one program.** Each gives the app a name of its own at Apple, so after a change a second, empty Lifora may appear beside the first. Before changing, save your data to Google Drive.
+
+Apple gives a free account 10 app names a week; Lifora takes one or two (the app and its widgets).
+
+These steps follow iLoader's own instructions and code (version 2.4.8). They have not been tried with Lifora on a real iPhone yet.
 
 ## Google Drive
 

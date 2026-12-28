@@ -11,7 +11,7 @@ Settings, About and updates. One press downloads, checks and installs it. Data a
 | Linux (.deb, .rpm) | The package is installed and Lifora opens again. | The system asks for the password. Without `pkexec`, or installed some other way: the page on GitHub opens. |
 | Android 12 and newer | Lifora closes and is replaced. A notification says it is ready; with "Display over other apps" allowed it opens by itself. | The first time Android wants "Allow from this source" for Lifora. |
 | Android 8 to 11 | The same. | Android asks "Update this app?" each time as well. |
-| iPhone | Says that there is a new version and opens its page. | Apple lets no app outside its store install itself: it is done with Sideloadly ([IPHONE.md](IPHONE.md)). |
+| iPhone | Says that there is a new version and opens its page. | Apple lets no app outside its store install itself: it is done from a computer, with iLoader ([IPHONE.md](IPHONE.md)). |
 | Play Store (later) | Nothing of this is in the app; the store updates it. | Google allows no other way. |
 
 ## How it works
