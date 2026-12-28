@@ -37,5 +37,6 @@ class TilesRestTest {
 
     private val INSIGHTS = listOf("Time by area", "Trend", "Routines", "Estimates", "Most postponed")
     @Test fun insights() = rests(1000, 700, Tab.TRACK, "insights", 12f, INSIGHTS)
-    @Test fun atTheEndOfThePage() = rests(1000, 700, Tab.TRACK, "insights", 300f, INSIGHTS)
+    // a page that ends with its tiles, however far one notch of the wheel goes (further on a Mac)
+    @Test fun atTheEndOfThePage() = rests(1000, 700, Tab.MONEY, "report", 3000f, listOf("Cash flow, last 6 months", "By category", "By type", "Biggest expenses"))
 }
