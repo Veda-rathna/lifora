@@ -16,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.lifora.app.data.Download
 import com.lifora.app.data.NewVersion
 import com.lifora.app.data.ReleaseFile
+import com.lifora.app.data.Releases
 import com.lifora.app.data.UpdateStopped
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
@@ -27,6 +28,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -67,6 +72,33 @@ class UpdaterTest {
         val page = generateSequence { shadowOf(app).nextStartedActivity }.first { it.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES }
         assertEquals("package:${ctx.packageName}", page.dataString)
         assertEquals("goes on with it afterwards, also when Android ended Lifora", "9.9.9", UiPrefs(ctx).get("update.wanted"))
+    }
+
+    @Test fun `the switch offers test versions, and takes them away again`() {
+        val prefs = UiPrefs(ctx)
+        val server = MockWebServer()
+        val file = """"size":10,"digest":"sha256:${"a".repeat(64)}","browser_download_url":"https://example.com/x""""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/git/matching-refs/tags/test-" -> MockResponse().setBody("""[{"ref":"refs/tags/test-99.0.0"}]""")
+                "/releases/tags/test-99.0.0" -> MockResponse().setBody("""{"html_url":"p","prerelease":true,"assets":[{"name":"Lifora-99.0.0-test.apk",$file}]}""")
+                else -> MockResponse().setBody("[]")
+            }
+        }
+        fun until(what: () -> Boolean) { for (i in 0..500) { shadowOf(android.os.Looper.getMainLooper()).idle(); if (what()) return; Thread.sleep(10) }; throw AssertionError("never happened") }
+        try {
+            Updates.releases = { Releases(server.url("/").toString().trimEnd('/')) }; Updates.asks = true; Updates.found = null
+            assertTrue("off at first", !Updates.tests(prefs))
+            Updates.setTests(prefs, true); until { Updates.found != null }
+            assertTrue(Updates.found!!.test); assertEquals("99.0.0", Updates.found!!.version)
+            shadowOf(ctx.packageManager).setCanRequestPackageInstalls(true)
+            Updates.press(ctx); assertTrue("says what it is before anything is installed", Updates.asking); assertEquals(Updates.Step.READY, Updates.step)
+            assertTrue("backup" in Updates.ask(ctx, Updates.found!!).body); assertEquals("Update", Updates.ask(ctx, Updates.found!!).ok)
+            shadowOf(ctx.packageManager).setCanRequestPackageInstalls(false)
+            Updates.ask(ctx, Updates.found!!).let { assertTrue("one box for both", "backup" in it.body && "Allow from this source" in it.body); assertEquals("Continue", it.ok) }
+            Updates.setTests(prefs, false); assertNull(Updates.found); assertTrue(!Updates.asking)
+            until { Updates.newest }; assertNull(Updates.found)
+        } finally { Updates.setTests(prefs, false); Updates.releases = { Releases(Updater.feed) }; server.shutdown() }
     }
 
     @Test fun `hands Android the file and hears its answer`() = runBlocking {

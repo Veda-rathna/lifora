@@ -70,7 +70,7 @@ fun WhatsNewHost() {
 }
 
 /** "Version 3.12.0, 26 Dec 2026" */
-internal fun title(n: VersionNews) = "Version ${n.version}, ${Dates.nice(n.date, withYear = true)}"
+internal fun title(n: VersionNews) = "${if (n.test) "Test version" else "Version"} ${n.version}, ${Dates.nice(n.date, withYear = true)}"
 
 @Composable
 internal fun WhatsNewSheet(news: List<VersionNews>, onAll: () -> Unit, onClose: () -> Unit) = GlassForm(
