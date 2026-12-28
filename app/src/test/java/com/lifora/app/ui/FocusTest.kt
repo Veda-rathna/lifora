@@ -141,8 +141,9 @@ class FocusTest {
         open()
         val before = app.state.focusSessions
         rule.onNodeWithContentDescription("Focus history").performClick()
-        rule.onAllNodes(hasContentDescription("More actions for", substring = true))[0].performClick()
-        rule.onNode(hasText("Delete session")).performClick()
+        rule.onAllNodes(hasText(before.first().title) and hasClickAction())[0].performClick(); rule.waitForIdle()
+        // the question itself is drawn by the app's shell
+        rule.runOnIdle { val q = app.asking!!; assertEquals("Delete session", q.ok); q.answer.complete(true) }
         rule.runOnIdle { assertEquals(before.size - 1, app.state.focusSessions.size) }
     }
 }

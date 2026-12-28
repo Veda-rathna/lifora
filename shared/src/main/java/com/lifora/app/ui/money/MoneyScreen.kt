@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.add.BillForm
 import com.lifora.app.model.Task
 import com.lifora.app.ui.components.PeriodChoice
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.DonutLarge
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PieChart
@@ -59,8 +59,6 @@ import com.lifora.app.ui.add.RepeatForm
 import com.lifora.app.ui.add.SubscriptionForm
 import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GlassPage
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.Segmented
@@ -221,13 +219,13 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
                 from = r.from; to = r.to
             }
             val setRange = { r: Range -> from = r.from; to = r.to }
-            fun LazyListScope.picker(more: List<MoreItem> = emptyList()) { item("period") { PeriodPicker(period, setPeriod, range, setRange, more) } }
+            fun LazyListScope.picker(onExport: (() -> Unit)? = null) { item("period") { PeriodPicker(period, setPeriod, range, setRange, onExport) } }
             val switch = MONEY_TABS.first { at.view in it.views }.views
             if (switch.size > 1 && at.open == null) item("switch") { Segmented(MONEY_VIEWS.filter { it.first in switch }, if (sameTab != null) view else at.view, show) }
             when (at.view) {
                 "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
                 "accounts" -> item("accounts") { AccountsView(at.open, { accountId = it }) }
-                "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) emptyList() else listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true }))); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }, columns) }
+                "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) null else ({ exporting = true })); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }, columns) }
                 "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, { editing = Editing.Budget(null) }, budCols)
                 "bills" -> billsItems(state, ref, editBill, { app.add = AddKind.BILL }, columns, { id -> state.tasks.find { it.id == id }?.let { editing = Editing.Bill(it) } })
                 "repeats" -> repeatItems(state, ref, editBill, { app.add = AddKind.REPEAT }, columns)
@@ -293,16 +291,16 @@ private fun shortLabel(from: String, to: String, mode: String): String {
     }
 }
 
-/** One 48dp row: period, previous / next arrows round the range, "..." for [more]; Custom shows From and To dates (PeriodPicker). */
+/** One 48dp row: period, previous / next arrows round the range, "Export" when there is something to ([onExport]); Custom shows From and To dates (PeriodPicker). */
 @Composable
-internal fun PeriodPicker(period: String, setPeriod: (String) -> Unit, range: Range, setRange: (Range) -> Unit, more: List<MoreItem> = emptyList()) {
+internal fun PeriodPicker(period: String, setPeriod: (String) -> Unit, range: Range, setRange: (Range) -> Unit, onExport: (() -> Unit)? = null) {
     var choosing by remember { mutableStateOf(false) }
     val name = PERIODS.first { it.first == period }.second
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         PeriodBar(
             if (period == "custom") null else shortLabel(range.from, range.to, period), { setRange(Finance.shiftRange(period, range, -1)) }, { setRange(Finance.shiftRange(period, range, 1)) },
             choice = PeriodChoice(name) { choosing = true },
-        ) { MoreMenu("More for this period", more) }
+        ) { if (onExport != null) GhostButton("Export", onExport) }
         if (period == "custom") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
             DateField(range.from, { v -> if (v != null) setRange(range.copy(from = v)) }, Modifier.weight(1f), label = "From", max = range.to)
             DateField(range.to, { v -> if (v != null) setRange(range.copy(to = v)) }, Modifier.weight(1f), label = "To", min = range.from)

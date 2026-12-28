@@ -192,12 +192,11 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                     ListRow(
                         "${fmtNum(r.value)} $unit${if (r.reset == true) " (meter reset)" else ""}", meta = Dates.nice(r.date, true),
                         leading = { RowIcon(Icons.Outlined.TrendingUp) },
-                        trailing = {
-                            MoreMenu("More actions for reading of ${Dates.nice(r.date, true)}", listOf(
-                                MoreItem("Remove", Icons.Outlined.Close, {
+                        onClick = {
+                            app.scope.launch {
+                                if (app.ask("${fmtNum(r.value)} $unit", "Read on ${Dates.nice(r.date, true)}.", ok = "Remove", cancel = "Close", danger = true))
                                     app.delete("Reading deleted") { st -> st.copy(assets = st.assets.map { a -> if (a.id == asset.id) a.copy(readings = a.readings.filter { it.id != r.id }) else a }) }
-                                }, danger = true),
-                            ))
+                            }
                         },
                     )
                 }

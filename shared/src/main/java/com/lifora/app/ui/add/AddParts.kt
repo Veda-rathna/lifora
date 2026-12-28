@@ -52,6 +52,17 @@ internal fun AddSheet(
     }, actions = actions, asks = true, content = content)
 }
 
+/** What one form puts into its sheet, so that a form with two kinds ([MoneyKinds.kt]) changes only the inside and the sheet stays open. [draft]: what was typed so far. */
+internal class FormParts(
+    val title: String, val onSave: () -> Unit, val saveEnabled: Boolean, val missing: String?, val deleteLabel: String?, val onDelete: (() -> Unit)?,
+    val draft: Any, val content: @Composable ColumnScope.() -> Unit,
+)
+
+/** The sheet of [p]; [kinds] is the choice between its kinds, above the fields. */
+@Composable
+internal fun PartsSheet(p: FormParts, onClose: () -> Unit, kinds: (@Composable () -> Unit)? = null) =
+    AddSheet(p.title, onClose, p.onSave, p.saveEnabled, p.deleteLabel, p.onDelete, missing = p.missing) { kinds?.invoke(); p.content(this) }
+
 /** Two fields side by side from 600dp, stacked below it (the web's .grid2). */
 @Composable
 internal fun Grid2(a: (@Composable () -> Unit)?, b: (@Composable () -> Unit)? = null, c: (@Composable () -> Unit)? = null, d: (@Composable () -> Unit)? = null) {
@@ -72,16 +83,19 @@ internal fun Grid2List(items: List<@Composable () -> Unit>) {
     }
 }
 
-/** The web's `<details class="form-more">`: a plain text row that opens and closes a group of fields. */
+/** A plain text row that opens and closes a group of fields. [sub], shown while it is closed, tells what is inside. */
 @Composable
-internal fun MoreDetails(open: Boolean, onToggle: (Boolean) -> Unit, label: String = "More details", content: @Composable ColumnScope.() -> Unit) {
+internal fun MoreDetails(open: Boolean, onToggle: (Boolean) -> Unit, label: String = "More details", sub: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Space.tap).pressRow(Modifier.clickable(role = Role.Button) { onToggle(!open) }.semantics { stateDescription = if (open) "Open" else "Closed" })
                 .padding(end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelLarge)
+                if (!open && sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
             Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
         }
         if (open) Column(verticalArrangement = Arrangement.spacedBy(Space.lg), content = content)

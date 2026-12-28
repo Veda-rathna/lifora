@@ -74,28 +74,32 @@ import com.lifora.app.ui.voice.VoiceButton
 internal class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector)
 
 private val EXPENSE = AddItem(AddKind.EXPENSE, "Expense", "Groceries, fuel, shopping", Icons.Outlined.ShoppingCart)
-private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, school fees", Icons.Outlined.Receipt)
-private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, rent, business", Icons.Outlined.Payments)
+private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, subscriptions", Icons.Outlined.Receipt)
+private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, business, gifts, refunds", Icons.Outlined.Payments)
 private val RECEIVED = AddItem(AddKind.RECEIVED, "Received money", "One-time money from anyone", Icons.Outlined.CardGiftcard)
 private val SUB = AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions)
 
-/** What is added most often first; the ways to bring in many things at once last. */
+/** What is added most often first. No more than eight: a kind of one of them is a choice inside its form ([MoneyKinds.kt]). */
 internal val ITEMS = listOf(
-    AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox), EXPENSE, BILL, INCOME, RECEIVED, SUB,
+    AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox), EXPENSE, BILL, INCOME,
     AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.CheckCircle),
     AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag),
     AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew),
     AddItem(AddKind.ASSET, "Vehicle or home item", "Bike, car, AC, purifier", Icons.Outlined.Inventory2),
-    AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
-    AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
 )
 
 /** The Money overview's "+": what moves money, each one tap away. */
 internal val MONEY_ITEMS = listOf(
-    EXPENSE, BILL, INCOME, RECEIVED, SUB,
+    EXPENSE, BILL, INCOME,
     AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz),
     AddItem(AddKind.BUDGET, "Budget", "A limit for a week or month", Icons.Outlined.DonutLarge),
     AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance),
+)
+
+/** Not in the menu, but found by the search: they stand inside Bill, Income, New task and Tasks. */
+internal val INSIDE = listOf(
+    RECEIVED, SUB, AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
+    AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
 )
 
 /**

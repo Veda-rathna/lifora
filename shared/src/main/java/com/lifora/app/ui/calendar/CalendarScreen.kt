@@ -48,7 +48,6 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.ViewSidebar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -91,7 +90,6 @@ import com.lifora.app.ui.components.OverflowTabs
 import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.pageLight
-import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.checkHabit
@@ -158,7 +156,6 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var popOpen by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
-    var filtersOpen by remember { mutableStateOf(false) }
     var quickOpen by rememberSaveable { mutableStateOf(false) }
     var form by remember { mutableStateOf<FormTarget?>(null) }
     var detail by remember { mutableStateOf<CalEvent?>(null) }
@@ -274,7 +271,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                     if (!phone) Box {
                         val badge = hidden.size + (if (showDone) 1 else 0) + (if (foldSearch && searching) 1 else 0)
                         Box {
-                            GlassIconButton(Icons.Outlined.FilterList, if (foldSearch) "Search and show or hide calendars" else "Show or hide calendars", { popOpen = !popOpen })
+                            GlassIconButton(Icons.Outlined.FilterList, if (foldSearch) "Search, show or hide" else "Show or hide", { popOpen = !popOpen })
                             if (badge > 0) Text(
                                 "$badge", style = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold), color = Lc.onAccent, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp).heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(Lc.accent).padding(horizontal = 4.dp),
@@ -284,7 +281,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).width(312.dp)) {
                                 if (foldSearch) CalField(query, { query = it }, "Search events", "Search events", Modifier.fillMaxWidth().padding(bottom = 8.dp), leading = Icons.Outlined.Search,
                                     trailing = { if (query.isNotEmpty()) IconTap(Icons.Outlined.Close, "Clear search", { query = "" }, width = 44.dp) else Spacer(Modifier.width(8.dp)) })
-                                Text("Calendars", style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(bottom = 4.dp))
+                                Text("Show or hide", style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(bottom = 4.dp))
                                 CalFilters(hidden, setHidden, showDone, setShowDone, columns = 2)
                                 ToggleRow("Show all 24 hours", full, setFull)
                             }
@@ -296,8 +293,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         MoreMenu("More calendar options", listOf(
                             MoreItem("Today", Icons.Outlined.Today, ::goToday, hidden = !foldToday || !offerToday),
                             MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
-                            MoreItem("Tasks and calendars", Icons.Outlined.ViewSidebar, { drawer = true }),
-                            MoreItem("Show or hide calendars", Icons.Outlined.FilterList, { drawer = true; filtersOpen = true }),
+                            MoreItem("Show or hide", Icons.Outlined.FilterList, { drawer = true }),
                             MoreItem(if (full) "Show my day only" else "Show all 24 hours", Icons.Outlined.Schedule, { setFull(!full) }, hidden = view != CalendarRules.CalView.DAY && view != CalendarRules.CalView.THREE_DAY),
                         ), glass = true)
                     }
@@ -345,12 +341,11 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     }
 
     // ---------- sheets ----------
-    if (drawer) TasksAndCalendarsSheet(hidden, setHidden, showDone, setShowDone, filtersOpen, onClose = { drawer = false; filtersOpen = false }, onOpenTask = { form = FormTarget(task = it) })
+    if (drawer) ShowOrHideSheet(hidden, setHidden, showDone, setShowDone, onClose = { drawer = false }, onOpenTask = { form = FormTarget(task = it) })
     if (quickOpen) NewEventSheet(
         onClose = { quickOpen = false },
         onMore = { t -> quickOpen = false; openNew(t) },
         onFullForm = { quickOpen = false; openNew(presetTask(reminders(), date = if (view == CalendarRules.CalView.DAY) cursor else ref)) },
-        onMenu = { quickOpen = false; app.add = AddKind.MENU },
     )
     many?.let { SameTimeSheet(it, onClose = { many = null }, onOpen = { ev -> many = null; openEv(ev) }) }
     detail?.let { ev ->

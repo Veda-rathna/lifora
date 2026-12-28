@@ -74,7 +74,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             listOf(
                 add("Tasks", "New task"),
                 "Write what needs doing, and pick a day. A time is only needed if it matters.",
-                "Open **More details** if it repeats, has several steps, or should remind you days before.",
+                "Under **Repeat**, choose how often it comes back. Under **Remind me before**, choose the days. Notes, steps and files are under **More details**.",
                 "Press **Save**. When it is done, ${press.lowercase()} its circle. A task that repeats comes back on its next day.",
             ),
             "Something without a day, written on Home, waits in **Inbox** until you have time to sort it.",
@@ -101,7 +101,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             "Never miss a bill", "Rent, EMI, school fees, mobile and everything else that comes back.",
             listOf(
                 if (computer) "Open **Money**, then **Bills**, and click **New bill** at the top." else "Open **Money**, then **Bills**, and tap + at the top.",
-                "Write the name, the amount and the day it is due. Choose **Once** or **Repeats**.",
+                "Write the name, the amount and the day it is due. Choose **Once** or **Repeats**. Netflix, a gym or mobile? Choose **Subscription** at the top.",
                 "Is it paid by itself? Turn **Autopay** on. If not, Lifora reminds you.",
                 "In the week a bill is due, a circle stands beside it. ${press} it when you have paid: the bill goes into your expenses and, if it repeats, moves to its next date.",
             ),
@@ -136,7 +136,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             "Reach something bigger", "A trip, an exam or a new bike: the steps, the habits and the money in one place.",
             listOf(
                 "${add("Goals", "New goal").removeSuffix(".")}. You find Goals $more.",
-                "Name it and choose the day you want to be there. If it costs money, also choose a savings goal.",
+                "Name it and choose the day you want to be there. If it costs money, open **More details** and choose a savings goal.",
                 "Use **Link tasks** and **Link habits** to add what leads there.",
                 "Tick those off as usual. The ring of the goal fills by itself.",
             ),

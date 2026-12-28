@@ -248,7 +248,7 @@ class TapThroughTest {
 
     @Test fun `every Add menu item opens its form and Close closes it`() {
         start()
-        for (item in listOf("Task", "Expense", "Bill", "Income", "Received money", "Subscription", "Habit", "Goal", "Renewal", "Vehicle or home item", "From template", "Import schedule")) {
+        for (item in listOf("Task", "Expense", "Bill", "Income", "Habit", "Goal", "Renewal", "Vehicle or home item")) {
             goTab("Home")
             tap(cd("Add"))
             assertTrue("Add menu did not open", dialogs() > 0)
@@ -262,7 +262,7 @@ class TapThroughTest {
 
     @Test fun `a template can be made, edited and used`() {
         start(); goTab("Home")
-        fun openPicker() { tap(cd("Add")); tap(inDialog(hasText("From template") and hasClickAction())) }
+        fun openPicker() { tap(cd("Add")); tap(inDialog(hasText("Task") and hasClickAction())); tap(inDialog(button("From template"))) }
         fun field(label: String) = inDialog(hasSetTextAction() and hasContentDescription(label))
         openPicker()
         tap(inDialog(button("New template")))
@@ -434,6 +434,48 @@ class TapThroughTest {
         assertTrue(again.isExpense && again.autopay != true); assertEquals("Water", again.name)
     }
 
+    @Test fun `a subscription is a kind of bill, and what was typed stays`() {
+        start(); goTab("Money")
+        val before = state
+        tap(cd("Add to Money")); tap(inDialog(button("Bill"))); type(0, "Netflix"); type(1, "199")
+        tap(inDialog(hasText("Subscription") and hasClickAction()))
+        assertTrue(exists(inDialog(hasText("New subscription"))))
+        tap(inDialog(hasText("Free trial") and hasClickAction())); tap(inDialog(button("Save")))
+        val s = state.subscriptions.single { s -> before.subscriptions.none { it.id == s.id } }
+        assertEquals("Netflix", s.name); assertEquals(199.0, s.amount, 0.0); assertTrue(!s.isExpense)
+        assertEquals("trial", s.status); assertEquals(com.lifora.app.domain.Dates.addMonths(com.lifora.app.domain.Dates.today(), 1), s.nextRenewal)
+        // and back again
+        tap(cd("Add to Money")); tap(inDialog(button("Bill"))); type(0, "Milk"); type(1, "60")
+        tap(inDialog(hasText("Subscription") and hasClickAction())); tap(inDialog(hasText("Bill") and hasClickAction())); tap(inDialog(button("Save")))
+        val b = state.subscriptions.single { x -> x.id != s.id && before.subscriptions.none { it.id == x.id } }
+        assertEquals("Milk", b.name); assertTrue(b.isExpense); assertEquals(com.lifora.app.domain.Dates.today(), b.nextRenewal)
+    }
+
+    @Test fun `received money is a kind of income, and the amount stays`() {
+        start(); goTab("Money")
+        val before = state
+        tap(cd("Add to Money")); tap(inDialog(button("Income"))); type(1, "500")
+        tap(inDialog(hasText("Received money") and hasClickAction())); tap(inDialog(button("Save")))
+        assertEquals(500.0, state.received.single { r -> before.received.none { it.id == r.id } }.amount, 0.0)
+        assertEquals(before.incomes, state.incomes)
+    }
+
+    @Test fun `a new task shows how often and the reminder at once`() {
+        start(); goTab("Tasks")
+        val before = state
+        fun make(name: String, repeat: String): com.lifora.app.model.Task {
+            tap(cd("New task")); type(0, name)
+            assertTrue(exists(inDialog(hasContentDescription("Remind me before", substring = true))))
+            tap(inDialog(hasContentDescription("Repeat: Never"))); tap(inDialog(hasText(repeat) and hasClickAction())); tap(inDialog(button("Save"))); 
+            if (dialogs() > 0) tap(inDialog(button("Keep both")))
+            return state.tasks.single { t -> t.title == name && before.tasks.none { it.id == t.id } }
+        }
+        val w = make("Water plants", "Every week").recurrence!!
+        assertEquals(1 to "week", w.every to w.unit)
+        val o = make("Haircut", "Other").recurrence!!
+        assertEquals(1 to "month", o.every to o.unit)
+    }
+
     @Test fun `income that repeats is not received until the person says so`() {
         start(); goTab("Money"); goSection("Income")
         val had = state.incomes.map { it.id }
@@ -475,7 +517,7 @@ class TapThroughTest {
 
     @Test fun `the plus on Money adds everything that moves money`() {
         start(); goTab("Money")
-        for (item in listOf("Expense", "Bill", "Income", "Received money", "Subscription", "Transfer", "Budget", "Account")) {
+        for (item in listOf("Expense", "Bill", "Income", "Transfer", "Budget", "Account")) {
             tap(cd("Add to Money")); tap(inDialog(button(item)))
             assertTrue("$item opened nothing", dialogs() > 0)
             back(); closeAll()

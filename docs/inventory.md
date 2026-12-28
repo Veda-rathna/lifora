@@ -149,15 +149,13 @@ money "Money", assets "Assets", settings "Settings"; plus notifications "Notific
 One at a time; text + optional "Undo" link; 3 s, or 6 s when undo is present. Undo runs the callback and hides it.
 
 ### 1.4 Add menu (App.tsx `AddMenu`, sheet title "Add new")
-Top: Quick add box (§1.6). Then rows (title / subtitle → form):
-1. "Expense" / "Groceries, fuel, shopping" → ExpenseForm (§6.x)
-2. "Income" / "Salary, rent, business" → IncomeForm
-3. "Received money" / "One-time money from anyone" → ReceivedForm
-4. "Task or bill" / "Rent, bills, chores" → TaskForm
-5. "Asset and maintenance" / "Service by km or date" → AssetForm (on save `go('assets', newId)`)
-6. "Subscription" / "Streaming, mobile, gym" → SubscriptionForm
-7. "Import schedule (CSV / Excel)" / "CSV or Excel study plan" → ImportPlan (§3.8)
-8. "Task from template" / "Month-end bills, packing" → TemplatePicker (§3.9)
+Top: Quick add box (§1.6). Then eight boxes (title / what it is for → form):
+1. "Task" → TaskForm (a new one has "From template" → TemplatePicker, §3.9)
+2. "Expense" → ExpenseForm
+3. "Bill" → BillForm; "Bill | Subscription" on top changes to SubscriptionForm
+4. "Income" → IncomeForm; "Income | Received money" on top changes to ReceivedForm
+5. "Habit", 6. "Goal", 7. "Renewal", 8. "Vehicle or home item" → their forms
+Money's own menu: Expense, Bill, Income, Transfer, Budget, Account. The search also finds "Add subscription", "Add received money", "Add from template", "Import schedule".
 Footer "Cancel". Any page can open a form by dispatching `lifora:add` with the kind (task|asset|sub|expense|income|received|import|template|menu).
 
 ### 1.5 Search (src/Search.tsx; lib: `searchAll`, `allTags` (search.ts); `looksLikeEntry`, `parseEntry`, `summarize` (quick.ts))
@@ -365,8 +363,8 @@ Done = status done; Archived = status archived.
 - Button "Filters" with badge count → **Filter and sort** modal: "Category" (All categories), "Plan" (All plans; only if plans exist),
   "Sort" (Date | Importance; Active only), "Tag" chips "#tag" (top 14), "Area" chips "All" + areas that have tasks; "Open area" (opens AreaPage §3.10).
   Footer "Clear filters" (when any set), "Done".
-- ⋯ "More task actions": "From template" (Active only → TemplatePicker), "Auto-plan" (Active only → §1.8), "Export" (→ PdfModal with "Task list" preselected, §12.3).
-- Active filter chips (removable): category name, plan name, area name, "#tag".
+- ⋯ "More task actions": "From template" (Active only → TemplatePicker), "Import schedule" (Active only → §3.8), "Auto-plan" (Active only → §1.8), "Export" (→ PdfModal with "Task list" preselected, §12.3).
+- A line "Only" with the active filters (removable): category name, plan name, area name, "#tag", and "Clear". In the sheet Plan and Tag are under "More filters".
 - Sorting: by importance (`scoreTask` desc, Active + importance) then due date asc (no date last).
 
 ### 3.3 Task row
@@ -378,7 +376,7 @@ Done = status done; Archived = status archived.
   "Starts after: <title> (+N more)".
 - Pill: "Paused" (plan paused) / "Buffer used" / "Overdue".
 - Tap row → TaskForm (edit).
-- ⋯ "More actions for <title>": `TaskMenu` (ui/tasks/TaskMenu.kt), the same on Tasks, Home, the summary and the hidden ones: "Tomorrow", "Pick date" (`TaskFlow.putOff`), "Edit",
+- ⋯ "More actions for <title>": `TaskMenu` (ui/tasks/TaskMenu.kt), the same on Tasks, Home, the summary and the hidden ones: "Tomorrow", "Pick date" (`TaskFlow.putOff`), "Edit", "Skip to next", "Delete", then "More actions" for the rest,
   "Done with details", "Hide", "Delete" (Undo); "Skip to next" (active recurring; `completeTask(..., {skipped:true})`, toast "Skipped to next occurrence");
   "Waiting for…" (opens WaitingDialog) / "No longer waiting" (clear waiting; toast "Back on your lists" / Undo) — only if `canWait`;
   "Bring back" (Someday tab; `bringBack`: undated → inbox); "Reopen" (done → active); "Archive" (toast "Archived" / Undo); "Restore" (archived → active).
@@ -399,7 +397,8 @@ Fields:
 - "Length" DurationInput (placeholder = settings.defaultDurationMin ?? 60); hint "Ends <time>, used to warn you about clashes" when a time is set, else "Add a time to check clashes".
 - "Deadline (optional)" DateTimeInput (date-only deadlines shown with 23:59). Hint "Shows overdue once this passes"; on a new task whose due date is empty/today
   and bufferDays>0, setting a deadline also sets dueDate = `aimDate(deadline, bufferDays)` and hint becomes "Aim date is set N days earlier".
-- Collapsible "More details" (starts open when any optional field has a value):
+- "Repeat" (Never, Every day, Every week, Every month, Other) and "Remind me before" stand above; "Other" shows the interval below.
+- Collapsible "More details" (starts open with notes, steps, files, a deadline, waiting or an amount; else its row names what is set):
   - "Category" CategorySelect; "Area" AreaSelect ("No area" + visible areas); "Priority" Low | Medium | High | Urgent.
   - Waiting box: checkbox "Waiting on someone" → "Waiting for" (placeholder "Who or what") + "Follow up on" date (default `defaultFollowUp()`); lib `startWaiting` (waiting.ts).
   - Checkbox "Repeats" → "Every" NumberInput (1–999) + unit select days|weeks|months|years + anchor select "on a fixed schedule" | "after I complete it";
@@ -453,10 +452,9 @@ lib: `parseCSV`, `readFileToRows` (CSV/XLSX), `tableToRows`, `resolveRow`, `buil
 Step 1:
 - Text "Bring a plan from a CSV or Excel file, for example a DSA prep schedule from ChatGPT or Claude. You can check and change everything before anything is saved."
 - File picker "Choose a CSV or Excel (.xlsx) file" / "or drop it here" (accept .csv .xlsx .xlsm .txt). Errors: "No rows found. The first row should be the column names, e.g. title, day, time." / "Could not read that file."
-- "Copy prompt for ChatGPT / Claude" (clipboard; toast "Prompt copied. Paste it into ChatGPT or Claude." / "Could not copy. Select the text below instead.");
-  "Download template CSV" (`lifora-plan-template.csv`); expandable "See the prompt" (AI_PROMPT verbatim from planImport.ts).
+- "Use an AI app" (closed): "Copy the text" (clipboard; toast "Copied. Paste it into ChatGPT or Claude.") and "Read it first" (AI_PROMPT verbatim from planImport.ts).
 - "Or paste CSV text" textarea, hint "Paste what the AI replied, including the header row.", placeholder "title,day,time,duration_min,deadline,repeat,category,notes\nArrays,1,07:00,90,23:00,none,DSA,".
-- Buttons "Preview pasted rows" (strips ``` fences), "Try the sample DSA plan", "Start blank".
+- Buttons "Preview pasted rows" (strips ``` fences), "Try an example", "Download an empty table" (`lifora-plan-template.csv`, only the column names), "Type it row by row".
 Step 2 (editable grid):
 - Note "Read N rows from <file>. Columns added to notes: <unknown headers>."
 - Settings: "Plan name" (placeholder "e.g. DSA placement prep"; defaults to file name), "Start date" (hint "Day 1 falls on this date"),
@@ -515,10 +513,10 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
   Week/3 days "14–20 Dec 2026" (phone "14–20 Dec"); week view adds "W<ISO week>". While searching: "Search".
 - Search: magnifier "Search events" → input placeholder "Search events" with close. Results (`SearchResults`): events from 60 days ago to 365 days ahead
   matching title/detail (habits only next occurrence), max 80: "N(+) matches from 2 months ago to a year ahead" / "No matches.", each with date + row.
-- Filter popover (tablet/desktop; badge = number hidden + show-completed (+ active search when folded)): title "Calendars" + CalFilters.
-  On phones ⋯ "More calendar options": "Search events", "Tasks and calendars" (opens drawer), "Show or hide calendars" (drawer with filters expanded).
-- **CalFilters**: checkboxes for kinds Tasks, Habits, Subscriptions, Income, Servicing, Warranties; each category used by tasks/subscriptions;
-  "Areas" heading + each visible area used by tasks/habits; "Show completed". Hidden keys `kind:<k>`, `cat:<id>`, `area:<id>`.
+- Filter popover (tablet/desktop; badge = number hidden + show-completed (+ active search when folded)): title "Show or hide" + CalFilters.
+  On phones ⋯ "More calendar options": "Search events", "Show or hide" (CalFilters with the open tasks below), "Show all 24 hours".
+- **CalFilters**: checkboxes for kinds Tasks, Habits, Subscriptions, Income, Servicing, Warranties; "Show completed";
+  closed below, "Areas and categories": each area and category in use, one box for two of the same name. Hidden keys `kind:<k>`, `cat:<id>`, `area:<id>`.
 - "New" button ("New event") → New event sheet (§4.6).
 - Empty notice when no events in range: "<b>Nothing in this view.</b> Tasks with a date and time appear on the calendar. For example: Doctor appointment tomorrow 4:30pm." + button "New task" (opens New event sheet).
 
@@ -552,8 +550,8 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
 - **QuickAddInput**: placeholder "Quick add: Gym tomorrow 7pm 1h"; hint "Try “Team call fri 10-11am”, “Pay rent 5 jan !”, “Walk every day 6:30am 30 min #health”.";
   live preview chips: title (or "Untitled"), date or "No date", time · N min, repeat ("weekdays" / "every [N] unit(s)"), category. Buttons "More options" (→ TaskForm prefilled) and "Add".
   Add → task (priority from "!" else medium; inbox when no date & no repeat; reminders = settings.taskReminders); toast "Added <title> on <date>, <time>" / Undo.
-- Footer: "Full form" (TaskForm with dueDate = Day-view date or today), "Expense, bill or asset" (opens the Add menu).
-- **Drawer "Tasks & calendars"** (phones/tablets) containing the TaskPanel and (when not wide) a "Calendars" expandable with CalFilters.
+- "More options" with nothing typed: TaskForm with dueDate = Day-view date or today.
+- **"Show or hide"** (phones/tablets): CalFilters, then the TaskPanel.
 - **TaskPanel**: header "Tasks" (tooltip "Drag a task onto the calendar to plan it"); input "Add a task" (+) → `parseQuickAdd` → task; toast "Added for <date>" or
   "Added. Drag it onto the calendar to plan it."; groups "Overdue", "Today", "No date", "Next 7 days" (counts; first 8 each; active, non-someday tasks):
   checkbox (complete → toast "<title> done"), title + sub ("<date> · <time> · repeats"), grip; drag onto grid/day to schedule; tap → TaskForm.
@@ -625,7 +623,7 @@ Save (disabled unless amount>0) → upsert `manualExpenses` (new at top); toast 
   "<Weekly|Monthly|Quarterly|Yearly|Custom dates> · <from> to <to>"; "<spent> of <limit>" (+ "(<amount> + <carried> carried over)"); "<left> left · <perDay>/day for N days" or "<x> over budget";
   "At this pace: <projected> by <end>". Tap → BudgetForm.
 - **BudgetForm** ("New budget"/"Edit budget"): "Time period" segmented Weekly | Monthly (default) | Quarterly | Yearly | Custom dates; custom → "From"/"To" (default today..+29);
-  "Applies to" select "All spending" + categories; "Limit" AmountInput; "Name (optional)" placeholder "e.g. Diwali shopping"; "Warn me at" 50|60|70|80 (default)|90|95 %;
+  "Applies to" select "All spending" + categories; "Limit" AmountInput; "Name (optional)" placeholder "e.g. Diwali shopping"; under "More details" "Warn me at" 50|60|70|80 (default)|90|95 %;
   monthly only: checkbox "Carry over unspent money to next month" (`rollover`); hint "You'll get an alert at N% and when the limit is crossed. Spending counts expenses you add, services, paid bills and subscription payments."
   Save (amount>0, custom needs start≤end) → name defaults to category name or "All spending"; toast "Budget saved". Delete (no confirm) toast "Budget deleted".
 - **SuggestBudgets** ("Set up from my spending"; lib `suggestBudgets`): <1 full month: "Add expenses for a month first, then Lifora can suggest budgets."; no rows: "No category has enough spending to suggest a budget yet.";
@@ -638,7 +636,7 @@ Save (disabled unless amount>0) → upsert `manualExpenses` (new at top); toast 
   Actions: "Paid" (active; `renewSub`, toast "Payment recorded, next renewal moved"); ⋯ "Edit", "Mark cancelled" (danger; status cancelled + cancelledAt; toast "Marked cancelled").
 - Empty TIPS `money-subscriptions` "No subscriptions yet" / "Keep streaming, mobile, broadband and gym payments in one place, with a reminder before each renewal." / "Mobile postpaid 399 a month" / "New subscription".
 - **SubscriptionForm** (exported; "New subscription"/"Edit subscription"): defaults amount 0, every 1 month, nextRenewal today+1 month, status active, reminders = settings.subReminders, categoryId 'entertainment'.
-  Fields: "Name" placeholder "e.g. Netflix, gym, broadband"; "Amount"; "Status" Free trial | Active | Paused | Cancelled (cancelled sets cancelledAt today);
+  Fields: "Name" placeholder "e.g. Netflix, gym, broadband"; "Amount"; a new one has the switch "Free trial", an old one "Status" Free trial | Active | Paused | Cancelled (cancelled sets cancelledAt today);
   "Billed every" N (1–99) + days|weeks|months|years + hint "(3 months = quarterly)"; "Next renewal date"; (trial) "Trial ends" optional (also sets nextRenewal);
   "Category"; "Paid with" placeholder "e.g. HDFC card, UPI" hint "A label only, never a full card number" (strips 9+ digit runs);
   checkbox "Autopay: paid automatically by bank or card (recorded as paid on the renewal date)"; "Remind me (days before)" OffsetsInput; (edit) "Payments" history "<date> · <amount>".

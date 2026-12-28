@@ -1,5 +1,7 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
@@ -49,7 +51,8 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
 /** One action in a [MoreMenu]. [hidden] items are skipped (the web's `hidden`). */
-data class MoreItem(val label: String, val icon: ImageVector? = null, val onClick: () -> Unit, val danger: Boolean = false, val hidden: Boolean = false)
+/** One action of a [MoreMenu]. [rest]: seldom needed, so it only comes after a tap on "More actions". */
+data class MoreItem(val label: String, val icon: ImageVector? = null, val onClick: () -> Unit, val danger: Boolean = false, val hidden: Boolean = false, val rest: Boolean = false)
 
 /** Lets a right click anywhere on a row open the menu of its three dots, at the mouse. [at] is in the window. */
 class RowMenu {
@@ -69,8 +72,14 @@ fun Modifier.rowMenu(m: RowMenu): Modifier = if (!IS_COMPUTER) this else onGloba
 @Composable
 fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier, glass: Boolean = false) {
     var open by remember { mutableStateOf(false) }
-    val shown = items.filterNot { it.hidden }
-    if (shown.isEmpty()) return
+    var all by remember { mutableStateOf(false) }
+    val offered = items.filterNot { it.hidden }
+    if (offered.isEmpty()) return
+    val (seldom, first) = offered.partition { it.rest }
+    // the seldom ones come below the others, so nothing moves away under the finger; a single one needs no row that leads to it
+    val shown = if (all || seldom.size < 2) first + seldom else first + MoreItem("More actions", Icons.Outlined.KeyboardArrowDown, { all = true })
+    LaunchedEffect(open) { if (!open) all = false }
+    fun press(it: MoreItem) { if (it !== shown.last() || all || seldom.size < 2) open = false; it.onClick() }
     val row = LocalRowMenu.current
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // where the mouse was, seen from the button's lower left corner; null when the button itself was pressed
@@ -88,7 +97,7 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
                 for (it in shown) DropdownMenuItem(
                     text = { Text(it.label, color = if (it.danger) Lc.bad else Lc.ink) },
                     leadingIcon = it.icon?.let { ic -> { Icon(ic, null, tint = if (it.danger) Lc.bad else Lc.muted) } },
-                    onClick = { open = false; it.onClick() },
+                    onClick = { press(it) },
                     modifier = (if (IS_COMPUTER) Modifier.height(Space.tap).padding(horizontal = 6.dp).clip(Corners.Pill) else Modifier.heightIn(min = Space.tap)).semantics { role = Role.Button },
                 )
             }
@@ -100,7 +109,7 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
                 for (it in shown) {
                     val c = if (it.danger) Lc.bad else Lc.ink
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = Space.row).clickable(role = Role.Button) { open = false; it.onClick() }.padding(horizontal = Space.lg, vertical = Space.sm),
+                        Modifier.fillMaxWidth().heightIn(min = Space.row).clickable(role = Role.Button) { press(it) }.padding(horizontal = Space.lg, vertical = Space.sm),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md),
                     ) {
                         if (it.icon != null) Icon(it.icon, null, tint = if (it.danger) Lc.bad else Lc.muted)

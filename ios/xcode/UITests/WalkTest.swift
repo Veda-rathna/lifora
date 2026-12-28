@@ -164,7 +164,8 @@ final class WalkTest: XCTestCase {
     func testTemplate() {
         start()
         tap("Add")
-        tap("From template", part: true)
+        tap("Chores", part: true)
+        tap("From template")
         see("Tap one to add it to your tasks")
         picture("50-templates")
         tap("New template")
@@ -271,7 +272,7 @@ final class WalkTest: XCTestCase {
         tap("More"); tap("Habits")
         see("New habit")
         openTab("Home")
-        tap("Add"); tap("From template", part: true)
+        tap("Add"); tap("Chores", part: true); tap("From template")
         see("Tap one to add it to your tasks")
         tap("New template")
         see("Template name")

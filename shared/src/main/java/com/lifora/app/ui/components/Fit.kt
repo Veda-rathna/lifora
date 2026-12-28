@@ -103,8 +103,8 @@ fun PeriodBar(
         } else Spacer(Modifier.weight(1f))
     }
     val line = Modifier.fillMaxWidth().heightIn(min = Space.tap)
-    if (tight() && choice != null && label != null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Row(line, verticalAlignment = Alignment.CenterVertically) { PeriodButton(choice); Spacer(Modifier.weight(1f)); end?.invoke(this) }
+    if (tight() && (choice != null || end != null) && label != null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Row(line, verticalAlignment = Alignment.CenterVertically) { if (choice != null) PeriodButton(choice); Spacer(Modifier.weight(1f)); end?.invoke(this) }
         Row(line, verticalAlignment = Alignment.CenterVertically, content = steps)
     } else Row(if (IS_COMPUTER && choice == null) line.offset(x = (-12).dp) else line, verticalAlignment = Alignment.CenterVertically) {
         if (choice != null) PeriodButton(choice)

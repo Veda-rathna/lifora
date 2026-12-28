@@ -1,5 +1,6 @@
 package com.lifora.app.ui.calendar
 
+import com.lifora.app.ui.add.MoreDetails
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,11 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Checkbox
@@ -60,8 +57,6 @@ import com.lifora.app.model.Task
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.ListRow
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.home.overdueText
 import com.lifora.app.ui.home.rowCheck
@@ -70,7 +65,6 @@ import com.lifora.app.ui.shell.deleteTask
 import com.lifora.app.ui.shell.finishAsking
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Corners
-import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
@@ -104,7 +98,7 @@ internal fun presetTask(reminders: List<Int>, title: String = "", date: String? 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun NewEventSheet(initialText: String = "", onClose: () -> Unit, onMore: (Task) -> Unit, onFullForm: () -> Unit, onMenu: () -> Unit) {
+internal fun NewEventSheet(initialText: String = "", onClose: () -> Unit, onMore: (Task) -> Unit, onFullForm: () -> Unit) {
     val app = LocalApp.current
     val state = appState()
     var text by remember { mutableStateOf(initialText) }
@@ -123,10 +117,6 @@ internal fun NewEventSheet(initialText: String = "", onClose: () -> Unit, onMore
         else onMore(presetTask(state.settings.taskReminders, q.title, q.date, q.time, q.durationMin, q.recurrence, q.category, q.priority ?: Priority.MEDIUM))
     }
     CalSheet("New task", onClose, footer = {
-        MoreMenu("More ways to add", listOf(
-            MoreItem("Full form", Icons.Outlined.EditNote, onFullForm),
-            MoreItem("Something else", Icons.Outlined.Add, onMenu),
-        ), glass = true)
         Spacer(Modifier.weight(1f))
         GhostButton("More options", ::more)
         PrimaryButton("Add", ::add, enabled = q != null && q.title.isNotEmpty())
@@ -151,26 +141,29 @@ private fun summaryOf(q: CalendarRules.QuickAdd, categories: List<com.lifora.app
 
 private val FILTER_KINDS = listOf("task" to "Tasks", "habit" to "Habits", "subscription" to "Payments", "income" to "Income", "maintenance" to "Servicing", "warranty" to "Warranties")
 
+/** One box: what it shows or hides ([keys]). */
+private class CalFilter(val keys: List<String>, val label: String, val color: String)
+
+/** What the calendar shows: the kinds first, the areas and categories closed below. */
 @Composable
 internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, modifier: Modifier = Modifier, columns: Int? = null) {
     val state = appState()
     val usedCats = state.categories.filter { c -> state.tasks.any { it.categoryId == c.id } || state.subscriptions.any { it.categoryId == c.id } }
     val usedAreas = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } || state.habits.any { it.areaId == a.id } }
-    fun toggle(k: String) = setHidden(if (k in hidden) hidden - k else hidden + k)
-    val items = buildList {
-        for ((k, l) in FILTER_KINDS) add(Triple("kind:$k", l, CalendarRules.KIND_COLOR.getValue(k)))
-        for (c in usedCats) add(Triple("cat:${c.id}", c.name, c.color))
-    }
+    fun toggle(keys: List<String>) = setHidden(if (keys.all { it in hidden }) hidden - keys.toSet() else hidden + (keys - hidden.toSet()))
+    val kinds = FILTER_KINDS.map { (k, l) -> CalFilter(listOf("kind:$k"), l, CalendarRules.KIND_COLOR.getValue(k)) }
+    // an area and a category of the same name are one thing to a person: one box for both
+    val folders = (usedAreas.map { CalFilter(listOf("area:${it.id}"), it.name, it.color) } + usedCats.map { CalFilter(listOf("cat:${it.id}"), it.name, it.color) })
+        .groupBy { it.label.trim().lowercase() }.values.map { same -> CalFilter(same.flatMap { it.keys }, same[0].label, same[0].color) }
+    var open by remember { mutableStateOf(false) }
+    val out = folders.filter { f -> f.keys.all { it in hidden } }
     val list = @Composable { cols: Int ->
         Column(Modifier.fillMaxWidth()) {
-            FilterGrid(items, cols, hidden, ::toggle)
-            if (usedAreas.isNotEmpty()) {
-                Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(1.dp).background(Lc.line))
-                Text("Areas", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
-                FilterGrid(usedAreas.map { Triple("area:${it.id}", it.name, it.color) }, cols, hidden, ::toggle)
-            }
-            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(1.dp).background(Lc.line))
+            FilterGrid(kinds, cols, hidden, ::toggle)
             FilterItem("Show completed", null, showDone, { setShowDone(!showDone) }, Modifier.fillMaxWidth())
+            if (folders.isNotEmpty()) MoreDetails(open, { open = it }, "Areas and categories", sub = if (out.isEmpty()) "All shown" else "Hidden: ${out.joinToString(", ") { it.label }}") {
+                Column(Modifier.fillMaxWidth()) { FilterGrid(folders, cols, hidden, ::toggle) }
+            }
         }
     }
     // a menu asks its content how large it wants to be, which BoxWithConstraints cannot answer (it breaks the app): there the caller names the columns
@@ -179,9 +172,9 @@ internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit,
 }
 
 @Composable
-private fun FilterGrid(items: List<Triple<String, String, String>>, cols: Int, hidden: List<String>, toggle: (String) -> Unit) {
+private fun FilterGrid(items: List<CalFilter>, cols: Int, hidden: List<String>, toggle: (List<String>) -> Unit) {
     for (row in items.chunked(cols)) Row(Modifier.fillMaxWidth()) {
-        for ((k, label, color) in row) FilterItem(label, hex(color), k !in hidden, { toggle(k) }, Modifier.weight(1f))
+        for (f in row) FilterItem(f.label, hex(f.color), f.keys.any { it !in hidden }, { toggle(f.keys) }, Modifier.weight(1f))
         for (i in row.size until cols) Spacer(Modifier.weight(1f))
     }
 }
@@ -199,25 +192,13 @@ private fun FilterItem(label: String, swatch: Color?, on: Boolean, onClick: () -
     }
 }
 
+/** "Show or hide": what the calendar shows, and below it the open tasks. */
 @Composable
-internal fun TasksAndCalendarsSheet(
-    hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, filtersOpen: Boolean, onClose: () -> Unit, onOpenTask: (Task) -> Unit,
-) {
-    var open by remember { mutableStateOf(filtersOpen) }
-    CalSheet("Tasks & calendars", onClose) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).pressRow(Modifier.clickable(role = Role.Button) { open = !open }.semantics { contentDescription = "Calendars, ${if (open) "expanded" else "collapsed"}" }),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Calendars", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = Lc.muted)
-            }
-            if (open) CalFilters(hidden, setHidden, showDone, setShowDone)
-        }
+internal fun ShowOrHideSheet(hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, onClose: () -> Unit, onOpenTask: (Task) -> Unit) =
+    CalSheet("Show or hide", onClose) {
+        CalFilters(hidden, setHidden, showDone, setShowDone)
         TaskPanel(onOpenTask)
     }
-}
 
 @Composable
 internal fun TaskPanel(onOpenTask: (Task) -> Unit) {

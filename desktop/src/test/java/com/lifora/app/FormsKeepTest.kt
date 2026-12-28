@@ -59,6 +59,9 @@ class FormsKeepTest {
             val was = Look(s).buttons().map { it.name }.toSet()
             val dots = Look(s).buttons().first { b -> b.name.startsWith("More actions for ") && s.app.state.tasks.any { b.name.endsWith(it.title) && it.recurrence == null && it.steps.isNullOrEmpty() && it.waiting == null && (it.amount ?: 0.0) == 0.0 } }
             s.click(dots.box.center.x.toInt(), dots.box.center.y.toInt()); s.save("task-menu-$tab")
+            val first = Look(s).buttons().map { it.name }.filter { it !in was }.toSet()
+            assertEquals(setOf("Tomorrow", "Pick date", "Edit", "Delete", "More actions"), first)
+            s.press("More actions"); s.save("task-menu-all-$tab")
             val all = Look(s).buttons().map { it.name }.filter { it !in was }.toSet()
             s.click(5, 5)
             all

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
     var g by remember { mutableStateOf(goal ?: Goal(id = Ids.uid(), name = "", color = TRACK_COLORS[state.goals.size % TRACK_COLORS.size], createdAt = Dates.today())) }
     var saving by remember { mutableStateOf(goal?.savingsGoalId ?: "") }
     var newTarget by remember { mutableStateOf<Double?>(null) }
+    var more by remember { mutableStateOf(!g.areaId.isNullOrEmpty() || saving.isNotEmpty() || !g.note.isNullOrEmpty()) }
     var pick by remember { mutableStateOf<String?>(null) }
     val live = if (goal != null) state.goals.find { it.id == goal.id } ?: goal else null
     val tasks = state.tasks.filter { it.goalId == g.id && it.status != TaskStatus.ARCHIVED }
@@ -140,13 +142,15 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
                 }
             })
         }
-        AreaSelectField(state, g.areaId, { g = g.copy(areaId = it) })
-        SelectField(
-            listOf("" to "None") + freeSavings.map { it.id to it.name } + (NEW_SAVING to "Create a new savings goal"), saving, { saving = it },
-            label = "Savings goal", placeholder = "None",
-        )
-        if (saving == NEW_SAVING) AmountField(newTarget, { newTarget = it }, label = "Amount to save", hint = "A savings goal with this name, colour and date is created", currency = cur)
-        LTextField(g.note ?: "", { g = g.copy(note = it.ifEmpty { null }) }, label = "Note", singleLine = false, minLines = 2)
+        MoreDetails(more, { more = it }, sub = "Area, savings goal, note") {
+            AreaSelectField(state, g.areaId, { g = g.copy(areaId = it) })
+            SelectField(
+                listOf("" to "None") + freeSavings.map { it.id to it.name } + (NEW_SAVING to "Create a new savings goal"), saving, { saving = it },
+                label = "Savings goal", placeholder = "None",
+            )
+            if (saving == NEW_SAVING) AmountField(newTarget, { newTarget = it }, label = "Amount to save", hint = "A savings goal with this name, colour and date is created", currency = cur)
+            LTextField(g.note ?: "", { g = g.copy(note = it.ifEmpty { null }) }, label = "Note", singleLine = false, minLines = 2)
+        }
         if (goal != null) {
             CardTitle("Linked tasks")
             if (tasks.isEmpty()) Text("No tasks linked.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)

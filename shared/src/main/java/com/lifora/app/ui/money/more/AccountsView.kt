@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.money.accountsDonut
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.AccountsRoom
@@ -64,8 +65,6 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.LTextField
 import com.lifora.app.ui.components.ListRow
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.home.fmtMoney
@@ -156,8 +155,9 @@ private fun AccountDetail(a: Account, balance: Double, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "All accounts", onBack)
             Text(a.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MoreMenu("More for ${a.name}", listOf(MoreItem("Edit account", Icons.Outlined.Edit, { edit = true })))
+            if (!tight()) GhostButton("Edit account", { edit = true })
         }
+        if (tight()) GhostButton("Edit account", { edit = true })
         MoreCard {
             Text(if (a.liability) "You owe" else "Balance", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             Text(fmtMoney(balance, cur), style = MaterialTheme.typography.headlineMedium, color = if (balance < 0) Lc.bad else Lc.ink)

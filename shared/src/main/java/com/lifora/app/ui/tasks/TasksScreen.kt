@@ -1,5 +1,7 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.add.MoreDetails
+import androidx.compose.material.icons.outlined.UploadFile
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.ui.components.Columns
 import com.lifora.app.ui.components.pageColumns
@@ -208,17 +210,20 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                             FiltersButton(nFilters) { filtering = true }
                             MoreMenu("More task actions", listOf(
                                 MoreItem("From template", Icons.Outlined.ContentCopy, { app.add = AddKind.TEMPLATE }, hidden = at != Inbox.TAB_ACTIVE),
+                                MoreItem("Import schedule", Icons.Outlined.UploadFile, { app.add = AddKind.IMPORT }, hidden = at != Inbox.TAB_ACTIVE),
                                 MoreItem("Auto-plan", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }, hidden = at != Inbox.TAB_ACTIVE),
                                 MoreItem("Export", Icons.Outlined.Download, { exporting = true }),
                             ), glass = true)
                         }
                     }
                     if (nFilters > 0) item("chips") {
-                        FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "Active filters" }, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        FlowRow(Modifier.fillMaxWidth().semantics { contentDescription = "Active filters" }, horizontalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
+                            Text("Only", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                             if (cat != null) { val n = state.categories.find { it.id == cat }?.name ?: "Category"; RemovableChip(n, "Remove category filter $n") { cat = null } }
                             if (plan.isNotEmpty()) RemovableChip(state.plans.find { it.id == plan }?.name ?: "Plan", "Remove plan filter") { plan = "" }
                             if (area != null) RemovableChip(areaChips.find { it.id == area }?.name ?: "Area", "Remove area filter") { area = null; areaOpen = false }
                             if (tag != null) RemovableChip("#$tag", "Remove tag filter $tag") { tag = null }
+                            GhostButton("Clear", { cat = null; plan = ""; area = null; areaOpen = false; tag = null })
                         }
                     }
                 }
@@ -257,7 +262,7 @@ private fun FiltersButton(n: Int, onClick: () -> Unit) = GlassIconButton(Icons.O
     }
 }) else null)
 
-/** "Filter and sort" (category, plan, sort, tag, area). */
+/** "Filter and sort": what is used often, and the rest under "More filters". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterSheet(
@@ -268,19 +273,13 @@ private fun FilterSheet(
     val tags = Search.allTags(state)
     val areaChips = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } }
     val n = listOf(cat != null, plan.isNotEmpty(), area != null, tag != null).count { it }
+    var more by remember { mutableStateOf(plan.isNotEmpty() || tag != null) }
     TSheet("Filter and sort", onClose, footer = {
         if (n > 0) GhostButton("Clear filters", onClear)
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         PrimaryButton("Done", onClose)
     }) {
-        SelectField(listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { setCat(it.ifEmpty { null }) }, label = "Category", placeholder = "All categories", sheetTitle = "Filter by category")
-        if (state.plans.isNotEmpty()) SelectField(listOf("" to "All plans") + state.plans.map { it.id to it.name }, plan, setPlan, label = "Plan", placeholder = "All plans")
         if (tab == Inbox.TAB_ACTIVE) Field("Sort") { Segmented(SORTS, sort, setSort) }
-        if (tags.isNotEmpty()) Field("Tag") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                for (g in tags.take(14)) TChip("#${g.tag}", tag == g.tag, { setTag(if (tag == g.tag) null else g.tag) })
-            }
-        }
         if (areaChips.isNotEmpty()) Field("Area") {
             Column {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
@@ -288,6 +287,15 @@ private fun FilterSheet(
                     for (a in areaChips) TChip(a.name, area == a.id, { setArea(if (area == a.id) null else a.id) }, dot = parseHexColor(a.color))
                 }
                 if (area != null) GhostButton("Open area", onOpenArea)
+            }
+        }
+        SelectField(listOf("" to "All categories") + state.categories.map { it.id to it.name }, cat ?: "", { setCat(it.ifEmpty { null }) }, label = "Category", placeholder = "All categories", sheetTitle = "Filter by category")
+        if (state.plans.isNotEmpty() || tags.isNotEmpty()) MoreDetails(more, { more = it }, "More filters", sub = listOfNotNull("Plan".takeIf { state.plans.isNotEmpty() }, "Tag".takeIf { tags.isNotEmpty() }).joinToString(", ")) {
+            if (state.plans.isNotEmpty()) SelectField(listOf("" to "All plans") + state.plans.map { it.id to it.name }, plan, setPlan, label = "Plan", placeholder = "All plans")
+            if (tags.isNotEmpty()) Field("Tag") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    for (g in tags.take(14)) TChip("#${g.tag}", tag == g.tag, { setTag(if (tag == g.tag) null else g.tag) })
+                }
             }
         }
     }

@@ -224,7 +224,7 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
   strikes its name out (`StrikeText`, `ListRow(done=)`, or `leaving=` when the row goes away), then the data changes, then a message offers
   Undo, which puts the old object back. Never change the data from a tick directly.
   Deleting is the same: every delete goes through `AppController.delete(message, files) { change }`, whose Undo restores only what was removed (`StateMerge.back`).
-  The "..." of a task is `TaskMenu`, the same on every page; what it opens is shown by `TaskAskHost`. A new action of a task goes in there. "Done with details" (cost, notes, date) is in the "..." menu.
+  The "..." of a task is `TaskMenu`, the same on every page; what it opens is shown by `TaskAskHost`. A new action of a task goes in there: five that are used often, the rest `rest = true`, which comes after "More actions". "Done with details" (cost, notes, date) is in the "..." menu.
 - Pop-ups are windows of their own. A pop-up with ticks inside passes `messages = true` so the Undo message floats in it, not behind it.
 - `GlassSheet` always ends below the status bar and ignores upward flicks. Without that Material's sheet bounces when it is nearly as tall as
   the screen (`SheetTest`). Do not use `ModalBottomSheet` directly.
@@ -367,6 +367,8 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 ## Not the same as the web (on purpose)
 
 - Tasks, Money and other rows keep extra actions behind "...", and labels in the Add menu are shorter than on the web.
+- A "..." never holds a single action: that is a button with its name, or a tap on the row. The Add menu has eight entries; a subscription is a choice in the form of a bill, received money one in the form of income (`ui/add/MoneyKinds.kt`), a template and an import stand in New task and Tasks. The search still finds them (`INSIDE` in `AddMenu.kt`).
+- A form shows what most people fill in; the rest is under one "More details", which says on its closed row what is in it and opens by itself when notes, steps, files, a deadline or an amount are there.
 
 - Focus: the web has only Pomodoro. The app adds Timer (one session, own length, no break) and Count up ("Flowtime" in the code: counts up, then a
   break of a fifth of the time). `Focus.Timer.kind`, the Timer length, saved lengths and the chosen life area stay on the

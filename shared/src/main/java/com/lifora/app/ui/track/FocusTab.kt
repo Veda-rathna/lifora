@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import kotlinx.coroutines.launch
 import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.CardTitle
@@ -120,8 +121,6 @@ import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LengthDialog
 import com.lifora.app.ui.components.ListRow
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
@@ -510,7 +509,7 @@ internal fun FocusStats(state: State) {
     }
 }
 
-/** Past sessions by day, newest first. A wrong one can be deleted (with Undo). */
+/** Past sessions by day, newest first. A tap on one tells more, and deletes it if it is wrong. */
 @Composable
 internal fun FocusHistory(state: State, app: AppController) {
     var shown by rememberSaveable { mutableStateOf(30) }
@@ -518,11 +517,17 @@ internal fun FocusHistory(state: State, app: AppController) {
     if (all.isEmpty()) Text("No sessions yet", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     for ((day, list) in all.take(shown).groupBy { LocalDay.of(it.start) }) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text((if (day == Dates.today()) "Today" else Dates.nice(day)), style = MaterialTheme.typography.titleSmall)
-        for (x in list) ListRow(x.title, meta = startTime(x.start) + if (x.completed) "" else " \u00b7 stopped early", amount = Focus.fmtDuration(x.minutes), trailing = {
-            MoreMenu("More actions for ${x.title}", listOf(MoreItem("Delete session", Icons.Outlined.Delete, { deleteSession(app, x) }, danger = true)))
-        })
+        for (x in list) ListRow(x.title, meta = startTime(x.start) + if (x.completed) "" else " \u00b7 stopped early", amount = Focus.fmtDuration(x.minutes), onClick = { openSession(app, x) })
     }
     if (all.size > shown) GhostButton("Show more", { shown += 30 }, Modifier.fillMaxWidth())
+}
+
+/** A past session: when it was and how long, with "Delete session" for a wrong one. */
+internal fun openSession(app: AppController, x: com.lifora.app.model.FocusSession) {
+    app.scope.launch {
+        val text = "${Dates.nice(LocalDay.of(x.start), true)}, ${startTime(x.start)}. ${Focus.fmtDuration(x.minutes)}" + if (x.completed) "." else ", stopped early."
+        if (app.ask(x.title, text, ok = "Delete session", cancel = "Close", danger = true)) deleteSession(app, x)
+    }
 }
 
 /** Deletes a session, with Undo. */

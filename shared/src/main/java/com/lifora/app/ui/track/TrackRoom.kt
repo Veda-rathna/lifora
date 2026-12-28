@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,8 +36,6 @@ import com.lifora.app.model.Habit
 import com.lifora.app.model.State
 import com.lifora.app.ui.components.BarsCard
 import com.lifora.app.ui.components.LCard
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.RingProgress
 import com.lifora.app.ui.components.RoomCard
@@ -97,9 +93,7 @@ internal fun FocusLatestCard(state: State, app: AppController, onAll: () -> Unit
         for (x in all.take(7)) key(x.id) {
             val day = LocalDay.of(x.start)
             val when0 = if (day == Dates.today()) "Today" else if (day == Dates.addDays(Dates.today(), -1)) "Yesterday" else Dates.nice(day)
-            RoomLine(x.title, "$when0, ${startTime(x.start)}" + if (x.completed) "" else " \u00b7 stopped early", Focus.fmtDuration(x.minutes), trailing = {
-                MoreMenu("More actions for ${x.title}", listOf(MoreItem("Delete session", Icons.Outlined.Delete, { deleteSession(app, x) }, danger = true)))
-            })
+            RoomLine(x.title, "$when0, ${startTime(x.start)}" + if (x.completed) "" else " \u00b7 stopped early", Focus.fmtDuration(x.minutes), onClick = { openSession(app, x) })
         }
         if (all.size > 7) com.lifora.app.ui.components.GhostButton("All ${all.size} sessions", onAll)
     }

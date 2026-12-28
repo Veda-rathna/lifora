@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.signedPercent
 import com.lifora.app.ui.components.Legend
 import com.lifora.app.ui.components.PeriodBar
@@ -17,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -175,7 +175,7 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         PeriodBar(rangeLabel("$m-01", "$m-28", "month"), { m = months[i + 1] }, { m = months[i - 1] }, "Older month", "Newer month", canBack = i < months.size - 1, canNext = i > 0) {
-            MoreMenu("More for the report", listOf(MoreItem("Export", Icons.Outlined.Download, { exporting = true })))
+            GhostButton("Export", { exporting = true })
         }
         if (exporting) ExcelDialog("month") { exporting = false }
         val stats = listOfNotNull(

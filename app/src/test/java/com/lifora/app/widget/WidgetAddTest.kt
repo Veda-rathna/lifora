@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.view.View
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -75,7 +76,8 @@ class WidgetAddTest {
         val store = signedIn()
         ActivityScenario.launch<WidgetAddActivity>(WidgetAddActivity.open(ctx, "action=quick")).use { s ->
             rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
-            rule.onNode(hasText("Received money")).performClick()
+            rule.onNode(hasText("Income")).performClick(); rule.waitForIdle()
+            rule.onNode(hasText("Received money") and hasClickAction()).performClick()
             rule.waitForIdle()
             s.onActivity { assertTrue(!it.isFinishing) }
             rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("500")

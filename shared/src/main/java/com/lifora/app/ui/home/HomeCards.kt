@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Close
@@ -103,7 +102,6 @@ fun WorkloadMeter(modifier: Modifier = Modifier) {
         if (over) "Your next 7 days are too full" else "Your next 7 days have room", modifier,
         meta = if (over) "${Workload.hoursText(w.overBy)} more than your free time. Spread the tasks out" else "${Workload.hoursText(w.plannedMin)} planned in ${Workload.hoursText(w.freeMin)} of free time. Spread them evenly",
         metaColor = if (over) Lc.warn else Color.Unspecified, metaLines = 2, onClick = { app.modal = ShellModal.AutoPlan() },
-        trailing = { MoreMenu("More for the next 7 days", listOf(MoreItem("Spread it", Icons.Outlined.AutoAwesome, { app.modal = ShellModal.AutoPlan() }))) },
     )
 }
 

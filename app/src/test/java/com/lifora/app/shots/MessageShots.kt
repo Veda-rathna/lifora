@@ -47,6 +47,7 @@ class MessageShots {
         open("tasks")
         rule.onAllNodes(hasContentDescription("Morning walk", substring = true) and hasContentDescription("ore", substring = true) and hasClickAction()).onLast().performClick()
         rule.waitForIdle()
+        rule.onAllNodes(hasText("More actions") and hasClickAction()).onFirst().performClick(); rule.waitForIdle()
         rule.onAllNodes(hasText("Archive") and hasClickAction()).onFirst().performClick()
         rule.waitForIdle()
         rule.onAllNodes(hasText("Undo")).onFirst().assertExists()
