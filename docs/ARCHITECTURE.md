@@ -412,5 +412,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   until the person switches that off.
 - A reminder on a phone has buttons (`notify/ReminderActions`, for both phones): Done, Paid, Keep or Received where one tap can finish it, and Snooze (10 minutes for something with a time, 1 hour for the others). Snooze is only on
   this device and leaves the task as it is. Android then shows Undo for 10 seconds. The messages of a computer have no buttons.
+- When the data goes ("Erase all data" here or on another device, signing out), the phones also take back the notifications on the screen (`Session.onGone`, `Session.emptied`), and erasing here ends the focus timer.
+  A computer cannot take back a message its system already shows.
 - Accounts and Google Calendar: the web's sign-in, server and Google Calendar sync do not exist here since 3.0.0. Tasks that once came from Google Calendar stay as ordinary tasks.
 - Install banners, service worker and keyboard shortcuts do not apply.

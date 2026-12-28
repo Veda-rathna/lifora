@@ -92,6 +92,12 @@ object Notifier {
 
     fun hide(context: Context, tag: String) = NotificationManagerCompat.from(context).cancel(tag, 1)
 
+    /** Takes away everything Lifora shows, except the news of an update and the running timer, which [FocusLive] looks after. */
+    fun clear(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        for (n in nm.activeNotifications) if (n.tag != UPDATED && n.tag != FocusLive.TAG) nm.cancel(n.tag, n.id)
+    }
+
     /** "Send test" in Settings: the test is shown on this phone, like every reminder. */
     fun showTest(context: Context) =
         show(context, CH_REMINDERS, "test", "Lifora", "Notifications are working on this device.", "/?tab=notifications")

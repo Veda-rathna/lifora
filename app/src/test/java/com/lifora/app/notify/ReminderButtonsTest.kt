@@ -60,6 +60,27 @@ class ReminderButtonsTest {
     }
     @After fun restore() { Dates.clock = saved }
 
+    @Test fun eraseTakesItAway() {
+        store.update { it.copy(notifications = com.lifora.app.domain.Engine.generateNotifications(it, today)) }
+        assertEquals(1, store.state.value.notifications.size)
+        ctx.session.erase()
+        assertTrue(shown.isEmpty()); assertTrue(store.state.value.notifications.isEmpty())
+    }
+
+    @Test fun eraseOnAnotherDeviceTakesItAwayToo() {
+        NotifyRuntime.stop(); NotifyRuntime.start(ctx, ctx.session)
+        try {
+            Notifier.show(ctx, Notifier.CH_UPDATE, Notifier.UPDATED, "Lifora was updated", "", "/")
+            Thread.sleep(300)
+            assertEquals(2, shown.size)
+            // what arrives from Google Drive reaches the phone as new data, not through "Erase all data"
+            store.replace(com.lifora.app.domain.StateRules.emptyState())
+            val end = System.currentTimeMillis() + 5_000
+            while (shown.size > 1 && System.currentTimeMillis() < end) Thread.sleep(20)
+            assertEquals("Lifora was updated", title)
+        } finally { NotifyRuntime.stop() }
+    }
+
     @Test fun doneTicksTheTaskAndUndoBringsItBack() {
         press("Done")
         assertEquals("done", task.status)

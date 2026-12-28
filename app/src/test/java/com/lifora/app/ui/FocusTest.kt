@@ -138,6 +138,17 @@ class FocusTest {
         rule.runOnIdle { assertEquals("48:00", left()) }
     }
 
+    @Test fun eraseEndsTheTimerWithoutSavingIt() {
+        open()
+        rule.runOnIdle {
+            app.focus.start(); assertTrue(app.focus.active)
+            val before = app.state.focusSessions
+            app.focus.forget()
+            assertTrue(!app.focus.active); assertEquals(before, app.state.focusSessions)
+            assertTrue(!com.lifora.app.ui.shell.FocusController(app, app.prefs).active)
+        }
+    }
+
     @Test fun aSessionCanBeDeletedFromHistory() {
         open()
         val before = app.state.focusSessions
