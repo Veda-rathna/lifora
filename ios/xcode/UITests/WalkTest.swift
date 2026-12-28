@@ -83,6 +83,19 @@ final class WalkTest: XCTestCase {
         }
     }
 
+    /// "What do you use?", answered with the sample. The box has only just come up, so on a busy Mac this press can get lost like the one before it.
+    private func trySample(file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Try with sample data")).firstMatch
+        for n in 1...3 {
+            guard tap("Try with sample data", wait: 30, file: file, line: line) else { return }
+            let from = Date()
+            while button.exists, Date().timeIntervalSince(from) < 15 { Thread.sleep(forTimeInterval: 0.5) }
+            if !button.exists { return }
+            print("Test note: press \(n) on Try with sample data did nothing")
+        }
+        XCTFail("the sample data did not come", file: file, line: line)
+    }
+
     /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this.
     private func start() {
         app.launch()
@@ -90,7 +103,7 @@ final class WalkTest: XCTestCase {
         let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
         let from = Date()
         while !home.exists, !empty.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
-        if empty.exists { useWithoutGoogle(); tap("Try with sample data") }
+        if empty.exists { useWithoutGoogle(); trySample() }
         see("Home", wait: 40)
     }
 
@@ -103,7 +116,7 @@ final class WalkTest: XCTestCase {
         useWithoutGoogle()
         see("Try with sample data")
         picture("02-use")
-        tap("Try with sample data")
+        trySample()
         walk()
     }
 
