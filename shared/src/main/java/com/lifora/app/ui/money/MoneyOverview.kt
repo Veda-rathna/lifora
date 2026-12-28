@@ -1,28 +1,20 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.ListRow
+import androidx.compose.foundation.layout.size
+import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.WallTile
-import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.domain.money
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
@@ -34,11 +26,7 @@ import com.lifora.app.domain.NetWorth
 import com.lifora.app.domain.Accounts
 import com.lifora.app.domain.Range
 import com.lifora.app.model.State
-import com.lifora.app.ui.components.BarChart
-import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.LCard
-import com.lifora.app.ui.components.LegendDot
-import com.lifora.app.ui.components.ProgressBar
 import com.lifora.app.ui.components.StatItem
 import com.lifora.app.ui.components.StatPanel
 import androidx.compose.ui.graphics.Color
@@ -46,123 +34,98 @@ import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** Overview (inventory 5.3). [goTo] opens another sub-tab. */
-internal fun LazyListScope.overviewItems(state: State, range: Range, ref: String, goTo: (String) -> Unit, addExpense: () -> Unit, openAccount: (String?) -> Unit, addAccount: () -> Unit) {
-    item("overview") { OverviewBody(state, range, ref, goTo, addExpense, openAccount, addAccount) }
+/** The map of Money: how the month stands, what is due next, and a line for every page with the number people open it for. */
+internal fun LazyListScope.overviewItems(state: State, ref: String, open: (String) -> Unit, addExpense: () -> Unit) {
+    if (nothingYet(state)) item("overview") { TipEmpty("money-overview", addExpense) }
+    else item("overview") { OverviewBody(state, ref, open) }
 }
 
 @Composable
-private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String) -> Unit, addExpense: () -> Unit, openAccount: (String?) -> Unit, addAccount: () -> Unit) {
-    val cur = state.settings.money
-    val spent = remember(state, range) { Finance.spentIn(state, range) }
-    val earned = remember(state, range) { Finance.incomeIn(state, range) }
-    val got = remember(state, range) { Finance.receivedIn(state, range) }
-    val totalSpent = spent.sumOf { it.amount }
-    val totalIn = earned.sumOf { it.amount }
-    val totalGot = got.sumOf { it.amount }
-    val saved = totalIn - totalSpent
-    val rate = if (totalIn > 0) saved / totalIn else 0.0
-    val byCat = remember(state, range) { spentByCategory(state, range).filter { it.amount > 0 } }
-    val flow = remember(state, ref) {
-        Finance.monthsBack(6, ref).map { r ->
-            Triple(Dates.short(r.from).substringAfter(' '), Finance.incomeIn(state, r).sumOf { it.amount }, Finance.spentIn(state, r).sumOf { it.amount })
-        }
-    }
-    val maxFlow = maxOf(1.0, flow.maxOf { maxOf(it.second, it.third) })
-    val expected = remember(state, ref) { Finance.expectedIncome(state, Range(ref, Dates.addDays(ref, 30))) }
+private fun OverviewBody(state: State, ref: String, open: (String) -> Unit) {
+    val month = remember(ref) { Finance.periodRange("month", ref) }
+    val spent = remember(state, month) { Finance.spentIn(state, month).sumOf { it.amount } }
+    val earned = remember(state, month) { Finance.incomeIn(state, month).sumOf { it.amount } }
+    val left = earned - spent
     val upcoming = remember(state, ref) { Engine.upcomingObligations(state, 30, ref) }
-    val worth = remember(state, ref) { NetWorth.netWorth(state, ref).total }
-    val totals = Ledger.peopleTotals(state.people)
-    val inSavings = state.savingsGoals.sumOf { Bills.goalInfo(it).saved }
-    val realized = Ledger.tradeStats(state.trades).realized
-
-    if (nothingYet(state)) { TipEmpty("money-overview", addExpense); return }
+    val expected = remember(state, ref) { Finance.expectedIncome(state, Range(ref, Dates.addDays(ref, 30))) }
+    val next = (expected.map { Triple(it.date, it.name, it.amount) to true } + Outlook.onceIfOften(upcoming).map { Triple(it.date, it.label, it.amount) to false }).sortedBy { it.first.first }.take(NEXT)
+    val lines = remember(state, ref) { mapLines(state, ref) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        val stats = listOfNotNull(
-            if (totalIn != 0.0) StatItem("Income", fm(totalIn, state)) else null,
-            if (totalSpent != 0.0) StatItem("Spent", fm(totalSpent, state)) else null,
-            if (saved != 0.0) StatItem(if (saved >= 0) "Left" else "Overspent", fm(Math.abs(saved), state), if (totalIn > 0) "${Math.round(Math.abs(rate) * 100)}% of income" else null, color = if (saved < 0) Lc.bad else Color.Unspecified) else null,
-        )
-        if (stats.isNotEmpty()) StatPanel(stats)
+        if (spent != 0.0 || earned != 0.0) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            CardTitle(rangeLabel(month.from, month.to, "month"))
+            StatPanel(listOfNotNull(
+                if (earned != 0.0) StatItem("Income", fm(earned, state)) else null,
+                if (spent != 0.0) StatItem("Spent", fm(spent, state)) else null,
+                if (left != 0.0) StatItem(if (left >= 0) "Left" else "Overspent", fm(Math.abs(left), state), if (earned > 0) "${Math.round(Math.abs(left / earned) * 100)}% of income" else null, color = if (left < 0) Lc.bad else Color.Unspecified) else null,
+            ))
+        }
         TwoCol("money", listOf<WallTile>(
-            "accounts" to {
-                val pay = Accounts.payable(state)
-                val moved = remember(state, ref) { Accounts.moved(state, ref) }
-                LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(start = Space.lg, end = Space.lg, top = Space.lg, bottom = if (pay.isEmpty()) Space.lg else Space.xs)) {
-                    if (pay.isEmpty()) {
-                        SubTitle("Cash and bank accounts")
-                        Text("Add your wallet and bank accounts to see what is left in each.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                        GhostButton("Add account", addAccount)
-                    } else {
-                        SubTitle("Cash and bank accounts", gap = 0.dp)
-                        LinkRow("In hand", fm(Accounts.inHand(state, ref), state)) { openAccount(null) }
-                        for (a in pay.take(4)) LinkRow(a.name + if (a.liability) ", you owe" else "", fm(Accounts.balance(a, moved), state)) { openAccount(a.id) }
-                        if (pay.size > 4) LinkRow("All ${pay.size} accounts", "") { openAccount(null) }
-                    }
-                }
-            },
-            "cash-flow" to {
-                LCard(Modifier.fillMaxWidth()) {
-                    SubTitle("Cash flow, last 6 months")
-                    if (maxFlow <= 1.0) Text("No income or spending in the last 6 months yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                    else {
-                        BarChart(
-                            flow.map { it.second.toFloat() }, labels = flow.map { it.first }, second = flow.map { it.third.toFloat() },
-                            color = Lc.accent, secondColor = barTone(), height = 150.dp, description = "Income and spending by month",
-                        )
-                        Row(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-                            LegendDot(Lc.accent, "Income"); LegendDot(barTone(), "Spending")
-                        }
-                    }
-                }
-            },
-            "categories" to {
-                if (byCat.isNotEmpty()) SpentCard("Where the money went", byCat, state)
-                else LCard(Modifier.fillMaxWidth()) {
-                    SubTitle("Where the money went")
-                    Text("No spending in this period.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                }
-            },
             "next" to {
                 LCard(Modifier.fillMaxWidth()) {
-                    SubTitle("Next 30 days")
-                    val rows = (expected.map { Triple(it.date, it.name, it.amount) to true } + Outlook.onceIfOften(upcoming).map { Triple(it.date, it.label, it.amount) to false })
-                        .sortedBy { it.first.first }.take(10)
+                    SubTitle("Due next")
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val w = columnWidth(rows.map { Dates.short(it.first.first) }, MaterialTheme.typography.bodySmall)
-                        for ((r, isIn) in rows) DatedLine(Dates.short(r.first), w, r.second, (if (isIn) "+" else MINUS) + fm(r.third, state), bold = true)
-                        if (rows.isEmpty()) Text("No bills or income due in the next 30 days.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+                        val w = columnWidth(next.map { Dates.short(it.first.first) }, MaterialTheme.typography.bodySmall)
+                        for ((r, isIn) in next) DatedLine(Dates.short(r.first), w, r.second, (if (isIn) "+" else MINUS) + fm(r.third, state), bold = true)
+                        if (next.isEmpty()) Text("No bills or income due in the next 30 days.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
                     }
                 }
             },
-            "beyond" to {
-                LCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(start = Space.lg, end = Space.lg, top = Space.lg, bottom = Space.xs)) {
-                    SubTitle("Beyond spending", gap = 0.dp)
-                    LinkRow("Net worth", fm(worth, state)) { goTo("networth") }
-                    LinkRow("Received, not income", (if (totalGot != 0.0) "+" else "") + fm(totalGot, state)) { goTo("received") }
-                    LinkRow("People owe you", fm(totals.owedToMe, state)) { goTo("owed") }
-                    LinkRow("You owe", fm(totals.iOwe, state), bad = totals.iOwe != 0.0) { goTo("owed") }
-                    LinkRow("In savings goals", fm(inSavings, state)) { goTo("goals") }
-                    LinkRow("Closed trades", (if (realized < 0) MINUS else if (realized > 0) "+" else "") + fm(Math.abs(realized), state)) { goTo("trading") }
-                }
-            },
-            "budgets" to {
-                LCard(Modifier.fillMaxWidth()) {
-                    SubTitle("Budgets now")
-                    if (state.budgets.isEmpty()) {
-                        Text("No budgets yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                        GhostButton("Create one", { goTo("budgets") })
-                    } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        for (b in state.budgets.take(5)) {
-                            val bi = Finance.budgetInfo(state, b)
-                            NameBar(b.name, {
-                                Text("${Math.round(bi.pct * 100)}%", it.width(columnWidth(state.budgets.take(5).map { x -> "${Math.round(Finance.budgetInfo(state, x).pct * 100)}%" }, MaterialTheme.typography.bodySmall)), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                            }) { ProgressBar(bi.pct.toFloat(), if (bi.state == "over") Lc.bad else barTone(), it, height = 6.dp) }
-                        }
-                    }
+            "pages" to {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    for (l in lines) ListRow(
+                        l.name, meta = l.meta, metaColor = if (l.bad) Lc.bad else Color.Unspecified, amount = l.amount, onClick = { open(l.id) },
+                        leading = { Icon(moneyIcon(l.id), null, Modifier.size(20.dp), tint = Lc.muted) },
+                    )
                 }
             },
         ))
+    }
+}
+
+/** How many payments "Due next" names; the others are on Bills. */
+private const val NEXT = 5
+
+/** One page of Money on the map: its name, a few words and its number. */
+private class MapLine(val id: String, val name: String, val meta: String, val amount: String? = null, val bad: Boolean = false)
+
+private fun mapLines(state: State, ref: String): List<MapLine> {
+    val money = { n: Double -> fm(n, state) }
+    val month = Finance.periodRange("month", ref)
+    fun plural(n: Int, one: String) = "$n $one${if (n == 1) "" else "s"}"
+    return MONEY_VIEWS.filter { it.first != "overview" }.map { (id, name) ->
+        fun line(meta: String, amount: String? = null, bad: Boolean = false) = MapLine(id, name, meta, amount, bad)
+        when (id) {
+            "expenses" -> spentByCategory(state, month).filter { it.amount > 0 }.let { l -> l.maxByOrNull { it.amount }?.let { line("Most for ${it.name}", money(l.sumOf { it.amount })) } } ?: line("Nothing spent this month")
+            "bills" -> {
+                val all = Bills.bills(state)
+                val late = all.filter { it.next != null && it.next < ref && !it.autopay }
+                val week = all.filter { it.next != null && it.next >= ref && it.next <= Dates.addDays(ref, 7) }
+                if (late.isNotEmpty()) line("${late.size} overdue", money(late.sumOf { it.amount }), bad = true)
+                else if (week.isNotEmpty()) line("${week.size} due in 7 days", money(week.sumOf { it.amount }))
+                else if (all.isEmpty()) line("Rent, subscriptions, what repeats") else line("In a usual month", money(Math.round(all.sumOf { it.monthly }).toDouble()))
+            }
+            "budgets" -> state.budgets.map { it to Finance.budgetInfo(state, it, ref) }.maxByOrNull { it.second.pct }
+                ?.let { (b, i) -> line(if (i.left < 0) "${b.name} is over" else "Fullest: ${b.name}", "${Math.round(i.pct * 100)}%", bad = i.left < 0) } ?: line("A limit for what you spend")
+            "income" -> Finance.expectedIncome(state, Range(ref, Dates.addDays(ref, 30))).minByOrNull { it.date }?.let { line("Next ${Dates.nice(it.date)}", money(it.amount)) }
+                ?: Finance.incomeIn(state, month).sumOf { it.amount }.let { if (it > 0) line("This month", money(it)) else line("Salary, gifts, refunds") }
+            "accounts" -> {
+                val worth = NetWorth.netWorth(state, ref)
+                if (Accounts.receivable(state).isNotEmpty()) line("In hand. Net worth ${money(worth.total)}", money(Accounts.inHand(state, ref)))
+                else if (worth.rows.isNotEmpty()) line("Net worth", money(worth.total)) else line("Cash, bank, cards and loans")
+            }
+            "goals" -> if (state.savingsGoals.isEmpty()) line("Save for something") else line(plural(state.savingsGoals.size, "goal"), money(state.savingsGoals.sumOf { Bills.goalInfo(it).saved }))
+            "owed" -> {
+                val t = Ledger.peopleTotals(state.people)
+                val groups = state.groups.count { it.archived != true }
+                if (t.owedToMe != 0.0) line(if (t.iOwe != 0.0) "Owed to you. You owe ${money(t.iOwe)}" else "Owed to you", money(t.owedToMe))
+                else if (t.iOwe != 0.0) line("You owe", money(t.iOwe))
+                else line(if (groups > 0) plural(groups, "group") else "Money lent, trips, shared homes")
+            }
+            else -> {
+                val done = Ledger.tradeStats(state.trades).realized
+                if (state.trades.isEmpty()) line("Buys and sells") else line("Closed trades", (if (done < 0) MINUS else if (done > 0) "+" else "") + money(Math.abs(done)))
+            }
+        }
     }
 }
 
@@ -170,15 +133,3 @@ private fun OverviewBody(state: State, range: Range, ref: String, goTo: (String)
 private fun nothingYet(s: State) = s.manualExpenses.isEmpty() && s.incomes.isEmpty() && s.received.isEmpty() && s.budgets.isEmpty() && s.subscriptions.isEmpty() &&
     s.savingsGoals.isEmpty() && s.people.isEmpty() && s.groups.isEmpty() && s.trades.isEmpty() && s.accounts.isEmpty() && s.assets.isEmpty() &&
     Finance.spentIn(s, Range("0000-01-01", "9999-12-31")).isEmpty()
-
-@Composable
-private fun LinkRow(label: String, value: String, bad: Boolean = false, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = if (IS_COMPUTER) 34.dp else 48.dp).clickable(role = Role.Button, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
-    ) {
-        Text(label, Modifier.weight(1f).padding(vertical = Space.xs), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-        Text(value, maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (bad) Lc.bad else Lc.ink)
-        Icon(Icons.Outlined.ChevronRight, null, Modifier.width(18.dp), tint = Lc.muted)
-    }
-}

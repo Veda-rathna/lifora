@@ -116,8 +116,8 @@ final class WalkTest: XCTestCase {
         for (n, t) in ["Calendar", "Tasks", "Money"].enumerated() { openTab(t); picture("0\(n + 4)-\(t.lowercased())") }
         app.swipeUp()
         picture("07-money-down")
-        tap("Bills"); tap("Repeating")
-        picture("14-repeating")
+        tap("Bills"); tap("Subscriptions only")
+        picture("14-subscriptions")
         tap("More")
         picture("08-more")
         tap("Settings")
@@ -178,7 +178,7 @@ final class WalkTest: XCTestCase {
         picture("52-edit-template")
         tap("Cancel")
         tap("Monthly shopping", part: true)
-        see("Added to Inbox")
+        see("Added under To sort")
         picture("53-template-used")
     }
 
@@ -266,7 +266,7 @@ final class WalkTest: XCTestCase {
         XCTAssertTrue(UIAccessibility.isReduceMotionEnabled, "Reduce Motion is not on")
         start()
         for t in ["Calendar", "Tasks", "Money"] { openTab(t) }
-        tap("Bills"); tap("Repeating")
+        tap("Bills"); tap("Subscriptions only")
         app.swipeUp()
         openTab("Home")
         tap("More"); tap("Habits")

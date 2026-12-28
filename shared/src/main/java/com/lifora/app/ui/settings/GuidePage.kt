@@ -77,7 +77,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
                 "Under **Repeat**, choose how often it comes back. Under **Remind me before**, choose the days. Notes, steps and files are under **More details**.",
                 "Press **Save**. When it is done, ${press.lowercase()} its circle. A task that repeats comes back on its next day.",
             ),
-            "Something without a day, written on Home, waits in **Inbox** until you have time to sort it.",
+            "Something without a day, written on Home, waits in **Tasks** under **To sort** until you have time to give it one.",
         ),
         Lesson(
             "Plan your day on the calendar", "Put tasks into the hours you really have.",
@@ -93,7 +93,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             listOf(
                 if (computer) "Open **Money** and click **Add to Money** at the top, then **Expense**." else "Open **Money** and tap + at the top, then **Expense**.",
                 "Write the amount, choose a category such as food or transport, and save.",
-                "**Overview** shows what came in, what went out and where it went.",
+                "**Overview** shows what came in and what went out this month. Where it went is under **Expenses**.",
             ),
             "To see how much cash and bank money is left, add them under **Accounts** first. Then choose one in **Paid from** with each expense, and its balance follows.",
         ),

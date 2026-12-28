@@ -269,6 +269,8 @@ Native equivalents required (behaviour, not look):
 ---
 
 ## 2. Home tab (src/pages/Home.tsx `Home`; default tab)
+> In the app now: Today, "This month", "Budgets to watch" and Goals; the rows for planning only when the week is at least 15 minutes too full. The nudge, "Due this week", "Bills coming up" and "Schedule health" are gone from Home: they are under Reminders, Tasks > To do, Money > Overview and Tasks > Plans.
+
 
 Header add button: default "Add" → Add menu (§1.4).
 lib: `allItems`, `needsAttention`, `upcomingObligations`, `monthlyEquivalent`, `completeTask`, `undoComplete`, `renewSub` (engine.ts);
@@ -352,6 +354,8 @@ lib: `listFor`, `TASK_TABS`, `inboxCount`, `waitingCount`, `waitingLine`, `bring
 `clashesForTask`, `describeClash`, `nextFreeSlot`, `niceTime`, `recurrenceToRepeat` (schedule.ts); `describePush` (pushes.ts); `focusMinutesFor` (estimates.ts).
 
 ### 3.1 Sub-tabs (SubNav "Task lists"; order; default "Active")
+> In the app now three tabs: "To do" (headings To sort, Overdue, Today, Next 7 days, Later, No date; closed: Waiting, Someday), "Plans", "Done" (closed: Archived). The lists and ids below are unchanged.
+
 `Inbox` (badge = inbox count), `Active` (default), `Waiting` (badge = waiting count), `Someday`, `Done`, `Archived`, `Plans`.
 Show caps: phone 3, tablet 4, wide 7 (rest under "More").
 List rules (`listFor`): Inbox = active & inbox; Waiting = active & waiting; Someday = active & someday; Active = active & not inbox/waiting/someday;
@@ -542,6 +546,8 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
 - Compact (phones/touch tablets): cells show day number + up to 3 coloured dots; first tap selects the day, second opens Day view. Below the grid: selected day heading
   "<date>" (→ Day view) and its event list (AgendaRow) or "Nothing planned. Plan something" (→ TaskForm with that date).
 ### 4.5 Phone week, Year, List
+> In the app now a phone has four views: Day, 3 days, Month, List. "Show one week" folds the month, a tap on the date opens the year.
+
 - **Phone week**: 7-day strip (weekday, number, dots); tap selects, second tap opens Day; list for the selected day as above.
 - **Year** (phones: one full-width month per row): 12 mini-months with per-day heat (count of non-habit events, 3 levels) and "N event(s)" per month; tap day/month → Day view (touch: whole month card → Day view of the 1st; auto-scroll to current month).
 - **List (agenda)**: next 30 days from cursor, only days with events: day number, weekday, month; rows: "All day" or time + length ("30 min", "1 h", "1 h 30"),
@@ -575,6 +581,8 @@ lib: `spentIn`, `incomeIn`, `receivedIn`, `expectedIncome`, `monthlyIncome`, `mo
 `netWorth` (networth.ts); `goalInfo` (bills.ts); `peopleTotals`, `tradeStats` (ledger.ts); `unitLabel`, `relative`, `nice`, `addDays`, `addMonths` (dates.ts); `rangeLabel` (pages/rangeLabel.ts).
 
 ### 5.1 Sub-tabs (SubNav "Money sections"; order; default Overview; show caps phone 3, tablet 5, wide 7)
+> In the app now nine pages: Overview, Expenses, Bills, Budgets, Income, Accounts, Savings, "Owed and shared", Trading. Inside them: Month report (Expenses), Repeating expenses and Subscriptions (Bills), Received money (Income), Net worth (Accounts), Groups (Owed and shared).
+
 `Overview`, `Expenses`, `Accounts`, `Budgets`, `Bills`, `Subscriptions`, `Income`, `Received`, `Savings` (id goals), `Net worth`, `Report`, `Owed`, `Groups`, `Trading`.
 Focus routing (`go('money', x)`): subscription id → Subscriptions + edit form; income id → Income; received id → Received + edit; budget id → Budgets; savings goal id → Savings;
 person id → Owed; group id or group-expense id → Groups with that group open; trade id → Trading; account id → Accounts with it open; literal `accounts|bills|budgets|report|owed|groups|trading|goals|networth|received` → that tab.
@@ -597,6 +605,8 @@ Select "Period": Week | Month (default) | Quarter | Year | Custom. Non-custom: p
 Custom: From/To DateInputs (default last 30 days).
 
 ### 5.3 Overview
+> In the app now: this month (Income, Spent, Left), "Due next" (5 lines) and one row for each page. The period is chosen on Expenses, the round chart is there too.
+
 - Empty (no income and no spend in range): TIPS `money-overview` "Nothing here yet" / "Add your salary and what you spend, and this page shows where your money goes." / "Petrol 500" / "Add expense".
 - Stat cards: "Income", "Spent", "Left"/"Overspent" with "N% of income" (tone ok ≥20%, warn ≥0, over <0).
 - "Cash flow, last 6 months": paired bars income/spending per month, legend "Income", "Spending"; empty "No income or spending in the last 6 months yet."
@@ -834,6 +844,8 @@ Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts
   (toast "Goal added"/"Goal saved").
 
 ### 6.5 Balance (src/pages/Balance.tsx; lib `areaBalance` (balance.ts))
+> In the app now under the heading "Life balance" on Insights, not a page of its own.
+
 Intro "How much attention each part of your life got in the last 30 days."; toggle "How the score works" → "Half of the score comes from tasks finished on time, a quarter from habits you kept, and a quarter from progress on goals. It looks at the last 30 days and only counts what you have set up for that area."
 Rows (neglected first, then lowest score): colour dot, name, "Neglected" pill, score or "Nothing planned", bar, "Last activity today/yesterday/N days ago" or "No activity yet"; tap → `go('tasks','area:<id>')` (AreaPage).
 Collapsed "N area(s) with nothing yet".

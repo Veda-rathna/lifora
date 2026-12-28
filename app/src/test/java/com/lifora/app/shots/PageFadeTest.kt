@@ -149,7 +149,7 @@ class PageFadeTest {
     @Test fun sectionsFade() {
         open("money")
         fades("money_expenses") { button("Expenses").performClick() }
-        fades("money_report") { button("Report").performClick() }
+        fades("money_bills") { button("Bills").performClick() }
     }
 
     @Test fun calendarViewsFade() {
@@ -163,7 +163,7 @@ class PageFadeTest {
         open("home")
         bar("More").performClick(); rule.waitForIdle()
         more("Progress").performClick(); rule.waitForIdle()
-        fades("progress_balance") { button("Balance").performClick() }
+        fades("progress_insights") { button("Insights").performClick() }
     }
 
     @Test fun anAssetFades() {
@@ -175,6 +175,8 @@ class PageFadeTest {
     @Test fun anAccountFades() {
         val name = Sample.sampleState().accounts.first().name
         open("money")
+        button("All money pages").performClick(); rule.waitForIdle()
+        more("Accounts").performClick(); rule.waitForIdle()
         fades("account") { rule.onAllNodes(hasText(name, substring = true) and hasClickAction()).onFirst().performClick() }
     }
 }

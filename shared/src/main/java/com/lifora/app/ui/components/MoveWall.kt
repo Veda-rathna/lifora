@@ -73,18 +73,18 @@ typealias WallTile = Pair<String, @Composable () -> Unit>
  * scrolls along at its edges, and the order is remembered for this [place] (`AppController.tiles`).
  *
  * Without [lines] each tile stands where the wall is lowest, so tiles of different heights leave no holes. [bare]: the tiles have no card of their own, they get one while they move.
- * [most] shows only the first ones. What inside a tile takes the finger itself (the handle of the focus ring) keeps it. A wall may stand in a tile of another one.
+ * What inside a tile takes the finger itself (the handle of the focus ring) keeps it. A wall may stand in a tile of another one.
  */
 @Composable
 fun MoveWall(
     place: String, tiles: List<WallTile>, columns: Int, modifier: Modifier = Modifier, gap: Dp = Space.md, across: Dp = gap,
-    lines: Boolean = false, bare: Boolean = false, most: Int = Int.MAX_VALUE, scrolls: Boolean = true,
+    lines: Boolean = false, bare: Boolean = false, scrolls: Boolean = true,
 ) {
     val app = LocalApp.current
     val touch = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val m = remember(place) { Mover(scope) }
-    val order = Arrange.order(m.order ?: app.tiles[place], tiles.map { it.first }).take(most)
+    val order = Arrange.order(m.order ?: app.tiles[place], tiles.map { it.first })
     val shown = order.toSet()
     // the tiles keep their usual order here and only stand elsewhere, so none of them starts anew when it moves
     val drawn = tiles.filter { it.first in shown }

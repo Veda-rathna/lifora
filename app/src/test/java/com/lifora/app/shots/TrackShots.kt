@@ -95,7 +95,6 @@ class TrackShots {
         shoot("track_review_notes", st) { TrackScreen(null, initialView = "review") }
         for (d in TRACK_DEVICES) Harness.shoot(d, "track_review_notes_edit") { Host(st, { it.noteDrafts[monday] = "Columns poured on time. Slab next." }) { TrackScreen(null, initialView = "review") } }
     }
-    @Test fun balance() = view("balance")
     @Test fun insights() = view("insights")
     @Test fun habitFormNew() = shoot("track_habitform_new", sample) { HabitForm(null, {}) }
     @Test fun habitFormEdit() = shoot("track_habitform_edit", sample) { HabitForm(sample.habits.first(), {}) }

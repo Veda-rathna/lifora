@@ -21,10 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay
@@ -58,7 +56,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.model.Habit
 import androidx.compose.ui.unit.sp
-import com.lifora.app.domain.Balance
 import com.lifora.app.domain.Brief
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Focus
@@ -72,10 +69,7 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.ListRow
-import com.lifora.app.ui.components.MoreItem
-import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.ProgressBar
-import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.sheets.SheetFrame
 import com.lifora.app.ui.shell.LocalApp
@@ -102,17 +96,6 @@ fun WorkloadMeter(modifier: Modifier = Modifier) {
         if (over) "Your next 7 days are too full" else "Your next 7 days have room", modifier,
         meta = if (over) "${Workload.hoursText(w.overBy)} more than your free time. Spread the tasks out" else "${Workload.hoursText(w.plannedMin)} planned in ${Workload.hoursText(w.freeMin)} of free time. Spread them evenly",
         metaColor = if (over) Lc.warn else Color.Unspecified, metaLines = 2, onClick = { app.modal = ShellModal.AutoPlan() },
-    )
-}
-
-/** The life-area nudge: an area with nothing done lately, and a way to add one small step (Home.tsx bal-nudge). */
-@Composable
-fun AreaNudge(nudge: Balance.NudgeArea, onAdd: () -> Unit, onDismiss: () -> Unit) {
-    ListRow(
-        if (nudge.days > 0) "Nothing done for ${nudge.name} in ${nudge.days} day${if (nudge.days == 1) "" else "s"}" else "Nothing done yet for ${nudge.name}", meta = "Add one small step", onClick = onAdd,
-        trailing = {
-            MoreMenu("More for ${nudge.name}", listOf(MoreItem("Add a step", Icons.Outlined.Add, onAdd), MoreItem("Dismiss for today", Icons.Outlined.Close, onDismiss)))
-        },
     )
 }
 
@@ -185,7 +168,6 @@ fun HealthCard(modifier: Modifier = Modifier) {
 /** Beside Home on a wide window: how far the day is. The tasks, bills and habits themselves stand on Home, so they are not said again here. */
 @Composable
 fun BriefCard(modifier: Modifier = Modifier) {
-    val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
     val b = remember(state, ref) { Brief.dailyBrief(state, ref) }
@@ -198,9 +180,6 @@ fun BriefCard(modifier: Modifier = Modifier) {
         if (b.habitsPlanned > 0) DayLine("Habits", "$kept of ${b.habitsPlanned} done", kept.toFloat() / b.habitsPlanned)
         if (b.focusMin > 0) DayLine("Focus", Focus.fmtDuration(b.focusMin))
         if (total == 0 && b.habitsPlanned == 0 && b.focusMin == 0) Text("Nothing planned for today.", color = Lc.muted, modifier = Modifier.padding(vertical = Space.md))
-        Row(Modifier.fillMaxWidth().padding(top = Space.sm), horizontalArrangement = Arrangement.Start) {
-            SecondaryButton("Full summary", { app.modal = ShellModal.Today })
-        }
     }
 }
 

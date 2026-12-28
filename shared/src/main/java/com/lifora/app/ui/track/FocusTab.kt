@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import androidx.compose.material.icons.outlined.Tune
 import kotlinx.coroutines.launch
 import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.tight
@@ -116,7 +117,6 @@ import com.lifora.app.platform.uses24Hours
 import com.lifora.app.ui.components.BarChart
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassForm
-import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LengthDialog
@@ -165,7 +165,7 @@ internal fun LazyListScope.focusItems(columns: Int, state: State, app: AppContro
     if (hasRoom(columns)) return item("focus-wall") {
         var all by rememberSaveable { mutableStateOf(false) }
         MoveWall("focus", buildList<WallTile> {
-            add("timer" to { FocusCard(state, app, corners = false) })
+            add("timer" to { FocusCard(state, app) })
             add("on" to {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                     FocusingOn(state, app)
@@ -182,15 +182,34 @@ internal fun LazyListScope.focusItems(columns: Int, state: State, app: AppContro
         if (all) GlassForm("Focus history", { all = false }, messages = true) { FocusHistory(state, app) }
     }
     item("focus-wall") {
+        var sheet by rememberSaveable { mutableStateOf("") }
         MoveWall("focus", buildList<WallTile> {
             add("timer" to { FocusCard(state, app) })
-            add("on" to { FocusingOn(state, app) })
-            // nothing to count before the first session
-            if (state.focusSessions.isNotEmpty()) add("stats" to { FocusTotals(state) })
-            if (app.focus.timer.kind == Focus.POMODORO) add("lengths" to { TimerLengths(state, app) })
+            add("on" to { FocusingOn(state, app, area = false) })
+            add("options" to {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OpensRow("Timer options", if (app.focus.timer.kind == Focus.POMODORO) "Life area and Pomodoro lengths" else "Life area", Icons.Outlined.Tune) { sheet = "options" }
+                    // nothing to count before the first session
+                    if (state.focusSessions.isNotEmpty()) OpensRow(
+                        "History and stats", "Today ${Focus.fmtDuration(Focus.focusToday(state.focusSessions, Dates.today()))}, this week ${Focus.fmtDuration(weekMinutes(state))}", Icons.Outlined.BarChart,
+                    ) { sheet = "history" }
+                }
+            })
         }, 1, gap = Space.sm)
+        if (sheet == "options") GlassForm("Timer options", { sheet = "" }) {
+            LifeAreaRow(state, app)
+            if (app.focus.timer.kind == Focus.POMODORO) TimerLengths(state, app)
+        }
+        if (sheet == "history") GlassForm("History and stats", { sheet = "" }, messages = true) { FocusStats(state); FocusHistory(state, app) }
     }
 }
+
+/** A row that opens a page of its own. */
+@Composable
+private fun OpensRow(title: String, about: String, icon: ImageVector, onClick: () -> Unit) = ListRow(
+    title, meta = about, metaLines = 2, onClick = onClick, leading = { Icon(icon, null, Modifier.size(20.dp), tint = Lc.muted) },
+    trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.padding(end = Space.sm), tint = Lc.muted) },
+)
 
 @Composable
 private fun FocusTotals(state: State) = StatPanel(listOf(
@@ -207,7 +226,7 @@ private val KINDS = listOf(Focus.TIMER to "Timer", Focus.POMODORO to "Pomodoro",
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FocusCard(state: State, app: AppController, corners: Boolean = true) {
+private fun FocusCard(state: State, app: AppController) {
     val f = app.focus
     val t = f.timer
     val mode = t.mode
@@ -225,7 +244,6 @@ private fun FocusCard(state: State, app: AppController, corners: Boolean = true)
     val go = { settle(); if (t.running) f.pause() else f.start() }
     var picking by rememberSaveable { mutableStateOf(false) }
     var ending by rememberSaveable { mutableStateOf(false) }
-    var sheet by rememberSaveable { mutableStateOf("") }
     val h24 = uses24Hours()
     LCard(Modifier.fillMaxWidth().pageKeys(go, turn), padding = PaddingValues(horizontal = if (small) 12.dp else 18.dp, vertical = 18.dp)) {
         Box(Modifier.fillMaxWidth()) {
@@ -252,11 +270,6 @@ private fun FocusCard(state: State, app: AppController, corners: Boolean = true)
                     if (f.active) SecondaryButton("Reset", { f.reset() })
                 }
             }
-            // the corners beside the ring are free
-            if (corners && state.focusSessions.isNotEmpty()) {
-                GlassIconButton(Icons.Outlined.BarChart, "Focus stats", { sheet = "stats" }, Modifier.align(Alignment.TopStart))
-                GlassIconButton(Icons.Outlined.History, "Focus history", { sheet = "history" }, Modifier.align(Alignment.TopEnd))
-            }
         }
     }
     if (picking) LengthDialog(if (mode == Focus.FOCUS) "Focus length" else "Break length", length, { picking = false }, { m -> if (m > 0) "Ends at ${clockIn(System.currentTimeMillis() + m * 60_000L, h24)}" else null }) { f.setLength(it) }
@@ -264,8 +277,6 @@ private fun FocusCard(state: State, app: AppController, corners: Boolean = true)
         val m = Focus.minutesUntil(nowMinutes(), InputsParse.hmToMin(hm))
         if (m <= Focus.MAX_MIN) f.setLength(m) else app.toast("Pick a time within the next 12 hours")
     }
-    if (sheet == "stats") GlassForm("Focus stats", { sheet = "" }) { FocusTotals(state) }
-    if (sheet == "history") GlassForm("Focus history", { sheet = "" }, messages = true) { FocusHistory(state, app) }
 }
 
 private fun nowMinutes(): Int = LocalTime.now().let { it.hour * 60 + it.minute }
@@ -411,17 +422,16 @@ private fun QuickChip(text: String, icon: ImageVector, on: Boolean, description:
     }
 }
 
-/** What the session is for: a task or a free session, one tap for what is due, and the life area it counts for. */
+/** What the session is for: a task or a free session, one tap for what is due, and with [area] the life area it counts for. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FocusingOn(state: State, app: AppController) {
+private fun FocusingOn(state: State, app: AppController, area: Boolean = true) {
     val f = app.focus
     val ref = Dates.today()
     val tasks = state.tasks.filter { it.status == TaskStatus.ACTIVE }.sortedWith { a, b -> JsCompat.localeCompare(a.dueDate ?: "9999", b.dueDate ?: "9999") }.take(80)
     val task = state.tasks.find { it.id == f.timer.taskId }
     val byTask = Focus.minutesByTask(state.focusSessions)
     var pickTask by rememberSaveable { mutableStateOf(false) }
-    var pickArea by rememberSaveable { mutableStateOf(false) }
     LCard(Modifier.fillMaxWidth()) {
         Text("What are you focusing on?", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         Row(
@@ -447,23 +457,34 @@ private fun FocusingOn(state: State, app: AppController) {
             app.finishTask(task.id, now = true)
             f.setTask(null)
         }, icon = Icons.Outlined.Check)
-        Box(Modifier.padding(top = Space.sm).fillMaxWidth().height(1.dp).background(Lc.line))
-        val own = Areas.areaById(state, task?.areaId)
-        val area = own ?: Areas.areaById(state, f.timer.areaId)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.tap).then(if (own == null) Modifier.clickable(role = Role.Button) { pickArea = true } else Modifier).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        ) {
-            Icon(Icons.AutoMirrored.Outlined.Label, null, Modifier.size(20.dp), tint = Lc.muted)
-            Text("Life area", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            if (area != null) Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(area.color)))
-            Text(area?.name ?: "No area", style = MaterialTheme.typography.bodyMedium)
-            if (own == null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Lc.muted)
+        if (area) {
+            Box(Modifier.padding(top = Space.sm).fillMaxWidth().height(1.dp).background(Lc.line))
+            LifeAreaRow(state, app)
         }
     }
     val pick = { id: String -> f.setTask(id.ifEmpty { null }); pickTask = false }
     if (pickTask && IS_COMPUTER) ChoiceBox("What are you focusing on?", taskChoices(state, tasks, byTask, ref, uses24Hours()), f.timer.taskId ?: "", { pickTask = false }, pick)
     else if (pickTask) OptionSheet("What are you focusing on?", listOf("" to "Free session (no task)") + tasks.map { t -> t.id to (t.title + (byTask[t.id]?.takeIf { it > 0 }?.let { " (${Focus.fmtDuration(it)})" } ?: "")) }, f.timer.taskId ?: "", { pickTask = false }, onPick = pick)
+}
+
+/** The life area a session counts for: the one of its task, or one that is picked here. */
+@Composable
+private fun LifeAreaRow(state: State, app: AppController) {
+    val f = app.focus
+    var pickArea by rememberSaveable { mutableStateOf(false) }
+    val task = state.tasks.find { it.id == f.timer.taskId }
+    val own = Areas.areaById(state, task?.areaId)
+    val area = own ?: Areas.areaById(state, f.timer.areaId)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Space.tap).then(if (own == null) Modifier.clickable(role = Role.Button) { pickArea = true } else Modifier).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Icon(Icons.AutoMirrored.Outlined.Label, null, Modifier.size(20.dp), tint = Lc.muted)
+        Text("Life area", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        if (area != null) Box(Modifier.size(8.dp).clip(CircleShape).background(parseHexColor(area.color)))
+        Text(area?.name ?: "No area", style = MaterialTheme.typography.bodyMedium)
+        if (own == null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Lc.muted)
+    }
     if (pickArea) OptionSheet("Life area", listOf("" to "No area") + Areas.visibleAreas(state).map { it.id to it.name }, f.timer.areaId ?: "", { pickArea = false }, Areas.visibleAreas(state).associate { it.id to parseHexColor(it.color) }) {
         f.setArea(it.ifEmpty { null }); pickArea = false
     }

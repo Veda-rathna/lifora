@@ -35,6 +35,7 @@ class TilesRestTest {
         assertTrue("too few tiles were found: $tried", tried >= 3)
     } }
 
-    @Test fun moneyOverview() = rests(1000, 700, Tab.MONEY, null, 12f, listOf("Where the money went", "Beyond spending", "Next 30 days", "Cash flow, last 6 months"))
-    @Test fun atTheEndOfThePage() = rests(1000, 700, Tab.MONEY, null, 300f, listOf("Beyond spending", "Where the money went", "Next 30 days"))
+    private val INSIGHTS = listOf("Time by area", "Trend", "Routines", "Estimates", "Most postponed")
+    @Test fun insights() = rests(1000, 700, Tab.TRACK, "insights", 12f, INSIGHTS)
+    @Test fun atTheEndOfThePage() = rests(1000, 700, Tab.TRACK, "insights", 300f, INSIGHTS)
 }

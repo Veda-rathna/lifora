@@ -34,8 +34,7 @@ object Guide {
 
     /** The sections of Home (by the names HomeScreen gives them) that belong to each area. */
     private val HOME = mapOf(
-        "tasks" to setOf("week", "later", "bills", "plans"), "money" to setOf("month", "watch", "bills"), "habits" to setOf("nudge"),
-        "assets" to setOf("later", "bills"), "goals" to setOf("goals"),
+        "tasks" to setOf("week"), "money" to setOf("month", "watch"), "goals" to setOf("goals"),
     )
 
     /**

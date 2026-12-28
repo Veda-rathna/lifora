@@ -29,6 +29,22 @@ class InboxTest {
         assertEquals(1, Inbox.waitingCount(all))
     }
 
+    @Test fun toDoShowsEveryTaskOnceUnderItsHeading() {
+        val ref = "2026-12-18"
+        fun on(date: String) = task { it.copy(dueDate = date) }
+        val late = on("2026-12-10"); val now = on(ref); val last = on("2026-12-25"); val after = on("2026-12-26"); val none = task()
+        val sort = task { it.copy(inbox = true) }; val waiting = task { it.copy(waiting = Waiting("Ravi", "2026-12-01"), dueDate = "2026-12-10") }; val someday = task { it.copy(someday = true) }
+        // put off: it stands on the day it was put off to
+        val off = task { it.copy(dueDate = "2026-12-10", snoozedUntil = "2026-12-20") }
+        val gone = listOf(task { it.copy(status = "done") }, task { it.copy(status = "archived") })
+        val shown = Inbox.todo(listOf(someday, waiting, none, after, last, now, late, sort, off) + gone, ref)
+        assertEquals(
+            listOf(Todo.SORT to listOf(sort), Todo.OVERDUE to listOf(late), Todo.TODAY to listOf(now), Todo.WEEK to listOf(last, off), Todo.LATER to listOf(after),
+                Todo.NO_DATE to listOf(none), Todo.WAITING to listOf(waiting), Todo.SOMEDAY to listOf(someday)), shown,
+        )
+        assertEquals(emptyList<Any>(), Inbox.todo(gone, ref))
+    }
+
     @Test fun aDateClearsInbox() {
         val t = Inbox.sortToDate(task { it.copy(inbox = true) }, "2026-12-20")
         assertNull(t.inbox); assertEquals("2026-12-20", t.dueDate)

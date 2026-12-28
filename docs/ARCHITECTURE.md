@@ -294,7 +294,7 @@ Cards that have no order of their own stand in a `MoveWall` (`ui/components/Move
 How a sum splits (spending by category, income by source, what is owned) is a `Donut` (`ui/components/Donut.kt`). The ones in Money are all in `ui/money/MoneyDonuts.kt`: one function each, null when there are not two parts to compare.
 
 - `domain/Shares.kt` cuts the sum: six slices at most, the smallest ones go together as "4 others" and unfold; the percentages add up to 100 (`SharesTest`).
-- In the two charts of spending by category (Overview, Expenses) the person can choose up to five categories (`settings.chartCategories`, null = the largest); all others go together (`Shares.splitChosen`). The phone's spending widget follows the same choice.
+- In the chart of spending by category (Expenses) the person can choose up to five categories (`settings.chartCategories`, null = the largest); all others go together (`Shares.splitChosen`). The phone's spending widget follows the same choice.
 - The list beside the ring says everything the ring shows. A tap or the mouse on a slice only points it out; nothing may be told by colour or by the ring alone.
 - Categories and savings goals keep the colour the person gave them. Everything else takes `Lc.slices` in its order, which people who see colours differently can tell apart too. Do not add a seventh.
 - A list that is a diary of a period (Expenses, Received) has its chart on top; a page with things to do (Bills, Income, Savings) has it under the list; a wide window has it among the cards.
@@ -349,11 +349,16 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - The bar has Home, Calendar, Tasks, Money and More, on tablets too. More is a sheet of six tiles and Settings: `Place` (`ui/shell/Places.kt`).
   Each place is a page about one thing. Behind them are the old routes (`track`, `assets`) with a `focus`, so links, widgets and notifications
   keep working. `app.open(place)` starts a place afresh; `app.go(tab, focus)` is for links to one item.
-- Habits, Goals, Focus and Progress (Week review, Balance, Insights) are the web's Track tab. Assets and Renewals are its Assets tab.
-- Money has nine tabs (`MONEY_TABS`) for the web's 14 sections. Sections that belong together share a tab with a `Segmented` switch on top:
-  Expenses/Report, Bills/Repeating/Subscriptions, Income/Received, Accounts/Net worth, Owed/Groups (tab "Shared"). Section ids are unchanged.
-- Tasks has five tabs for the web's seven lists, so a phone shows them all without a More: Active, Inbox, Later (Waiting/Someday), Plans,
-  Done (Done/Archived).
+- Habits, Goals, Focus and Progress (Week review, Insights; the life balance is a heading on Insights) are the web's Track tab. Assets and Renewals are its Assets tab.
+- Money has nine pages (`MONEY_TABS`) for the web's 14 sections and no switch on top of any. What belongs to a page stands on it (`MONEY_INSIDE`): the month report behind a row on
+  Expenses, repeating expenses and subscriptions in the one list of Bills (chip "Subscriptions only"), received money under Income, the net worth on top of Accounts, groups under
+  "Owed and shared". The old ids still open: `go(Tab.MONEY, "networth")` leads to Accounts. A new section goes under a heading of the page it belongs to before it becomes a tenth page.
+- Money's Overview is the map: this month in three numbers, what is due next, and one row for each page with a few words of what is on it. No chart and no list of another page there.
+- Tasks has three tabs: To do, Plans, Done. To do groups every open task once under headings (`Inbox.todo`): To sort, Overdue, Today, Next 7 days, Later, No date, and closed at the end
+  Waiting and Someday; Archived is a closed heading on Done. A closed heading is `FoldHeader`: name, number, arrow. The data still calls "To sort" the inbox.
+- Home shows today, this month, budgets to watch and goals, and nothing that has a page of its own one tap away.
+- The calendar on a phone has Day, 3 days, Month and List. The week is the folded month, the year opens from the date above it; tablets and computers show all six views.
+- On a phone the Focus page is the timer, what to focus on and two rows: Timer options, History and stats.
 - Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has
   a line that says what it is for (`about`), and the first one, How to use Lifora, is a guide to read: lessons of numbered steps (`GuidePage.kt`), never rows that open pages.
   Words between `**` in a lesson are the names on the screen; `GuideTextTest` looks each one up in the code, so rename both together.

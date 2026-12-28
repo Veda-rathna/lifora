@@ -161,7 +161,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             ), glass = true)
         }) else null,
     ) {
-        LTextField(t.title, { t = t.copy(title = it) }, label = "What needs doing?", placeholder = "e.g. Pay property tax")
+        LTextField(t.title, { t = t.copy(title = it) }, label = "What needs doing?", placeholder = "e.g. Pay property tax", wraps = true)
         Grid2(
             { DateField(t.dueDate, { t = t.copy(dueDate = it) }, label = "Due date", optional = true) },
             { TimeField(t.dueTime, { t = t.copy(dueTime = it) }, label = "Time (optional)", optional = true) },

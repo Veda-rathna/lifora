@@ -1,5 +1,9 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.ui.home.WorkloadMeter
+import com.lifora.app.ui.home.HealthCard
+import com.lifora.app.ui.components.SectionHeader
+import com.lifora.app.model.TaskStatus
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.platform.rememberFileSave
@@ -57,6 +61,12 @@ internal fun rememberFileSaver(mime: String, saved: () -> Unit = {}): (String, B
 internal fun LazyListScope.plansItems(state: State, onImport: () -> Unit) {
     if (state.plans.isEmpty()) item("plans-empty") { TipEmpty("tasks-plans", onImport) }
     else item("plans-wall") { MoveWall("plans", state.plans.map { p -> p.id to { PlanCard(p, state) } }, 1, gap = Space.sm) }
+    // how full the days ahead are: the plans fill them, and only a week that is too full is said on Home as well
+    if (state.plans.isNotEmpty() || state.tasks.any { !it.dueTime.isNullOrEmpty() && it.status == TaskStatus.ACTIVE }) {
+        item("schedule") { SectionHeader("Your week") }
+        item("workload") { WorkloadMeter() }
+        item("health") { HealthCard() }
+    }
 }
 
 /** "11 to 24 Dec", or "28 Dec to 3 Jan". */

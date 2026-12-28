@@ -54,7 +54,7 @@ data class WidgetOptions(
         val STARTS = listOf("week" to "Monday to Sunday", "today" to "From today")
         val TILES = listOf(
             "today" to "Done today", "habits" to "Habits", "next" to "Next plan", "money" to "Money left", "bill" to "Next bill",
-            "spent" to "Spent", "overdue" to "Overdue", "inbox" to "Inbox", "focus" to "Focus time", "networth" to "Net worth",
+            "spent" to "Spent", "overdue" to "Overdue", "inbox" to "To sort", "focus" to "Focus time", "networth" to "Net worth",
         )
     }
 }
@@ -70,7 +70,7 @@ enum class Shortcut(val key: String, val label: String, val link: String, @Drawa
     ASSET("asset", "Vehicle or home item", "action=asset", R.drawable.w_ic_asset),
     TODAY("today", "Today", "tab=home", R.drawable.w_ic_today),
     CALENDAR("calendar", "Calendar", "tab=calendar", R.drawable.w_ic_calendar),
-    INBOX("inbox", "Inbox", "tab=tasks&focus=inbox", R.drawable.w_ic_inbox),
+    INBOX("inbox", "To sort", "tab=tasks&focus=inbox", R.drawable.w_ic_inbox),
     HABITS("habits", "Habits", "tab=track", R.drawable.w_ic_habits),
     GOALS("goals", "Goals", "tab=track&focus=goals", R.drawable.w_ic_flag),
     FOCUS("focus", "Focus", "tab=track&focus=timer", R.drawable.w_ic_timer),

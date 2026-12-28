@@ -76,7 +76,7 @@ data class MonthModel(val month: String, val year: String, val weeks: List<List<
  */
 object WidgetData {
     /** The task lists a widget can show, beside those of the life areas. */
-    val TASK_LISTS = listOf("today" to "Today", "week" to "Next 7 days", "overdue" to "Overdue", "all" to "All tasks", "inbox" to "Inbox", "waiting" to "Waiting")
+    val TASK_LISTS = listOf("today" to "Today", "week" to "Next 7 days", "overdue" to "Overdue", "all" to "All tasks", "inbox" to "To sort", "waiting" to "Waiting")
 
     /** More rows than anyone scrolls in a widget; the phone limits how much one may send. */
     const val MAX_ROWS = 30
@@ -150,7 +150,7 @@ object WidgetData {
             }
         }
         val left = rows.count { !it.leaving }
-        val empty = when (list) { "week" -> "Nothing in the next 7 days"; "overdue" -> "Nothing is late"; "inbox" -> "Inbox is empty"; "waiting" -> "Waiting for nobody"; else -> "No tasks here" }
+        val empty = when (list) { "week" -> "Nothing in the next 7 days"; "overdue" -> "Nothing is late"; "inbox" -> "Nothing to sort"; "waiting" -> "Waiting for nobody"; else -> "No tasks here" }
         return ListModel(name, if (rows.isEmpty()) longDate(ref) else if (list == "overdue") "$left late" else if (list == "waiting") plural(left, "task") else "$left left", rows.take(MAX_ROWS), empty)
     }
 
@@ -328,7 +328,7 @@ object WidgetData {
                     else Tile(key, short(b.amount), if (on < ref) "Bill late" else if (on == ref) "Bill today" else "Bill ${Dates.short(on)}", "tab=money&focus=bills", icon = "subscription", bad = on < ref)
                 }
                 "overdue" -> day(st, nowMin, ref).overdue.let { Tile(key, "$it", "Overdue", "tab=home", icon = "alert", bad = it > 0) }
-                "inbox" -> Tile(key, "${Inbox.inboxCount(st.tasks)}", "Inbox", "tab=tasks&focus=inbox", icon = "inbox")
+                "inbox" -> Tile(key, "${Inbox.inboxCount(st.tasks)}", "To sort", "tab=tasks&focus=inbox", icon = "inbox")
                 "focus" -> Tile(key, minutes(Focus.focusToday(st.focusSessions, ref)), "Focus", "tab=track&focus=timer", icon = "timer")
                 "networth" -> NetWorth.netWorth(st, ref).total.let { Tile(key, short(it), "Net worth", "tab=money&focus=networth", icon = "trend", bad = it < 0) }
                 else -> null

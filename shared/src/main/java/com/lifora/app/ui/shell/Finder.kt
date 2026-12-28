@@ -1,5 +1,7 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.ui.money.MONEY_INSIDE
+import com.lifora.app.domain.Todo
 import com.lifora.app.ui.add.INSIDE
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -28,19 +30,19 @@ internal object Finder {
     )
     /** What people call a list of tasks. "Hidden" ones are not here: they are behind the lock. */
     val TASK_WORDS = mapOf(
-        Inbox.TAB_INBOX to "sort unsorted", Inbox.TAB_WAITING to "later follow up", Inbox.TAB_SOMEDAY to "later maybe ideas",
+        Inbox.TAB_INBOX to "inbox unsorted", Inbox.TAB_WAITING to "later follow up", Inbox.TAB_SOMEDAY to "later maybe ideas",
         Inbox.TAB_PLANS to "schedule study course", Inbox.TAB_DONE to "finished completed history", Inbox.TAB_ARCHIVED to "old",
     )
-    private val PROGRESS_WORDS = mapOf("review" to "weekly progress", "balance" to "life areas progress", "insights" to "statistics stats trends analysis progress")
+    private val PROGRESS_WORDS = mapOf("review" to "weekly progress", "insights" to "life areas balance score statistics stats trends analysis progress")
     private val PLACE_WORDS = mapOf(
         Place.HABITS to "routine daily streak check", Place.GOALS to "target dream aim", Place.FOCUS to "timer pomodoro concentrate stopwatch", Place.PROGRESS to "review statistics",
         Place.ASSETS to "assets asset bike car appliance service maintenance warranty ac", Place.RENEWALS to "insurance licence license passport puc expiry expire documents", Place.SETTINGS to "options preferences",
     )
 
-    /** Money's pages under the names they are looked for: "Upcoming" says nothing away from its tab. */
-    val money: List<Finding> = MONEY_VIEWS.map { (view, name) ->
-        val label = when (view) { "overview" -> "Money overview"; "bills" -> "Bills"; "repeats" -> "Repeating expenses"; "received" -> "Received money"; "report" -> "Spending report"; "owed" -> "Money owed"; else -> name }
-        Finding(label, "Money", Tab.MONEY.icon, MONEY_WORDS[view].orEmpty()) { it.go(Tab.MONEY, view) }
+    /** Money's pages, and what stands on them under a heading or behind a button. */
+    val money: List<Finding> = (MONEY_VIEWS + MONEY_INSIDE.map { it.id to it.label }).map { (id, name) ->
+        val page = MONEY_INSIDE.find { it.id == id }?.page?.let { p -> MONEY_VIEWS.first { it.first == p }.second }
+        Finding(if (id == "overview") "Money overview" else name, if (page != null) "Money, $page" else "Money", Tab.MONEY.icon, MONEY_WORDS[id].orEmpty()) { it.go(Tab.MONEY, id) }
     }
 
     private val all: List<Finding> = listOf(
@@ -50,7 +52,7 @@ internal object Finder {
         Finding(Tab.NOTIFICATIONS.label, "", Tab.NOTIFICATIONS.icon, "bell alerts messages") { it.go(Tab.NOTIFICATIONS) },
     ) + Place.entries.map { p -> Finding(p.label, "", p.icon, PLACE_WORDS[p].orEmpty()) { it.open(p) } } +
         money +
-        TASK_WORDS.map { (list, words) -> Finding(list.replaceFirstChar { it.uppercase() }, "Tasks", Tab.TASKS.icon, "$words tasks") { it.go(Tab.TASKS, list) } } +
+        TASK_WORDS.map { (list, words) -> Finding(if (list == Inbox.TAB_INBOX) Todo.SORT.title else list.replaceFirstChar { it.uppercase() }, "Tasks", Tab.TASKS.icon, "$words tasks") { it.go(Tab.TASKS, list) } } +
         PROGRESS.map { (view, name) -> Finding(name, "Progress", Place.PROGRESS.icon, PROGRESS_WORDS[view].orEmpty()) { it.go(Tab.TRACK, view) } } +
         Finding("Today's summary", "Open", Icons.Outlined.WbSunny, "brief morning day", page = false) { it.modal = ShellModal.Today } +
         Finding("Auto-plan", "Plan your tasks into free time", Icons.Outlined.AutoAwesome, "autoplan schedule arrange spread organise organize", page = false) { it.modal = ShellModal.AutoPlan() } +

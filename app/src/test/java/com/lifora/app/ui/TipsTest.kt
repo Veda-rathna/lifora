@@ -6,8 +6,8 @@ import org.junit.Test
 class TipsTest {
     @Test
     fun entryCountMatchesWebTips() {
-        // The 29 of remember-app/src/tips.ts, plus money-accounts and money-repeats (not on the web).
-        assertEquals(31, Tips.TIPS.size)
+        // The 29 of remember-app/src/tips.ts without the five of pages that are now part of another one, plus money-accounts (not on the web).
+        assertEquals(25, Tips.TIPS.size)
     }
 
     @Test
@@ -29,10 +29,10 @@ class TipsTest {
     }
 
     @Test
-    fun moneyNetworthExampleMatchesWeb() {
-        val tip = Tips.TIPS.getValue("money-networth")
-        assertEquals("See what you own and owe", tip.title)
-        assertEquals("Savings account 1,85,000", tip.example)
-        assertEquals("New account", tip.actionLabel)
+    fun moneyReceivedExampleMatchesWeb() {
+        val tip = Tips.TIPS.getValue("money-received")
+        assertEquals("No received money yet", tip.title)
+        assertEquals("Dad sent me 5,000", tip.example)
+        assertEquals("Add received money", tip.actionLabel)
     }
 }

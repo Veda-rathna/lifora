@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CardGiftcard
@@ -28,7 +27,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
@@ -123,13 +121,9 @@ internal fun TipEmpty(key: String, onAction: (() -> Unit)? = null, modifier: Mod
     EmptyState(tip.title, tip.text, tip.example, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
 }
 
-/** The empty place of a task list tab. Only Active offers a new task. */
+/** The empty place of a page of tasks. Only To do offers a new one. */
 @Composable
 internal fun TabEmpty(tab: String, onAdd: () -> Unit) = when (tab) {
     Inbox.TAB_DONE -> EmptyState("Nothing done yet", "Tasks you finish are kept here.", icon = Icons.Outlined.TaskAlt)
-    Inbox.TAB_WAITING -> EmptyState("Not waiting for anyone", "Tasks that need someone else first show here.", icon = Icons.Outlined.HourglassEmpty)
-    Inbox.TAB_SOMEDAY -> EmptyState("Nothing for someday", "Ideas without a date wait here until you are ready.", icon = Icons.Outlined.Bedtime)
-    Inbox.TAB_INBOX -> TipEmpty("tasks-inbox")
-    Inbox.TAB_ARCHIVED -> TipEmpty("tasks-archived")
     else -> TipEmpty("tasks-active", onAdd)
 }

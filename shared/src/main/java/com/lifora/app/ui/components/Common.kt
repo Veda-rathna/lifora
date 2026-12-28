@@ -1,5 +1,11 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import com.lifora.app.ui.theme.pressRow
 import androidx.compose.ui.semantics.heading
 import com.lifora.app.ui.theme.cardFace
 import androidx.compose.foundation.background
@@ -80,6 +86,32 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = nu
     }
     if (tight()) EndOrBelow(line, { name(Modifier) }) { Row(verticalAlignment = Alignment.CenterVertically, content = actions) }
     else Row(line, verticalAlignment = Alignment.CenterVertically) { name(Modifier.weight(1f).padding(end = Space.sm)); actions() }
+}
+
+/** Brings the item called [key] to the top, wherever it stands in the list. Does nothing when there is none. */
+suspend fun LazyListState.scrollToKey(key: Any) {
+    withFrameNanos { } // a list that has just been opened or changed is laid out first
+    scrollToItem(0)
+    while (true) {
+        val seen = layoutInfo.visibleItemsInfo
+        seen.firstOrNull { it.key == key }?.let { scrollToItem(it.index); return }
+        if (seen.isEmpty() || !canScrollForward) { if (seen.isNotEmpty()) scrollToItem(0); return }
+        scrollToItem(maxOf(seen.last().index, seen.first().index + 1))
+    }
+}
+
+/** A [SectionHeader] that folds what is under it: the whole line opens and closes it, and a closed one still says how many there are. */
+@Composable
+fun FoldHeader(title: String, count: Int, open: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().padding(top = Space.sm).heightIn(min = Space.tap)
+            .pressRow(Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onToggle).semantics(mergeDescendants = true) { heading(); stateDescription = if (open) "Open" else "Closed" }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+        Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
+        Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(start = Space.xs).size(20.dp), tint = Lc.muted)
+    }
 }
 
 /** A small number card (Money overview, Bills...). */

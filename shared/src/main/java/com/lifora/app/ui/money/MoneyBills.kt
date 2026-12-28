@@ -1,5 +1,16 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.platform.BackHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Check
+import com.lifora.app.ui.tasks.TChip
+import com.lifora.app.ui.components.GlassIconButton
+import com.lifora.app.ui.components.FoldHeader
+import com.lifora.app.domain.Finance
+import com.lifora.app.model.Subscription
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.signedPercent
 import com.lifora.app.ui.components.Legend
@@ -15,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +48,6 @@ import com.lifora.app.domain.Shares
 import com.lifora.app.ui.components.Donut
 import com.lifora.app.model.State
 import com.lifora.app.model.SubStatus
-import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.BarChart
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.ListRow
@@ -71,70 +80,77 @@ internal fun dueText(date: String, ref: String, word: String = "Due"): String {
     return if (late > 0) "Overdue $late ${if (late == 1) "day" else "days"}" else "$word ${Dates.nice(date)}"
 }
 
-internal fun LazyListScope.billsItems(state: State, ref: String, onEditSub: (String) -> Unit, onAddBill: () -> Unit, columns: Int = 1, onEditOnce: (String) -> Unit) {
-    val list = Bills.bills(state)
+/** Every bill in one list: subscriptions, what repeats, and tasks with an amount. [subsOnly] leaves the subscriptions. What has ended is folded at the end. */
+internal fun LazyListScope.billsItems(
+    state: State, ref: String, subsOnly: Boolean, setSubsOnly: (Boolean) -> Unit, onEditSub: (String) -> Unit, onAdd: () -> Unit, columns: Int = 1, onEditOnce: (String) -> Unit,
+) {
+    val subs = state.subscriptions.filter { !it.isExpense }.associateBy { it.id }
+    fun Bills.Bill.sub() = if (kind == "sub") subs[id] else null
+    val all = Bills.bills(state)
+    val list = if (subsOnly) all.filter { it.sub() != null } else all
+    val ended = state.subscriptions.filter { it.status == SubStatus.CANCELLED && (!subsOnly || !it.isExpense) }
+    // the filter only says something where there is something else beside the subscriptions
+    if (subsOnly || (subs.isNotEmpty() && all.any { it.sub() == null })) item("bill-filter") { TChip("Subscriptions only", subsOnly, { setSubsOnly(!subsOnly) }) }
+    if (list.isEmpty() && ended.isEmpty()) { item("bill-empty") { TipEmpty(if (subsOnly) "money-subscriptions" else "money-bills", onAdd) }; return }
     val weekEnd = Dates.addDays(ref, 7)
-    if (list.isEmpty()) { item("bill-empty") { TipEmpty("money-bills", onAddBill) }; return }
-    item("bill-head") {
-        val auto = list.filter { it.autopay }
-        val week = list.filter { it.next != null && it.next >= ref && it.next <= weekEnd }
-        val items = listOfNotNull(
-            list.sumOf { it.monthly }.takeIf { it > 0 }?.let { StatItem("Per month", fm(Math.round(it).toDouble(), state)) },
-            week.takeIf { it.isNotEmpty() }?.let { StatItem("Due in 7 days", fm(week.sumOf { it.amount }, state), "${week.size} bill${if (week.size == 1) "" else "s"}") },
-            auto.takeIf { it.isNotEmpty() }?.let { StatItem("On autopay", "${auto.size} / ${list.size}", "${fm(Math.round(auto.sumOf { it.monthly }).toDouble(), state)} a month") },
-        )
-        if (items.isNotEmpty()) StatPanel(items)
-    }
+    val monthly = Math.round(list.sumOf { it.monthly }).toDouble()
+    val week = list.filter { it.next != null && it.next >= ref && it.next <= weekEnd }
+    val auto = list.filter { it.autopay }
+    val trials = list.count { it.sub()?.status == SubStatus.TRIAL }
+    val stats = listOfNotNull(
+        if (monthly > 0) StatItem("Per month", fm(monthly, state), if (trials > 0) "$trials ${if (trials == 1) "trial" else "trials"}" else null) else null,
+        if (monthly > 0 && subsOnly) StatItem("Per year", fm(Math.round(list.sumOf { it.monthly } * 12).toDouble(), state)) else null,
+        week.takeIf { it.isNotEmpty() }?.let { StatItem("Due in 7 days", fm(week.sumOf { it.amount }, state), "${week.size} bill${if (week.size == 1) "" else "s"}") },
+        auto.takeIf { it.isNotEmpty() && !subsOnly }?.let { StatItem("On autopay", "${auto.size} / ${list.size}", "${fm(Math.round(auto.sumOf { it.monthly }).toDouble(), state)} a month") },
+    )
+    if (stats.isNotEmpty()) item("bill-head") { StatPanel(stats) }
     val anyCheck = list.any { checkable(it, weekEnd) }
-    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEditSub, onEditOnce) }
-    if (hasRoom(columns)) item("bill-room") { BillsRoom(state, ref, columns) }
-    else billsDonut(state)?.let { (_, chart) -> item("bill-donut") { chart() } }
-}
-
-// ---------- Repeating expenses ----------
-
-/** Everything that repeats and is not a subscription: rent, fees, house help, and tasks with an amount that come back. */
-internal fun LazyListScope.repeatItems(state: State, ref: String, onEdit: (String) -> Unit, onAdd: () -> Unit, columns: Int = 1) {
-    val list = Bills.bills(state).filter { it.repeats }
-    val ended = state.subscriptions.filter { it.isExpense && it.status == SubStatus.CANCELLED }
-    if (list.isEmpty() && ended.isEmpty()) { item("rep-empty") { TipEmpty("money-repeats", onAdd) }; return }
-    val weekEnd = Dates.addDays(ref, 7)
-    val monthly = list.sumOf { it.monthly }
-    if (monthly > 0) item("rep-head") {
-        StatPanel(listOf(StatItem("Per month", fm(Math.round(monthly).toDouble(), state)), StatItem("Per year", fm(Math.round(monthly * 12).toDouble(), state))))
-    }
-    val anyCheck = list.any { checkable(it, weekEnd) }
-    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, state, ref, weekEnd, anyCheck, onEdit) }
-    if (ended.isNotEmpty()) {
-        item("rep-ended") { SectionHeader("Ended") }
-        cardRows(ended, columns, { "x" + it.id }) { s ->
-            ListRow(s.name, meta = "Ended ${Dates.nice(s.cancelledAt)}", onClick = { onEdit(s.id) }, amount = fm(s.amount, state), quiet = true)
+    cardRows(list, columns, { it.kind + it.id }) { b -> BillRow(b, b.sub(), state, ref, weekEnd, anyCheck, onEditSub, onEditOnce) }
+    if (ended.isNotEmpty()) item("bill-ended") {
+        var open by rememberSaveable { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            FoldHeader("Ended", ended.size, open) { open = !open }
+            if (open) for (s in ended) androidx.compose.runtime.key(s.id) {
+                ListRow(s.name, meta = "${if (s.isExpense) "Ended" else "Cancelled"} ${Dates.nice(s.cancelledAt)}", onClick = { onEditSub(s.id) }, amount = fm(s.amount, state), quiet = true)
+            }
         }
     }
-    if (hasRoom(columns) && list.isNotEmpty()) item("rep-room") {
-        BillsRoom(state, ref, columns, state.copy(tasks = state.tasks.filter { it.recurrence != null }, subscriptions = state.subscriptions.filter { it.isExpense }), repeatDonut(state))
-    } else repeatDonut(state)?.let { (_, chart) -> item("rep-donut") { chart() } }
+    val chart = if (subsOnly) subsDonut(state) else billsDonut(state)
+    if (hasRoom(columns) && list.isNotEmpty()) item("bill-room") {
+        BillsRoom(state, ref, columns, if (subsOnly) state.copy(tasks = emptyList(), manualExpenses = emptyList(), subscriptions = subs.values.toList()) else state, chart)
+    } else chart?.let { (_, show) -> item("bill-donut") { show() } }
 }
 
 private fun checkable(b: Bills.Bill, weekEnd: String) = !b.autopay && b.next != null && b.next <= weekEnd
 
+/** One bill. [sub] is set when it is a subscription, which can also be a trial, be paid early and be cancelled. */
 @Composable
-private fun BillRow(b: Bills.Bill, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit, onEditOnce: ((String) -> Unit)? = null) {
+private fun BillRow(b: Bills.Bill, sub: Subscription?, state: State, ref: String, weekEnd: String, keepGap: Boolean, onEditSub: (String) -> Unit, onEditOnce: (String) -> Unit) {
     val app = LocalApp.current
     val late = b.next != null && b.next < ref
+    val trial = sub?.status == SubStatus.TRIAL
     val key = "pay:${b.id}"
-    val open = { if (b.kind == "sub") onEditSub(b.id) else if (!b.repeats && onEditOnce != null) onEditOnce(b.id) else app.go(Tab.TASKS, b.id) }
+    val open = { if (b.kind == "sub") onEditSub(b.id) else if (!b.repeats) onEditOnce(b.id) else app.go(Tab.TASKS, b.id) }
+    val time = b.next?.let { if (trial) "Trial ends ${Dates.nice(it)}" else dueText(it, ref, if (sub != null) "Renews" else "Due") }
     ListRow(
         b.name,
-        meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, b.next?.let { dueText(it, ref) }, if (b.autopay) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && it.length <= 7) }).joinToString(" \u00B7 "),
-        metaColor = if (late) Lc.bad else Lc.muted, onClick = open, amount = fm(b.amount, state), done = key in app.finishing,
+        meta = listOfNotNull(if (b.kind == "sub" && b.next == null) "Paused" else null, time, if (b.autopay && !trial) "Autopay" else cycleText(b.cycle).takeIf { b.next == null || (!late && !trial && it.length <= 7) }).joinToString(" \u00B7 "),
+        metaColor = if (late) Lc.bad else if (trial) Lc.warn else Lc.muted, onClick = open, amount = fm(b.amount, state), done = key in app.finishing,
         trailing = {
-            if (checkable(b, weekEnd)) RowCheck("Mark ${b.name} paid", key in app.finishing) {
+            if (checkable(b, weekEnd) && !trial) RowCheck("Mark ${b.name} paid", key in app.finishing) {
                 if (b.kind == "sub") app.paySub(b.id, key) else app.finishTask(b.id, key = key) { it.copy(cost = b.amount) }
             } else if (keepGap) CheckGap()
             MoreMenu("More for ${b.name}", listOf(
-                MoreItem(if (b.autopay) "Turn off autopay" else "Turn on autopay", Icons.Outlined.CreditCard, { setAutopay(app, b, !b.autopay) }),
                 MoreItem("Edit", Icons.Outlined.Edit, open),
+                MoreItem(if (b.autopay) "Turn off autopay" else "Turn on autopay", Icons.Outlined.CreditCard, { setAutopay(app, b, !b.autopay) }),
+                // paid before its time: no circle, but still possible
+                MoreItem("Mark paid", Icons.Outlined.Check, { app.paySub(b.id, key) }, hidden = sub?.status != SubStatus.ACTIVE || checkable(b, weekEnd)),
+                MoreItem("Mark cancelled", Icons.Outlined.Close, {
+                    val was = app.state.subscriptions.find { it.id == b.id }
+                    fun set(to: (Subscription) -> Subscription) = app.update { d -> d.copy(subscriptions = d.subscriptions.map { if (it.id == b.id) to(it) else it }) }
+                    set { it.copy(status = SubStatus.CANCELLED, cancelledAt = ref) }
+                    app.toast("Marked cancelled") { if (was != null) set { was } }
+                }, danger = true, hidden = sub == null),
             ))
         },
     )
@@ -152,8 +168,40 @@ private fun setAutopay(app: com.lifora.app.ui.shell.AppController, b: Bills.Bill
 
 private val SOURCE = mapOf("manual" to "Everyday spending", "subscription" to "Subscriptions", "repeat" to "Repeating expenses", "task" to "Bills and tasks", "service" to "Servicing", "group" to "Your share in groups")
 
-internal fun LazyListScope.reportItems(state: State, onAdd: () -> Unit) {
-    item("report") { ReportBody(state, onAdd) }
+/** One month beside the one before it. Opens from Expenses. */
+internal fun LazyListScope.reportItems(state: State, onBack: () -> Unit, onAdd: () -> Unit) {
+    item("report") {
+        BackHandler { onBack() }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "All expenses", onBack)
+                Text("Month report", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            }
+            ReportBody(state, onAdd)
+        }
+    }
+}
+
+/** Income beside spending, month by month. */
+@Composable
+private fun CashFlow(state: State) {
+    val ref = Dates.today()
+    val flow = remember(state, ref) {
+        Finance.monthsBack(6, ref).map { r ->
+            Triple(Dates.short(r.from).substringAfter(' '), Finance.incomeIn(state, r).sumOf { it.amount }, Finance.spentIn(state, r).sumOf { it.amount })
+        }
+    }
+    LCard(Modifier.fillMaxWidth()) {
+        SubTitle("Cash flow, last 6 months")
+        if (flow.all { it.second <= 0 && it.third <= 0 }) Text("No income or spending in the last 6 months yet.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        else {
+            BarChart(
+                flow.map { it.second.toFloat() }, labels = flow.map { it.first }, second = flow.map { it.third.toFloat() },
+                color = Lc.accent, secondColor = barTone(), height = 150.dp, description = "Income and spending by month",
+            )
+            Row(Modifier.padding(top = Space.sm), horizontalArrangement = Arrangement.spacedBy(Space.lg)) { LegendDot(Lc.accent, "Income"); LegendDot(barTone(), "Spending") }
+        }
+    }
 }
 
 @Composable
@@ -191,6 +239,7 @@ private fun ReportBody(state: State, onAdd: () -> Unit) {
             else BarChart(r.daily.map { it.toFloat() }, labels = r.daily.indices.map { "${it + 1}" }, color = barTone(), description = "Spending by day")
         }
         TwoCol("report", listOf<WallTile>(
+            "cash-flow" to { CashFlow(state) },
             "categories" to {
                 LCard(Modifier.fillMaxWidth()) {
                     SubTitle("By category")

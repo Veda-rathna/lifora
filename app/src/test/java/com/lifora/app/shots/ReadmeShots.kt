@@ -122,10 +122,10 @@ class ReadmeShots {
     @Test fun money() = page("money", "money")
     @Test fun bills() = page("bills", "money", "Bills")
     @Test fun budgets() = page("budgets", "money", "Budgets")
-    @Test fun netWorth() { open("money", "Accounts"); tap(hasText("Net worth") and hasClickAction()); save("net-worth") }
+    @Test fun netWorth() { open("money", "Accounts"); save("net-worth") }
 
     @Test fun expenses() = page("expenses", "money", "Expenses")
-    @Test fun repeating() { open("money", "Bills"); tap(hasText("Repeating") and hasClickAction()); save("repeating") }
+    @Test fun repeating() { open("money", "Bills"); tap(hasText("Subscriptions only") and hasClickAction()); save("repeating") }
     @Test fun lock() {
         place("settings-top", "Settings")
         rule.onAllNodes(hasText("Lock and hidden") and hasClickAction()).onFirst().performScrollTo().performClick()
@@ -151,14 +151,13 @@ class ReadmeShots {
     @Test fun more() { openMore(); saveScreen("more") }
     @Test fun moreInMoney() { open("money"); tap(hasContentDescription("All money pages") and hasClickAction()); saveScreen("more-money") }
     @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun moreLargeText() { openMore(); saveScreen("more-large-text") }
-    @Test fun tasksLater() = page("tasks-later", "tasks", "Later")
     @Test fun tasksDone() = page("tasks-done", "tasks", "Done")
     @Test @Config(qualifiers = "w360dp-h780dp-port-xhdpi") fun tasksSmallPhone() {
         page("tasks-360", "tasks")
-        // all five lists have a tab on a small phone (measured with real letters, which only these tests have)
+        // all three lists have a tab on a small phone (measured with real letters, which only these tests have)
         rule.onAllNodes(hasContentDescription("More sections")).assertCountEquals(0)
     }
-    @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun tasksLargeText() { open("tasks"); tap(hasContentDescription("More sections") and hasClickAction()); saveScreen("tasks-large-text") }
+    @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun tasksLargeText() = page("tasks-large-text", "tasks")
     @Test fun progress() = place("progress", "Progress")
     @Test fun settings() = place("settings", "Settings")
     @Test fun look() { place("settings", "Settings"); tap(hasText("Themes and colours") and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }

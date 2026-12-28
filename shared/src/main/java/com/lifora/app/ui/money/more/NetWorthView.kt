@@ -1,6 +1,5 @@
 package com.lifora.app.ui.money.more
 
-import com.lifora.app.ui.money.ownedDonut
 import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.domain.money
@@ -8,9 +7,7 @@ import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Sync
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
@@ -45,105 +42,73 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.NetWorth
-import com.lifora.app.model.Account
 import com.lifora.app.model.Asset
-import com.lifora.app.ui.Tips
-import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.home.fmtMoney
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.tasks.rememberFileSaver
-import com.lifora.app.ui.tasks.tipIcon
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-private const val NW_TEXT = "Add your bank balance, cash and loans. Lifora adds your savings, trades, vehicles and home items, and tracks the total each month."
 private val MON = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 private fun monName(id: String) = MON[id.substring(5, 7).toInt() - 1]
 
-/** The Net worth sub-tab: total, month-by-month line, accounts, loans, the rest of Lifora, assets (inventory 5.16). Draws only the content. */
+/** What the person owns less what they owe, and its line month by month. Stands on top of the accounts. */
 @Composable
-fun NetWorthView() {
+internal fun NetWorthCard(nw: NetWorth.Summary) {
     val app = LocalApp.current
     val state = appState()
     val cur = state.settings.money
     val ref = Dates.today()
-    val nw = remember(state) { NetWorth.netWorth(state, ref) }
     val series = remember(state) { NetWorth.monthlySeries(state, ref, 24) }
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var edit by remember { mutableStateOf<Account?>(null) }
-    var upd by remember { mutableStateOf<Account?>(null) }
-    var value by remember { mutableStateOf<Asset?>(null) }
     var older by rememberSaveable { mutableStateOf(false) }
     val save = rememberFileSaver("application/pdf") { app.update { it.copy(settings = it.settings.copy(lastExport = ref)) } }
-    OnAddRequest(MoneyMoreAdd.accountTick) { adding = true }
     fun f(n: Double) = fmtMoney(n, cur)
     val prev = if (series.size >= 2) series[series.size - 2] else null
     val diff = if (prev != null) jsRound(nw.total - prev.total) else 0.0
-    val dep = state.settings.netWorthDepreciation != false
-    val accountRows = nw.rows.filter { it.ref?.type == "account" && it.kind == "own" }
-    val loanRows = nw.rows.filter { it.ref?.type == "account" && it.kind == "owe" }
-    val assetRows = nw.rows.filter { it.ref?.type == "asset" }
-    fun other(k: String) = nw.rows.firstOrNull { it.key == k }
-
-    MoreColumn {
-        if (nw.rows.isEmpty() && !older) {
-            val tip = Tips.TIPS.getValue("money-networth")
-            EmptyState(tip.title, NW_TEXT, tip.example, tip.actionLabel, { adding = true }, tipIcon(tip.icon))
-        } else {
-            MoreCard {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Net worth", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                        MoreMenu("More for net worth", listOf(
-                            MoreItem("Add an older figure", Icons.Outlined.History, { older = true }),
-                            MoreItem("Download PDF", Icons.Outlined.Download, {
-                                try { save("lifora-networth-$ref.pdf", buildNetWorthPdf(state, ref)) }
-                                catch (e: Exception) { app.toast("Could not make the PDF") }
-                            }),
-                        ))
-                    }
-                    Text(f(nw.total), style = MaterialTheme.typography.headlineMedium)
-                    Text("Owned ${f(nw.assets)} \u00B7 Owed ${f(nw.liabilities)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                    if (prev != null) Text((if (diff >= 0) "+" else MINUS) + f(Math.abs(diff)) + " since ${monName(prev.month)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                    if (series.size >= 2) FixedWords(1.1f) { NwChart(series, cur) }
-                    else Text("Your history starts this month. Lifora saves your net worth at the start of each month.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
-                }
+    MoreCard {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Net worth", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                MoreMenu("More for net worth", listOf(
+                    MoreItem("Add an older figure", Icons.Outlined.History, { older = true }),
+                    MoreItem("Download PDF", Icons.Outlined.Download, {
+                        try { save("lifora-networth-$ref.pdf", buildNetWorthPdf(state, ref)) }
+                        catch (e: Exception) { app.toast("Could not make the PDF") }
+                    }),
+                ))
             }
-
-            ownedDonut(nw, state)?.second?.invoke()
-
-            @Composable fun account(r: NetWorth.NetRow) { state.accounts.firstOrNull { it.id == r.key }?.let { a -> AccountRow(a, r.amount, r.stale == true, cur, { edit = a }, { upd = a }) } }
-            val rest = listOf("savings" to "Goals not kept in an account", "trading" to "Open trades at the last price", "owedToYou" to null, "youOwe" to null).mapNotNull { (k, meta) -> other(k)?.let { it to meta } }
-            CardGroups("networth", buildList<WallTile> {
-                add("Accounts" to { if (accountRows.isNotEmpty()) accountRows.forEach { account(it) } else Hint("No accounts yet.") })
-                if (loanRows.isNotEmpty()) add("Cards and loans" to { loanRows.forEach { account(it) } })
-                if (rest.isNotEmpty()) add("From the rest of Lifora" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = f(r.amount)) })
-                if (assetRows.isNotEmpty()) add("Vehicles and home" to {
-                    assetRows.forEach { r ->
-                        val a = state.assets.firstOrNull { it.id == r.key } ?: return@forEach
-                        val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "As of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"
-                        ListRow(a.name, meta = sub, amount = f(r.amount), onClick = { value = a })
-                    }
-                })
-            })
+            Text(f(nw.total), style = MaterialTheme.typography.headlineMedium)
+            Text("Owned ${f(nw.assets)} \u00B7 Owed ${f(nw.liabilities)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            if (prev != null) Text((if (diff >= 0) "+" else MINUS) + f(Math.abs(diff)) + " since ${monName(prev.month)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            if (series.size >= 2) FixedWords(1.1f) { NwChart(series, cur) }
+            else Text("Your history starts this month. Lifora saves your net worth at the start of each month.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
-    if (adding) AccountForm(null) { adding = false }
-    edit?.let { AccountForm(it) { edit = null } }
-    upd?.let { UpdateModal(it) { upd = null } }
-    value?.let { AssetValueModal(it) { value = null } }
     if (older) OlderFigure { older = false }
 }
 
-/** An account: tap to update the balance; "..." also edits it. */
+/** What counts in the net worth and is no account: savings, trades, what is lent, vehicles and things at home. */
 @Composable
-private fun AccountRow(a: Account, balance: Double, stale: Boolean, cur: MoneyStyle, onEdit: () -> Unit, onUpdate: () -> Unit) {
-    ListRow(
-        a.name, meta = if (stale) "Update due" else KIND_LABEL[a.kind],
-        metaColor = if (stale) Lc.warn else Lc.muted, amount = fmtMoney(balance, cur), onClick = onUpdate,
-        trailing = { MoreMenu("More for ${a.name}", listOf(MoreItem("Update balance", Icons.Outlined.Sync, onUpdate), MoreItem("Edit", Icons.Outlined.Edit, onEdit))) },
-    )
+internal fun otherWorth(nw: NetWorth.Summary): List<WallTile> {
+    val state = appState()
+    val cur = state.settings.money
+    val ref = Dates.today()
+    val dep = state.settings.netWorthDepreciation != false
+    var value by remember { mutableStateOf<Asset?>(null) }
+    val rest = listOf("savings" to "Goals not kept in an account", "trading" to "Open trades at the last price", "owedToYou" to null, "youOwe" to null)
+        .mapNotNull { (k, meta) -> nw.rows.firstOrNull { it.key == k }?.let { it to meta } }
+    val things = nw.rows.filter { it.ref?.type == "asset" }.mapNotNull { r -> state.assets.firstOrNull { it.id == r.key }?.let { it to r.amount } }
+    value?.let { AssetValueModal(it) { value = null } }
+    return buildList {
+        if (rest.isNotEmpty()) add("From the rest of Lifora" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = fmtMoney(r.amount, cur)) })
+        if (things.isNotEmpty()) add("Vehicles and home" to {
+            for ((a, amount) in things) {
+                val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "As of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"
+                ListRow(a.name, meta = sub, amount = fmtMoney(amount, cur), onClick = { value = a })
+            }
+        })
+    }
 }
 
 /** The month-by-month line: 24 months at most, "Now" on the last point (the web's `Chart`). */

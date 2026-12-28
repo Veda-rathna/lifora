@@ -1,5 +1,9 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.ui.components.SectionHeader
+import com.lifora.app.ui.components.scrollToKey
+import androidx.compose.runtime.LaunchedEffect
+import com.lifora.app.ui.money.more.MoneyMoreAdd
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.add.BillForm
 import com.lifora.app.model.Task
@@ -15,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,10 +64,8 @@ import com.lifora.app.ui.components.DateField
 import com.lifora.app.ui.components.GlassPage
 import com.lifora.app.ui.components.OptionSheet
 import com.lifora.app.ui.components.PageHeader
-import com.lifora.app.ui.components.Segmented
 import com.lifora.app.ui.money.more.AccountsView
 import com.lifora.app.ui.money.more.GroupsView
-import com.lifora.app.ui.money.more.NetWorthView
 import com.lifora.app.ui.money.more.OwedView
 import com.lifora.app.ui.money.more.TradingView
 import com.lifora.app.ui.shell.AddKind
@@ -77,33 +78,39 @@ import com.lifora.app.ui.theme.Space
  * The tabs of Money. The web has 14 sections (Money.tsx VIEWS); the ones that belong together share a tab here, with a switch at
  * the top of the page. The first three fit on every phone, the others are in the tiles behind "All".
  */
-private class MoneyTab(val label: String, val icon: ImageVector, val views: List<String>)
+private class MoneyTab(val id: String, val label: String, val icon: ImageVector)
 
 private val MONEY_TABS = listOf(
-    MoneyTab("Overview", Icons.Outlined.PieChart, listOf("overview")),
-    MoneyTab("Expenses", Icons.Outlined.ShoppingCart, listOf("expenses", "report")),
-    MoneyTab("Bills", Icons.Outlined.Receipt, listOf("bills", "repeats", "subs")),
-    MoneyTab("Budgets", Icons.Outlined.DonutLarge, listOf("budgets")),
-    MoneyTab("Income", Icons.Outlined.Payments, listOf("income", "received")),
-    MoneyTab("Accounts", Icons.Outlined.AccountBalance, listOf("accounts", "networth")),
-    MoneyTab("Savings", Icons.Outlined.Savings, listOf("goals")),
-    MoneyTab("Shared", Icons.Outlined.Groups, listOf("owed", "groups")),
-    MoneyTab("Trading", Icons.AutoMirrored.Outlined.ShowChart, listOf("trading")),
+    MoneyTab("overview", "Overview", Icons.Outlined.PieChart),
+    MoneyTab("expenses", "Expenses", Icons.Outlined.ShoppingCart),
+    MoneyTab("bills", "Bills", Icons.Outlined.Receipt),
+    MoneyTab("budgets", "Budgets", Icons.Outlined.DonutLarge),
+    MoneyTab("income", "Income", Icons.Outlined.Payments),
+    MoneyTab("accounts", "Accounts", Icons.Outlined.AccountBalance),
+    MoneyTab("goals", "Savings", Icons.Outlined.Savings),
+    MoneyTab("owed", "Owed and shared", Icons.Outlined.Groups),
+    MoneyTab("trading", "Trading", Icons.AutoMirrored.Outlined.ShowChart),
 )
 
-/** Section ids and names, as on the web; only the first page of Bills is called after what it shows, because the tab above it is Bills too. */
-internal val MONEY_VIEWS = listOf(
-    "overview" to "Overview", "expenses" to "Expenses", "accounts" to "Accounts", "budgets" to "Budgets", "bills" to "Upcoming", "repeats" to "Repeating", "subs" to "Subscriptions",
-    "income" to "Income", "received" to "Received", "goals" to "Savings", "networth" to "Net worth", "report" to "Report",
-    "owed" to "Owed", "groups" to "Groups", "trading" to "Trading",
+/** The pages of Money, by id and name. */
+internal val MONEY_VIEWS = MONEY_TABS.map { it.id to it.label }
+internal fun moneyIcon(id: String) = MONEY_TABS.first { it.id == id }.icon
+
+/** What stands on a page of Money under a heading or behind a button, with the page it is on. A link and the search open it by its id, as when it was a page of its own. */
+internal class MoneyInside(val id: String, val label: String, val page: String)
+internal val MONEY_INSIDE = listOf(
+    MoneyInside("report", "Month report", "expenses"), MoneyInside("repeats", "Repeating expenses", "bills"), MoneyInside("subs", "Subscriptions", "bills"),
+    MoneyInside("received", "Received money", "income"), MoneyInside("networth", "Net worth", "accounts"), MoneyInside("groups", "Groups", "owed"),
 )
 
-private val FOCUS_TABS = setOf("overview", "accounts", "bills", "repeats", "budgets", "report", "owed", "groups", "trading", "goals", "networth", "received", "expenses", "income", "subs")
 private val NARROW = pageWidth(760.dp)
 private val WIDE = pageWidth(1100.dp)
 
-/** What the Money tab shows: a section, or the account or group [open] in it. */
-private data class MoneyPage(val view: String, val open: String?) { val wide get() = view == "overview" || view == "report" }
+/** Stands for the report where an open account or group has its id. */
+private const val REPORT = "/report"
+
+/** What the Money tab shows: a page, or the account, the group or the report [open] in it. */
+private data class MoneyPage(val view: String, val open: String?) { val wide get() = view == "overview" || open == REPORT }
 
 /** What is being edited in a form of this screen. */
 private sealed interface Editing {
@@ -117,7 +124,7 @@ private sealed interface Editing {
 }
 
 /**
- * The Money tab (Money.tsx). [focus] as the web: a sub-tab name (bills, budgets, report, owed, groups, trading, goals, networth, received)
+ * The Money tab (Money.tsx). [focus] is an id of [MONEY_VIEWS] or [MONEY_INSIDE],
  * or the id of a subscription (opens its form), income, received money (opens its form), budget, savings goal, person, group, trade or account.
  */
 @Composable
@@ -125,7 +132,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    var view by rememberSaveable { mutableStateOf(initialView ?: "overview") }
+    var view by rememberSaveable { mutableStateOf("overview") }
     var period by rememberSaveable { mutableStateOf("month") }
     var from by rememberSaveable { mutableStateOf(Finance.periodRange("month", ref).from) }
     var to by rememberSaveable { mutableStateOf(Finance.periodRange("month", ref).to) }
@@ -135,78 +142,73 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     var groupId by rememberSaveable { mutableStateOf<String?>(null) }
     var accountId by rememberSaveable { mutableStateOf<String?>(null) }
     var personId by rememberSaveable { mutableStateOf<String?>(null) }
+    var report by rememberSaveable { mutableStateOf(false) }
+    var subsOnly by rememberSaveable { mutableStateOf(false) }
+    var jump by remember { mutableStateOf<String?>(null) }
     val range = Range(from, to)
     var exporting by remember { mutableStateOf(false) }
     val hasSpent = remember(state) { Finance.spentIn(state, Range("0000-01-01", "9999-12-31")).isNotEmpty() }
+
+    fun openView(id: String) {
+        view = MONEY_INSIDE.find { it.id == id }?.page ?: id
+        report = id == "report"; subsOnly = id == "subs"; groupId = null; accountId = null
+        jump = id.takeIf { it == "received" || it == "groups" }
+    }
+    LaunchedEffect(Unit) { if (initialView != null) openView(initialView) }
 
     OnFocus(focus) { f ->
         val st = app.state
         val sub = st.subscriptions.find { it.id == f }
         val rc = st.received.find { it.id == f }
         when {
-            sub != null -> if (sub.isExpense) { view = "repeats"; editing = Editing.Repeat(sub) } else { view = "subs"; editing = Editing.Sub(sub) }
-            st.incomes.any { it.id == f } -> view = "income"
-            rc != null -> { view = "received"; editing = Editing.Received(rc) }
-            st.budgets.any { it.id == f } -> view = "budgets"
-            st.savingsGoals.any { it.id == f } -> { view = "goals"; goalId = f }
-            st.people.any { it.id == f } -> { view = "owed"; personId = f }
+            sub != null -> { openView("bills"); editing = if (sub.isExpense) Editing.Repeat(sub) else Editing.Sub(sub) }
+            st.incomes.any { it.id == f } -> openView("income")
+            rc != null -> { openView("received"); editing = Editing.Received(rc) }
+            st.budgets.any { it.id == f } -> openView("budgets")
+            st.savingsGoals.any { it.id == f } -> { openView("goals"); goalId = f }
+            st.people.any { it.id == f } -> { openView("owed"); personId = f }
             st.groups.any { it.id == f || it.expenses.any { x -> x.id == f } } -> {
-                view = "groups"; groupId = st.groups.first { it.id == f || it.expenses.any { x -> x.id == f } }.id
+                openView("owed"); groupId = st.groups.first { it.id == f || it.expenses.any { x -> x.id == f } }.id
             }
-            st.trades.any { it.id == f } -> view = "trading"
-            st.accounts.any { it.id == f } -> { view = "accounts"; accountId = f }
-            f in FOCUS_TABS -> view = f
+            st.trades.any { it.id == f } -> openView("trading")
+            st.accounts.any { it.id == f } -> { openView("accounts"); accountId = f }
+            MONEY_VIEWS.any { it.first == f } || MONEY_INSIDE.any { it.id == f } -> openView(f)
         }
     }
 
-    // the header add button follows the open view
-    val addLabel: String? = when (view) {
-        "goals" -> "New savings goal"; "budgets" -> "New budget"; "income" -> "Add income"; "received" -> "Add received money"
-        "subs" -> "New subscription"; "bills" -> "New bill"; "repeats" -> "New repeating expense"; "owed" -> "Add money owed"
-        "groups" -> if (groupId != null && state.groups.any { it.id == groupId }) null else "New group"
-        "trading" -> "New trade"; "networth" -> "New account"
-        "accounts" -> if (accountId != null && state.accounts.any { it.id == accountId }) "Add to Money" else "New account"
-        "overview" -> "Add to Money"
-        else -> "Add expense"
-    }
-    val onAdd: () -> Unit = {
-        when (view) {
-            "goals" -> addingGoal = true
-            "budgets" -> editing = Editing.Budget(null)
-            "income" -> app.add = AddKind.INCOME
-            "received" -> app.add = AddKind.RECEIVED
-            "subs" -> app.add = AddKind.SUB
-            "bills" -> app.add = AddKind.BILL
-            "repeats" -> app.add = AddKind.REPEAT
-            "owed" -> com.lifora.app.ui.money.more.MoneyMoreAdd.owed()
-            "groups" -> com.lifora.app.ui.money.more.MoneyMoreAdd.group()
-            "trading" -> com.lifora.app.ui.money.more.MoneyMoreAdd.trade()
-            "networth" -> com.lifora.app.ui.money.more.MoneyMoreAdd.account()
-            "accounts" -> app.add = if (accountId != null && state.accounts.any { it.id == accountId }) AddKind.MONEY_MENU else AddKind.ACCOUNT
-            "overview" -> app.add = AddKind.MONEY_MENU
-            else -> app.add = AddKind.EXPENSE
-        }
+    // one account, one group or the report can be open: the page is about that, with its own way back
+    val inAccount = view == "accounts" && state.accounts.any { it.id == accountId }
+    val inGroup = view == "owed" && state.groups.any { it.id == groupId }
+    val page = MoneyPage(view, if (inAccount) accountId else if (inGroup) groupId else if (view == "expenses" && report) REPORT else null)
+
+    // the header add button follows the open page
+    val add: Pair<String, () -> Unit>? = when (view) {
+        "goals" -> "New savings goal" to { addingGoal = true }
+        "budgets" -> "New budget" to { editing = Editing.Budget(null) }
+        "income" -> "Add income" to { app.add = AddKind.INCOME }
+        "bills" -> if (subsOnly) "New subscription" to { app.add = AddKind.SUB } else "New bill" to { app.add = AddKind.BILL }
+        "owed" -> if (inGroup) null else "Add money owed" to { MoneyMoreAdd.owed() }
+        "trading" -> "New trade" to { MoneyMoreAdd.trade() }
+        "accounts" -> if (inAccount) "Add to Money" to { app.add = AddKind.MONEY_MENU } else "New account" to { app.add = AddKind.ACCOUNT }
+        "overview" -> "Add to Money" to { app.add = AddKind.MONEY_MENU }
+        else -> "Add expense" to { app.add = AddKind.EXPENSE }
     }
 
     val editBill = { id: String -> state.subscriptions.find { it.id == id }?.let { editing = if (it.isExpense) Editing.Repeat(it) else Editing.Sub(it) }; Unit }
 
-    val tab = MONEY_TABS.first { view in it.views }
     // where each section was scrolled to, for the way back from one account or one group; a section picked in the tabs starts at its top
     val scrolls = remember { HashMap<String, LazyListState>() }
-    val show = { v: String -> if (v != view) scrolls.remove(v); groupId = null; accountId = null; view = v }
-    // one account or one group can be open: the page is about that, with its own way back
-    val page = MoneyPage(view, accountId.takeIf { view == "accounts" && state.accounts.any { a -> a.id == it } } ?: groupId.takeIf { view == "groups" && state.groups.any { g -> g.id == it } })
-
+    val show = { v: String -> if (v != view) scrolls.remove(v); openView(v) }
     val columns = pageColumns()
     val budCols = if (IS_COMPUTER) columns else if (screenWidthDp() >= 700) 2 else 1
     GlassPage(page, header = {
-        PageHeader("Money", addLabel, onAdd, voice = true, width = if (page.wide) WIDE else NARROW)
+        PageHeader("Money", add?.first, add?.second ?: {}, voice = true, width = if (page.wide) WIDE else NARROW)
         // the tabs share the list's width and left edge on a tablet
-        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_TABS.map { it.views.first() to it.label }, tab.views.first(), onChange = show, icons = MONEY_TABS.associate { it.views.first() to it.icon }, all = "All money pages") }
+        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS, view, onChange = show, icons = MONEY_TABS.associate { it.id to it.icon }, all = "All money pages") }
     }) { at, pad ->
-        val sameTab = tab.takeIf { at.view in it.views }
         val list = if (at.open != null) rememberLazyListState() else remember(at, scrolls[at.view]) { scrolls.getOrPut(at.view) { LazyListState() } }
         ScrollBar(list)
+        LaunchedEffect(jump) { if (at.view == view) jump?.let { list.scrollToKey(it); jump = null } }
         LazyColumn(
             Modifier.widthIn(max = if (at.wide) WIDE else NARROW).fillMaxWidth().fillMaxHeight().align(Alignment.TopCenter),
             state = list,
@@ -220,24 +222,32 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             }
             val setRange = { r: Range -> from = r.from; to = r.to }
             fun LazyListScope.picker(onExport: (() -> Unit)? = null) { item("period") { PeriodPicker(period, setPeriod, range, setRange, onExport) } }
-            val switch = MONEY_TABS.first { at.view in it.views }.views
-            if (switch.size > 1 && at.open == null) item("switch") { Segmented(MONEY_VIEWS.filter { it.first in switch }, if (sameTab != null) view else at.view, show) }
             when (at.view) {
-                "overview" -> { if (state.manualExpenses.isNotEmpty() || state.incomes.isNotEmpty() || hasSpent) picker(); overviewItems(state, range, ref, { view = it }, { app.add = AddKind.EXPENSE }, { accountId = it; view = "accounts" }, { app.add = AddKind.ACCOUNT }) }
+                "overview" -> overviewItems(state, ref, show) { app.add = AddKind.EXPENSE }
                 "accounts" -> item("accounts") { AccountsView(at.open, { accountId = it }) }
-                "expenses" -> { if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) null else ({ exporting = true })); expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { groupId = it; view = "groups" }, columns) }
+                "expenses" -> if (at.open == REPORT) reportItems(state, { report = false }) { app.add = AddKind.EXPENSE } else {
+                    if (hasSpent) picker(if (Finance.spentIn(state, range).isEmpty()) null else ({ exporting = true }))
+                    expensesItems(state, range, { editing = Editing.Expense(it) }, { app.add = AddKind.EXPENSE }, { openView("owed"); groupId = it }, columns, if (hasSpent) ({ report = true }) else null)
+                }
                 "budgets" -> budgetsItems(state, { editing = Editing.Budget(it) }, { editing = Editing.Budget(null) }, budCols)
-                "bills" -> billsItems(state, ref, editBill, { app.add = AddKind.BILL }, columns, { id -> state.tasks.find { it.id == id }?.let { editing = Editing.Bill(it) } })
-                "repeats" -> repeatItems(state, ref, editBill, { app.add = AddKind.REPEAT }, columns)
-                "subs" -> subsItems(state, ref, { editing = Editing.Sub(it) }, { app.add = AddKind.SUB }, columns)
-                "income" -> incomeItems(state, ref, range, { editing = Editing.Income(it) }, { app.add = AddKind.INCOME }, columns)
-                "received" -> { if (state.received.isNotEmpty()) picker(); receivedItems(state, range, { editing = Editing.Received(it) }, { app.add = AddKind.RECEIVED }, columns) }
+                "bills" -> billsItems(state, ref, subsOnly, { subsOnly = it }, editBill, { app.add = if (subsOnly) AddKind.SUB else AddKind.BILL }, columns, { id -> state.tasks.find { it.id == id }?.let { editing = Editing.Bill(it) } })
+                "income" -> {
+                    if (state.incomes.isNotEmpty() || state.received.isNotEmpty()) picker()
+                    incomeItems(state, ref, range, { editing = Editing.Income(it) }, { app.add = AddKind.INCOME }, columns)
+                    // the same page, and still never counted as income
+                    item("received") { SectionHeader("Received money") { if (state.received.isNotEmpty()) GhostButton("Add received money", { app.add = AddKind.RECEIVED }) } }
+                    receivedItems(state, range, { editing = Editing.Received(it) }, { app.add = AddKind.RECEIVED }, columns)
+                }
                 "goals" -> goalsItems(state, goalId, { goalId = it }, addingGoal, { addingGoal = it })
-                "report" -> reportItems(state) { app.add = AddKind.EXPENSE }
-                "owed" -> item("owed") { OwedView(personId, { personId = it }) }
-                "groups" -> item("groups") { GroupsView(at.open, { groupId = it }) }
+                "owed" -> {
+                    if (at.open == null) {
+                        item("owed-head") { SectionHeader("Money owed") }
+                        item("owed") { OwedView(personId, { personId = it }) }
+                        item("groups") { SectionHeader("Groups") { if (state.groups.isNotEmpty()) GhostButton("New group", { MoneyMoreAdd.group() }) } }
+                    }
+                    item("groups-list") { GroupsView(at.open, { groupId = it }) }
+                }
                 "trading" -> item("trading") { TradingView() }
-                "networth" -> item("networth") { NetWorthView() }
             }
         }
     }

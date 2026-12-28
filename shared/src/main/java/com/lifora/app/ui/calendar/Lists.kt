@@ -1,5 +1,7 @@
 package com.lifora.app.ui.calendar
 
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.tight
@@ -197,7 +199,7 @@ internal fun monthHasList(phone: Boolean) = monthCompact(phone) && (phone || scr
 @Composable
 internal fun MonthView(
     days: List<String>, cursor: String, refDate: String, byDay: Map<String, List<CalEvent>>, phone: Boolean, selDay: String, setSelDay: (String) -> Unit,
-    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, seek: Int = 0, modifier: Modifier = Modifier,
+    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, seek: Int = 0, onFold: (() -> Unit)? = null, modifier: Modifier = Modifier,
 ) {
     val cfg = screen()
     val month = cursor.take(7)
@@ -221,6 +223,7 @@ internal fun MonthView(
                     else WideCell(d, list, month, refDate, rowH * 2, onPickDay, onOpen, Modifier.weight(1f))
                 }
             }
+            if (onFold != null) FoldLine(false, onFold)
         } }
         if (showList) DayFade(selDay) { d -> DayList(d, byDay[d].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp)) }
         Spacer(Modifier.height(8.dp))
@@ -266,6 +269,13 @@ private fun WideCell(d: String, list: List<CalEvent>, month: String, refDate: St
     }
 }
 
+/** The edge under a phone's month: folds it to the week of the picked day, and opens it again. */
+@Composable
+private fun FoldLine(folded: Boolean, onClick: () -> Unit) = Box(
+    Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(Corners.Box).clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = if (folded) "Show the whole month" else "Show one week" },
+    contentAlignment = Alignment.Center,
+) { Icon(if (folded) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowUp, null, Modifier.size(22.dp), tint = Lc.muted) }
+
 /* =====================================================================
    Week on phones: a 7-day strip on top, the chosen day's list below
    ===================================================================== */
@@ -273,13 +283,13 @@ private fun WideCell(d: String, list: List<CalEvent>, month: String, refDate: St
 @Composable
 internal fun PhoneWeek(
     days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, selDay: String, setSelDay: (String) -> Unit,
-    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, seek: Int = 0, modifier: Modifier = Modifier,
+    onPickDay: (String) -> Unit, onOpen: (CalEvent) -> Unit, onNew: (String) -> Unit, seek: Int = 0, onUnfold: (() -> Unit)? = null, modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
     OnSeek(seek) { scroll.animateScrollTo(0, SEEK) }
     val sel = if (selDay in days) selDay else if (refDate in days) refDate else days[0]
     Column(modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FixedWords { Row(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) {
+        FixedWords { Column(Modifier.fillMaxWidth().clip(Corners.Box).cardFace(Lc, Corners.Box).padding(Space.xs)) { Row(Modifier.fillMaxWidth()) {
             for (d in days) {
                 val n = byDay[d].orEmpty()
                 val today = d == refDate
@@ -299,6 +309,8 @@ internal fun PhoneWeek(
                     Box(Modifier.height(6.dp), contentAlignment = Alignment.Center) { Dots(n) }
                 }
             }
+        }
+            if (onUnfold != null) FoldLine(true, onUnfold)
         } }
         DayFade(sel) { d -> DayList(d, byDay[d].orEmpty(), onPickDay, onOpen, onNew, Modifier.padding(bottom = 16.dp)) }
     }

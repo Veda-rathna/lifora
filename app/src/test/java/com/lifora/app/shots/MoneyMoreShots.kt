@@ -101,8 +101,6 @@ class MoneyMoreShots {
     @Test fun closeForm() = shoot("more_trading_close") { CloseForm(data.trades[0], {}) }
     @Test fun priceForm() = shoot("more_trading_price") { PriceForm(data.trades[0], {}) }
 
-    @Test fun netEmpty() = shoot("more_networth_empty", State()) { NetWorthView() }
-    @Test fun netData() = shoot("more_networth_data") { NetWorthView() }
     @Test fun accountForm() = shoot("more_networth_account") { AccountForm(null, onClose = {}) }
     @Test fun olderForm() = shoot("more_networth_older") { OlderFigure({}) }
 }
