@@ -43,7 +43,8 @@ class Shot(val width: Int = 1240, val height: Int = 820, val scale: Float = 1f, 
         // the pictures of the README show what a new installation starts with
         if (System.getenv("LIFORA_CLEAN_SHOTS") == "1") onUi { com.lifora.app.ui.theme.Appearance.set(com.lifora.app.ui.shell.UiPrefs(ctx), com.lifora.app.ui.theme.Look.FLAT) }
         if (state != null) onUi { this.session.startOnPhone(); (this.session.auth.value as Session.Auth.SignedIn).store.update { state } }
-        scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale)) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides frame, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }
+        // all of its work on the app's thread, as in a real window: else what waited for another thread (a PIN being checked) goes on there while the page is drawn
+        scene = onUi { ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale), coroutineContext = kotlinx.coroutines.Dispatchers.Main) { CompositionLocalProvider(LocalPlatform provides ctx, LocalBack provides back, LocalFrame provides frame, androidx.lifecycle.compose.LocalLifecycleOwner provides owner, androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides owner) { LiforaApp(this.session, handle) } } }
         settle()
     }
 
