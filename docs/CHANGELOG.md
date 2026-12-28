@@ -6,6 +6,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [3.16.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.16.0) | A simpler Lifora: only the pages you use, Money in fewer pages, shorter forms and tidier lists; amounts, accounts and trips in any currency, converted into yours; the search finds pages too |
 | [3.15.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.15.0) | A switch in Settings for trying test versions before everybody else |
 | [3.14.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.14.0) | Forms ask before losing what you typed; Undo after every delete; Done and Snooze on reminders; quiet hours of your own; a category for each group expense and your own choice for the chart; one form for bills; a first start that asks for your backup, theme and colour |
 | [3.13.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.13.0) | Buttons in Quick Settings to add things or start the timer; a habit map for every year; hidden tasks and habits open from their own pages; what is new shown after each update; changes saved in the background, so Lifora stays quick with years of data |
@@ -43,6 +44,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.14.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.14.0) | A simpler Lifora: only the pages you use, Money in fewer pages, shorter forms and tidier lists; amounts, accounts and trips in any currency, converted into yours; the search finds pages too |
 | [1.13.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.13.0) | A switch in Settings for trying test versions before everybody else |
 | [1.12.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.12.0) | Forms ask before losing what you typed; Undo after every delete; quiet hours of your own; a category for each group expense and your own choice for the chart; one form for bills; a first start that asks for your backup, theme and colour |
 | [1.11.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.11.0) | Opens faster, and the download is about a third smaller; a habit map for every year; hidden tasks and habits open from their own pages; what is new shown after each update; the focus timer set with the mouse wheel |
@@ -62,6 +64,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.11.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.11.0) | A simpler Lifora: only the pages you use, Money in fewer pages, shorter forms and tidier lists; amounts, accounts and trips in any currency, converted into yours; the search finds pages too |
 | [1.10.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.10.0) | A switch in Settings for trying test versions before everybody else |
 | [1.9.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.9.0) | Forms ask before losing what you typed; Undo after every delete; Done and Snooze on reminders; quiet hours of your own; a category for each group expense and your own choice for the chart; one form for bills; a first start that asks for your backup, theme and colour |
 | [1.8.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.8.0) | Buttons in the Control Center to add things or start the timer; a habit map for every year; hidden tasks and habits open from their own pages; what is new shown after each update; changes saved in the background, so Lifora stays quick with years of data |
