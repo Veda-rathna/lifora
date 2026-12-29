@@ -332,14 +332,19 @@ How a sum splits (spending by category, income by source, what is owned) is a `D
 
 ## The first start
 
-A new installation asks three things: where the data is, the look, what the person uses. `ui/login/Setup.kt`: every app calls `Setup.begin` once at its start, after `Appearance.load`. Only a new
-installation (nobody signed in, no look saved, no release notes read) goes this way:
+`ui/login/Setup.kt` and `SetupPages.kt`: every app calls `Setup.begin` once at its start, after `Appearance.load`. Only a new installation (nobody signed in, no look saved, no release notes read) goes this way:
 
-1. `LoginScreen`: what Lifora is, then Google Drive, only this device, or a backup file (`Session.startFromBackup`).
-2. `SetupGate` keeps the app behind the page `LookStep` until "Open Lifora" is pressed, also after a restart. It has the `LookChoices` of Settings without own colours and background (`first`). Data from
-   Google Drive or a file brings its look along, and the page starts with that. The choice made here never goes to the person's other devices: `Setup.finish` notes in the data what they never chose.
-   Later choices are shared as usual (`SharedChoices`).
-3. The app opens with "What do you use?" (`GuideHost`) while the account is empty: the currency, the pages one can do without (`domain/Uses.kt`), or the sample data. See the next part.
+1. `LoginScreen`: what Lifora is, then Google Drive, only this device, or a backup file (`Session.startFromBackup`). `StartGate` lets it fade over what comes next.
+2. `SetupGate` lays `SetupPages` over the app until the last button is pressed, one question on each page (`SetupStep`): the features, those of Money with the currency (only when Money was picked), the look, and what was
+   picked, with "Open Lifora" or the sample data. The open page and the picks are kept in `UiPrefs`, so a restart goes on where the person was.
+3. Data that was there before (Google Drive, a backup) is asked for the look alone, and the page starts with the look it brings. The choice made here never goes to the person's other devices: `Setup.finish` notes in
+   the data what they never chose. Later choices are shared as usual (`SharedChoices`). The page has the `LookChoices` of Settings without own colours and background (`first`).
+
+An account that is empty again (everything erased, another account) gets the same choice in one box, `GuideSheet`. Both use `FeatureGrid` (`ui/guide/Features.kt`).
+
+Movement: a page glides in from the side it lies on, its cards come up one after the other (`Modifier.rise` in `Motion.kt`), the main button stays where it is. All of it is over in about half a second, waits for nobody, is
+drawn without laying the page out again, and follows "Reduce Motion". `rise` is only for pages seen once; what is opened every day fades.
+Changing these pages also means `WalkTest.swift`, `.github/desktop/windows.ps1` (it clicks by position), `SetupTest` and both `EveryPageTest`.
 
 Reminders are not asked for here. `ReminderAsk` (in `GuideHost.kt`) asks once, when the first thing with a date is there (`Uses.dated`), and only on an installation that came this way (`ASK_REMINDERS`).
 
@@ -350,6 +355,7 @@ People who took the sample before that list existed do not see the row.
 
 `domain/Uses.kt`: `Use` lists the pages a person can do without, `settings.unused` the ones they said no to (null = never asked, everything shows; so nothing changed for who had Lifora before).
 Unused pages leave More, the computer's menu, the tabs of Money, its Overview and the Add menu, and stand under "Not used yet" (`NotUsed`) at the end of More and of the Overview. The search always has them.
+`Use.MONEY` is Money as a whole: without it the tab goes too (`Tab.main`), none of its pages counts as used, and switching one of them on brings Money back.
 Opening one brings it back with an Undo (`AppController.bringBack`), and so does adding something that belongs to it (`Uses.woken`, in `AppController.update`). Settings > What you use has all the switches.
 A new page: give it a `Use` when many people will not need it, with the name of its `Place` or money page (`UsesTest`).
 

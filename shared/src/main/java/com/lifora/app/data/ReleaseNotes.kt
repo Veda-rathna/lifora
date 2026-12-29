@@ -42,6 +42,12 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2026-12-29", "3.17.2", "1.15.2", "1.12.2", test = true, things = listOf(
+            NewThing("Choose your features", "A new Lifora asks one thing at a time: the features you need, those of Money, your theme and colour. The pages glide from one to the next."),
+            NewThing("Lifora without Money", "Settings > What you use can now switch off Money too. It waits under Not used yet, and nothing is deleted."),
+            NewThing("Assets again", "Vehicles and home is now called Assets."),
+            NewThing("No timer where you don't need one", "Without Focus, the timer beside Home is gone too.", A + C),
+        )),
         ReleaseNote("2026-12-29", computer = "1.15.1", test = true, things = listOf(
             NewThing("Keyboard shortcuts at a glance", "Settings > Window and shortcuts > Keyboard shortcuts shows them in groups side by side, with larger keys.", C),
         )),

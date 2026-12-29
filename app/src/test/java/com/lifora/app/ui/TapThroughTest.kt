@@ -625,6 +625,16 @@ class TapThroughTest {
         tap(button("Undo")); assertEquals(listOf("trading"), state.settings.unused)
     }
 
+    @Test fun `without Money its tab goes, and opening it brings it back`() {
+        start(); goTab("Settings"); tap(button("What you use")); assertTrue(exists(hasText("Trading")))
+        tap(hasText("Money") and hasClickAction() and !isTab)
+        assertFalse(exists(isTab and hasContentDescription("Money"))); assertFalse("nor its pages", exists(hasText("Trading")))
+        goTab("Home"); tap(cd("Add")); assertFalse(exists(inDialog(button("Expense")))); closeAll()
+        tap(isTab and hasContentDescription("More")); tap(inDialog(button("Not used yet"))); tap(inDialog(button("Money")))
+        assertTrue(exists(isTab and hasContentDescription("Money"))); assertEquals(emptyList<String>(), state.settings.unused)
+        goTab("Money"); assertTrue(exists(isTab and hasText("Expenses")))
+    }
+
     @Test fun `every page of Settings opens, and Back returns to the list`() {
         start(); goTab("Settings")
         val pages = mapOf(

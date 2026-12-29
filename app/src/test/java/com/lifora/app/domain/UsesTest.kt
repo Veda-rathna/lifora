@@ -51,7 +51,7 @@ class UsesTest {
         assertFalse(Uses.dated(State(tasks = listOf(t)))); assertTrue(Uses.dated(State(tasks = listOf(t.copy(dueDate = "2026-12-20")))))
     }
 
-    @Test fun `without Money none of its pages is used, and each of them brings it back`() {
+    @Test fun `without Money none of its pages is used and each of them brings it back`() {
         val s = Uses.set(Uses.pick(Settings(), Use.entries.toSet() - Use.TRADING), Use.MONEY, false)
         assertTrue(Use.entries.none { it.inMoney && Uses.used(s, it) }); assertEquals(Tab.PHONE_MAIN - Tab.MONEY, Tab.main(s))
         val back = Uses.set(s, Use.MONEY, true)
