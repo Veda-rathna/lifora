@@ -5,7 +5,9 @@
 --p:.5;--i:1;--ease:cubic-bezier(.3,0,.1,1)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:56px;-webkit-text-size-adjust:100%;background:#000}
-body{margin:0;color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif}
+/* what drifts past the edge is cut here and not on body: there phones would make the whole page wider */
+main{overflow-x:hidden;overflow-x:clip}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit;text-underline-offset:3px}
 a:focus-visible,summary:focus-visible,.pause:focus-visible,.strip:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
@@ -62,7 +64,7 @@ header .button::after{content:"";position:absolute;inset:-6px 0}
 .look{width:var(--w);flex:none;border-radius:calc(var(--w)*.1);background:#0c0c0e;box-shadow:0 0 0 1px #ffffff2e}
 .look img{width:100%;border-radius:inherit}
 /* the themes in a circle that turns by itself; without motion.js they stay a row to scroll */
-.ring{display:block;position:relative;overflow:visible;padding:0;margin-top:clamp(20px,4vh,44px);height:calc(var(--w)*2.14 + 60px);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ring{display:block;position:relative;isolation:isolate;z-index:0;overflow:visible;padding:0;margin-top:clamp(20px,4vh,44px);height:calc(var(--w)*2.14 + 60px);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .ring.held{cursor:grabbing}
 .ring .look{position:absolute;left:50%;top:28px;will-change:transform;box-shadow:0 0 0 1px #ffffff2e,0 30px 70px #0008}
 .ring img{pointer-events:none}
@@ -174,7 +176,52 @@ header nav .wide{display:none}
 .more .phone{order:2;width:min(270px,76%)}
 }
 @media(max-width:600px){
-.desk{width:150vw;margin-left:-8vw}
-.desk .window{border-radius:10px}
-.desk .pause{margin-left:calc(8vw + 50vw - 22px)}
+h1{font-size:clamp(36px,10.6vw,46px)}
+h2,.more h2{font-size:clamp(31px,8.8vw,38px)}
+section p,.three p,.data dd{font-size:17px}
+section{padding-block:56px}
+.hero{padding-top:28px}
+.hero .button{margin-top:22px;min-height:50px}
+.strip{--w:42vw}
+.ring{height:calc(var(--w)*2.14 + 44px);margin-top:10px}
+.day .wrap,.more .wrap,.data .wrap{gap:32px}
+.trio{--w:40vw;height:calc(var(--w)*2.4);margin-top:28px}
+.trio .phone:first-child{transform:translate(calc(var(--f)*-60%),calc(var(--f)*11%)) rotate(calc(var(--f)*-7deg)) scale(.9)}
+.trio .phone:last-child{transform:translate(calc(var(--f)*60%),calc(var(--f)*11%)) rotate(calc(var(--f)*7deg)) scale(.9)}
+.card{width:78%;border-radius:22px}
+.habits .wrap{gap:14px}
+.more .phone{width:62%}
+.picks summary{padding-block:9px;font-size:22px}
+.desk{width:calc(100vw - 24px);margin-top:28px}
+.desk .pause{margin-top:14px}
+.three{gap:26px;margin-top:22px}
+h3,.data dt{font-size:23px}
+.data dl{gap:26px}
+.files{margin-top:20px}
+.files li{flex-wrap:nowrap;gap:14px;padding-block:14px}
+.files li:last-child{flex-wrap:wrap}
+.files strong{font-size:23px}
+.files span{display:block;font-size:15px;line-height:1.35}
+.gets{flex:none;gap:8px}
+.get{padding-inline:17px;font-size:15px}
+.questions summary{font-size:18px;padding-block:17px}
+.two .phone{transform:translateY(calc((.5 - var(--p))*-24px)) rotate(calc((.5 - var(--p))*-5deg))}
+.two .phone+.phone{transform:translateY(calc((.5 - var(--p))*80px)) rotate(calc((.5 - var(--p))*5deg))}
+/* title, picture, names: so the picture is in sight when a name is pressed */
+.more .wrap>div:last-child{display:contents}
+.more .phone{order:1;width:66%;height:300px;overflow:clip;border-radius:34px 34px 0 0;box-shadow:none;transform:none;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
+.more .wrap{gap:20px}
+.picks{order:2;margin-top:0}
+}
+@media(max-width:350px){.files li{flex-wrap:wrap}}
+@media(max-height:500px){
+section{padding-block:56px}
+.hero{padding-top:20px}
+.hero h1{font-size:40px}
+.strip{--w:170px}
+.desk{width:min(92vw,560px)}
+.two{max-width:380px;margin-inline:auto}
+.trio{--w:170px}
+.habits .wrap{min-height:480px}
+.card{width:220px;transform:translateY(calc((.5 - var(--p))*var(--d)*.2)) rotate(var(--t))}
 }
