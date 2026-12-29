@@ -12,7 +12,7 @@ enum class Use(val id: String, val label: String, val about: String, val inMoney
     HABITS("habits", "Habits", "Gym, reading, water, walks", false, true),
     GOALS("life-goals", "Goals", "Ooty trip, an exam, weight", false, true),
     FOCUS("focus", "Focus", "A timer for work and study", false, false),
-    ASSETS("assets", "Vehicles and home", "Bike service, AC, water filter", false, false),
+    ASSETS("assets", "Assets", "Bike service, AC, water filter", false, false),
     RENEWALS("renewals", "Renewals", "Insurance, licence, passport", false, true),
     MONEY("money", "Money", "Expenses, bills, subscriptions", false, true),
     BUDGETS("budgets", "Budgets", "A limit for what you spend", true, true),

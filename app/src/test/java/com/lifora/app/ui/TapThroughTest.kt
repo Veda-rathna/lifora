@@ -119,7 +119,7 @@ class TapThroughTest {
     }
 
     /** Every place under More, by name. */
-    private val PLACES = listOf("Habits", "Goals", "Focus", "Progress", "Vehicles and home", "Renewals", "Settings")
+    private val PLACES = listOf("Habits", "Goals", "Focus", "Progress", "Assets", "Renewals", "Settings")
 
     /** A tab of the bar, or a place under More. */
     private fun goTab(label: String) {
@@ -187,7 +187,7 @@ class TapThroughTest {
         val pages = listOf(
             "Home" to listOf("Add"), "Calendar" to listOf("New task"), "Tasks" to listOf("New task"), "Money" to listOf("Add to Money"),
             "Habits" to listOf("New habit"), "Goals" to listOf("New goal"), "Focus" to emptyList(), "Progress" to emptyList(),
-            "Vehicles and home" to listOf("New item"), "Renewals" to listOf("New renewal"), "Settings" to emptyList(), "Home" to emptyList(),
+            "Assets" to listOf("New asset"), "Renewals" to listOf("New renewal"), "Settings" to emptyList(), "Home" to emptyList(),
         )
         var last = emptyList<String>()
         for ((page, header) in pages) {
@@ -240,18 +240,18 @@ class TapThroughTest {
         assertTrue(exists(cd("New habit")))
         back()
         rule.onNode(barTab("Home")).assertIsSelected()
-        goTab("Renewals"); goTab("Vehicles and home")
+        goTab("Renewals"); goTab("Assets")
         // one asset's own page, and back
         tap(hasText("Swift car") and hasClickAction())
         pokePage("Asset page", listOf("New schedule"))
         back()
-        assertTrue("Back from an asset page did not return to the list", exists(cd("New item")))
+        assertTrue("Back from an asset page did not return to the list", exists(cd("New asset")))
         report()
     }
 
     @Test fun `every Add menu item opens its form and Close closes it`() {
         start()
-        for (item in listOf("Task", "Expense", "Bill", "Income", "Habit", "Goal", "Renewal", "Vehicle or home item")) {
+        for (item in listOf("Task", "Expense", "Bill", "Income", "Habit", "Goal", "Renewal", "Asset")) {
             goTab("Home")
             tap(cd("Add"))
             assertTrue("Add menu did not open", dialogs() > 0)
@@ -638,7 +638,7 @@ class TapThroughTest {
     @Test fun `every page of Settings opens, and Back returns to the list`() {
         start(); goTab("Settings")
         val pages = mapOf(
-            "What you use" to listOf("Habits", "Vehicles and home", "Trading"),
+            "What you use" to listOf("Habits", "Assets", "Trading"),
             "Reminders" to listOf("Alerts on this device", "Morning brief", "Evening nudge", "Monthly review", "What Lifora reminds you of", "All on", "How early", "Alert before timed tasks", "Tasks", "Bills"),
             "Planning" to listOf("Day starts", "Day ends", "Break between tasks", "Planning days", "Finish early", "Use my real task lengths"),
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),

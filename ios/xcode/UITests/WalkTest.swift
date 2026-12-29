@@ -177,7 +177,7 @@ final class WalkTest: XCTestCase {
         if later.waitForExistence(timeout: 8) { picture("32-get-reminders"); tap("Not now") }
         see("Buy a new lamp")
         picture("32-tasks-after")
-        for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Vehicles and home", "Renewals"].enumerated() {
+        for (n, t) in ["Habits", "Goals", "Focus", "Progress", "Assets", "Renewals"].enumerated() {
             tap("More"); tap(t)
             picture("4\(n)-\(t.lowercased())")
         }

@@ -89,7 +89,7 @@ internal val ITEMS = listOf(
     AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.CheckCircle, Use.HABITS),
     AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag, Use.GOALS),
     AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew, Use.RENEWALS),
-    AddItem(AddKind.ASSET, "Vehicle or home item", "Bike, car, AC, purifier", Icons.Outlined.Inventory2, Use.ASSETS),
+    AddItem(AddKind.ASSET, "Asset", "Bike, car, AC, purifier", Icons.Outlined.Inventory2, Use.ASSETS),
 )
 
 /** The Money overview's "+": what moves money, each one tap away. */

@@ -36,7 +36,7 @@ internal object Finder {
     private val PROGRESS_WORDS = mapOf("review" to "weekly progress", "insights" to "life areas balance score statistics stats trends analysis progress")
     private val PLACE_WORDS = mapOf(
         Place.HABITS to "routine daily streak check", Place.GOALS to "target dream aim", Place.FOCUS to "timer pomodoro concentrate stopwatch", Place.PROGRESS to "review statistics",
-        Place.ASSETS to "assets asset bike car appliance service maintenance warranty ac", Place.RENEWALS to "insurance licence license passport puc expiry expire documents", Place.SETTINGS to "options preferences",
+        Place.ASSETS to "assets asset vehicle vehicles bike car appliance service maintenance warranty ac", Place.RENEWALS to "insurance licence license passport puc expiry expire documents", Place.SETTINGS to "options preferences",
     )
 
     /** Money's pages, and what stands on them under a heading or behind a button. */
