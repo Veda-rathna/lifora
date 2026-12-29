@@ -261,6 +261,34 @@ final class WalkTest: XCTestCase {
         picture("65-focus-ended")
     }
 
+    /// Left alone, the running timer has the screen for itself. A touch brings the page back, and so does coming back from the Home Screen.
+    func testTimerAlone() {
+        start()
+        let alone = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "The time is")).firstMatch
+        app.open(URL(string: "lifora://open?tab=track&focus=timer")!)
+        tap("Start session", part: true)
+        see("Pause")
+        for n in 1...2 {
+            XCTAssertTrue(alone.waitForExistence(timeout: 60), "the timer did not get the screen for itself; there is: \(names())")
+            picture("68-focus-alone-\(n)")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            see("Pause")
+            XCTAssertFalse(alone.exists, "a touch did not bring the page back")
+        }
+        // away for a moment, and away for longer than it waits
+        for away in [3.0, 25.0] {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: away)
+            app.activate()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "Lifora did not come back after \(away) s")
+            Thread.sleep(forTimeInterval: 4)
+            XCTAssertEqual(app.state, .runningForeground, "Lifora ended by itself after \(away) s away")
+        }
+        if alone.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        see("Pause")
+        tap("Stop and save")
+    }
+
     /// The Dynamic Island takes the colours picked in Settings.
     func testTimerXLook() {
         start()

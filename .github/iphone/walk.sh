@@ -34,4 +34,6 @@ if [ $code != 0 ] && [ "$2" != island ]; then
     walk "${3%.xcresult}-again.xcresult" "${which[@]}"
   fi
 fi
+# the test only says that Lifora is not running: this says why
+[ $code = 0 ] || "$(dirname "$0")/crash.sh" "$3"
 exit $code
