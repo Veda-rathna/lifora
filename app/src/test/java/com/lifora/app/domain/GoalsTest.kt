@@ -96,7 +96,7 @@ class GoalsTest {
         assertEquals("active", Engine.untick(task(status = "done")).status)
     }
 
-    @Test fun `unticking goes back past the skipped dates, and the last tick comes first`() {
+    @Test fun `unticking goes back past the skipped dates and the last tick comes first`() {
         val was = task("weekly", dueDate = "2026-12-12", recurrence = Recurrence(1, "week"))
         val skipped = Engine.completeTask(Engine.completeTask(was, REF), REF) { it.copy(skipped = true) }
         assertEquals(REF, Goals.doneOn(skipped))
