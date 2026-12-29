@@ -154,7 +154,7 @@ Top: Quick add box (§1.6). Then eight boxes (title / what it is for → form):
 2. "Expense" → ExpenseForm
 3. "Bill" → BillForm; "Bill | Subscription" on top changes to SubscriptionForm
 4. "Income" → IncomeForm; "Income | Received money" on top changes to ReceivedForm
-5. "Habit", 6. "Goal", 7. "Renewal", 8. "Vehicle or home item" → their forms
+5. "Habit", 6. "Goal", 7. "Renewal", 8. "Asset" → their forms
 Money's own menu: Expense, Bill, Income, Transfer, Budget, Account. The search also finds "Add subscription", "Add received money", "Add from template", "Import schedule".
 Footer "Cancel". Any page can open a form by dispatching `lifora:add` with the kind (task|asset|sub|expense|income|received|import|template|menu).
 
@@ -1072,7 +1072,7 @@ Reached: header bell (badge = unread visible count), `?tab=notifications`, legac
 ---
 
 ## 10. First-run guide and sample data (`src/Guide.tsx`, `src/lib/guide.ts`, `src/lib/sample.ts`)
-> In the app now one page, "What do you use?": the currency, eleven pages to tick, "Try with sample data", "Start". Settings > What you use has the same list. Reminders are asked for when the first thing with a date is there. There is no "Quick guide" row in Settings any more. See ARCHITECTURE.md, "The first start".
+> In the app now pages of the first start: "Choose your features" (six, Money is one of them), "What do you need in Money?" (six and the currency), the look, and what was picked with "Open Lifora" or "Try with sample data". Settings > What you use has the same list. Reminders are asked for when the first thing with a date is there. There is no "Quick guide" row in Settings any more. See ARCHITECTURE.md, "The first start".
 
 
 Shown (full-screen sheet, aria "Quick guide") when `shouldShowGuide(state)`: not `guideDone`, and (`guideStep ≥ 1` or (empty account and not `onboarded`)). Empty account = no tasks, assets, subscriptions, incomes (in the app: nothing added of any kind). Also opened by Settings "Show guide" (event `lifora:guide`). Current step persisted in `settings.guideStep` (0–3). Back button steps back through the guide.
@@ -1083,7 +1083,7 @@ Bottom nav: "Back" (step>0); "Next" (steps 1–2); "Done" (step 3 → guideDone=
   - "Try with sample data" (only when account is empty) → `replace(sampleState())` with guideDone=false, guideStep=1. **This is the only sample-data entry point.** The app also has Settings > Backup and export > "Remove sample data".
   - "Start fresh" → step 1.
 - **Step 1** "What do you want to keep track of?" / "Pick any. Nothing is hidden, you can use everything later." Checkbox cards (toggle ids in `settings.areas`, used by Home to order shelves via `areaPicked`):
-  Tasks and bills — "Rent, EMI, chores, reminders"; Money — "Spending, salary, budgets, savings"; Habits — "Gym, reading, water, walks"; Vehicles and home — "Bike service, insurance, PUC"; Goals — "Ooty trip, emergency fund".
+  Tasks and bills — "Rent, EMI, chores, reminders"; Money — "Spending, salary, budgets, savings"; Habits — "Gym, reading, water, walks"; Assets — "Bike service, insurance, PUC"; Goals — "Ooty trip, emergency fund".
 - **Step 2** "Add your first thing" / "Type it in plain words and press Enter. Try: Pay rent 15k on 5th every month, or Gym 6am daily" + compact QuickAdd (§1.6) + link "Skip this". Auto-advances to step 3 once the item count grows.
 - **Step 3** "Get reminders" / "Lifora can nudge you on this device before a bill, renewal or task is due, even when the app is closed."
   - push on: "Reminders are on for this device."; supported: "Turn on reminders" (same ask as §8.2; disabled if denied); unsupported: iOS "On iPhone: tap Share, then Add to Home Screen, open Lifora from there, and turn reminders on in Settings." else "This browser cannot send reminders."; denied extra line "Blocked in the browser. Allow notifications for this site in the browser settings."

@@ -3,8 +3,10 @@ package com.lifora.app
 import com.lifora.app.platform.WindowFrame
 import com.lifora.app.platform.Zoom
 import com.lifora.app.ui.shell.AddKind
+import com.lifora.app.ui.shell.KeyGroup
 import com.lifora.app.ui.shell.SHORTCUT_PAGES
 import com.lifora.app.ui.shell.Tab
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
@@ -22,6 +24,18 @@ class SizesTest {
             for (f in listOf("insights", "balance")) page("track-$f") { s.app.go(Tab.TRACK, f) }
             page("notifications") { s.app.go(Tab.NOTIFICATIONS) }
             page("settings") { s.app.go(Tab.SETTINGS, "general") }
+        }
+    }
+
+    /** "Keyboard shortcuts" stands in three columns, in two, or in one when there is no room or the words are large. */
+    @Test fun shortcutsInColumns() {
+        for ((size, columns) in listOf((1919 to 1008) to 3, (1240 to 820) to 3, (860 to 900) to 2, (560 to 1900) to 1)) Shot(size.first, size.second).use { s ->
+            val look = Look(s)
+            s.onUi { s.app.go(Tab.SETTINGS, "general") }; s.settle()
+            look.buttons().first { it.name.startsWith("Keyboard shortcuts") }.box.center.let { s.click(it.x.toInt(), it.y.toInt()) }
+            s.settle(); s.save("shortcuts-${size.first}")
+            val lefts = KeyGroup.entries.map { look.find(it.title)!!.left.toInt() }.distinct()
+            assertEquals("${size.first} wide", columns, lefts.size)
         }
     }
 

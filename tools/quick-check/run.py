@@ -22,7 +22,7 @@ MODULES = {
 }
 # page -> words that find it among the names in both EveryPageTests (LIFORA_PAGES)
 PAGES = {
-    "home": "home", "calendar": "calendar", "tasks": "tasks", "money": "money,account,group", "assets": "asset,vehicles", "renewals": "renewals",
+    "home": "home", "calendar": "calendar", "tasks": "tasks", "money": "money,account,group", "assets": "asset", "renewals": "renewals",
     "habits": "habits", "goals": "goals", "focus": "focus", "progress": "progress", "settings": "settings", "notifications": "notifications",
     "add": "add", "search": "search", "voice": "voice", "locked": "locked",
 }

@@ -87,7 +87,7 @@ fun AssetsScreen(focus: String?, initialTab: String? = null, initialOpen: String
     if (asset != null) { AssetDetail(asset, onBack = { sel = null }); return@PageFade }
     val renewalsTab = list == "renewals"
     GlassPage(header = {
-        PageHeader(if (renewalsTab) "Renewals" else "Vehicles and home", if (renewalsTab) "New renewal" else "New item", { if (renewalsTab) ui.creating = true else app.add = AddKind.ASSET }, width = PageMaxWidth)
+        PageHeader(if (renewalsTab) "Renewals" else "Assets", if (renewalsTab) "New renewal" else "New asset", { if (renewalsTab) ui.creating = true else app.add = AddKind.ASSET }, width = PageMaxWidth)
     }) { pad ->
         val columns = pageColumns()
         if (renewalsTab) {

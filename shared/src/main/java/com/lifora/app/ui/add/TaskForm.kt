@@ -220,7 +220,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             TagField(t.tags.orEmpty(), { v -> t = t.copy(tags = v.ifEmpty { null }) }, allTagNames(state))
             val goals = state.goals.filter { it.done != true || it.id == t.goalId }
             if (goals.isNotEmpty()) SelectField(listOf("" to "None") + goals.map { it.id to it.name }, t.goalId ?: "", { t = t.copy(goalId = it.ifEmpty { null }) }, label = "Goal", placeholder = "None")
-            SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, t.assetId ?: "", { t = t.copy(assetId = it.ifEmpty { null }) }, label = "Vehicle or home item", placeholder = "None")
+            SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, t.assetId ?: "", { t = t.copy(assetId = it.ifEmpty { null }) }, label = "Asset", placeholder = "None")
             // Waiting on someone (TaskWaiting)
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 val w = t.waiting

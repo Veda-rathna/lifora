@@ -49,10 +49,13 @@ class DriveShots {
         Harness.shoot(d, "after_update") { com.lifora.app.ui.shell.AppShell(session, Harness.user.copy(email = ""), st) }
     } }
 
+    @org.junit.Before fun atOnce() { com.lifora.app.ui.components.risen = true }
+    @org.junit.After fun again() { com.lifora.app.ui.components.risen = false }
+
     /** A new installation starts flat. */
     private fun flat() = com.lifora.app.ui.theme.Appearance.set(com.lifora.app.ui.shell.UiPrefs(null), com.lifora.app.ui.theme.Look.FLAT)
     @Test fun first() { flat(); for (d in Device.entries) Harness.shoot(d, "first_screen") { LoginScreen(Harness.session()) } }
-    @Test fun firstLook() { flat(); for (d in Device.entries) { val st = Harness.store(com.lifora.app.domain.StateRules.emptyState()); Harness.shoot(d, "first_look") { com.lifora.app.ui.login.LookStep(st) } } }
+    @Test fun firstLook() { flat(); for (d in Device.entries) { val st = Harness.store(com.lifora.app.domain.StateRules.emptyState()); for (s in com.lifora.app.ui.login.SetupStep.entries) Harness.shoot(d, "first_${s.name.lowercase()}") { com.lifora.app.ui.login.SetupPages(st, s) } } }
     @Test fun firstProblem() {
         val e = com.lifora.app.data.PlayGoogleAccess.explain(10, null).message
         for (d in Device.entries) Harness.shoot(d, "first_screen_problem") { LoginScreen(Harness.session(), e) }

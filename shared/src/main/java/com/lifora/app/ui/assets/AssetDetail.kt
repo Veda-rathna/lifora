@@ -116,7 +116,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                             MoreItem("Delete", Icons.Outlined.Close, {
                                 app.scope.launch {
                                     if (!app.ask("Delete ${asset.name}?", "Its schedules and service history are deleted too. Linked tasks are kept.", ok = "Delete", danger = true)) return@launch
-                                    app.delete("Item deleted") { st ->
+                                    app.delete("Asset deleted") { st ->
                                         st.copy(
                                             assets = st.assets.filter { it.id != asset.id }, schedules = st.schedules.filter { it.assetId != asset.id },
                                             tasks = st.tasks.map { if (it.assetId == asset.id) it.copy(assetId = null) else it },

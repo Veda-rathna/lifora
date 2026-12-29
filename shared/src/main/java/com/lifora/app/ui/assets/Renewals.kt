@@ -117,7 +117,7 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
         AmountField(r.cost, { r = r.copy(cost = it) }, label = "Cost", currency = cur)
         DaysBeforeField(r.reminders, { r = r.copy(reminders = it) }, label = "Remind me before")
         MoreDetails(more, { more = it }) {
-            SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, r.assetId ?: "", { pickAsset(it) }, label = "Vehicle or home item", placeholder = "None")
+            SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, r.assetId ?: "", { pickAsset(it) }, label = "Asset", placeholder = "None")
             Grid2(
                 { LTextField(r.provider ?: "", { r = r.copy(provider = it.ifEmpty { null }) }, label = "Provider", placeholder = "Company or office") },
                 { LTextField(r.number ?: "", { r = r.copy(number = it.ifEmpty { null }) }, label = "Policy or document number") },

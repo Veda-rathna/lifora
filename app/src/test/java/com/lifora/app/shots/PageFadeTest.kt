@@ -129,7 +129,7 @@ class PageFadeTest {
 
     @Test fun placeThatIsOpenStaysStill() {
         open("home")
-        for (p in listOf("Habits", "Goals", "Progress", "Vehicles and home", "Renewals", "Settings")) {
+        for (p in listOf("Habits", "Goals", "Progress", "Assets", "Renewals", "Settings")) {
             bar("More").performClick(); rule.waitForIdle()
             fades("place_$p") { more(p).performClick() }
             bar("More").performClick(); rule.waitForIdle()

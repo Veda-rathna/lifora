@@ -40,6 +40,11 @@ class MoveTilesTest {
 
     @Before fun fresh() { TileOrder(UiPrefs(androidx.test.core.app.ApplicationProvider.getApplicationContext())).clear() }
 
+    @Test fun anOrderSavedUnderTheOldNameStillHolds() {
+        UiPrefs(rule.activity.applicationContext).set(TileOrder.KEY, "more\tVehicles and home\tHabits")
+        assertEquals(listOf("Assets", "Habits"), saved["more"])
+    }
+
     private fun open(route: String) {
         rule.setContent { LiforaTheme { AppShell(Harness.session(), Harness.user, Harness.store(state), startRoute = route) } }
         rule.waitForIdle()

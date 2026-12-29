@@ -141,8 +141,8 @@ internal fun lessons(computer: Boolean): List<Lesson> {
         Lesson(
             "Look after your things and papers", "The bike's next service, the insurance, the licence.",
             listOf(
-                "${add("Vehicles and home", "New item").removeSuffix(".")}, for a bike, a car or an AC. A template adds the usual services for you.",
-                "After a service, open the vehicle or item and ${press.lowercase()} the circle beside the service. Lifora works out the next date.",
+                "${add("Assets", "New asset").removeSuffix(".")}, for a bike, a car or an AC. A template adds the usual services for you.",
+                "After a service, open the asset and ${press.lowercase()} the circle beside the service. Lifora works out the next date.",
                 "For papers that run out, such as insurance, open **Renewals** and add the day it expires. You are reminded in time.",
             ),
         ),

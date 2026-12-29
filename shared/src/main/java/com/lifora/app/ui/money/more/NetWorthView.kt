@@ -102,7 +102,7 @@ internal fun otherWorth(nw: NetWorth.Summary): List<WallTile> {
     value?.let { AssetValueModal(it) { value = null } }
     return buildList {
         if (rest.isNotEmpty()) add("From the rest of Lifora" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = fmtMoney(r.amount, cur)) })
-        if (things.isNotEmpty()) add("Vehicles and home" to {
+        if (things.isNotEmpty()) add("Assets" to {
             for ((a, amount) in things) {
                 val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "As of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"
                 ListRow(a.name, meta = sub, amount = fmtMoney(amount, cur), onClick = { value = a })
