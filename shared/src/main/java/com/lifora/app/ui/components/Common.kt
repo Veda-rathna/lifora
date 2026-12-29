@@ -107,15 +107,15 @@ suspend fun LazyListState.scrollToKey(key: Any) {
     }
 }
 
-/** A [SectionHeader] that folds what is under it: the whole line opens and closes it, and a closed one still says how many there are. */
+/** A [SectionHeader] that folds what is under it: the whole line opens and closes it, and a closed one still says how many there are. [inCard]: the smaller one inside a card. */
 @Composable
-fun FoldHeader(title: String, count: Int, open: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+fun FoldHeader(title: String, count: Int, open: Boolean, modifier: Modifier = Modifier, inCard: Boolean = false, onToggle: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().padding(top = HEAD_GAP).heightIn(min = Space.tap)
+        modifier.fillMaxWidth().padding(top = if (inCard) 0.dp else HEAD_GAP).heightIn(min = Space.tap)
             .pressRow(Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open", onClick = onToggle).semantics(mergeDescendants = true) { heading(); stateDescription = if (open) "Open" else "Closed" }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.weight(1f, fill = false), style = if (inCard) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
         CountMark(count)
         Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(start = Space.xs).size(20.dp), tint = Lc.muted)
     }

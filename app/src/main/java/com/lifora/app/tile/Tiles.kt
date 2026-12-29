@@ -30,18 +30,18 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Lifora's buttons in the phone's Quick Settings, the panel pulled down from the top. The person picks the ones they want in the panel itself or in
- * Settings > Widgets and voice. [link] is what a tap opens and [page] what touching and holding opens, both in the form the app's own links use.
+ * Lifora's buttons in the phone's Quick Settings, the panel pulled down from the top. The person picks the ones they want in the panel itself.
+ * [link] is what a tap opens and [page] what touching and holding opens, both in the form the app's own links use.
  */
 enum class TileKind(
-    val service: Class<out LiforaTile>, @StringRes val label: Int, @DrawableRes val icon: Int, val about: String, val link: String, val page: String,
+    val service: Class<out LiforaTile>, @StringRes val label: Int, @DrawableRes val icon: Int, val link: String, val page: String,
 ) {
-    ADD(AddTile::class.java, R.string.t_add, R.drawable.w_ic_add, "Tasks, expenses, bills and more", "action=quick", "tab=home"),
-    VOICE(VoiceTile::class.java, R.string.t_voice, R.drawable.w_ic_mic, "Say it, and Lifora adds it", "action=quick&voice=1", "tab=home"),
-    EXPENSE(ExpenseTile::class.java, R.string.t_expense, R.drawable.w_ic_receipt, "Write down what you spent", "action=expense", "tab=money"),
-    TASK(TaskTile::class.java, R.string.t_task, R.drawable.w_ic_task, "Note something to do", "action=task", "tab=tasks"),
-    FOCUS(FocusTile::class.java, R.string.t_focus, R.drawable.w_ic_timer, "Starts and pauses it, and shows when it ends", "tab=track&focus=timer", "tab=track&focus=timer"),
-    TODAY(TodayTile::class.java, R.string.t_today, R.drawable.w_ic_today, "Opens what matters today", "tab=home", "tab=home"),
+    ADD(AddTile::class.java, R.string.t_add, R.drawable.w_ic_add, "action=quick", "tab=home"),
+    VOICE(VoiceTile::class.java, R.string.t_voice, R.drawable.w_ic_mic, "action=quick&voice=1", "tab=home"),
+    EXPENSE(ExpenseTile::class.java, R.string.t_expense, R.drawable.w_ic_receipt, "action=expense", "tab=money"),
+    TASK(TaskTile::class.java, R.string.t_task, R.drawable.w_ic_task, "action=task", "tab=tasks"),
+    FOCUS(FocusTile::class.java, R.string.t_focus, R.drawable.w_ic_timer, "tab=track&focus=timer", "tab=track&focus=timer"),
+    TODAY(TodayTile::class.java, R.string.t_today, R.drawable.w_ic_today, "tab=home", "tab=home"),
 }
 
 /** What touching and holding a button opens, or null when [i] is something else. */

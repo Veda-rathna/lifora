@@ -127,7 +127,8 @@ shortcuts (Ctrl+N adds, Ctrl+K searches) and reminders while its window is close
 On iPhone, widgets show your day and open the app.
 
 The panel you pull down from the top can have Lifora's buttons too: add an expense or a task, speak, or start the focus
-timer from any app. On iPhone they are in the Control Center (iOS 18).
+timer from any app. Swipe down twice, tap the pencil and drag the ones you want up. On iPhone they are in the Control
+Center (iOS 18): hold an empty place there, tap Add a Control and search for Lifora.
 
 ### On your tablet
 

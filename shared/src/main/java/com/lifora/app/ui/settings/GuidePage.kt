@@ -135,7 +135,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
                 "${add("Goals", "New goal").removeSuffix(".")}. You find Goals $more.",
                 "Name it and choose the day you want to be there. If it costs money, open **More details** and choose a savings goal.",
                 "Use **Link tasks** and **Link habits** to add what leads there.",
-                "Tick those off as usual. The ring of the goal fills by itself.",
+                "Tick those off as usual. The ring of the goal fills by itself. Ticked one by mistake? Open **Steps done** on the goal and tap its tick.",
             ),
         ),
         Lesson(

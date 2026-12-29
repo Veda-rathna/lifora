@@ -66,8 +66,8 @@ object ReleaseNotes {
         )),
         ReleaseNote("2026-12-26", "3.13.0", "1.11.0", "1.8.0", listOf(
             NewThing("Opens faster, takes less room", "The download is about a third smaller. On Windows it gets quicker from the second start on.", C),
-            NewThing("Buttons in Quick Settings", "Add an expense or a task, speak, or start the focus timer from the panel at the top of the screen. Settings > Widgets and voice puts them there.", A),
-            NewThing("Buttons in the Control Center", "Add an expense or a task, speak, or start the focus timer from there, on iOS 18 or newer. Settings says how to place them.", I),
+            NewThing("Buttons in Quick Settings", "Add an expense or a task, speak, or start the focus timer from the panel at the top of the screen. Put them there in the panel itself: tap the pencil.", A),
+            NewThing("Buttons in the Control Center", "Add an expense or a task, speak, or start the focus timer from there, on iOS 18 or newer. Hold an empty place there and tap Add a Control.", I),
             NewThing("Habit map by year", "Arrows lead to earlier years, and to the next one with the days you have planned."),
             NewThing("Hidden things are easier to find", "Tasks and Habits have a button for what you hid on that page. It opens after your fingerprint, face or PIN."),
             NewThing("Focus timer with the wheel", "Scroll down for more time, up for less.", C),

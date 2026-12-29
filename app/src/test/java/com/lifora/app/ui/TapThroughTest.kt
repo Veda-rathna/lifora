@@ -331,6 +331,22 @@ class TapThroughTest {
         goTab("Goals"); tickAndUndo("Goals", Regex("Mark .* done"))
     }
 
+    @Test fun `a step ticked by mistake on a goal is taken back later`() {
+        start(); goTab("Goals")
+        val mark = SemanticsMatcher("a step to tick") { n -> n.descriptions.any { it.startsWith("Mark ") } } and hasClickAction()
+        val title = rule.onAllNodes(mark).fetchSemanticsNodes().first().descriptions.first { it.startsWith("Mark ") }.removePrefix("Mark ").removeSuffix(" done")
+        val before = state
+        tap(cd("Mark $title done")); rule.mainClock.advanceTimeBy(900); rule.waitForIdle()
+        assertTrue("nothing was ticked", state != before)
+        // the message with Undo is long gone
+        rule.mainClock.advanceTimeBy(20_000); rule.waitForIdle()
+        val folds = rule.onAllNodes(hasText("Steps done") and hasClickAction())
+        for (i in folds.fetchSemanticsNodes().indices) folds[i].performClick()
+        rule.waitForIdle()
+        tap(cd("Reopen $title"))
+        assertEquals("the step is not as it was", before.tasks, state.tasks)
+    }
+
     @Test fun `ticks on Habits`() {
         start(); goTab("Habits"); tickAndUndo("Habits", Regex("Mark (?!Drink).* done today"))
     }
@@ -618,7 +634,7 @@ class TapThroughTest {
             "Life areas" to listOf("Career", "Add area", "Life area nudges"), "Categories" to listOf("Vehicle", "Add category"), "Templates" to listOf("Site visit"),
             "Money and currency" to listOf("Indian rupee", "How amounts look", "The usual way for this currency", "Estimate values of your things"),
             "How to use Lifora" to listOf("Start here: add your first thing", "Remember a task", "Never miss a bill"),
-            "Widgets and voice" to listOf("Home screen widgets", "Quick Settings buttons", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
+            "Widgets and voice" to listOf("Home screen widgets", "Focus timer over other apps", "Voice language"), "About and updates" to listOf("Privacy policy", "Remove Lifora"),
             "Backup and export" to listOf("Download backup", "Download Excel", "Download PDF", "Restore from file", "Backup reminder", "Erase all data"),
         )
         for ((page, has) in pages) {
