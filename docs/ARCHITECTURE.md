@@ -260,6 +260,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
 - Page changes (`ui/components/Motion.kt`): every page fades into the next, all with `pageEnter`/`pageExit`. Tabs do it in the `NavHost`, sections under
   a header with `GlassPage(section, ...)`, pages opened from a page (Settings, one asset, a life area) with `PageFade` around their `GlassPage`. Both
   pages are drawn for a moment: draw the page you are given and use `kept` for data of the current one. A new page or section must do the same.
+- A page is built within its first picture, so a long list is a `LazyColumn`: hundreds of rows in a plain `Column` hold the phone up until the fade is over
+  and the page snaps in (`OpenListTest`). The empty spot at the start of `AppShell` takes the focus some phones give by themselves, so no search box gets it.
 - What slides, grows or bounces takes its spec through `move(...)`, and a list goes to a line with `goTo(i)`: with the iPhone's "Reduce Motion" they are there at once.
   Fades and colours do not need it. Android does the same by itself. Material's own sheet still slides: it does not let an app change that.
 - `PageHeader(width = ...)` gets the width of the page below it, so on a tablet the title and the buttons stand over its two edges.

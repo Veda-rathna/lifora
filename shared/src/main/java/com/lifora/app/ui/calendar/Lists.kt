@@ -2,6 +2,7 @@ package com.lifora.app.ui.calendar
 
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import com.lifora.app.ui.components.goTo
 import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.tight
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -39,6 +41,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -408,21 +413,29 @@ private fun MonthCard(name: String, year: String, first: String, n: Int, cur: Bo
    List (agenda) and search results
    ===================================================================== */
 
+/** A lazy list on purpose: a month of events is some hundred rows, and building them all at once held the phone up until the fade of the page was over. */
 @Composable
 internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refDate: String, onOpen: (CalEvent) -> Unit, onMore: () -> Unit, onNew: (String) -> Unit, seek: Int = 0, onSeen: (Boolean) -> Unit = {}, modifier: Modifier = Modifier) {
-    val scroll = rememberScrollState()
+    val rows = rememberLazyListState()
     val withEv = days.filter { byDay[it]?.isNotEmpty() == true }
     val narrow = screen().screenWidthDp < 360
     // today, or the next day that has something
-    val near = if (refDate in days) withEv.firstOrNull { it >= refDate } else null
-    var top by remember(near) { mutableStateOf<Int?>(null) }
-    var end by remember(near) { mutableStateOf<Int?>(null) }
-    OnSeek(seek) { scroll.animateScrollTo(top ?: 0, SEEK) }
-    TellSeen(scroll, top, end, onSeen)
-    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.widthIn(max = 920.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (withEv.isEmpty()) EmptyDay(days.first(), onNew, if (days.first() == refDate) "The next 30 days are free." else "Nothing from ${Dates.nice(days.first())} to ${Dates.nice(days.last())}.")
-            for (d in withEv) Row(if (d == near) Modifier.onPlaced { top = it.positionInParent().y.toInt(); end = top!! + it.size.height } else Modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val near = if (refDate in days) withEv.indexOfFirst { it >= refDate } else -1
+    OnSeek(seek) { rows.goTo(near.coerceAtLeast(0)) }
+    val tell by rememberUpdatedState(onSeen)
+    LaunchedEffect(rows, near) {
+        if (near < 0) tell(true)
+        else snapshotFlow {
+            val at = rows.layoutInfo
+            val room = at.viewportEndOffset - at.viewportStartOffset
+            val day = at.visibleItemsInfo.find { it.index == near }
+            at.visibleItemsInfo.isEmpty() || day != null && minOf(day.offset + day.size, at.viewportEndOffset) - maxOf(day.offset, at.viewportStartOffset) > minOf(day.size, room) / 3
+        }.collect { tell(it) }
+    }
+    LazyColumn(modifier.fillMaxSize(), rows, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (withEv.isEmpty()) item("empty") { Box(Modifier.widthIn(max = 920.dp)) { EmptyDay(days.first(), onNew, if (days.first() == refDate) "The next 30 days are free." else "Nothing from ${Dates.nice(days.first())} to ${Dates.nice(days.last())}.") } }
+        items(withEv, key = { it }) { d ->
+            Row(Modifier.widthIn(max = 920.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val today = d == refDate
                 Column(Modifier.width(if (narrow) 44.dp else 58.dp).padding(top = 12.dp)) {
                     Text(CalLayout.dayNum(d).toString(), style = TextStyle(fontFamily = Inter, fontSize = if (narrow) 18.sp else 24.sp, lineHeight = if (narrow) 22.sp else 28.sp, fontWeight = FontWeight.Medium), color = if (today) Lc.onAccent else Lc.ink, maxLines = 1,
@@ -432,8 +445,8 @@ internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refD
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) { for (ev in byDay[d].orEmpty()) AgendaRow(ev, onOpen) }
             }
-            if (withEv.isNotEmpty()) GhostButton("Next 30 days", onMore)
         }
+        if (withEv.isNotEmpty()) item("more") { GhostButton("Next 30 days", onMore) }
     }
 }
 

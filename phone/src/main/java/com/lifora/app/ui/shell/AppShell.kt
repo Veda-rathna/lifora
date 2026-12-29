@@ -93,6 +93,11 @@ import com.lifora.app.data.StateStore
 import com.lifora.app.ui.screens.ScreenRegistry
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.glass
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -141,6 +146,10 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val showBar = !wide && !typing
         Box(Modifier.fillMaxSize().then(if (wide) Modifier.ambient(Lc) else Modifier.background(Lc.bg))) {
+            // Some phones give the focus to the first thing that takes it when a page opens or a box closes. On Tasks that is the search box, and the
+            // keyboard came up. This empty spot stands before it; with keys instead of a finger it is not there.
+            val keys = LocalInputModeManager.current
+            Spacer(Modifier.size(1.dp).clearAndSetSemantics { }.focusProperties { canFocus = keys.inputMode == InputMode.Touch }.focusable())
             Row(Modifier.fillMaxSize().then(if (wide) Modifier else Modifier.layerBackdrop(page))) {
                 if (wide) SideRail(tab, short, onGo = { app.go(it) }, onMore = { moreOpen = true })
                 Box(Modifier.weight(1f)) {
