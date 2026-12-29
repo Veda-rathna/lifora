@@ -445,6 +445,11 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
   other apps (`notify/FocusOver`). That needs "Display over other apps", so Lifora offers it once when a timer is started, and Settings > Widgets and voice has the switch. The iPhone has a Live Activity (`notify/FocusIsland`, `FocusActivity.swift`: Dynamic
   Island and lock screen) in the colours of the look; Apple keeps the island itself black. The notification and the Live Activity take their words from `FocusNotice`; all buttons go through
   `FocusHand`, which also works while the app is closed.
+- The timer alone on the screen (`ui/shell/FocusCalm.kt`), like an Always On Display: the time and date, the ring with the clock, the task and the focus time of today, on black in every look. It comes 20 seconds after the
+  last touch, mouse movement or key while the timer runs and the Focus page is open with nothing over it, or at once with the button on the timer. The touch or key that takes it away does nothing else.
+  Each shell draws `FocusCalm` last, over everything, and puts `noticesTouch` on its outermost part. A new kind of pop-up must call `OverPage()`, or the timer comes over the page while the pop-up is open.
+  `platform/Calm.kt` of each app keeps the screen on: a phone from the moment the timer runs on its page, or the screen would be off before the 20 seconds; Windows and a Mac while this is shown and Lifora is in front; Linux
+  follows the desktop's own setting. Android hides its bars, an iPhone keeps its clock and battery. The picture moves a little every minute so nothing burns in. The switch is Settings > Widgets and voice, or Window and shortcuts.
 - Reminders: the web uses web push from the server; the app schedules Android notifications itself from the same
   rules (`engine.generateNotifications`, brief times, lead minutes).
 - Quiet hours are the person's own (Settings > Notifications, `Reminders.quietHours`). What falls into them waits until they end. A summary at a time chosen inside them still comes, and so do tasks and habits with a time

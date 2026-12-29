@@ -142,6 +142,8 @@ class ReadmeShots {
             .put("leftMs", 50 * 60_000L).put("ranMs", 0L).put("startedAt", System.currentTimeMillis() - 18 * 60_000L).put("endsAt", System.currentTimeMillis() + 32 * 60_000L)
         UiPrefs(rule.activity).set("remember.focus.${Harness.user.id}", t.toString())
         place("focus-running", "Focus")
+        tap(hasContentDescription("Show only the timer") and hasClickAction()); rule.mainClock.advanceTimeBy(2000); rule.waitForIdle()
+        save("focus-alone")
     }
     @Test fun insights() = place("insights", "Progress", "Insights")
 

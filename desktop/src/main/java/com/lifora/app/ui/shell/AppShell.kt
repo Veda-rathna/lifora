@@ -69,7 +69,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -180,7 +179,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     SideEffect { app.tab = tab }
 
     CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> MessagePill(d) } }) {
-        BoxWithConstraints(Modifier.fillMaxSize().ambient(Lc)) {
+        BoxWithConstraints(Modifier.fillMaxSize().noticesTouch(app.calm).ambient(Lc)) {
             val small = maxWidth < SMALL_WINDOW.dp
             // on a Mac the three round buttons of the window stand over the side bar
             val mac = LocalFrame.current.kind == WindowFrame.Kind.MAC
@@ -193,11 +192,12 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
             // the short wait: a mouse that only passes does not open it, and one that slips off for a moment does not close it
             val wait = if (SideMenu.shown || SideMenu.rests) 0 else if (SideMenu.peeks) 90 else 160
             val t by animateFloatAsState(if (SideMenu.shown || SideMenu.peeks) 1f else 0f, move(tween(MENU_MS, wait)), label = "menu")
+            val window = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             // what the page has once the menu stands still
             val side = if (!small && SideMenu.open) SIDE else rail
             val screen = Screen((maxWidth - side).value.toInt(), (maxHeight - top).value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)
             CompositionLocalProvider(LocalScreen provides screen, LocalOwnLight provides false, LocalBottomBar provides 24.dp) {
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize().underCalm(app.calm)) {
                     Spacer(Modifier.width(lerp(rail, SIDE, kept)))
                     Box(Modifier.weight(1f).fillMaxHeight().padding(top = top)) {
                         NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
@@ -223,7 +223,9 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
                 val behind by animateFloatAsState(if (small && SideMenu.over) .6f else 0f, tween(MENU_MS), label = "page behind the menu")
                 if (small && behind > 0f) Box(Modifier.fillMaxSize().background(Lc.bg.copy(alpha = behind)).pointerInput(Unit) { detectTapGestures { SideMenu.over = false } })
                 BackHandler(small && SideMenu.over) { SideMenu.over = false }
-                SideBar(app, tab, t, rail, if (t > kept) with(LocalDensity.current) { Size(this@BoxWithConstraints.maxWidth.toPx(), this@BoxWithConstraints.maxHeight.toPx()) } else null, Modifier.width(lerp(rail, SIDE, maxOf(t, kept))))
+                SideBar(app, tab, t, rail, if (t > kept) window else null, Modifier.underCalm(app.calm).width(lerp(rail, SIDE, maxOf(t, kept))))
+                // a box of its own: without it Compose put the timer, when it came, into the side bar beside it (FocusCalmTest)
+                Box(Modifier.fillMaxSize()) { FocusCalm(app) }
                 ScreenRegistry.GlobalSheets()
                 ShellHooks()
                 ShareChoices(app)

@@ -42,6 +42,12 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2026-12-29", "3.19.0", "1.17.0", "1.14.0", listOf(
+            NewThing("Always-on focus timer", "Leave the Focus page alone for 20 seconds while the timer runs, and only the time and your timer stay on a black screen. Touch it to go back. Settings can switch it off."),
+            NewThing("A clearer gradient", "In the dark, the colours of a gradient now reach across the whole page."),
+            NewThing("The menu opens under the mouse", "Closed, the left bar opens while the mouse is on it and closes when it leaves. A click on the Lifora sign keeps it open.", C),
+            NewThing("Search comes and goes gently", "It fades in when you open it and out when you leave."),
+        )),
         ReleaseNote("2026-12-29", "3.18.0", "1.16.0", "1.13.0", listOf(
             NewThing("Choose your features", "A new Lifora asks one thing at a time: the features you need, those of Money, your theme and colour. The pages glide from one to the next."),
             NewThing("Lifora without Money", "Settings > What you use can now switch off Money too. It waits under Not used yet, and nothing is deleted."),

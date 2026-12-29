@@ -66,5 +66,5 @@ fun GlassSheet(
 /** The app's centred pop-up. [modifier] sizes the panel. */
 @Composable
 fun GlassDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false), content: @Composable () -> Unit) {
-    Dialog(onDismissRequest = onDismissRequest, properties = properties) { GlassPanel(modifier, content = content); com.lifora.app.ui.shell.WindowBarOverDialog() }
+    Dialog(onDismissRequest = onDismissRequest, properties = properties) { GlassPanel(modifier, content = content); com.lifora.app.ui.shell.OverPage(); com.lifora.app.ui.shell.WindowBarOverDialog() }
 }

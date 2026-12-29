@@ -80,6 +80,7 @@ fun FadingDialog(open: Boolean, onClose: () -> Unit, content: @Composable () -> 
     if (!open && !there) return
     val still = lessMotion()
     Dialog(onDismissRequest = { if (open) onClose() }, properties = fadingDialog(t.value)) {
+        com.lifora.app.ui.shell.OverPage()
         BlurBehind(shown = t.value, leaving = !open)
         Box(
             Modifier.fillMaxSize().graphicsLayer { alpha = t.value; if (!still) translationY = (1f - t.value) * 18.dp.toPx() }

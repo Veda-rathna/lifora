@@ -100,6 +100,7 @@ internal val OPTIONS: List<Option> get() = listOf(
     Option(SPage.BACKUP, "Erase all data", "delete reset clear account"),
     Option(SPage.ABOUT, "Privacy policy", "data"),
     Option(SPage.ABOUT, NEWS, "release notes changes changelog update versions history"),
+    Option(SPage.GENERAL, ALWAYS_ON, "screen saver display focus full screen awake"),
 ) + DEVICE_OPTIONS +
     // only where Lifora updates itself
     if (Updater.on) listOf(Option(SPage.ABOUT, TEST_VERSIONS, "beta experimental early preview try new features update")) else emptyList()
@@ -116,6 +117,8 @@ internal class SettingFound(val page: SPage?, val option: String?) {
 internal const val ACCOUNT = "account"
 /** The part of "About and updates" with the release notes. */
 internal const val NEWS = "What's new"
+/** The switch for the timer alone on the screen (ui/shell/FocusCalm.kt). */
+internal const val ALWAYS_ON = "Always-on focus timer"
 
 /** Words people type around what they look for. */
 internal val FILLER = setOf("how", "to", "do", "i", "the", "a", "my", "change", "set", "where", "is", "can", "settings", "setting")

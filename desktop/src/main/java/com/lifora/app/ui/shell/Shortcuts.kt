@@ -74,6 +74,7 @@ val SHORTCUTS: List<Shortcut> = listOf(
 /** Runs the shortcut [e] means; false when it means none, so typing goes on as usual. Boxes that are open get the keys first. */
 fun handleShortcut(e: KeyEvent, app: AppController, back: BackStack): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
+    if (app.calm.key()) return true
     if (scrollKey(e)) return true
     if (app.add != null || app.modal != null || app.asking != null) return false
     // a Mac has its own key for this; "+" needs Shift on most keyboards

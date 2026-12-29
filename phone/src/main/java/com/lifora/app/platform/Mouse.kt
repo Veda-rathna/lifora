@@ -19,6 +19,9 @@ fun Modifier.onRightClick(@Suppress("UNUSED_PARAMETER") on: ((Offset) -> Unit)?)
 /** The mouse pointer over an edge that can be dragged up and down. */
 fun Modifier.resizeCursor(): Modifier = this
 
+/** No mouse pointer over this element. */
+fun Modifier.hiddenMouse(): Modifier = this
+
 /** Turns of the wheel over this element. */
 fun Modifier.onWheel(@Suppress("UNUSED_PARAMETER") enabled: Boolean, @Suppress("UNUSED_PARAMETER") on: (steps: Int, fine: Boolean) -> Unit): Modifier = this
 
