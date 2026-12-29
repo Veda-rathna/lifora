@@ -42,6 +42,13 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2026-12-29", "3.17.0", "1.15.0", "1.12.0", listOf(
+            NewThing("The same on every phone", "A smaller phone, or one with a larger font, shows every page as it is meant to look. Very large words still make Lifora's words larger.", A + I),
+            NewThing("Take back a ticked step", "Open Steps done on a goal and tap a tick to open that step again."),
+            NewThing("The calendar's List opens smoothly", "It fades in like the other views."),
+            NewThing("The keyboard stays away", "It no longer opens by itself when you go to Tasks.", A),
+            NewThing("Easier to read", "A long date stays on one line, and the number after a name is a small round mark."),
+        )),
         ReleaseNote("2026-12-28", "3.16.0", "1.14.0", "1.11.0", listOf(
             NewThing("Only the pages you use", "Settings > What you use puts the others under \"Not used yet\". Nothing is deleted, and opening one brings it back."),
             NewThing("Money in fewer pages", "Overview has one line for each page. Subscriptions are in Bills, net worth in Accounts, groups in Owed and shared."),
