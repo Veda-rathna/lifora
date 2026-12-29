@@ -85,6 +85,18 @@ class FocusCalmTest {
         UiPrefs(rule.activity).set("lifora.focus.calm", null)
     }
 
+    @Test fun comingBackToLiforaShowsThePageFirst() {
+        open(); start(); wait(5)
+        // away and back before anything is drawn anew, as on an iPhone, whose timer goes on meanwhile
+        for (away in listOf(1, CALM_AFTER * 2)) {
+            rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            repeat(away) { rule.mainClock.advanceTimeBy(1000) }
+            rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            wait(CALM_AFTER - 5); assertFalse("the page first, after $away s away", there())
+            wait(8); assertTrue("then it comes again", there())
+        }
+    }
+
     @Test fun notOverABox() {
         open(); start(); tap("Timer options"); wait(CALM_AFTER * 2)
         assertFalse(there())

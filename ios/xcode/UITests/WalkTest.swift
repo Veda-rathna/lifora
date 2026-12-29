@@ -284,7 +284,7 @@ final class WalkTest: XCTestCase {
             Thread.sleep(forTimeInterval: 4)
             XCTAssertEqual(app.state, .runningForeground, "Lifora ended by itself after \(away) s away")
         }
-        if alone.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertFalse(alone.exists, "coming back must show the page first")
         see("Pause")
         tap("Stop and save")
     }

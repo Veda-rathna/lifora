@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.lifora.app.domain.Dates
@@ -141,12 +142,15 @@ fun Modifier.underCalm(calm: CalmTimer): Modifier = if (calm.shown) clearAndSetS
 @Composable
 fun FocusCalm(app: AppController) {
     val calm = app.calm; val f = app.focus
-    val life by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val cycle = LocalLifecycleOwner.current.lifecycle
+    val life by cycle.currentStateAsState()
     val can = f.timer.running && app.tab == Tab.TRACK && app.showing == Place.FOCUS && life.isAtLeast(Lifecycle.State.STARTED) &&
         Boxes.open == 0 && app.add == null && app.modal == null && app.asking == null && !AppLock.locked
     val shown = calm.shown && can
     // somebody who moves through the page with a screen reader touches nothing for a long time
     val reader = LocalAccessibilityManager.current
+    // coming back to Lifora is like a touch: the page is there first. Nothing is drawn anew while it is away, so [can] may not notice that it was.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { calm.leave() }
     LaunchedEffect(can, calm.shown) { if (!can) calm.leave() }
     LaunchedEffect(can, shown, calm.auto, reader) {
         if (!can || shown || !calm.auto) return@LaunchedEffect
@@ -154,7 +158,7 @@ fun FocusCalm(app: AppController) {
         var quiet = 0L; var seen = calm.touches
         while (quiet < wait) {
             delay(1000)
-            if (calm.touches != seen) { seen = calm.touches; quiet = 0 } else quiet += 1000
+            if (calm.touches != seen || !cycle.currentState.isAtLeast(Lifecycle.State.STARTED)) { seen = calm.touches; quiet = 0 } else quiet += 1000
         }
         calm.show()
     }
