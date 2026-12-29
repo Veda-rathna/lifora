@@ -9,7 +9,10 @@ import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.Prefs
 import com.lifora.app.ui.money.more.buildNetWorthPdf
 import com.lifora.app.ui.settings.buildMonthReportPdf
+import com.lifora.app.ui.shell.KeyGroup
 import com.lifora.app.ui.shell.SHORTCUTS
+import com.lifora.app.ui.shell.keysOf
+import com.lifora.app.ui.shell.singleKeys
 import com.lifora.app.ui.tasks.buildTaskListPdf
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
@@ -94,6 +97,14 @@ class ComputerTest {
     @Test fun noTwoShortcutsShareKeys() {
         assertEquals(SHORTCUTS.size, SHORTCUTS.distinctBy { it.keys }.size)
         assertEquals(SHORTCUTS.size, SHORTCUTS.distinctBy { listOf(it.key, it.ctrl, it.alt, it.shift) }.size)
+    }
+
+    @Test fun theListOfShortcutsHasEveryKeyByItself() {
+        val listed = KeyGroup.entries.flatMap { keysOf(it) }.map { it.first }
+        for (k in SHORTCUTS) assertTrue(k.what, k.what in listed)
+        assertEquals("nothing twice", listed.size, listed.distinct().size)
+        for ((keys, single) in listOf("Ctrl+N" to listOf("Ctrl", "N"), "Ctrl++" to listOf("Ctrl", "+"), "Ctrl+-" to listOf("Ctrl", "-"), "F5" to listOf("F5"), "\u2318+" to listOf("\u2318", "+"), "\u2318[" to listOf("\u2318", "[")))
+            assertEquals(keys, single, singleKeys(keys))
     }
 }
 
