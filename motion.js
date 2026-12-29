@@ -1,144 +1,137 @@
-// Movement on the page: petals and changing themes at the top, and the circle of themes further down.
-// Without this file the page shows the same pictures, standing still.
+// Everything that moves. Without this file the page shows the same pictures and words, standing still.
 (() => {
-  const LOOKS = [ // file name, colour of the light behind the pictures, colour of the petals
-    ["lines-dark-blue-gradient", "#2c4396", [141, 180, 255]],
-    ["flat-dark-orange-plain", "#633413", [255, 164, 92]],
-    ["glass-light-purple-gradient", "#47307d", [183, 156, 255]],
-    ["glass-dark-teal-gradient", "#12504c", [95, 220, 203]],
-    ["flat-light-pink-plain", "#6b1f45", [244, 143, 184]],
-    ["lines-dark-green-plain", "#1d4a27", [132, 217, 147]],
+  const LOOKS = [ // file name, colour of the light, colour of the petals and the button
+    ["lines-dark-blue-gradient", [44, 79, 184], [141, 180, 255]],
+    ["flat-dark-orange-plain", [150, 74, 18], [255, 164, 92]],
+    ["glass-light-purple-gradient", [106, 69, 196], [183, 156, 255]],
+    ["glass-dark-teal-gradient", [18, 128, 122], [95, 220, 203]],
+    ["flat-light-pink-plain", [168, 42, 104], [244, 143, 184]],
+    ["lines-dark-green-plain", [31, 122, 56], [132, 217, 147]],
   ];
-  const EVERY = 4500; // ms between two themes
+  const STAY = 5500; // ms a theme stays on the computer
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let moving = !calm.matches;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const near = (from, to, dt, pace) => from + (to - from) * (1 - Math.exp(-pace * dt)); // the same pace at any number of frames
 
-  const hero = document.getElementById("hero"), canvas = hero.querySelector("canvas"), g = canvas.getContext("2d");
-  const phone = hero.querySelector(".phone"), screens = [...hero.querySelectorAll(".screens")];
-  const looks = document.getElementById("looks"), ring = looks.querySelector(".strip"), cards = [...ring.children];
-  const seen = new Map([[hero, true], [ring, false]]);
+  const hero = $("#hero"), ring = $(".strip"), cards = [...ring.children], computer = $("#computer"), desk = $(".desk .screens");
+  const seen = new Map([[hero, true], [desk, false]]);
 
-  /* ---- the theme at the top: the new one spreads as a circle from the phone, over the computer too ---- */
-  let at = 0, since = 0, busy = false;
-  const pictures = screens.map(s => [s.querySelector("img")]);
-  const file = (i, computer) => `img/${computer ? "computer-" : ""}look-${LOOKS[i][0]}.webp`;
-
-  async function next() {
-    busy = true;
-    const to = (at + 1) % LOOKS.length;
-    const fresh = screens.map((s, k) => {
-      if (!pictures[k][to]) {
-        const img = new Image(); img.src = file(to, k === 0); img.alt = "";
-        pictures[k][to] = img;
-      }
-      return pictures[k][to];
-    });
-    try { await Promise.all(fresh.map(i => i.decode())); } catch { busy = false; since = 0; return; } // no connection: keep what is there
-    const p = phone.getBoundingClientRect(), cx = p.left + p.width / 2, cy = p.top + p.height / 2;
-    const grow = screens.map((s, k) => {
-      const r = s.getBoundingClientRect(), k1 = r.width / s.offsetWidth, x = (cx - r.left) / k1, y = (cy - r.top) / k1; // the stage is scaled
-      const far = Math.hypot(Math.max(x, s.offsetWidth - x), Math.max(y, s.offsetHeight - y));
-      s.append(fresh[k]);
-      return fresh[k].animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }],
-        { duration: k ? 700 : 1200, easing: "cubic-bezier(.3,0,.2,1)", fill: "backwards" }).finished;
-    });
-    hero.style.setProperty("--glow", LOOKS[to][1]); hero.style.setProperty("--accent", `rgb(${LOOKS[to][2]})`);
-    const h = hero.getBoundingClientRect();
-    for (const f of petals) f.wait = Math.hypot(f.x - (cx - h.left), f.y - (cy - h.top)) * 1.1; // the colour travels outwards
-    colour = LOOKS[to][2];
-    await Promise.all(grow);
-    screens.forEach((s, k) => {
-      for (const img of [...s.children]) if (img !== fresh[k]) { fresh[k].alt = img.alt || fresh[k].alt; img.remove(); }
-    });
-    at = to; since = 0; busy = false;
-  }
-
-  /* ---- petals of the Lifora sign ---- */
-  const petal = new Path2D("M0 5C-3.4 2-3-2 0-5C3-2 3.4 2 0 5Z");
-  let petals = [], colour = LOOKS[0][2], wide = 0, high = 0, mouse = null;
-
-  function size() {
-    const w = hero.clientWidth, h = hero.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (w !== wide || !petals.length) {
-      petals = Array.from({ length: Math.min(56, Math.round(w * h / 17000)) }, () => {
-        const near = Math.random() ** 2.4;
-        return { x: Math.random() * w, y: Math.random() * h, near, scale: .7 + near * 2.6, turn: Math.random() * 6.3,
-          spin: (Math.random() - .5) * .7, up: 7 + near * 20, sway: Math.random() * 6.3, vx: 0, vy: 0, wait: 0, c: [...colour] };
-      });
+  /* ---- one picture runs into the next, with a soft edge that grows from a point ---- */
+  async function melt(box, img, x, y, ms) {
+    try { await img.decode(); } catch { return false; } // no connection: keep what is there
+    box.append(img);
+    if (!calm.matches) {
+      const soft = r => `radial-gradient(circle farthest-corner at ${x} ${y}, #000 calc(${r} - 30%), transparent ${r})`;
+      img.style.maskImage = img.style.webkitMaskImage = soft("var(--r)");
+      await img.animate([{ "--r": "0%", opacity: 0 }, { opacity: 1, offset: .35 }, { "--r": "130%", opacity: 1 }], { duration: ms, easing: "cubic-bezier(.45,0,.25,1)" }).finished;
+      img.style.maskImage = img.style.webkitMaskImage = "";
     }
-    wide = w; high = h;
-    draw(0);
+    if (img.parentNode === box) while (box.firstElementChild !== img) box.firstElementChild.remove();
+    return true;
   }
 
+  /* ---- the computer goes through the themes ---- */
+  const first = desk.firstElementChild, windows = [first];
+  let theme = 0, since = 0, busy = false;
+  async function nextTheme() {
+    busy = true;
+    const to = (theme + 1) % LOOKS.length;
+    if (!windows[to]) { const i = windows[to] = new Image(1600, 1000); i.src = `img/computer-look-${LOOKS[to][0]}.webp`; i.alt = first.alt; }
+    const done = melt(desk, windows[to], "20%", "30%", 2600);
+    theme = to; await done;
+    since = 0; busy = false;
+  }
+
+  /* ---- the light behind the page and the petals take the colour of the part in the middle of the screen ---- */
+  const parts = $$("[data-light]"), blobs = $$(".aura i"), petal = new Path2D("M0 5C-3.4 2-3-2 0-5C3-2 3.4 2 0 5Z");
+  const canvas = $(".petals"), g = canvas.getContext("2d");
+  let light = [...LOOKS[0][1]], ink = [...LOOKS[0][2]], front = 0, goalLight = light, goalInk = ink;
+  function choose() {
+    const mid = innerHeight * .55, part = parts.find(p => { const r = p.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+    const look = !part ? (parts[0].getBoundingClientRect().top > mid ? front : -1) : part.dataset.light === "theme" ? theme : -1;
+    if (look >= 0) { goalLight = LOOKS[look][1]; goalInk = LOOKS[look][2]; }
+    else {
+      const hex = (part || parts.at(-1)).dataset.light;
+      goalLight = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); goalInk = goalLight.map(v => Math.round(v + (255 - v) * .5));
+    }
+  }
+  let painted = "";
+  function shine(dt, now) {
+    let left = 0;
+    for (let i = 0; i < 3; i++) { light[i] = near(light[i], goalLight[i], dt, 1.7); ink[i] = near(ink[i], goalInk[i], dt, 1.7); left += Math.abs(light[i] - goalLight[i]); }
+    const paint = `rgb(${light.map(Math.round)})`;
+    if (paint !== painted) for (const b of blobs) b.style.setProperty("--c", paint);
+    painted = paint;
+    const big = Math.max(innerWidth, innerHeight) * 1.2 / 320, s = scrollY / innerHeight, t = now / 9000;
+    blobs[0].style.transform = `translate(${Math.sin(s * .8 + t) * 24 + 8}vw,${30 + Math.cos(s * .6 + t) * 14}vh) scale(${big})`;
+    blobs[1].style.transform = `translate(${Math.cos(s * .5 + t * .8) * -38}vw,${-26 + Math.sin(s * .7) * 18}vh) scale(${big * .7})`;
+    return left > 2;
+  }
+
+  let petals = [], wide = 0, high = 0, lastY = scrollY, mouse = null;
+  function size() {
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
+    if (w === wide && h === high) return;
+    canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (Math.abs(w - wide) > 40 || !petals.length) petals = Array.from({ length: Math.min(34, Math.round(w * h / 34000) + 7) }, () => {
+      const close = Math.random() ** 2;
+      return { x: Math.random() * w, y: Math.random() * h, close, scale: .8 + close * 2.6, turn: Math.random() * 6.3, spin: (Math.random() - .5) * .5, up: 5 + close * 14, sway: Math.random() * 6.3, vx: 0, vy: 0 };
+    });
+    wide = w; high = h; draw(0);
+  }
   function draw(dt) {
+    const by = scrollY - lastY; lastY = scrollY;
     g.clearRect(0, 0, wide, high);
-    const below = hero.querySelector(".stage").offsetTop; // the words are above this, in the middle
+    const paint = `rgb(${ink.map(Math.round)})`;
     for (const f of petals) {
-      f.sway += dt * .6; f.turn += f.spin * dt;
+      f.sway += dt * .5; f.turn += f.spin * dt + by * .0006 * (1 + f.close);
       if (mouse) {
         const dx = f.x - mouse.x, dy = f.y - mouse.y, d = Math.hypot(dx, dy) || 1;
-        if (d < 130) { const push = (130 - d) * 2.2 * dt; f.vx += dx / d * push; f.vy += dy / d * push; }
+        if (d < 150) { const push = (150 - d) * 1.8 * dt; f.vx += dx / d * push; f.vy += dy / d * push; }
       }
-      f.vx *= 1 - Math.min(1, dt * 1.6); f.vy *= 1 - Math.min(1, dt * 1.6);
-      f.x += (Math.sin(f.sway) * 7 + f.vx) * dt; f.y += (f.vy - f.up) * dt;
-      if (f.y < -20) { f.y = high + 20; f.x = Math.random() * wide; }
-      if (f.x < -20) f.x = wide + 20; else if (f.x > wide + 20) f.x = -20;
-      if (f.wait > 0) f.wait -= dt * 1000;
-      else for (let i = 0; i < 3; i++) f.c[i] += (colour[i] - f.c[i]) * Math.min(1, dt * 5);
-      const edge = Math.min(1, Math.max(0, f.y / 110), Math.max(0, (high - f.y) / 50));
-      const words = f.y > below ? 1 : Math.min(1, .3 + Math.max(0, Math.abs(f.x / wide - .5) - .26) * 5);
-      g.save(); g.translate(f.x, f.y); g.rotate(f.turn); g.scale(f.scale, f.scale);
-      g.globalAlpha = (.6 + f.near * .4) * edge * words;
-      const ink = `rgb(${f.c.map(Math.round)})`;
-      if (f.near > .3) { g.strokeStyle = ink; g.lineWidth = 1.5 / f.scale; g.stroke(petal); } else { g.fillStyle = ink; g.fill(petal); }
+      const slow = Math.exp(-1.4 * dt); f.vx *= slow; f.vy *= slow;
+      f.x += (Math.sin(f.sway) * 8 + f.vx) * dt; f.y += (f.vy - f.up) * dt - by * (.08 + f.close * .4); // near ones pass faster than far ones
+      const H = high + 60, W = wide + 60; f.y = ((f.y + 30) % H + H) % H - 30; f.x = ((f.x + 30) % W + W) % W - 30;
+      const edge = Math.min(1, (f.y + 30) / 120, (high + 30 - f.y) / 120);
+      g.save(); g.translate(f.x, f.y); g.rotate(f.turn); g.scale(f.scale, f.scale); g.globalAlpha = Math.max(0, edge) * (.24 + f.close * .26);
+      if (f.close > .3) { g.strokeStyle = paint; g.lineWidth = 1.4 / f.scale; g.stroke(petal); } else { g.fillStyle = paint; g.fill(petal); }
       g.restore();
     }
   }
-  hero.addEventListener("pointermove", e => {
-    if (e.pointerType === "touch") return;
-    const r = hero.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
-  });
-  hero.addEventListener("pointerleave", () => { mouse = null; });
+  addEventListener("pointermove", e => { mouse = e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY }; }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => { mouse = null; });
 
   /* ---- the circle of themes: turns by itself, or with a finger, the mouse or the arrow keys ---- */
-  const STEP = Math.PI * 2 / cards.length, SPEED = .2; // radians a second
-  let angle = 0, push = 0, held = null, goal = null, front = -1;
+  const STEP = Math.PI * 2 / cards.length, SPEED = .17; // radians a second
+  let angle = 0, push = 0, pace = moving ? SPEED : 0, held = null, goal = null;
   ring.classList.add("ring");
   ring.setAttribute("aria-label", ring.getAttribute("aria-label") + ". The arrow keys turn them");
-
+  const lookOf = cards.map(c => LOOKS.findIndex(l => c.firstElementChild.getAttribute("src").includes(l[0])));
   function place() {
-    const w = cards[0].offsetWidth, far = Math.min(ring.clientWidth * .36, w * 1.95), eye = far * 3.2;
+    const w = cards[0].offsetWidth, far = Math.min(ring.clientWidth * .4, w * 2.1), eye = far * 3.2;
     let best = 0;
     cards.forEach((card, i) => {
       const a = angle + i * STEP, deep = 1 - Math.cos(a), k = eye / (eye + far * deep);
-      card.style.transform = `translate3d(${Math.sin(a) * far * k - w / 2}px,${-deep * 22}px,0) scale(${k})`;
+      card.style.transform = `translate3d(${Math.sin(a) * far * k - w / 2}px,${-deep * 18}px,0) scale(${k})`;
       card.style.zIndex = Math.round(100 - deep * 50);
-      card.firstElementChild.style.opacity = 1 - deep * .36;
+      card.firstElementChild.style.opacity = 1 - deep * .38;
       if (Math.cos(a) > Math.cos(angle + best * STEP)) best = i;
     });
-    if (best !== front) {
-      front = best;
-      const src = cards[best].firstElementChild.getAttribute("src");
-      looks.style.setProperty("--glow", LOOKS.find(l => src.includes(l[0]))[1]);
-    }
+    if (lookOf[best] !== front || !place.done) { place.done = true; front = lookOf[best]; document.documentElement.style.setProperty("--accent", `rgb(${LOOKS[front][2]})`); }
   }
   function turn(dt) {
+    pace = near(pace, moving && !held && goal === null ? SPEED : 0, dt, 1.6); if (pace < .003 && !(moving && !held && goal === null)) pace = 0; // starts and stops softly
     if (held) return;
-    if (goal !== null) {
-      angle += (goal - angle) * Math.min(1, dt * 7);
-      if (Math.abs(goal - angle) < .002) { angle = goal; goal = null; }
-    } else {
-      push *= 1 - Math.min(1, dt * 2.2);
-      if (Math.abs(push) < .01) push = 0;
-      angle += (push - (moving ? SPEED : 0)) * dt;
-    }
+    if (goal !== null) { angle = near(angle, goal, dt, 5); if (Math.abs(goal - angle) < .002) { angle = goal; goal = null; } }
+    push *= Math.exp(-1.9 * dt); if (Math.abs(push) < .005) push = 0;
+    angle += (push - pace) * dt;
     place();
   }
   ring.addEventListener("pointerdown", e => {
     if (e.button) return;
-    held = { x: e.clientX, t: e.timeStamp }; goal = null; push = 0;
-    ring.setPointerCapture(e.pointerId); ring.classList.add("held");
+    held = { x: e.clientX, t: e.timeStamp }; goal = null; push = 0; pace = 0;
+    ring.setPointerCapture(e.pointerId); ring.classList.add("held"); wake();
   });
   ring.addEventListener("pointermove", e => {
     if (!held) return;
@@ -155,105 +148,92 @@
   ring.addEventListener("keydown", e => {
     const by = { ArrowRight: -1, ArrowLeft: 1 }[e.key];
     if (!by) return;
-    e.preventDefault(); push = 0;
+    e.preventDefault(); push = 0; pace = 0;
     goal = (Math.round((goal ?? angle) / STEP) + by) * STEP;
     if (calm.matches) { angle = goal; goal = null; place(); } else wake();
   });
 
-  /* ---- scenes: how far each one has been scrolled, for the style sheet (--p) ---- */
-  const scenes = [...document.querySelectorAll(".stage, .scene, .grow")].map(el => ({ el, part: el.querySelector(".trio") || el, now: -1 }));
-  function scroll(dt) { // true while something is still on its way
-    let more = false;
-    for (const s of scenes) {
-      const r = s.el.getBoundingClientRect(), h = innerHeight;
-      let to = 1;
-      if (calm.matches) to = 1;
-      else if (r.bottom < -h || r.top > h * 2) continue;
-      else if (s.el.classList.contains("stage")) to = scrollY / (h * .45);
-      else if (r.height > h * 1.5 && getComputedStyle(s.el.firstElementChild).position === "sticky") to = -r.top / (r.height - h) / .85;
-      else { const q = s.part.getBoundingClientRect(); to = (h - q.top) / Math.min(h * .95, q.height + h * .25) - .15; }
-      to = Math.max(0, Math.min(1, to));
-      if (s.now < 0 || calm.matches) s.now = to; else s.now += (to - s.now) * (glide && matchMedia("(pointer: fine)").matches ? 1 : Math.min(1, dt * 16)); // with a finger a little behind
-      if (Math.abs(to - s.now) < .001) s.now = to; else more = true;
-      if (s.set !== s.now) s.el.style.setProperty("--p", s.set = +s.now.toFixed(4));
+  /* ---- each part moves with the page: --p and --i in the style sheet ---- */
+  // where a part lies is measured without its own movement, so it never pulls at itself
+  const flows = $$(".flow").map(el => ({ el, top: 0, tall: 0, p: -1, i: -1 }));
+  function measure() {
+    for (const f of flows) { let y = 0, n = f.el; f.tall = n.offsetHeight; while (n) { y += n.offsetTop; n = n.offsetParent; } f.top = y; }
+    stir();
+  }
+  const button = $(".hero .button");
+  function flow(dt) {
+    const h = innerHeight; let more = false;
+    document.documentElement.classList.toggle("at-start", button.getBoundingClientRect().bottom > 60);
+    for (const f of flows) {
+      const top = f.top - scrollY;
+      let p = Math.max(0, Math.min(1, (h - top) / (h + f.tall))), i = Math.max(0, Math.min(1, (h - top) / (h * .32)));
+      i = i * i * (3 - 2 * i);
+      if (calm.matches) { p = .5; i = 1; }
+      f.p = f.p < 0 || calm.matches ? p : near(f.p, p, dt, 9); f.i = f.i < 0 || calm.matches ? i : near(f.i, i, dt, 9); // a little behind, like something that floats
+      if (Math.abs(p - f.p) > .0005 || Math.abs(i - f.i) > .002) more = true; else { f.p = p; f.i = i; }
+      const set = f.p.toFixed(4) + f.i.toFixed(3);
+      if (set !== f.set) { f.set = set; f.el.style.setProperty("--p", f.p.toFixed(4)); f.el.style.setProperty("--i", f.i.toFixed(3)); }
     }
     return more;
   }
-  /* ---- smooth scrolling: the wheel and the links in the menu glide (lenis.js); a finger glides by itself ---- */
+
+  /* ---- smooth scrolling: the wheel and the links glide (lenis.js); a finger glides by itself ---- */
   let glide = null;
   function smooth() {
     if (glide) { glide.destroy(); glide = null; }
-    if (window.Lenis && !calm.matches) glide = new Lenis({ autoRaf: true, lerp: .085, wheelMultiplier: 1 });
+    if (window.Lenis && !calm.matches) glide = new Lenis({ autoRaf: true, lerp: .07 });
   }
   smooth();
   document.addEventListener("click", e => {
     const link = e.target.closest('a[href^="#"]'), to = link && document.getElementById(link.hash.slice(1));
     if (!to || !glide || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     e.preventDefault();
-    const y = to.getBoundingClientRect().top + scrollY - (to.id === "features" ? 0 : 56), far = Math.abs(y - scrollY) / innerHeight; // 56: the bar at the top
-    glide.scrollTo(y, { duration: Math.min(2, .9 + far * .08), easing: t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2 });
+    const y = to.getBoundingClientRect().top + scrollY, far = Math.abs(y - scrollY) / innerHeight;
+    glide.scrollTo(y, { duration: Math.min(2.4, 1.1 + far * .1), easing: t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2 });
     history.pushState(null, "", link.hash);
     to.tabIndex = -1; to.focus({ preventScroll: true }); // the keyboard goes on from there
   });
-  let scrolled = true;
-  const stir = () => { scrolled = true; wake(); };
-  addEventListener("scroll", stir, { passive: true }); addEventListener("resize", stir);
-  document.documentElement.classList.add("moves");
 
-  /* ---- look inside: the phone shows the page whose name was pressed ---- */
-  const inside = document.querySelector(".viewer .screens"), names = [...document.querySelectorAll(".picks details")];
+  /* ---- the things you forget: the phone shows the page whose name was pressed ---- */
+  const inside = $(".more .screens"), names = $$(".picks details");
   let latest = 0;
-  for (const d of names) {
-    d.addEventListener("toggle", async () => {
-      if (!d.open) return;
-      const turn = ++latest, img = new Image(620, 1325), src = `img/${d.dataset.img}.webp`;
-      if (inside.lastElementChild.getAttribute("src") === src) return;
-      for (const o of names) if (o !== d) o.open = false; // older browsers do not close the others themselves
-      img.src = src; img.alt = `${d.firstElementChild.textContent} on a phone`;
-      try { await img.decode(); } catch { return; }
-      if (turn !== latest) return;
-      inside.append(img);
-      if (!calm.matches) await img.animate([{ opacity: 0, transform: "scale(1.06)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(.16,1,.3,1)" }).finished;
-      while (inside.firstElementChild !== img && inside.contains(img)) inside.firstElementChild.remove();
-    });
-  }
+  for (const d of names) d.addEventListener("toggle", async () => {
+    if (!d.open) return;
+    const now = ++latest, img = new Image(620, 1325);
+    for (const o of names) if (o !== d) o.open = false; // older browsers do not close the others themselves
+    if (inside.lastElementChild.getAttribute("src") === `img/${d.dataset.img}.webp`) return;
+    img.src = `img/${d.dataset.img}.webp`; img.alt = `${d.firstElementChild.textContent} on a phone`;
+    await img.decode().catch(() => {});
+    if (now === latest) melt(inside, img, "50%", "100%", 1300);
+  });
 
-  /* ---- one clock for everything; it rests when nothing moves or nothing is in sight ---- */
-  let last = 0, running = false;
+  /* ---- one clock for everything; it rests when nothing moves ---- */
+  let last = 0, running = false, scrolled = true;
   function wake() { if (!running) { running = true; last = 0; requestAnimationFrame(tick); } }
+  function stir() { scrolled = true; wake(); }
   function tick(now) {
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
-    const top = moving && seen.get(hero), round = seen.get(ring) && (moving || push || goal !== null || held);
-    if (top) { draw(dt); since += dt * 1000; if (since > EVERY && !busy) next(); }
+    const round = seen.get(hero) && (moving || push || pace > .001 || goal !== null || held);
     if (round) turn(dt);
-    if (scrolled) scrolled = scroll(dt);
-    if (top || round || scrolled) requestAnimationFrame(tick); else running = false;
+    if (moving && seen.get(desk)) { since += dt * 1000; if (since > STAY && !busy) nextTheme(); }
+    choose();
+    const shining = shine(dt, moving ? now : 0);
+    if (moving || scrolled) draw(moving ? dt : 0);
+    if (scrolled) scrolled = flow(dt);
+    if (moving || round || scrolled || shining) requestAnimationFrame(tick); else running = false;
   }
   const watch = new IntersectionObserver(list => { for (const e of list) seen.set(e.target, e.isIntersecting); wake(); });
-  watch.observe(hero); watch.observe(ring);
+  watch.observe(hero); watch.observe(desk);
+  addEventListener("scroll", stir, { passive: true });
 
-  /* ---- pictures rise the first time they come into sight ---- */
-  const rise = new IntersectionObserver(list => {
-    let nth = 0;
-    for (const { target: el, isIntersecting: there } of list) {
-      if (!there) continue;
-      rise.unobserve(el); el.classList.remove("wait");
-      if (!calm.matches) el.animate([{ opacity: 0, scale: .92, translate: "0 90px" }, { opacity: 1, scale: 1, translate: "0 0" }],
-        { duration: 1100, delay: nth++ * 120, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
-    }
-  }, { rootMargin: "0px 0px -8% 0px" });
-  for (const el of document.querySelectorAll(".tile, .viewer, .data dl div")) {
-    if (!calm.matches && el.getBoundingClientRect().top > innerHeight) el.classList.add("wait");
-    rise.observe(el);
-  }
-
-  const buttons = [...document.querySelectorAll(".pause")];
-  const ICON = on => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${on ? "M3 2h3.5v12H3zM9.500 2H13v12H9.500z" : "M3.500 1.500v13L14 8z"}"/></svg>`;
-  const say = () => buttons.forEach(b => { b.hidden = false; b.innerHTML = ICON(moving); b.setAttribute("aria-label", b.title = moving ? "Pause movement" : "Play movement"); });
+  const buttons = $$(".pause");
+  const icon = on => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${on ? "M3 2h3.5v12H3zM9.5 2H13v12H9.5z" : "M3.5 1.5v13L14 8z"}"/></svg>`;
+  const say = () => buttons.forEach(b => { b.hidden = false; b.innerHTML = icon(moving); b.setAttribute("aria-label", b.title = moving ? "Pause movement" : "Play movement"); });
   buttons.forEach(b => b.addEventListener("click", () => { moving = !moving; say(); wake(); }));
   calm.addEventListener("change", () => { moving = !calm.matches; smooth(); say(); stir(); });
 
-  new ResizeObserver(size).observe(hero);
+  new ResizeObserver(size).observe(canvas);
   new ResizeObserver(place).observe(ring);
-  say(); size(); place();
+  new ResizeObserver(measure).observe(document.body);
+  say(); size(); place(); measure();
 })();
