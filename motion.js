@@ -61,7 +61,7 @@
     const w = hero.clientWidth, h = hero.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (w !== wide || !petals.length) {
-      petals = Array.from({ length: Math.min(130, Math.round(w * h / 7000)) }, () => {
+      petals = Array.from({ length: Math.min(56, Math.round(w * h / 17000)) }, () => {
         const near = Math.random() ** 2.4;
         return { x: Math.random() * w, y: Math.random() * h, near, scale: .7 + near * 2.6, turn: Math.random() * 6.3,
           spin: (Math.random() - .5) * .7, up: 7 + near * 20, sway: Math.random() * 6.3, vx: 0, vy: 0, wait: 0, c: [...colour] };
@@ -161,7 +161,7 @@
   });
 
   /* ---- scenes: how far each one has been scrolled, for the style sheet (--p) ---- */
-  const scenes = [...document.querySelectorAll(".stage, .feature, .grow")].map(el => ({ el, part: el.querySelector(".pair") || el, now: -1 }));
+  const scenes = [...document.querySelectorAll(".stage, .scene, .grow")].map(el => ({ el, part: el.querySelector(".trio") || el, now: -1 }));
   function scroll(dt) { // true while something is still on its way
     let more = false;
     for (const s of scenes) {
@@ -173,45 +173,32 @@
       else if (r.height > h * 1.5 && getComputedStyle(s.el.firstElementChild).position === "sticky") to = -r.top / (r.height - h) / .85;
       else { const q = s.part.getBoundingClientRect(); to = (h - q.top) / Math.min(h * .95, q.height + h * .25) - .15; }
       to = Math.max(0, Math.min(1, to));
-      if (s.now < 0 || calm.matches) s.now = to; else s.now += (to - s.now) * Math.min(1, dt * 12); // a little behind the finger, so a mouse wheel looks smooth too
+      if (s.now < 0 || calm.matches) s.now = to; else s.now += (to - s.now) * (glide && matchMedia("(pointer: fine)").matches ? 1 : Math.min(1, dt * 16)); // with a finger a little behind
       if (Math.abs(to - s.now) < .001) s.now = to; else more = true;
       if (s.set !== s.now) s.el.style.setProperty("--p", s.set = +s.now.toFixed(4));
     }
     return more;
   }
+  /* ---- smooth scrolling: the wheel and the links in the menu glide (lenis.js); a finger glides by itself ---- */
+  let glide = null;
+  function smooth() {
+    if (glide) { glide.destroy(); glide = null; }
+    if (window.Lenis && !calm.matches) glide = new Lenis({ autoRaf: true, lerp: .085, wheelMultiplier: 1 });
+  }
+  smooth();
+  document.addEventListener("click", e => {
+    const link = e.target.closest('a[href^="#"]'), to = link && document.getElementById(link.hash.slice(1));
+    if (!to || !glide || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    const y = to.getBoundingClientRect().top + scrollY - (to.id === "features" ? 0 : 56), far = Math.abs(y - scrollY) / innerHeight; // 56: the bar at the top
+    glide.scrollTo(y, { duration: Math.min(2, .9 + far * .08), easing: t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2 });
+    history.pushState(null, "", link.hash);
+    to.tabIndex = -1; to.focus({ preventScroll: true }); // the keyboard goes on from there
+  });
   let scrolled = true;
   const stir = () => { scrolled = true; wake(); };
   addEventListener("scroll", stir, { passive: true }); addEventListener("resize", stir);
   document.documentElement.classList.add("moves");
-
-  /* ---- the highlights: a card moves on by itself, the dots show how long it stays ---- */
-  const STAY = 6000;
-  const row = document.querySelector(".cards"), list = [...row.children], player = document.querySelector(".player"), play = player.querySelector(".play");
-  let card = 0, shown = 0, bar = 0;
-  const dots = list.map((li, i) => {
-    const b = document.createElement("button"); b.type = "button"; b.append(document.createElement("i"));
-    b.setAttribute("aria-label", `Highlight ${i + 1} of ${list.length}`); b.addEventListener("click", () => go(i));
-    player.querySelector(".dots").append(b); return b;
-  });
-  player.hidden = false;
-  const go = i => row.scrollTo({ left: list[i].offsetLeft - (row.clientWidth - list[i].offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
-  function mark(i) {
-    card = i; shown = 0;
-    list.forEach((li, k) => li.classList.toggle("on", k === i));
-    dots.forEach((d, k) => { d.classList.toggle("on", k === i); d.setAttribute("aria-current", k === i); d.firstChild.style.setProperty("--t", 0); });
-  }
-  row.addEventListener("scroll", () => {
-    const mid = row.scrollLeft + row.clientWidth / 2;
-    let best = 0; list.forEach((li, i) => { if (Math.abs(li.offsetLeft + li.offsetWidth / 2 - mid) < Math.abs(list[best].offsetLeft + list[best].offsetWidth / 2 - mid)) best = i; });
-    if (best !== card) mark(best);
-  }, { passive: true });
-  row.addEventListener("pointerdown", () => { shown = 0; });
-  function stay(dt) {
-    shown += dt * 1000;
-    dots[card].firstChild.style.setProperty("--t", Math.min(1, shown / STAY).toFixed(3));
-    if (shown > STAY && performance.now() - bar > 1500) { bar = performance.now(); go((card + 1) % list.length); }
-  }
-  seen.set(row, false); mark(0);
 
   /* ---- look inside: the phone shows the page whose name was pressed ---- */
   const inside = document.querySelector(".viewer .screens"), names = [...document.querySelectorAll(".picks details")];
@@ -239,13 +226,11 @@
     const top = moving && seen.get(hero), round = seen.get(ring) && (moving || push || goal !== null || held);
     if (top) { draw(dt); since += dt * 1000; if (since > EVERY && !busy) next(); }
     if (round) turn(dt);
-    const cards = moving && seen.get(row);
-    if (cards) stay(dt);
     if (scrolled) scrolled = scroll(dt);
-    if (top || round || cards || scrolled) requestAnimationFrame(tick); else running = false;
+    if (top || round || scrolled) requestAnimationFrame(tick); else running = false;
   }
   const watch = new IntersectionObserver(list => { for (const e of list) seen.set(e.target, e.isIntersecting); wake(); });
-  watch.observe(hero); watch.observe(ring); watch.observe(row);
+  watch.observe(hero); watch.observe(ring);
 
   /* ---- pictures rise the first time they come into sight ---- */
   const rise = new IntersectionObserver(list => {
@@ -257,16 +242,16 @@
         { duration: 1100, delay: nth++ * 120, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
     }
   }, { rootMargin: "0px 0px -8% 0px" });
-  for (const el of document.querySelectorAll(".windows .window, .single, .data dl div")) {
+  for (const el of document.querySelectorAll(".tile, .viewer, .data dl div")) {
     if (!calm.matches && el.getBoundingClientRect().top > innerHeight) el.classList.add("wait");
     rise.observe(el);
   }
 
   const buttons = [...document.querySelectorAll(".pause")];
   const ICON = on => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${on ? "M3 2h3.5v12H3zM9.500 2H13v12H9.500z" : "M3.500 1.500v13L14 8z"}"/></svg>`;
-  const say = () => { play.innerHTML = ICON(moving); play.setAttribute("aria-label", moving ? "Pause movement" : "Play movement"); buttons.forEach(b => { b.hidden = false; b.textContent = moving ? "Pause movement" : "Play movement"; }); };
-  [...buttons, play].forEach(b => b.addEventListener("click", () => { moving = !moving; say(); wake(); }));
-  calm.addEventListener("change", () => { moving = !calm.matches; say(); stir(); });
+  const say = () => buttons.forEach(b => { b.hidden = false; b.innerHTML = ICON(moving); b.setAttribute("aria-label", b.title = moving ? "Pause movement" : "Play movement"); });
+  buttons.forEach(b => b.addEventListener("click", () => { moving = !moving; say(); wake(); }));
+  calm.addEventListener("change", () => { moving = !calm.matches; smooth(); say(); stir(); });
 
   new ResizeObserver(size).observe(hero);
   new ResizeObserver(place).observe(ring);

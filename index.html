@@ -14,184 +14,60 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script src="lenis.js" defer></script>
 <script src="motion.js" defer></script>
 </head>
 <body>
 <header><div class="wrap">
 <a class="brand" href="./"><img src="icon.svg" alt="" width="36" height="36">Lifora</a>
-<nav><a class="wide" href="#highlights">Highlights</a><a class="wide" href="#features">Features</a><a class="wide" href="#google">Privacy</a><a class="wide" href="#questions">Questions</a><a class="button light" href="#download">Download</a></nav>
+<nav><a class="wide" href="#features">Features</a><a class="wide" href="#looks">Themes</a><a class="wide" href="#computer">Computer</a><a class="wide" href="#google">Privacy</a><a class="button light" href="#download">Download</a></nav>
 </div></header>
 <main>
 <div class="hero" id="hero"><canvas aria-hidden="true"></canvas><div class="wrap">
 <div>
 <h1>Your day, your money and your habits, in one calm app</h1>
-<p>Lifora keeps your tasks, calendar, bills, spending, habits and the things you own in one place, and reminds you in time.</p>
-<p class="act"><a class="button light" href="#download">Download Lifora</a><a class="button line" href="#highlights">See what it does</a></p>
-<p class="note">For Android, iPhone, Windows, Mac and Linux. No account and no ads.</p>
+<p>On Android, iPhone, Windows, Mac and Linux. No account and no ads.</p>
+<p class="act"><a class="button light" href="#download">Download Lifora</a><a class="button line" href="#features">See what it does</a></p>
 </div>
 <div class="stage">
 <div class="window screens"><img src="img/computer-look-lines-dark-blue-gradient.webp" width="1600" height="1000" alt="Lifora's Home page on a computer"></div>
 <div class="phone"><div class="screens"><img src="img/look-lines-dark-blue-gradient.webp" width="420" height="898" alt="Home on a phone, in the same theme"></div></div>
-<button class="pause" type="button" hidden>Pause movement</button>
+<button class="pause" type="button" hidden></button>
 </div>
 </div></div>
 
-<section class="highlights" id="highlights"><div class="wrap"><h2>The highlights</h2></div>
-<ul class="cards" tabindex="0" aria-label="The highlights of Lifora">
-<li style="--glow:#2b4a9e"><h3>Write "Pay rent 15k on 5th every month" and the bill is ready to save.</h3><div class="trio"><div class="phone"><img loading="lazy" src="img/tasks.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/look-lines-dark-blue-gradient.webp" width="420" height="898" alt=""></div><div class="phone"><img loading="lazy" src="img/calendar-3-days.webp" width="620" height="1325" alt=""></div></div></li>
-<li style="--glow:#1f6b32"><h3>See where your money goes. Lifora never connects to your bank.</h3><div class="trio"><div class="phone"><img loading="lazy" src="img/expenses.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/money.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/budgets.webp" width="620" height="1325" alt=""></div></div></li>
-<li style="--glow:#94480f"><h3>Habits, assets and a focus timer that stays in sight.</h3><div class="trio"><div class="phone"><img loading="lazy" src="img/habits.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/timer-away.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/asset.webp" width="620" height="1325" alt=""></div></div></li>
-<li style="--glow:#5b3bab"><h3>Phone and computer keep each other up to date, with your own Google Drive.</h3><div class="both"><img class="window" loading="lazy" src="img/computer-look-glass-light-purple-gradient.webp" width="1600" height="1000" alt=""><div class="phone"><img loading="lazy" src="img/look-glass-light-purple-gradient.webp" width="420" height="898" alt=""></div></div></li>
-<li style="--glow:#9a2461"><h3>Everything is on your device and opens without a connection. No Lifora account, no ads, no tracking.</h3><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11C8.5 9.5 8.5 4.5 12 3c3.5 1.5 3.5 6.5 0 8ZM13 12c1.5-3.5 6.5-3.5 8 0-1.5 3.5-6.5 3.5-8 0ZM12 13c3.5 1.5 3.5 6.5 0 8-3.5-1.5-3.5-6.5 0-8ZM11 12c-1.5 3.5-6.5 3.5-8 0 1.5-3.5 6.5-3.5 8 0Z"/></svg></li>
-</ul>
-<div class="player" hidden><div class="dots"></div><button class="play" type="button"></button></div>
-</section>
+<div id="features">
+<section class="scene"><div class="pin">
+<div class="wrap"><h2>Plan your day</h2><p>Tasks, a calendar and reminders in time. Write <b>"Pay rent 15k on 5th every month"</b> and the bill is ready to save.</p></div>
+<div class="trio"><div class="phone"><img loading="lazy" src="img/tasks.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/look-lines-dark-blue-gradient.webp" width="420" height="898" alt="Home, with the tasks of today"></div><div class="phone"><img loading="lazy" src="img/calendar-3-days.webp" width="620" height="1325" alt=""></div></div>
+</div></section>
+<section class="scene"><div class="pin">
+<div class="wrap"><h2>Know where your money goes</h2><p>Bills, budgets, accounts and savings, in any currency. You enter your own numbers. <b>Lifora never connects to your bank.</b></p></div>
+<div class="trio"><div class="phone"><img loading="lazy" src="img/expenses.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/money.webp" width="620" height="1325" alt="The Money page"></div><div class="phone"><img loading="lazy" src="img/budgets.webp" width="620" height="1325" alt=""></div></div>
+</div></section>
+<section class="scene"><div class="pin">
+<div class="wrap"><h2>Build habits, stay focused</h2><p>Streaks and a map of every year. <b>The focus timer stays in sight</b> while you use other apps.</p></div>
+<div class="trio"><div class="phone"><img loading="lazy" src="img/timer-away.webp" width="620" height="1325" alt=""></div><div class="phone"><img loading="lazy" src="img/habits.webp" width="620" height="1325" alt="The Habits page"></div><div class="phone"><img loading="lazy" src="img/look-glass-dark-teal-gradient.webp" width="420" height="898" alt=""></div></div>
+</div></section>
+</div>
 
 <section class="closer" id="closer"><div class="wrap"><h2>Look inside</h2>
 <div class="viewer">
 <div class="picks">
 <details name="inside" data-img="calendar-3-days" open><summary>Calendar</summary><p>By day, three days, week, month or year. Drag over an empty time to plan something there.</p></details>
-<details name="inside" data-img="tasks"><summary>Tasks</summary><p>With steps, repeats, templates and an inbox for later sorting.</p></details>
-<details name="inside" data-img="money"><summary>Money</summary><p>Bills, budgets, accounts and savings on one page, in any currency.</p></details>
-<details name="inside" data-img="habits"><summary>Habits</summary><p>Streaks, and a map of every year.</p></details>
-<details name="inside" data-img="timer-away"><summary>Focus timer</summary><p>Stays in sight over your other apps on Android and computers, and in the Dynamic Island on iPhone.</p></details>
-<details name="inside" data-img="asset"><summary>Assets</summary><p>Service for your bike, the AC or the water filter, by date or by kilometres.</p></details>
-<details name="inside" data-img="widgets"><summary>Widgets</summary><p>22 for your Android home screen. Add an expense or tick a task right there.</p></details>
+<details name="inside" data-img="google-calendar-on"><summary>Google Calendar</summary><p>If you like, your plans also appear in Google Calendar, in a calendar of their own. One button removes them again.</p></details>
+<details name="inside" data-img="asset"><summary>Assets</summary><p>Your bike, the AC, the water filter. Lifora remembers their service, by date or by kilometres, and what each has cost.</p></details>
+<details name="inside" data-img="renewals"><summary>Renewals</summary><p>Insurance, licence, passport and warranty, with a reminder in time.</p></details>
+<details name="inside" data-img="widgets"><summary>Widgets</summary><p>22 for your Android home screen. On iPhone, widgets show your day, and the buttons are in the Control Center (iOS 18).</p></details>
+<details name="inside" data-img="first-features"><summary>Your choice</summary><p>Pick what you need at the first start. Leave out Money or Habits, and change your mind at any time.</p></details>
 </div>
 <div class="phone"><div class="screens"><img loading="lazy" src="img/calendar-3-days.webp" width="620" height="1325" alt="Calendar on a phone"></div></div>
 </div>
 </div></section>
 
-<div id="features">
-<section class="feature"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>Start with only what you need</h2>
-<p>Lifora asks a few short questions at the first start and then shows only what you picked.</p>
-<ul>
-<li>Home, Calendar and Tasks are always there. Habits, goals, focus, assets, renewals and money are your choice</li>
-<li>Take only budgets and accounts, or leave Money out completely</li>
-<li>Pick your theme and colour, or look around with sample data first</li>
-<li>Change your mind at any time in Settings. Switching something off deletes nothing</li>
-</ul>
-</div>
-<div class="pair">
-<div class="phone"><img loading="lazy" src="img/first-features.webp" width="620" height="1325" alt="The first start: choose your features"></div>
-<div class="phone"><img loading="lazy" src="img/first-ready.webp" width="620" height="1325" alt="The last page of the first start, with everything that was picked"></div>
-</div>
-</div></div></section>
-<section class="feature centre"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>Plan your day</h2>
-<p>Home shows <b>what matters today</b>: what is due, what is late, and how full the week is.</p>
-<ul>
-<li>Tasks with steps, repeats, templates and an inbox for later sorting</li>
-<li>A calendar by day, three days, week, month or year. Drag over an empty time to plan something there</li>
-<li>Reminders in time, on the days before that you pick, and a short brief in the morning. You choose the quiet hours</li>
-<li>Undo after every delete, and forms that ask before they close, so nothing you typed gets lost</li>
-</ul>
-</div>
-<div class="pair">
-<div class="phone"><img loading="lazy" src="img/tasks.webp" width="620" height="1325" alt="The Tasks page"></div>
-<div class="phone"><img loading="lazy" src="img/calendar-3-days.webp" width="620" height="1325" alt="The calendar showing three days"></div>
-</div>
-</div></div></section>
-<section class="feature"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>In Google Calendar too</h2>
-<p>If you like, Lifora shows your plans in Google Calendar, beside everything else you have there.</p>
-<ul>
-<li>They go into a calendar of their own, named Lifora. Your other calendars are not touched</li>
-<li>You see the list before anything is sent. It works once Google Drive is connected</li>
-<li>One button removes everything again, and your tasks in Lifora stay</li>
-<li>Each task reminds you once, never twice</li>
-</ul>
-</div>
-<div class="pair">
-<div class="phone"><img loading="lazy" src="img/google-calendar-off.webp" width="620" height="1325" alt="Settings for Google Calendar, with the list of what will be added"></div>
-<div class="phone"><img loading="lazy" src="img/google-calendar-on.webp" width="620" height="1325" alt="Google Calendar switched on, with the button that removes everything"></div>
-</div>
-</div></div></section>
-<section class="feature centre"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>Know where your money goes</h2>
-<p>You enter your own numbers. <b>Lifora never connects to your bank.</b></p>
-<ul>
-<li>Bills, subscriptions and repeating expenses such as rent, EMI and school fees</li>
-<li>Budgets that warn you while there is still time, and savings goals</li>
-<li>Cash, bank accounts and net worth, in any currency</li>
-</ul>
-</div>
-<div class="pair">
-<div class="phone"><img loading="lazy" src="img/expenses.webp" width="620" height="1325" alt="The expenses of a month with a donut chart"></div>
-<div class="phone"><img loading="lazy" src="img/budgets.webp" width="620" height="1325" alt="The Budgets page"></div>
-</div>
-</div></div></section>
-<section class="feature"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>Build habits and stay focused</h2>
-<p>Small steps every day, and quiet time for the work that matters.</p>
-<ul>
-<li>Habits with streaks and a map of every year</li>
-<li>A focus timer: plain, Pomodoro or one that counts up, set to the minute</li>
-<li>The timer stays in sight over your other apps on Android and computers, and in the Dynamic Island on iPhone</li>
-<li>Goals that add up their own steps, and a guided review of your week</li>
-</ul>
-</div>
-<div class="pair">
-<div class="phone"><img loading="lazy" src="img/habits.webp" width="620" height="1325" alt="The Habits page with the map of a year"></div>
-<div class="phone"><img loading="lazy" src="img/timer-away.webp" width="620" height="1325" alt="The running focus timer above the Tasks page"></div>
-</div>
-</div></div></section>
-<section class="feature centre"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>Look after what you own</h2>
-<p>Your bike, the AC, the water filter: Lifora calls them Assets, and <b>remembers the jobs that come up once a year.</b></p>
-<ul>
-<li>Service for vehicles and appliances, by date or by kilometres</li>
-<li>Renewals for insurance, licence, passport and warranty</li>
-<li>What each thing has cost you so far</li>
-</ul>
-</div>
-<div class="pair">
-<div class="phone"><img loading="lazy" src="img/asset.webp" width="620" height="1325" alt="The service page of a bike"></div>
-<div class="phone"><img loading="lazy" src="img/renewals.webp" width="620" height="1325" alt="The Renewals page"></div>
-</div>
-</div></div></section>
-<section class="feature"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>Add from anywhere on your phone</h2>
-<p>Note an expense or a task without looking for Lifora first.</p>
-<ul>
-<li>22 home screen widgets for Android. Add an expense, tick a task or start the timer right there</li>
-<li>Buttons in Android's Quick Settings, the panel you pull down from the top, work from any app</li>
-<li>On iPhone, widgets show your day, and the buttons are in the Control Center (iOS 18)</li>
-</ul>
-</div>
-<div class="pair one">
-<div class="phone"><img loading="lazy" src="img/widgets.webp" width="620" height="1325" alt="Lifora widgets on an Android home screen"></div>
-</div>
-</div></div></section>
-<section class="feature centre"><div class="pin"><div class="wrap">
-<div class="text">
-<h2>Any colour you like</h2>
-<p>Pick a ready colour, or <b>make your own</b> on the colour wheel.</p>
-<ul>
-<li>Up to eight colours of your own</li>
-<li>Your colour fills the whole app, not only the buttons</li>
-<li>The same theme and colours on all your devices, carried by your own Google Drive</li>
-<li>You can switch that off and let each device look its own way</li>
-</ul>
-</div>
-<div class="pair">
-<div class="phone"><img loading="lazy" src="img/colours.webp" width="620" height="1325" alt="Ready and own colours in Settings"></div>
-<div class="phone"><img loading="lazy" src="img/colour-wheel.webp" width="620" height="1325" alt="The colour wheel"></div>
-</div>
-</div></div></section>
-</div>
-
 <section class="looks" id="looks"><div class="wrap">
 <h2>Make it yours</h2>
-<p><b>Three themes, Glass, Flat and Lines</b>, each dark, light or following your device. The background is one plain colour, or a gradient that runs softly into the next. Move the tiles into your own order. <b>Lock Lifora with fingerprint, face or PIN</b>, and hide the tasks and habits that are nobody else's business. Only you can open them again.</p>
+<p>Three themes, dark or light, in any colour you like. Lock Lifora with fingerprint, face or PIN, and hide what is nobody else's business.</p>
 </div>
 <div class="strip" tabindex="0" role="group" aria-label="Home in the three themes, in different colours">
 <div class="look"><img loading="lazy" src="img/look-glass-dark-teal-gradient.webp" width="420" height="898" alt="Glass, dark, in teal with a gradient"></div>
@@ -201,42 +77,30 @@
 <div class="look"><img loading="lazy" src="img/look-flat-dark-orange-plain.webp" width="420" height="898" alt="Flat, dark, in plain orange"></div>
 <div class="look"><img loading="lazy" src="img/look-lines-dark-blue-gradient.webp" width="420" height="898" alt="Lines, dark, in blue with a gradient"></div>
 </div>
-<div class="wrap"><button class="pause" type="button" hidden>Pause movement</button></div>
+<div class="wrap"><button class="pause" type="button" hidden></button></div>
 </section>
 
-<section class="desk"><div class="wrap">
+<section class="desk" id="computer"><div class="wrap">
 <h2>At home on your computer</h2>
-<p><b>A real desktop program</b> for Windows, Mac and Linux: pages that use the whole window, right-click menus, a keyboard shortcut for every page, and reminders while its window is closed.</p>
+<p>A real desktop program for Windows, Mac and Linux.</p>
 </div>
 <div class="grow"><div class="pin"><img class="window" loading="lazy" src="img/computer-calendar.webp" width="1600" height="1000" alt="The calendar of a week on a computer"></div></div>
-<div class="wrap"><div class="windows">
-<img class="window" loading="lazy" src="img/computer-money.webp" width="1600" height="1000" alt="The Money page on a computer">
-<img class="window" loading="lazy" src="img/shortcuts.webp" width="1240" height="820" alt="The box with all keyboard shortcuts in groups">
-</div>
-</div></section>
-
-<section class="desk" id="assistants"><div class="wrap">
-<h2>Work with your AI assistant</h2>
-<p>On a computer you can let Claude, the ChatGPT app, Gemini through Google Antigravity, or Grok Bot use Lifora. Ask one to plan your week, and the tasks are in Lifora. This is new and has been tested with a stand-in, not yet with the real assistants.</p>
-<img class="window single" loading="lazy" src="img/ai-assistants.webp" width="1240" height="820" alt="The AI assistants page in the settings of the computer app">
-<ul class="steps">
-<li>Off until you turn it on.</li>
-<li>You decide what it may use. Adding money entries and reading money are two switches of their own, both off at first.</li>
-<li>It can never delete anything, or see hidden items, files and document numbers.</li>
-<li>A list shows what it did in the last 30 days, with Undo.</li>
-</ul>
+<div class="wrap tiles">
+<div class="tile wide"><div><h3>The same everywhere</h3><p>With your own Google Drive, phone and computer keep each other up to date.</p></div>
+<div class="both"><img class="window" loading="lazy" src="img/computer-look-glass-light-purple-gradient.webp" width="1600" height="1000" alt="Lifora on a computer"><div class="phone"><img loading="lazy" src="img/look-glass-light-purple-gradient.webp" width="420" height="898" alt="Lifora on a phone, with the same tasks"></div></div></div>
+<div class="tile"><div><h3>A key for every page</h3><p>Shortcuts, right-click menus, and reminders while the window is closed.</p></div>
+<img class="window" loading="lazy" src="img/shortcuts.webp" width="1240" height="820" alt="The box with all keyboard shortcuts in groups"></div>
+<div class="tile" id="assistants"><div><h3>Works with AI assistants</h3><p>Let Claude, ChatGPT, Gemini (through Google Antigravity) or Grok Bot plan your week in Lifora. Off until you turn it on, and it can never delete anything. New: tested with a stand-in, not yet with the real assistants.</p></div>
+<img class="window" loading="lazy" src="img/ai-assistants.webp" width="1240" height="820" alt="The AI assistants page in the settings of the computer app"></div>
 </div></section>
 
 <div class="data" id="google"><div class="wrap">
 <h2>Your data stays yours</h2>
-<p class="lead"><b>Lifora has no server and no Lifora account.</b> What you enter is saved on your device. If you want a second copy, or the same data on another device, you can connect your own Google Drive.</p>
+<p class="lead"><b>No Lifora server, no Lifora account, no ads, no tracking.</b> What you enter is saved on your device and opens without a connection.</p>
 <dl>
-<div><dt>Why Lifora asks for Google access</dt><dd>To save a copy of your Lifora data in your Google Drive, and to bring it to your other phones and computers when you use the same Google account there.</dd></div>
-<div><dt>Google Calendar, only if you switch it on</dt><dd>Lifora then writes your plans into its own calendar, named Lifora. It cannot see or change your other calendars, and it never sends amounts.</dd></div>
-<div><dt>AI assistants, only if you connect one</dt><dd>What you allow an assistant to read goes to the company that makes it, through your own account there. Lifora has no server in between.</dd></div>
-<div><dt>What Lifora can open in your Drive</dt><dd>Only its own hidden app folder. Lifora cannot see your other files, photos or documents.</dd></div>
-<div><dt>Google is optional</dt><dd>Choose "Use without Google" and everything stays on your device. You can connect later in Settings.</dd></div>
-<div><dt>No ads and no tracking</dt><dd>Lifora has no advertising and no analytics. The developer does not receive the data you enter.</dd></div>
+<div><dt>Why Lifora asks for Google access</dt><dd>Only if you want it: to save a copy of your Lifora data in your own Google Drive, and to bring it to your other devices.</dd></div>
+<div><dt>What it can open in your Drive</dt><dd>Only its own hidden app folder. Lifora cannot see your other files, photos or documents.</dd></div>
+<div><dt>Google Calendar</dt><dd>If you switch it on, Lifora writes your plans into its own calendar. It cannot see or change your others, and it never sends amounts.</dd></div>
 </dl>
 <p class="more"><a class="button" href="privacy.html">Read the privacy policy</a></p>
 </div></div>
@@ -250,18 +114,17 @@
 <li><div><strong>Linux</strong><span>Ubuntu 22.04, Mint 21 or newer, and Fedora, 64-bit</span></div><div class="gets"><a class="get" href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Linux.deb">.deb</a><a class="get" href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Linux.rpm">.rpm</a></div></li>
 <li><div><strong>iPhone</strong><span>iOS 16 or newer. An early version, installed from a computer</span></div><div class="gets"><a class="get" href="https://github.com/Veda-rathna/lifora/releases/download/iphone-1.13.0/Lifora-1.13.0-iPhone.ipa">Download</a><a class="get" href="https://github.com/Veda-rathna/lifora/blob/main/docs/IPHONE.md#install-it-from-windows-without-a-paid-apple-account">How to install</a></div></li>
 </ul>
-<h3>The first start</h3>
-<p>Lifora is not in the app stores yet, so your device asks once whether you trust it.</p>
+<div class="folds">
+<details><summary>Opening Lifora for the first time</summary><p>Lifora is not in the app stores yet, so your device asks once whether you trust it.</p>
 <ul class="steps">
 <li><strong>Android:</strong> allow "Install unknown apps" for your browser or file manager.</li>
 <li><strong>Windows:</strong> press More info, then Run anyway.</li>
 <li><strong>Mac:</strong> drag Lifora to Applications and open it. Press Done, then open System Settings, Privacy &amp; Security, and press Open Anyway.</li>
 <li><strong>iPhone:</strong> Apple lets you install it with your own Apple account, and it has to be refreshed every 7 days. It has been installed on three real devices.</li>
-</ul>
-<h3>Updates in one press</h3>
-<p>Install this version by hand once. From then on Lifora shows "Update" when a new one is out, and one press downloads it, checks it and installs it. Afterwards Lifora tells you once what is new. Android asks you to allow this, and Linux asks for your password. On iPhone the button opens the page of the new version, because Apple does not let an app install itself.</p>
-<img class="window single" loading="lazy" src="img/update.webp" width="1240" height="420" alt="The Update button beside minimise in the computer app">
-<p>Older versions are on the <a href="https://github.com/Veda-rathna/lifora/releases">releases page</a>, and <a href="https://github.com/Veda-rathna/lifora/blob/main/docs/CHANGELOG.md">what's new</a> lists every change.</p>
+</ul></details>
+<details><summary>Updates in one press</summary><p>Install this version by hand once. From then on Lifora shows "Update" when a new one is out, and one press downloads it, checks it and installs it. Afterwards Lifora tells you once what is new. Android asks you to allow this, and Linux asks for your password. On iPhone the button opens the page of the new version, because Apple does not let an app install itself.</p></details>
+</div>
+<p class="older">Older versions are on the <a href="https://github.com/Veda-rathna/lifora/releases">releases page</a>, and <a href="https://github.com/Veda-rathna/lifora/blob/main/docs/CHANGELOG.md">what's new</a> lists every change.</p>
 </div></section>
 
 <section class="questions" id="questions"><div class="wrap">
