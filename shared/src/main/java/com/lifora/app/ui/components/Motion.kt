@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.lessMotion
@@ -67,8 +66,7 @@ fun Modifier.rise(i: Int = 0, pop: Boolean = false): Modifier {
     val still = lessMotion()
     return graphicsLayer {
         val at = t.value
-        // each colour gets fainter by itself: no picture on the side for every card, and nothing is cut off at its edge
-        compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = at
+        alpha = at
         if (still) return@graphicsLayer
         if (pop) { val s = .8f + .2f * at; scaleX = s; scaleY = s } else translationY = (1f - at) * 18.dp.toPx()
     }
