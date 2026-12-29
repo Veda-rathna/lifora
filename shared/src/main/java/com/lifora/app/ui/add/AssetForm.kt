@@ -45,7 +45,7 @@ internal val ASSET_TEMPLATES = listOf(
 
 private val METERS = listOf("" to "No meter", "km" to "Kilometres", "mi" to "Miles", "hours" to "Engine hours", "litres" to "Litres", "cycles" to "Cycles")
 
-/** A new vehicle or home item, or "Edit item". [onSaved] gets the id after saving (the Add menu opens the asset's page). */
+/** A new asset, or "Edit asset". [onSaved] gets the id after saving (the Add menu opens the asset's page). */
 @Composable
 fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? = null) {
     val app = LocalApp.current
@@ -88,12 +88,12 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
             }
             d
         }
-        app.toast(if (asset != null) "Item saved" else "Item added")
+        app.toast(if (asset != null) "Asset saved" else "Asset added")
         onSaved?.invoke(a.id)
         onClose()
     }
 
-    AddSheet(title = if (asset != null) "Edit item" else "New vehicle or home item", onClose = onClose, onSave = { save() }, saveEnabled = a.name.trim().isNotEmpty(), missing = "Add a name") {
+    AddSheet(title = if (asset != null) "Edit asset" else "New asset", onClose = onClose, onSave = { save() }, saveEnabled = a.name.trim().isNotEmpty(), missing = "Add a name") {
         if (asset == null) SelectField(
             listOf("" to "No template") + ASSET_TEMPLATES.map { it.id to "${it.label}: ${it.items.joinToString(", ") { i -> i.title }}" }, tpl,
             { v ->

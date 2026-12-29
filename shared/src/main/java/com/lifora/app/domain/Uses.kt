@@ -5,14 +5,16 @@ import com.lifora.app.model.State
 
 /**
  * A page a person can do without. What is not used stands under "Not used yet", at the end of More and of Money's Overview; the search finds it all the same.
- * Home, Calendar, Tasks, Progress, Expenses and Bills are always there. [first] says whether it is ticked when a new installation asks.
+ * Home, Calendar, Tasks and Progress are always there, and Expenses and Bills as long as [MONEY] is used. [inMoney]: a page of Money, there only while Money is.
+ * [first] says whether it is ticked when a new installation asks.
  */
 enum class Use(val id: String, val label: String, val about: String, val inMoney: Boolean, val first: Boolean) {
     HABITS("habits", "Habits", "Gym, reading, water, walks", false, true),
     GOALS("life-goals", "Goals", "Ooty trip, an exam, weight", false, true),
     FOCUS("focus", "Focus", "A timer for work and study", false, false),
-    ASSETS("assets", "Vehicles and home", "Bike service, AC, water filter", false, false),
+    ASSETS("assets", "Assets", "Bike service, AC, water filter", false, false),
     RENEWALS("renewals", "Renewals", "Insurance, licence, passport", false, true),
+    MONEY("money", "Money", "Expenses, bills, subscriptions", false, true),
     BUDGETS("budgets", "Budgets", "A limit for what you spend", true, true),
     INCOME("income", "Income", "Salary, business, rent, gifts", true, true),
     ACCOUNTS("accounts", "Accounts", "Bank, cash, cards and net worth", true, true),
@@ -23,12 +25,14 @@ enum class Use(val id: String, val label: String, val about: String, val inMoney
 
 /** Which pages the person uses (`settings.unused`; null = never asked, everything is shown). */
 object Uses {
-    fun used(s: Settings, u: Use): Boolean = u.id !in s.unused.orEmpty()
+    fun used(s: Settings, u: Use): Boolean = u.id !in s.unused.orEmpty() && (!u.inMoney || Use.MONEY.id !in s.unused.orEmpty())
     fun unused(s: Settings, inMoney: Boolean): List<Use> = Use.entries.filter { it.inMoney == inMoney && !used(s, it) }
     /** The page of Money called [view]. */
     fun money(view: String): Use? = Use.entries.find { it.inMoney && it.id == view }
 
-    fun set(s: Settings, u: Use, on: Boolean): Settings = s.copy(unused = if (on) s.unused.orEmpty() - u.id else (s.unused.orEmpty() - u.id) + u.id)
+    /** A page of Money that is switched on brings Money with it. */
+    fun set(s: Settings, u: Use, on: Boolean): Settings =
+        s.copy(unused = if (on) s.unused.orEmpty() - u.id - (if (u.inMoney) setOf(Use.MONEY.id) else emptySet()) else (s.unused.orEmpty() - u.id) + u.id)
     /** What the first start asks: only [picked] is used. */
     fun pick(s: Settings, picked: Set<Use>): Settings = s.copy(unused = Use.entries.filter { it !in picked }.map { it.id })
 
@@ -44,6 +48,7 @@ object Uses {
         Use.FOCUS -> s.focusSessions.size
         Use.ASSETS -> s.assets.size
         Use.RENEWALS -> s.renewals.size
+        Use.MONEY -> s.manualExpenses.size + s.subscriptions.size + s.incomes.size + s.received.size + s.budgets.size + s.accounts.size + s.savingsGoals.size + s.people.size + s.groups.size + s.trades.size
         Use.BUDGETS -> s.budgets.size
         Use.INCOME -> s.incomes.size + s.received.size
         Use.ACCOUNTS -> s.accounts.size

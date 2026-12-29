@@ -32,22 +32,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.lifora.app.ui.settings.CurrencyField
 import com.lifora.app.domain.Guide
-import com.lifora.app.domain.Sample
 import com.lifora.app.domain.Use
 import com.lifora.app.domain.Uses
 import com.lifora.app.ui.add.LocalInlineSheets
 import com.lifora.app.ui.components.GhostButton
-import com.lifora.app.ui.components.GlassCheck
-import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.NOT_USED
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.ui.components.PrimaryButton
@@ -58,7 +51,7 @@ import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** Opened on the first day, once (`settings.guideDone`): the third and last thing a new installation asks, after the data and the look (ui/login/Setup.kt). Call it among the global sheets. */
+/** Asks what the person uses when an account is empty and nobody asked yet (`settings.guideDone`). A new installation has asked by then (ui/login/SetupPages.kt). Call it among the global sheets. */
 @Composable
 fun GuideHost() {
     val app = LocalApp.current
@@ -69,41 +62,25 @@ fun GuideHost() {
     else if (ready) ReminderAsk()
 }
 
-/** "What do you use?" (domain/Uses.kt), with the currency above it. What is not ticked waits under "Not used yet", so nobody has to think long here. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** The same choice as on the first start (ui/login/SetupPages.kt) in one box, for an account that is empty again: everything was erased, or it is another account. */
 @Composable
 internal fun GuideSheet(onClose: () -> Unit) {
     val app = LocalApp.current
     var picked by rememberSaveable { mutableStateOf(Use.entries.filter { it.first }.map { it.name }) }
-    fun start() { app.update { it.copy(settings = Uses.pick(it.settings, Use.entries.filter { u -> u.name in picked }.toSet()).copy(guideDone = true)) }; onClose() }
-    // everything in the sample is there to be seen, so every page is shown
-    fun trySample() {
-        val sample = Sample.sampleState()
-        app.update { was ->
-            val s = was.settings
-            sample.copy(googleCalendars = was.googleCalendars, settings = sample.settings.copy(currency = s.currency, moneySign = s.moneySign, moneyPlace = s.moneyPlace, moneyNumbers = s.moneyNumbers, moneyDecimals = s.moneyDecimals, guideDone = true))
-        }
-        onClose()
-    }
+    val uses = Use.entries.filter { it.name in picked }.toSet()
     GuideBox(onClose) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            Heading("What do you use?")
-            Text("Tasks, Calendar, Expenses and Bills are always there. Tick what else you need. The rest waits under \u201c$NOT_USED\u201d.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            CurrencyField()
-            for ((money, name) in listOf(false to "Pages", true to "In Money")) Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Heading("Choose your features")
+            Text("Home, Calendar and Tasks are always there. Pick what else you need. The rest waits under \u201c$NOT_USED\u201d.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            for ((money, name) in listOf(false to "Pages", true to "In Money")) if (!money || Use.MONEY in uses) {
                 CardTitle(name)
-                for (u in Use.entries) if (u.inMoney == money) {
-                    val on = u.name in picked
-                    ListRow(
-                        u.label, Modifier.semantics { role = Role.Checkbox; selected = on; stateDescription = if (on) "Selected" else "Not selected" },
-                        meta = u.about, onClick = { picked = if (on) picked - u.name else picked + u.name }, leading = { GlassCheck(on) },
-                    )
-                }
+                FeatureGrid(Use.entries.filter { it.inMoney == money }, uses) { u, on -> picked = if (on) picked + u.name else picked - u.name }
+                if (money) CurrencyField()
             }
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
-            SecondaryButton("Try with sample data", { trySample() })
-            PrimaryButton("Start", { start() })
+            SecondaryButton("Try with sample data", { app.update(Guide::sample); onClose() })
+            PrimaryButton("Start", { app.update { Guide.start(it, uses) }; onClose() })
         }
     }
 }

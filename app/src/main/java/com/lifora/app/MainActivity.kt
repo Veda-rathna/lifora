@@ -9,12 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.lifora.app.data.Session
-import com.lifora.app.ui.login.LoginScreen
 import com.lifora.app.ui.login.SetupGate
+import com.lifora.app.ui.login.StartGate
 import com.lifora.app.platform.hidePreview
 import com.lifora.app.ui.shell.AppLock
 import com.lifora.app.ui.shell.AppShell
@@ -48,11 +47,5 @@ class MainActivity : ComponentActivity() {
 /** The first screen, or the app once there is data on this phone. */
 @Composable
 fun Root(session: Session) {
-    val auth by session.auth.collectAsState()
-    Box(Modifier.fillMaxSize().background(Lc.bg)) {
-        when (val a = auth) {
-            is Session.Auth.SignedIn -> LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store) } }
-            Session.Auth.SignedOut -> LoginScreen(session)
-        }
-    }
+    Box(Modifier.fillMaxSize().background(Lc.bg)) { StartGate(session) { a -> LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store) } } } }
 }

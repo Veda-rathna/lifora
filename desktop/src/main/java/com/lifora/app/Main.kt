@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,9 +51,9 @@ import com.lifora.app.platform.Startup
 import com.lifora.app.platform.SystemShade
 import com.lifora.app.platform.mainFrame
 import com.lifora.app.platform.prefs
-import com.lifora.app.ui.login.LoginScreen
 import com.lifora.app.ui.login.Setup
 import com.lifora.app.ui.login.SetupGate
+import com.lifora.app.ui.login.StartGate
 import com.lifora.app.ui.settings.KEEP_RUNNING
 import com.lifora.app.ui.shell.AddKind
 import com.lifora.app.ui.shell.AppLock
@@ -238,11 +237,7 @@ fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }
         androidx.compose.material3.LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified) { LiforaTheme {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalScreen provides Screen(maxWidth.value.toInt(), maxHeight.value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)) {
-                val auth by session.auth.collectAsState()
-                when (val a = auth) {
-                    is Session.Auth.SignedOut -> LoginScreen(session)
-                    is Session.Auth.SignedIn -> androidx.compose.runtime.key(a.user.id) { LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store, handle) } } }
-                }
+                StartGate(session) { a -> androidx.compose.runtime.key(a.user.id) { LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store, handle) } } } }
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides bar) { com.lifora.app.ui.shell.WindowBar(Modifier.align(Alignment.TopCenter)) }
             }
         }

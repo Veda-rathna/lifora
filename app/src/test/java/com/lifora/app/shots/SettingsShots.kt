@@ -147,6 +147,7 @@ class SettingsShots {
     @Test fun notificationsData() = shoot("notifications_data", notes) { NotificationsScreen(null) }
 
     @Test fun use() = shoot("guide_use", empty) { Box(Modifier.fillMaxSize()) { SettingsScreen(null); GuideSheet({}) } }
+    @Test fun withoutMoney() { for (d in Device.entries) Harness.shootApp(d, "home_without_money", empty.copy(settings = empty.settings.copy(guideDone = true, unused = listOf("money", "focus"))), "home") }
     /** The currency that was picked for the person's country, with the longest text. */
     @Test fun useCurrency() {
         val phone = ApplicationProvider.getApplicationContext<android.content.Context>().getSystemService(android.content.Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager

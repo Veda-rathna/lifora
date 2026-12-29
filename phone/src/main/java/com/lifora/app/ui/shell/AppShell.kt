@@ -89,6 +89,8 @@ import com.lifora.app.platform.platformContext
 import com.lifora.app.platform.screen
 import com.lifora.app.data.Session
 import com.lifora.app.model.User
+import com.lifora.app.domain.Use
+import com.lifora.app.domain.Uses
 import com.lifora.app.data.StateStore
 import com.lifora.app.ui.screens.ScreenRegistry
 import com.lifora.app.ui.theme.Lc
@@ -193,7 +195,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
             TileSheet("more", "More", Place.used(app.state.settings).map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
                 val saved = saveState(app)
                 ListRow(Place.SETTINGS.label, meta = saved.text, metaColor = if (saved.trouble) Lc.warn else androidx.compose.ui.graphics.Color.Unspecified, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
-                NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } })
+                NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } } +
+                    (if (Uses.used(app.state.settings, Use.MONEY)) emptyList() else listOf(NotUsedPage(Use.MONEY.label, Use.MONEY.about, Tab.MONEY.icon) { moreOpen = false; app.go(Tab.MONEY) })))
             }
         }
 
@@ -216,7 +219,7 @@ private val TAB_BAR = 82.dp
 private fun SideRail(tab: Tab, short: Boolean, onGo: (Tab) -> Unit, onMore: () -> Unit) {
         Box(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.glass(Lc, RoundedCornerShape(34.dp), Lc.glassBar).padding(6.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (t in Tab.PHONE_MAIN) RailItem(t.icon, t.label, tab == t, !short) { onGo(t) }
+            for (t in Tab.main(appState().settings)) RailItem(t.icon, t.label, tab == t, !short) { onGo(t) }
             RailItem(Icons.Outlined.Menu, "More", tab in Tab.MORE, !short, onMore)
         }
     }
@@ -249,8 +252,9 @@ private fun NavLabel(text: String, color: androidx.compose.ui.graphics.Color, ba
 @Composable
 private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
     val c = Lc
-    val items = Tab.PHONE_MAIN.map { Triple(it, it.icon, it.label) } + Triple(null, Icons.Outlined.Menu, "More")
-    val current = if (tab in Tab.MORE) items.lastIndex else Tab.PHONE_MAIN.indexOf(tab)
+    val main = Tab.main(appState().settings)
+    val items = main.map { Triple(it, it.icon, it.label) } + Triple(null, Icons.Outlined.Menu, "More")
+    val current = if (tab in Tab.MORE || tab == Tab.MONEY && tab !in main) items.lastIndex else main.indexOf(tab)
     val pos = animateFloatAsState(current.toFloat(), move(spring(dampingRatio = .9f, stiffness = 380f)), label = "pos")
     fun near(i: Int) = (1f - kotlin.math.abs(i - pos.value)).coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
