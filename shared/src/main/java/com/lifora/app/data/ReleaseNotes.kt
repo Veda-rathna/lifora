@@ -42,6 +42,9 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2026-12-29", computer = "1.15.1", test = true, things = listOf(
+            NewThing("Keyboard shortcuts at a glance", "Settings > Window and shortcuts > Keyboard shortcuts shows them in groups side by side, with larger keys.", C),
+        )),
         ReleaseNote("2026-12-29", "3.17.0", "1.15.0", "1.12.0", listOf(
             NewThing("The same on every phone", "A smaller phone, or one with a larger font, shows every page as it is meant to look. Very large words still make Lifora's words larger.", A + I),
             NewThing("Take back a ticked step", "Open Steps done on a goal and tap a tick to open that step again."),
