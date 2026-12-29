@@ -23,6 +23,7 @@ import com.lifora.app.domain.LaunchRequest
 import com.lifora.app.launchInbox
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
+import com.lifora.app.ui.calendar.CalPrefs
 import com.lifora.app.ui.calendar.nowMinOverride
 import com.lifora.app.ui.components.PAGE_FADE_MS
 import com.lifora.app.ui.shell.AppShell
@@ -157,6 +158,15 @@ class PageFadeTest {
         // narrow phones keep some views under "More"
         if (rule.onAllNodes(hasText("Month") and hasClickAction()).fetchSemanticsNodes().isEmpty()) { button("More sections").performClick(); rule.waitForIdle() }
         fades("calendar_month") { button("Month").performClick() }
+    }
+
+    @Test fun calendarFadesInEveryView() {
+        open("home")
+        for (v in listOf("day", "3day", "month", "year", "agenda")) {
+            CalPrefs(rule.activity).setView(v)
+            fades("home_to_$v") { bar("Calendar").performClick() }
+            fades("${v}_to_home") { bar("Home").performClick() }
+        }
     }
 
     @Test fun progressFades() {
