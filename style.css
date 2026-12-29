@@ -40,6 +40,7 @@ header nav a:not(.button):hover{text-decoration:underline}
 .feature .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:center}
 .feature:nth-of-type(even) .text{order:2}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:6%;max-width:540px;width:100%;margin-inline:auto}
+.pair.one{grid-template-columns:47%;justify-content:center}
 .text p{margin-top:16px;color:#cfcfd6}
 .text ul{margin-top:20px;padding:0;list-style:none}
 .text li{padding-block:12px;border-top:1px solid var(--line)}
