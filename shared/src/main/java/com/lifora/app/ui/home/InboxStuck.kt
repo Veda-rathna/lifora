@@ -53,7 +53,7 @@ fun StuckSection(modifier: Modifier = Modifier) {
     LCard(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CardTitle("Stuck")
-            Text("  ${items.size}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            com.lifora.app.ui.components.CountMark(items.size)
         }
         if (items.isEmpty()) Text("Nothing stuck. Nice.", style = MaterialTheme.typography.bodySmall, color = Lc.muted, modifier = Modifier.padding(top = Space.xs))
         else Column(Modifier.padding(top = Space.xs), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -269,6 +269,16 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
   `Segmented`, more are `SelectField`. Red only for overdue, negative and delete.
 - `TapThroughTest` opens every page, menu and add form; keep it passing.
 
+## The same on every phone
+
+Lifora is drawn for a phone 390dp wide. A smaller phone shows the same page smaller, not with less room, so nothing breaks there that is right on the usual one (`ui/theme/SameSize.kt`).
+
+- `LiforaTheme` does it: on a screen under 390dp one dp is made smaller by the same share (never under 80 %), also when the phone is turned. Wider phones, tablets and computers keep their own size.
+- Words set up to 1.3 times as large on the phone look like everybody's. Beyond it they grow from there (2 becomes 1.5), for people who need large words to read.
+- A dialog, sheet or menu is a window of its own and starts with the phone's size again. `GlassSheet`, `GlassDialog` and `MoreMenu` put it right; a window of another kind puts its content into `SameSize { }`.
+- Ask `screen()` for the size, never `LocalConfiguration`: it counts in the page's own dp.
+- `SameSizeTest` compares four phones, and `EveryPageTest` opens every page on them.
+
 ## Large words and narrow screens
 
 People set the words of their phone up to twice as large. Then a page gets longer; its words are never cut or broken. The parts are in `ui/components/Fit.kt`:
@@ -278,7 +288,8 @@ People set the words of their phone up to twice as large. Then a page gets longe
 - Headings: `SectionHeader` names a part of a page and `FoldHeader` one that opens and closes; both are equally high, with or without a button, and bring their own space above. `GroupTitle` is the smaller one for a group
   inside such a part. What is finished or set aside (settled, done, archived, not renewing) folds under a `FoldHeader`, never behind a "Show" button. Icons in front of rows stand in `RowLead`, so all names begin on one line.
 - `FixedWords` is for a calendar grid, a chart, or the timer with its choices, whose places have a fixed size: its words grow only a little. Never for lists, forms or text to read.
-- One line that must stay one line (a page's title, a number in a ring or a panel) gets smaller with `TextAutoSize` before anything is cut.
+- One line that must stay one line (a page's title, a number in a ring or a panel) gets smaller with `TextAutoSize` before anything is cut. The date in `PeriodBar` and in the calendar's header is such a line.
+- A count after the name of a tab or a heading is `CountMark`, a small round mark.
 - Words on glass (placeholders, tabs, counts, times on a tint) are `Lc.quiet`. It is worked out from the look's own glass so that it can always be read; a new look gets it by itself.
   `Lc.faint` is for lines and marks. Never fade a whole row; `ListRow(quiet = true)` makes its name grey.
 - One line that steps through time is `PeriodBar`, on every page that has one. A change in percent is `signedPercent`, with the real minus sign. A chart draws no line for days to come.
@@ -286,7 +297,7 @@ People set the words of their phone up to twice as large. Then a page gets longe
 ## Every page is checked
 
 `EveryPageTest` (one in `app`, one in `desktop`) opens every page, section, settings page and form and looks for: cut or broken words, words too small or too faint, buttons too small, outside the screen, without a name
-or without a role, a page without a `heading()`, and pages that do not open. The phone's runs on a usual phone, a narrow one with large words, and with words twice as large; the computer's in a usual and a small window and on a light page.
+or without a role, a page without a `heading()`, and pages that do not open. The phone's runs on a usual phone, a smaller one with larger words, a narrow one with large words, and with words twice as large; the computer's in a usual and a small window and on a light page.
 
 - It finds the pages itself: the tabs, the More sheet, `SPage`, `MONEY_VIEWS`, `PROGRESS`, `AddKind`, and every "New..." or "Add..." button. A new page belongs in these lists, then it is checked from its first day.
 - What it finds is in `app/build/audit/*.tsv` and `desktop/build/pages-*.txt`. Fix the shared part, not the check. The few exceptions are written in the test, each with its reason.

@@ -81,7 +81,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = nu
     val name: @Composable (Modifier) -> Unit = { m ->
         Row(m, verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            if (count != null) Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
+            if (count != null) CountMark(count)
         }
     }
     if (tight()) EndOrBelow(line, { name(Modifier) }) { Row(verticalAlignment = Alignment.CenterVertically, content = actions) }
@@ -116,7 +116,7 @@ fun FoldHeader(title: String, count: Int, open: Boolean, modifier: Modifier = Mo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
-        Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
+        CountMark(count)
         Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(start = Space.xs).size(20.dp), tint = Lc.muted)
     }
 }

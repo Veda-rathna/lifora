@@ -208,7 +208,7 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
         }
     }
     if (LocalInlineSheets.current) panel()
-    else Dialog(onDismissRequest = onClose, properties = com.lifora.app.platform.FULL_DIALOG) { com.lifora.app.ui.components.BlurBehind(); panel() }
+    else Dialog(onDismissRequest = onClose, properties = com.lifora.app.platform.FULL_DIALOG) { com.lifora.app.ui.components.BlurBehind(); com.lifora.app.ui.theme.SameSize(panel) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

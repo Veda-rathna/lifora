@@ -33,6 +33,7 @@ import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
 import java.io.File
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /*
  * What the shared code (shared/ and phone/) needs from the device it runs on, for the iPhone. The Android and computer apps have files with the same names.
@@ -101,8 +102,12 @@ data class Screen(val screenWidthDp: Int, val screenHeightDp: Int, val fontScale
 fun screen(): Screen {
     val d = LocalDensity.current
     val s = LocalWindowInfo.current.containerSize
-    return Screen((s.width / d.density).toInt(), (s.height / d.density).toInt(), d.fontScale)
+    return Screen((s.width / d.density).roundToInt(), (s.height / d.density).roundToInt(), d.fontScale)
 }
+
+/** The shorter side of the iPhone in points, the same when it is turned. */
+@Composable
+internal fun narrowSide(): Int = screen().let { minOf(it.screenWidthDp, it.screenHeightDp) }
 
 /** Whether the person set the whole iPhone to dark. */
 @Composable

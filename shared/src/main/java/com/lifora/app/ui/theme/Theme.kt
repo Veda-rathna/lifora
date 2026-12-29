@@ -141,7 +141,7 @@ fun LiforaTheme(clear: Boolean = false, content: @Composable () -> Unit) {
     val scheme = remember(c) { scheme(c) }
     androidx.compose.runtime.CompositionLocalProvider(LocalLiforaColors provides c) {
         MaterialTheme(colorScheme = scheme, typography = type, shapes = LiforaShapes) {
-            androidx.compose.material3.Surface(color = if (clear) Color.Transparent else c.bg, contentColor = c.ink) { com.lifora.app.platform.ClickLook(content) }
+            androidx.compose.material3.Surface(color = if (clear) Color.Transparent else c.bg, contentColor = c.ink) { com.lifora.app.platform.ClickLook { if (clear) content() else SameSize(content) } }
         }
     }
 }

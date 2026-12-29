@@ -94,12 +94,12 @@ fun MoreMenu(label: String, items: List<MoreItem>, modifier: Modifier = Modifier
         else IconButton(onClick = { mouse = null; open = true }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.MoreHoriz, contentDescription = label, tint = Lc.muted) }
         if (open && isWide()) {
             DropdownMenu(expanded = true, onDismissRequest = { open = false }, offset = mouse?.let { with(LocalDensity.current) { DpOffset(it.x.toDp(), it.y.toDp()) } } ?: DpOffset.Zero, containerColor = Lc.sheet, shape = Corners.Box, border = androidx.compose.foundation.BorderStroke(1.dp, com.lifora.app.ui.theme.glassRim(Lc))) {
-                for (it in shown) DropdownMenuItem(
+                com.lifora.app.ui.theme.SameSize { for (it in shown) DropdownMenuItem(
                     text = { Text(it.label, color = if (it.danger) Lc.bad else Lc.ink) },
                     leadingIcon = it.icon?.let { ic -> { Icon(ic, null, tint = if (it.danger) Lc.bad else Lc.muted) } },
                     onClick = { press(it) },
                     modifier = (if (IS_COMPUTER) Modifier.height(Space.tap).padding(horizontal = 6.dp).clip(Corners.Pill) else Modifier.heightIn(min = Space.tap)).semantics { role = Role.Button },
-                )
+                ) }
             }
         }
     }

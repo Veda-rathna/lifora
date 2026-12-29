@@ -263,7 +263,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         val fromYear = fewTabs && !searching && view == CalendarRules.CalView.YEAR
                         Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 8.dp)) {
                             Text(
-                                titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp),
                                 modifier = Modifier.semantics { heading() }.then(if (phone) Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = if (toYear) "Show the year" else if (fromYear) "Show the month" else "Go to today") { if (toYear) setView(CalendarRules.CalView.YEAR) else if (fromYear) setView(CalendarRules.CalView.MONTH) else goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier).weight(1f, fill = false),
                             )
                             if (toYear || fromYear) Icon(if (toYear) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowUp, null, Modifier.size(20.dp), tint = Lc.muted)
@@ -288,13 +289,13 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             )
                         }
                         DropdownMenu(popOpen, { popOpen = false }, containerColor = Lc.sheet, shape = Corners.Box, border = androidx.compose.foundation.BorderStroke(1.dp, glassRim(Lc)), modifier = Modifier.widthIn(max = 340.dp)) {
-                            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).width(312.dp)) {
+                            com.lifora.app.ui.theme.SameSize { Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).width(312.dp)) {
                                 if (foldSearch) CalField(query, { query = it }, "Search events", "Search events", Modifier.fillMaxWidth().padding(bottom = 8.dp), leading = Icons.Outlined.Search,
                                     trailing = { if (query.isNotEmpty()) IconTap(Icons.Outlined.Close, "Clear search", { query = "" }, width = 44.dp) else Spacer(Modifier.width(8.dp)) })
                                 Text("Show or hide", style = MaterialTheme.typography.labelMedium, color = Lc.muted, modifier = Modifier.padding(bottom = 4.dp))
                                 CalFilters(hidden, setHidden, showDone, setShowDone, columns = 2)
                                 ToggleRow("Show all 24 hours", full, setFull)
-                            }
+                            } }
                         }
                     }
                     if (phone && !searchOpen) {

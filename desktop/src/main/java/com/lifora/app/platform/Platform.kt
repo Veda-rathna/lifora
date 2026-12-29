@@ -84,6 +84,9 @@ data class Screen(val screenWidthDp: Int, val screenHeightDp: Int, val fontScale
 val LocalScreen = compositionLocalOf { Screen(1100, 760, 1f) }
 @Composable
 fun screen(): Screen = LocalScreen.current
+/** Only phones ask: a computer has [Zoom]. */
+@Composable
+internal fun narrowSide(): Int = minOf(screen().screenWidthDp, screen().screenHeightDp)
 
 /** Whether this system writes 17:30 or 5:30 pm. */
 private val clock24 by lazy {

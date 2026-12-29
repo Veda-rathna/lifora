@@ -5,6 +5,7 @@ import com.lifora.app.platform.screen
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -62,6 +63,7 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.tickStep
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.SameSize
 import com.lifora.app.ui.theme.Space
 import java.time.Instant
 import java.time.ZoneOffset
@@ -149,9 +151,9 @@ internal fun PickDateDialog(onClose: () -> Unit, onPick: (String) -> Unit) {
     val picked = rememberDatePickerState(initialSelectedDateMillis = Dates.toLocal(Dates.today()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     DatePickerDialog(
         onClose, colors = DatePickerDefaults.colors(containerColor = Lc.panel),
-        confirmButton = { GhostButton("OK", { picked.selectedDateMillis?.let { onPick(Dates.of(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())) } ?: onClose() }) },
-        dismissButton = { GhostButton("Cancel", onClose) },
-    ) { DatePicker(picked, colors = DatePickerDefaults.colors(containerColor = Lc.panel)) }
+        confirmButton = { SameSize { GhostButton("OK", { picked.selectedDateMillis?.let { onPick(Dates.of(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())) } ?: onClose() }) } },
+        dismissButton = { SameSize { GhostButton("Cancel", onClose) } },
+    ) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SameSize { DatePicker(picked, colors = DatePickerDefaults.colors(containerColor = Lc.panel)) } } }
 }
 
 /** "Waiting for\u2026": who and a follow-up date. */

@@ -75,6 +75,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.InputsParse
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.SameSize
 import com.lifora.app.ui.theme.Space
 import com.lifora.app.ui.theme.glass
 import java.time.Instant
@@ -137,22 +138,23 @@ fun DateField(
         )
         DatePickerDialog(
             onDismissRequest = { open = false },
-            confirmButton = { GhostButton("OK", { state.selectedDateMillis?.let { onChange(Dates.of(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())) }; open = false }) },
+            confirmButton = { SameSize { GhostButton("OK", { state.selectedDateMillis?.let { onChange(Dates.of(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())) }; open = false }) } },
             dismissButton = {
-                Row {
+                SameSize { Row {
                     if (optional) GhostButton("No date", { onChange(null); open = false })
                     GhostButton("Cancel", { open = false })
-                }
+                } }
             },
             colors = DatePickerDefaults.colors(containerColor = Lc.panel),
         ) {
-            DatePicker(state, colors = DatePickerDefaults.colors(
+            // Material's box keeps its own width, so the calendar stands in the middle of it
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SameSize { DatePicker(state, colors = DatePickerDefaults.colors(
                 containerColor = Lc.panel, titleContentColor = Lc.muted, headlineContentColor = Lc.ink, weekdayContentColor = Lc.muted,
                 subheadContentColor = Lc.muted, navigationContentColor = Lc.ink, yearContentColor = Lc.ink, currentYearContentColor = Lc.ink,
                 selectedYearContainerColor = Lc.accent, selectedYearContentColor = Lc.onAccent, dayContentColor = Lc.ink,
                 selectedDayContainerColor = Lc.accent, selectedDayContentColor = Lc.onAccent, todayContentColor = Lc.ink, todayDateBorderColor = Lc.muted,
                 disabledDayContentColor = Lc.faint.copy(alpha = .5f),
-            ))
+            )) } }
         }
     }
 }

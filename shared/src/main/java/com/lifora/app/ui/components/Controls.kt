@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -161,7 +162,7 @@ fun <T> GlassTabs(
                         ) {
                             Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.ink else c.quiet, maxLines = 1, softWrap = false)
                             val n = counts[v]
-                            if (n != null && n > 0) Text(" $n", style = MaterialTheme.typography.labelSmall, color = if (on) c.ink else c.quiet, maxLines = 1)
+                            if (n != null && n > 0) CountMark(n, on)
                         }
                     }
                 }
@@ -227,7 +228,20 @@ private const val MORE_TAB = "__more"
 private fun TabLabel(label: String, count: Int?) {
     Row(Modifier.padding(horizontal = 12.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
-        if (count != null && count > 0) Text(" $count", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        if (count != null && count > 0) CountMark(count, false)
+    }
+}
+
+/** How many there are under a tab or a heading: a small round mark after its name, like the one on the bell but quiet, because the name is what matters. */
+@Composable
+internal fun CountMark(n: Int, on: Boolean = false) = CountMark(if (n > 99) "99+" else "$n", on)
+
+@Composable
+internal fun CountMark(count: String, on: Boolean = false) {
+    val c = Lc
+    // in the row's own middle and with room of its own, so it reads as a mark and not as part of the name
+    Box(Modifier.padding(start = 6.dp).heightIn(min = 18.dp).widthIn(min = 18.dp).background(c.wash(if (on) .16f else .1f), CircleShape).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+        Text(count, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = if (on) c.ink else c.muted, maxLines = 1, softWrap = false)
     }
 }
 

@@ -129,7 +129,7 @@ internal fun jsRound(n: Double): Double = Math.floor(n + 0.5)
 internal fun SubTitle(text: String, modifier: Modifier = Modifier, count: String? = null) {
     Row(modifier.fillMaxWidth().padding(top = Space.xs), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-        if (count != null) Text("  $count", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        if (count != null) com.lifora.app.ui.components.CountMark(count)
     }
 }
 

@@ -20,7 +20,7 @@ cd lifora
 | `./gradlew assembleDebug` | Debug APK: `app/build/outputs/apk/debug/app-debug.apk` |
 | `tools/quick-check/run.py` | While working: only the tests of what was changed, phone and computer, and only the failures (skill `lifora-quick-check`). `run.py money` checks one page |
 | `./gradlew testDebugUnitTest` | All unit tests (rules, sync, merge) |
-| `./gradlew :app:testDebugUnitTest --tests '*EveryPageTest*'` | Opens every page at six sizes and looks for cut, faint or unreadable words and buttons without a name (ARCHITECTURE.md, "Every page is checked") |
+| `./gradlew :app:testDebugUnitTest --tests '*EveryPageTest*'` | Opens every page at seven sizes and looks for cut, faint or unreadable words and buttons without a name (ARCHITECTURE.md, "Every page is checked") |
 | `./gradlew recordRoborazziDebug` | Screenshots of every screen on 7 device sizes: `app/build/outputs/roborazzi/` |
 | `./gradlew assembleRelease` | Signed release APK (needs `keystore.properties`) |
 | `./gradlew bundlePlay` | Play Store bundle (`.aab`), without the update button: the store does that ([UPDATES.md](UPDATES.md)) |
