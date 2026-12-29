@@ -156,7 +156,7 @@ internal fun ChangeBody(title: String, body: String, convert: (() -> Unit)?, kee
 private fun setCurrency(app: AppController, code: String) {
     val was = app.state.settings
     if (code == was.currency) return
-    app.update { it.copy(settings = usual(it.settings).copy(currency = code)) }
+    app.update { it.copy(settings = inCurrency(it.settings, code)) }
     app.toast("Amounts are now in ${Currencies.of(code).name}") {
         app.update { it.copy(settings = it.settings.copy(currency = was.currency, moneySign = was.moneySign, moneyPlace = was.moneyPlace, moneyNumbers = was.moneyNumbers, moneyDecimals = was.moneyDecimals)) }
     }
@@ -165,12 +165,19 @@ private fun setCurrency(app: AppController, code: String) {
 /** The currency as one box that opens the list (the quick guide). It was picked for the person's country (Session.fresh). */
 @Composable
 internal fun CurrencyField() {
-    val app = LocalApp.current
-    val c = appState().settings.money.currency
-    var choosing by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<String?>(null) }
     picked?.let { ChangeCurrency(it) { picked = null } }
-    if (choosing) CurrencySheet(c.code, { choosing = false }) { picked = it; choosing = false }
+    CurrencyBox(appState().settings.money.currency) { picked = it }
+}
+
+/** The settings with another currency; how amounts look starts again from the usual way for it. */
+internal fun inCurrency(s: Settings, code: String) = if (code == s.currency) s else usual(s).copy(currency = code)
+
+/** [CurrencyField] without the app around it, for the first start (ui/login/SetupPages.kt). */
+@Composable
+internal fun CurrencyBox(c: Currency, onPick: (String) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) CurrencySheet(c.code, { choosing = false }) { choosing = false; onPick(it) }
     val ctx = platformContext
     val here = remember { guessCurrency(ctx) }
     val name = if (c.symbol == c.name) c.name else "${c.name} (${c.symbol})"

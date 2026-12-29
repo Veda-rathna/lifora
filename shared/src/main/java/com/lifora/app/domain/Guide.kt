@@ -14,6 +14,15 @@ object Guide {
     /** Ask what the person uses: once, in an account with nothing in it. */
     fun shouldShowGuide(s: State): Boolean = s.settings.guideDone != true && !s.settings.onboarded && isEmptyAccount(s)
 
+    /** The first start is over: only [picked] is shown (domain/Uses.kt). */
+    fun start(s: State, picked: Set<Use>): State = s.copy(settings = Uses.pick(s.settings, picked).copy(guideDone = true))
+
+    /** The sample data in place of an empty account, with the currency that was chosen. Everything in it is there to be seen, so every page is shown. */
+    fun sample(was: State): State {
+        val sample = Sample.sampleState(); val s = was.settings
+        return sample.copy(googleCalendars = was.googleCalendars, settings = sample.settings.copy(currency = s.currency, moneySign = s.moneySign, moneyPlace = s.moneyPlace, moneyNumbers = s.moneyNumbers, moneyDecimals = s.moneyDecimals, guideDone = true))
+    }
+
     /** The sections of Home (by the names HomeScreen gives them) that belong to each area. */
     private val HOME = mapOf(
         "tasks" to setOf("week"), "money" to setOf("month", "watch"), "goals" to setOf("goals"),

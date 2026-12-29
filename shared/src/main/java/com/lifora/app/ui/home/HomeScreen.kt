@@ -1,5 +1,7 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.domain.Use
+import com.lifora.app.domain.Uses
 import com.lifora.app.domain.Workload
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.WallTile
@@ -141,6 +143,7 @@ private fun HomeBody() {
     // a few minutes too many are not worth a row
     val tooFull = remember(state, ref) { Workload.workload(state, ref, 7, minuteNow()) }.let { it.plannedMin > 0 && it.overBy >= 15 }
     val inbox = Inbox.inboxCount(state.tasks)
+    val money = Uses.used(state.settings, Use.MONEY)
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         // greeting
@@ -182,12 +185,12 @@ private fun HomeBody() {
             if (tooFull) add("week" to { WorkloadMeter(Modifier.padding(top = Space.lg)) })
 
             // this month at a glance
-            add("month" to { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { StatStrip(inc, out, cur, if (ob != null && overall != null) Triple(ob.pct, if (ob.left >= 0) "${fmtMoney(Math.floor(ob.perDay + 0.5), cur)}/day left" else "Over budget", overall.id) else null) } })
+            if (money) add("month" to { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { StatStrip(inc, out, cur, if (ob != null && overall != null) Triple(ob.pct, if (ob.left >= 0) "${fmtMoney(Math.floor(ob.perDay + 0.5), cur)}/day left" else "Over budget", overall.id) else null) } })
         }
 
         // further sections
         val sections = buildList<WallTile> {
-            if (watch.isNotEmpty()) add("watch" to {
+            if (money && watch.isNotEmpty()) add("watch" to {
                 SectionHeader("Budgets to watch")
                 for ((b, info) in watch) ListRow(
                     b.name, onClick = { app.go(Tab.MONEY, "budgets") },

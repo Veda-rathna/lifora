@@ -1,5 +1,7 @@
 package com.lifora.app.ui.home
 
+import com.lifora.app.domain.Use
+import com.lifora.app.domain.Uses
 import com.lifora.app.ui.components.CardTitle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -245,13 +247,15 @@ fun FocusPanel(modifier: Modifier = Modifier) {
 /** The web's right panel on wide screens: tabs "Today" (the brief) and "Focus" (the timer). */
 @Composable
 fun SidePanel(modifier: Modifier = Modifier) {
-    var view by remember { mutableStateOf("today") }
+    var chosen by remember { mutableStateOf("today") }
+    val timer = Uses.used(appState().settings, Use.FOCUS)
+    val view = if (timer) chosen else "today"
     // ends on the line where every page ends
     val end = if (IS_COMPUTER) Space.pageX else Space.lg
     Row(modifier.fillMaxSize().then(if (IS_COMPUTER) Modifier else Modifier.background(Lc.bg))) {
         Box(Modifier.width(1.dp).fillMaxSize().background(Lc.line))
         Column(Modifier.weight(1f).fillMaxSize()) {
-        Segmented(listOf("today" to "Today", "focus" to "Focus"), view, { view = it }, Modifier.padding(start = Space.lg, end = end, top = Space.sm, bottom = Space.sm))
+        if (timer) Segmented(listOf("today" to "Today", "focus" to "Focus"), view, { chosen = it }, Modifier.padding(start = Space.lg, end = end, top = Space.sm, bottom = Space.sm))
         val scroll = rememberScrollState()
         Box(Modifier.weight(1f)) {
             ScrollBar(scroll)

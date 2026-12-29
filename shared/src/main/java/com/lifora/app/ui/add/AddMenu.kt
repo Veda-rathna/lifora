@@ -77,8 +77,8 @@ import com.lifora.app.ui.voice.VoiceButton
 /** [use] is the page it goes to, when that is one the person can do without: then it is offered only to who uses that page. The search has them all. */
 internal class AddItem(val kind: AddKind, val title: String, val sub: String, val icon: ImageVector, val use: Use? = null)
 
-private val EXPENSE = AddItem(AddKind.EXPENSE, "Expense", "Groceries, fuel, shopping", Icons.Outlined.ShoppingCart)
-private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, subscriptions", Icons.Outlined.Receipt)
+private val EXPENSE = AddItem(AddKind.EXPENSE, "Expense", "Groceries, fuel, shopping", Icons.Outlined.ShoppingCart, Use.MONEY)
+private val BILL = AddItem(AddKind.BILL, "Bill", "Rent, electricity, subscriptions", Icons.Outlined.Receipt, Use.MONEY)
 private val INCOME = AddItem(AddKind.INCOME, "Income", "Salary, business, gifts, refunds", Icons.Outlined.Payments, Use.INCOME)
 private val RECEIVED = AddItem(AddKind.RECEIVED, "Received money", "One-time money from anyone", Icons.Outlined.CardGiftcard)
 private val SUB = AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym", Icons.Outlined.Subscriptions)

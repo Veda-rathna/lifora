@@ -6,6 +6,7 @@ import com.lifora.app.model.State
 import com.lifora.app.model.Task
 import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.shell.Place
+import com.lifora.app.ui.shell.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -19,8 +20,8 @@ class UsesTest {
     }
 
     @Test fun onlyWhatWasPickedIsUsed() {
-        val s = Uses.pick(Settings(), setOf(Use.HABITS, Use.ACCOUNTS))
-        assertEquals(setOf(Use.HABITS, Use.ACCOUNTS), Use.entries.filter { Uses.used(s, it) }.toSet())
+        val s = Uses.pick(Settings(), setOf(Use.HABITS, Use.MONEY, Use.ACCOUNTS))
+        assertEquals(setOf(Use.HABITS, Use.MONEY, Use.ACCOUNTS), Use.entries.filter { Uses.used(s, it) }.toSet())
         assertEquals(listOf(Place.HABITS, Place.PROGRESS), Place.used(s))
         assertEquals(emptyList<String>(), Uses.pick(Settings(), Use.entries.toSet()).unused)
         val on = Uses.set(s, Use.TRADING, true)
@@ -40,7 +41,7 @@ class UsesTest {
     @Test fun theNamesAreThoseOfThePages() {
         for (p in Place.TILES) p.use?.let { assertEquals(p.label, it.label) }
         for (u in Use.entries.filter { it.inMoney }) assertEquals(u.label, MONEY_VIEWS.toMap()[u.id])
-        assertEquals(Use.entries.filter { !it.inMoney }.toSet(), Place.entries.mapNotNull { it.use }.toSet())
+        assertEquals(Use.entries.filter { !it.inMoney && it != Use.MONEY }.toSet(), Place.entries.mapNotNull { it.use }.toSet())
     }
 
     @Test fun remindersAreAskedForWhenThereIsADate() {
@@ -48,5 +49,16 @@ class UsesTest {
         assertFalse("nor at the second start, when the data was read back", Uses.dated(StateRules.normalize(Sample.sampleState())))
         val t = Task(id = "a", title = "Call", createdAt = "2026-01-01")
         assertFalse(Uses.dated(State(tasks = listOf(t)))); assertTrue(Uses.dated(State(tasks = listOf(t.copy(dueDate = "2026-12-20")))))
+    }
+
+    @Test fun `without Money none of its pages is used, and each of them brings it back`() {
+        val s = Uses.set(Uses.pick(Settings(), Use.entries.toSet() - Use.TRADING), Use.MONEY, false)
+        assertTrue(Use.entries.none { it.inMoney && Uses.used(s, it) }); assertEquals(Tab.PHONE_MAIN - Tab.MONEY, Tab.main(s))
+        val back = Uses.set(s, Use.MONEY, true)
+        assertTrue("what was picked in it is picked again", Uses.used(back, Use.BUDGETS)); assertFalse(Uses.used(back, Use.TRADING))
+        assertTrue(Uses.used(Uses.set(s, Use.TRADING, true), Use.MONEY))
+        // an expense added by voice or by the search
+        val was = State(settings = s)
+        assertEquals(Tab.PHONE_MAIN, Tab.main(Uses.woken(was, was.copy(manualExpenses = Sample.sampleState().manualExpenses)).settings))
     }
 }

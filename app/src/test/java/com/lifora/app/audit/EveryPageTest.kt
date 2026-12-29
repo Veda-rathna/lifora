@@ -1,6 +1,7 @@
 package com.lifora.app.audit
 
-import com.lifora.app.ui.login.LookStep
+import com.lifora.app.ui.login.SetupPages
+import com.lifora.app.ui.login.SetupStep
 import com.lifora.app.ui.login.LoginScreen
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -126,11 +127,11 @@ class EveryPageTest {
         val store = Harness.store(Sample.sampleState().let { s -> s.copy(tasks = s.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = s.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) }, true)
         val session = Harness.session()
         Harness.online()
-        // the three pages of a new installation, then the app
+        // the pages of a new installation, then the app
         val new = Harness.store(com.lifora.app.domain.StateRules.emptyState(), false)
         var start by mutableStateOf("First start")
-        rule.setContent { LiforaTheme { when (start) { "First start" -> LoginScreen(session); LOOK_STEP -> LookStep(store); USE_STEP -> AppShell(session, Harness.user, new); else -> LockGate(session) { AppShell(session, Harness.user, store) } } } }
-        for (p in listOf("First start", LOOK_STEP, USE_STEP)) { rule.runOnUiThread { start = p }; rule.waitForIdle(); if (wanted(p)) look(p) }
+        rule.setContent { LiforaTheme { when (start) { "First start" -> LoginScreen(session); in STEPS -> androidx.compose.runtime.key(start) { SetupPages(new, STEPS[start]) }; USE_STEP -> AppShell(session, Harness.user, new); else -> LockGate(session) { AppShell(session, Harness.user, store) } } } }
+        for (p in listOf("First start") + STEPS.keys + USE_STEP) { rule.runOnUiThread { start = p }; rule.waitForIdle(); if (wanted(p)) look(p) }
         rule.runOnUiThread { start = "" }; rule.waitForIdle(); closeAll()
         bar = nodes(isTab).flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         if (wanted("Home")) look("Home")
@@ -157,8 +158,8 @@ class EveryPageTest {
     /** The last section tab, which opens the ones that have no room. */
     private val MORE = listOf("More sections", "All money pages")
 
-    private val LOOK_STEP = "First start, the look"
-    private val USE_STEP = "First start, what you use"
+    private val STEPS = SetupStep.entries.associateBy { "First start, ${it.name.lowercase()}" }
+    private val USE_STEP = "First start, an empty account"
     private fun wanted(name: String) = ONLY == null || ONLY.any { name.contains(it, ignoreCase = true) }
 
     /** One place: all its sections, the two sides some of them have, and what its add button opens. */

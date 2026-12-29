@@ -1,6 +1,8 @@
 package com.lifora.app.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -12,8 +14,11 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import com.lifora.app.platform.lessMotion
 
 /** How long one page takes to fade into the next. The same everywhere: tabs, sections inside a page, and pages opened from a page. */
@@ -45,4 +50,24 @@ fun <V> kept(current: Boolean, value: V): V {
     if (current) last[0] = value
     @Suppress("UNCHECKED_CAST")
     return last[0] as V
+}
+
+/** For pictures taken of the very first frame: what comes in with [rise] is there at once. */
+internal var risen = false
+
+/**
+ * Comes in from a little below when it is first drawn, [i] places after the first one, or grows to its size with [pop]. For pages seen once, such as the first start: what is opened every day only fades.
+ * All of it is over in about half a second and can be pressed meanwhile. With "Reduce Motion" on it only fades.
+ */
+@Composable
+fun Modifier.rise(i: Int = 0, pop: Boolean = false): Modifier {
+    val t = remember { Animatable(if (risen) 1f else 0f) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(300, i.coerceAtMost(9) * 35, FastOutSlowInEasing)) }
+    val still = lessMotion()
+    return graphicsLayer {
+        val at = t.value
+        alpha = at
+        if (still) return@graphicsLayer
+        if (pop) { val s = .8f + .2f * at; scaleX = s; scaleY = s } else translationY = (1f - at) * 18.dp.toPx()
+    }
 }

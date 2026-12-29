@@ -73,17 +73,25 @@ final class WalkTest: XCTestCase {
     }
 
     /// The first press after Lifora's first start sometimes gets lost on GitHub's Mac, which is still busy with the new app: then it is pressed again, as a person
-    /// would, and the log says so. Then comes the page that asks for the theme and colour, once on a new phone.
+    /// would, and the log says so. Then come the pages of the first start, once on a new phone: the features, those of Money, the look, and what was picked.
     private func useWithoutGoogle(file: StaticString = #filePath, line: UInt = #line) {
-        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Open Lifora")).firstMatch
+        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
         for n in 1...3 {
             guard tap("Use without Google", file: file, line: line) else { return }
-            if next.waitForExistence(timeout: 15) { picture("01-look"); tap("Open Lifora"); return }
+            if next.waitForExistence(timeout: 15) { return setUp(file: file, line: line) }
             print("Test note: press \(n) on Use without Google did nothing")
         }
     }
 
-    /// "What do you use?", answered with the sample. The box has only just come up, so on a busy Mac this press can get lost like the one before it.
+    private func setUp(file: StaticString = #filePath, line: UInt = #line) {
+        for (n, after) in ["What do you need in Money?", "Make Lifora yours", "Your Lifora is ready"].enumerated() {
+            picture("01-setup-\(n + 1)")
+            tap("Continue", file: file, line: line)
+            see(after, wait: 15, file: file, line: line)
+        }
+    }
+
+    /// The last page, answered with the sample. On a busy Mac this press can get lost like the first one.
     private func trySample(file: StaticString = #filePath, line: UInt = #line) {
         let button = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Try with sample data")).firstMatch
         for n in 1...3 {
@@ -115,7 +123,7 @@ final class WalkTest: XCTestCase {
         // this build machine has no Google account: signing in is only opened where a client is set up
         useWithoutGoogle()
         see("Try with sample data")
-        picture("02-use")
+        picture("02-ready")
         trySample()
         walk()
     }

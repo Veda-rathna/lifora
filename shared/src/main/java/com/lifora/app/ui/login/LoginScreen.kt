@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,12 +40,12 @@ import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.components.ambient
 import com.lifora.app.ui.components.isWide
+import com.lifora.app.ui.components.rise
 import com.lifora.app.ui.settings.BackupError
 import com.lifora.app.ui.settings.BackupFile
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.shell.WhatsNew
 import com.lifora.app.ui.theme.Lc
-import com.lifora.app.ui.theme.LiforaLogo
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,32 +71,32 @@ fun LoginScreen(session: Session, problem: String? = null) {
         }
     }
     val choices: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+        Column(Modifier.fillMaxWidth().rise(3), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
             Text("Keep your data in your Google Drive", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(
-                "It is saved in a private Lifora folder that only this app can open. Sign in with the same Google account on another device and everything is there.",
+                "Only this app can open it. Sign in with the same Google account on another device and everything is there.",
                 style = MaterialTheme.typography.bodyMedium, color = Lc.muted,
             )
             error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Lc.bad, style = MaterialTheme.typography.bodyMedium) }
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 PrimaryButton(if (google.busy) "Please wait" else "Continue with Google", { error = null; google.start() }, Modifier.fillMaxWidth(), enabled = !google.busy)
-                GhostButton("Use without Google", { session.startOnPhone() }, Modifier.fillMaxWidth(), enabled = !google.busy)
+                SecondaryButton("Use without Google", { session.startOnPhone() }, Modifier.fillMaxWidth(), enabled = !google.busy)
             }
             Text("Without Google, your data stays on this $DEVICE only. You can connect later in Settings.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
-            Column(Modifier.fillMaxWidth().padding(top = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text("Do you have a backup?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                Text("If your data is in Google Drive, continue with Google and it comes back. If you downloaded a backup file, open it here.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-                SecondaryButton("Open backup file", { error = null; pick() }, Modifier.fillMaxWidth(), enabled = !google.busy)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
+            Column(Modifier.fillMaxWidth().rise(6), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text("Used Lifora before? Continue with Google and your data comes back, or open a backup file you saved.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
+                GhostButton("Open backup file", { error = null; pick() }, Modifier.fillMaxWidth(), enabled = !google.busy)
             }
         }
     }
     Box(Modifier.fillMaxSize().ambient(Lc)) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(LiforaLogo, null, Modifier.size(56.dp), tint = Lc.ink)
-            Text("Lifora", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md))
+            Bloom(72.dp)
+            Text("Lifora", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md).rise(1))
             // before anything is asked: what this is
-            Text("Your tasks, bills, habits and money in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl), style = MaterialTheme.typography.bodyLarge, color = Lc.quiet, textAlign = TextAlign.Center)
+            Text("Your tasks, bills, habits and money in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl).rise(2), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), color = Lc.quiet, textAlign = TextAlign.Center)
             // a panel only where there is room around it
             Box(Modifier.widthIn(max = 420.dp).fillMaxWidth()) { if (isWide()) GlassPanel { Box(Modifier.padding(Space.xl)) { choices() } } else choices() }
         }
