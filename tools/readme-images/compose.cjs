@@ -18,6 +18,7 @@ const panels = {
   habits: { glow: '#7c4dff', phones: ['habits', 'focus', 'goals', 'insights'] },
   'lock-repeat-donuts': { glow: '#4a55c9', phones: ['lock', 'repeating', 'expenses'] },
   assets: { glow: '#d9822b', phones: ['asset', 'renewals', 'add-menu'] },
+  'first-start': { glow: '#4a55c9', phones: ['../galaxy_360/first_features', '../galaxy_360/first_money', '../galaxy_360/first_look', '../galaxy_360/first_ready'] }, // DriveShots.firstLook
   'new-in-3.14': { glow: '#2f8f6b', phones: ['../galaxy_360/first_look', '../donuts/usual-choosing', '../galaxy_360/news_one'] }, // the release pages; DriveShots, DonutShots, NewsShots
 }
 
@@ -82,6 +83,8 @@ async function main() {
     'looks-readme': `<div class="panel" style="--glow:#6b5bdb;gap:22px;padding:64px 0 70px">${LOOKS.map(look).join('')}</div>`,
     'ai-assistants-readme': `<div class="panel" style="--glow:#b0603f;height:900px"><div class="side"><h2>Your AI<br>assistant,<br>your rules</h2><p>It plans in Lifora.<br>You choose what it sees,<br>and can undo its changes.</p></div>
       <div class="desk" style="position:absolute;left:660px;top:90px;width:1090px"><img src="${data(path.join(deskShots, 'assistants.png'), 'image/png')}"></div></div>`,
+    shortcuts: `<div class="panel" style="--glow:#2f7d95;height:860px"><div class="side small"><h2>Every shortcut<br>at a glance</h2><p>In groups, side by side.</p></div>
+      <div class="desk" style="position:absolute;left:720px;top:90px;width:1030px"><img src="${data(path.join(deskShots, 'shortcuts-1240.png'), 'image/png')}"></div></div>`,
     update: `<div class="panel" style="--glow:#2f8f6b;height:860px"><div class="side small"><h2>A new version<br>in one press</h2><p>Lifora downloads it, checks it<br>and installs it.</p></div>
       <div class="desk" style="position:absolute;left:890px;top:130px;width:850px"><img src="${data(path.join(deskShots, 'update-windows.png'), 'image/png')}"></div><div style="position:absolute;left:760px;top:60px">${phone('../galaxy_360/update_home', 335)}</div></div>`,
     hero: `<div class="panel hero" style="--glow:#4a55c9"><div class="words"><img src="${icon}"><h1>Lifora</h1><p>Tasks, bills, habits,<br>money and reminders<br>in one place.</p></div>

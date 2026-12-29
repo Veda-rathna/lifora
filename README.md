@@ -7,8 +7,8 @@
 **Your day, your money and your habits, in one calm app.**<br>
 Native on Android, iPhone, Windows, Mac and Linux. No account, no ads, and your data stays yours.
 
-<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.17.0/Lifora-3.17.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
-<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.15.0/Lifora-1.15.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.18.0/Lifora-3.18.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Mac-1e1e22?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Linux-1e1e22?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
 <a href="#iphone"><img src="https://img.shields.io/badge/iPhone-1e1e22?style=for-the-badge&logo=ios&logoColor=white" alt="Download for iPhone"></a>
@@ -30,6 +30,17 @@ Most people keep the answers in five different apps. Lifora keeps them in one.
 | **Private** | No Lifora account, no Lifora server, no ads and no tracking |
 
 ## Features
+
+### Start with only what you need
+
+<img src="docs/screenshots/first-start.webp" alt="The first start: choose your features, what you need in Money, a theme and colour, and what you picked" width="100%">
+
+Lifora asks a few short questions at the first start and then shows only what you picked.
+
+- **Home, Calendar and Tasks** are always there. Habits, goals, focus, assets, renewals and money are your choice
+- **Money in parts**: take only budgets and accounts, or leave Money out completely
+- **Your theme and colour** before the app opens, or sample data if you want to look around first
+- **Change your mind** at any time in Settings, What you use. Switching something off deletes nothing
 
 ### Plan your day
 
@@ -81,7 +92,7 @@ or on the Lock Screen of a model without one.
 
 <img src="docs/screenshots/assets.webp" alt="A bike with its service plan, Renewals and the Add menu" width="100%">
 
-- **Vehicles and appliances** with their service, by date or by kilometres, whichever comes first
+- **Assets**: your vehicles and appliances with their service, by date or by kilometres, whichever comes first, and what each has cost you
 - **Renewals** for insurance, licence, passport, warranty and more, before they run out
 
 ### Make it yours
@@ -91,7 +102,7 @@ or on the Lock Screen of a model without one.
 - **Three themes**, each dark, light or following your device: Glass, Flat and Lines
 - **Your colour in the whole app**: pages, cards and bars, not only the buttons
 - **Plain or gradient**: one even colour behind your pages, or one that runs softly into the next
-- **Your own colours** from a colour wheel, beside the ready ones. Lifora asks for your theme and colour at the first start
+- **Your own colours** from a colour wheel, beside the ready ones
 - **The same theme on every device**, carried by your own Google Drive if you connect it. You can switch this off
 - **Tiles you can move** into your own order on every page
 - **A lock** with fingerprint, face or PIN, and **hidden** tasks and habits that only you can bring back
@@ -118,6 +129,10 @@ This is new and has been tested with a stand-in, not yet with the real assistant
 
 A real desktop program for Windows, Mac and Linux: pages that use the whole window, right-click menus, keyboard
 shortcuts (Ctrl+N adds, Ctrl+K searches) and reminders while its window is closed.
+
+<img src="docs/screenshots/shortcuts.webp" alt="The box with all keyboard shortcuts in groups" width="100%">
+
+All shortcuts are in one box, in groups: Settings, Window and shortcuts, Keyboard shortcuts.
 
 ### On your home screen
 
@@ -151,13 +166,13 @@ You can back up, restore, export or erase everything in Settings at any time. Re
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | [`Lifora-3.17.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.17.0/Lifora-3.17.0.apk) | Android 8 or newer, phones and tablets |
-| **Windows** | [`Lifora-1.15.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.15.0/Lifora-1.15.0-Windows.exe) | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | [`Lifora-1.15.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.15.0/Lifora-1.15.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | [`Lifora-1.15.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.15.0/Lifora-1.15.0-Mac-Intel.dmg) | macOS 12 or newer |
-| **Ubuntu, Mint** | [`Lifora-1.15.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.15.0/Lifora-1.15.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | [`Lifora-1.15.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.15.0/Lifora-1.15.0-Linux.rpm) | 64-bit |
-| **iPhone** | [`Lifora-1.12.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.12.0/Lifora-1.12.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
+| **Android** | [`Lifora-3.18.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.18.0/Lifora-3.18.0.apk) | Android 8 or newer, phones and tablets |
+| **Windows** | [`Lifora-1.16.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Windows.exe) | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | [`Lifora-1.16.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | [`Lifora-1.16.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Mac-Intel.dmg) | macOS 12 or newer |
+| **Ubuntu, Mint** | [`Lifora-1.16.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | [`Lifora-1.16.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.16.0/Lifora-1.16.0-Linux.rpm) | 64-bit |
+| **iPhone** | [`Lifora-1.13.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.13.0/Lifora-1.13.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
 
 Everything else, with older versions, is on the [releases page](https://github.com/Veda-rathna/lifora/releases).
 
