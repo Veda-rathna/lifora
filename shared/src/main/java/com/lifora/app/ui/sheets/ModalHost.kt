@@ -9,9 +9,10 @@ import com.lifora.app.ui.shell.ShellModal
 fun ModalHost() {
     val app = LocalApp.current
     val close = { app.modal = null }
+    // always here, so it can fade out again
+    SearchSheet(close, open = app.modal == ShellModal.Search)
     when (val m = app.modal) {
-        null -> {}
-        ShellModal.Search -> SearchSheet(close)
+        null, ShellModal.Search -> {}
         ShellModal.Today -> TodaySheet(close)
         is ShellModal.Voice -> VoiceSheet(m.money, close)
         is ShellModal.Quick -> QuickSheet(m.text, close)

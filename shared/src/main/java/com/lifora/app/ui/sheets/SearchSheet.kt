@@ -68,7 +68,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Hit
 import com.lifora.app.domain.Quick
@@ -76,6 +75,7 @@ import com.lifora.app.domain.Search
 import com.lifora.app.domain.money
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.add.LocalInlineSheets
+import com.lifora.app.ui.components.FadingDialog
 import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.typeAtOnce
 import com.lifora.app.ui.shell.Finder
@@ -110,9 +110,17 @@ private fun readRecent(raw: String?): List<String> = try {
 } catch (_: Exception) { emptyList() }
 
 /** Search everything (Search.tsx). Phones: nearly full screen under the status bar; wider: a 560dp panel at the top. */
+@Composable
+fun SearchSheet(onClose: () -> Unit, initialQuery: String = "", open: Boolean = true) {
+    val wide = screen().screenWidthDp >= 700
+    val h = screen().screenHeightDp
+    if (!LocalInlineSheets.current) FadingDialog(open, onClose) { com.lifora.app.ui.theme.SameSize { SearchPanel(onClose, initialQuery, wide, h) } }
+    else if (open) SearchPanel(onClose, initialQuery, wide, h)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
+private fun SearchPanel(onClose: () -> Unit, initialQuery: String, wide: Boolean, h: Int) {
     val app = LocalApp.current
     val state = appState()
     var q by remember { mutableStateOf(initialQuery) }
@@ -144,8 +152,6 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
         if (tab != null) app.go(tab, h.focus.ifEmpty { null })
     }
 
-    val wide = screen().screenWidthDp >= 700
-    val h = screen().screenHeightDp
     val body: @Composable () -> Unit = {
         Column(if (wide) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = Space.lg, end = Space.xs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -199,16 +205,12 @@ fun SearchSheet(onClose: () -> Unit, initialQuery: String = "") {
         }
     }
 
-    val panel: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().focusable().pointerInput(Unit) { detectTapGestures { onClose() } }.padding(top = if (wide) 48.dp else 12.dp, start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.TopCenter) {
-            com.lifora.app.ui.components.GlassPanel(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth().then(if (wide) Modifier.heightIn(max = (h * 0.7f).dp) else Modifier.fillMaxHeight())
-                    .pointerInput(Unit) { detectTapGestures { } }, // a tap beside the results does not close the search
-            ) { body() }
-        }
+    Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().focusable().pointerInput(Unit) { detectTapGestures { onClose() } }.padding(top = if (wide) 48.dp else 12.dp, start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.TopCenter) {
+        com.lifora.app.ui.components.GlassPanel(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().then(if (wide) Modifier.heightIn(max = (h * 0.7f).dp) else Modifier.fillMaxHeight())
+                .pointerInput(Unit) { detectTapGestures { } }, // a tap beside the results does not close the search
+        ) { body() }
     }
-    if (LocalInlineSheets.current) panel()
-    else Dialog(onDismissRequest = onClose, properties = com.lifora.app.platform.FULL_DIALOG) { com.lifora.app.ui.components.BlurBehind(); com.lifora.app.ui.theme.SameSize(panel) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -142,6 +142,8 @@ class ReadmeShots {
             .put("leftMs", 50 * 60_000L).put("ranMs", 0L).put("startedAt", System.currentTimeMillis() - 18 * 60_000L).put("endsAt", System.currentTimeMillis() + 32 * 60_000L)
         UiPrefs(rule.activity).set("remember.focus.${Harness.user.id}", t.toString())
         place("focus-running", "Focus")
+        tap(hasContentDescription("Show only the timer") and hasClickAction()); rule.mainClock.advanceTimeBy(2000); rule.waitForIdle()
+        save("focus-alone")
     }
     @Test fun insights() = place("insights", "Progress", "Insights")
 
@@ -178,6 +180,7 @@ class ReadmeShots {
         rule.onNode(hasContentDescription("Focus timer:", substring = true)).performClick()
         rule.mainClock.advanceTimeBy(1500); saveScreen("timer-away")
     }
+    @Test @Config(qualifiers = TABLET) fun tabletHome() = page("tablet-home", "home")
     @Test @Config(qualifiers = TABLET) fun tabletMore() { openMore(); saveScreen("tablet-more") }
 
     @Test fun addMenu() { open("home"); tap(hasContentDescription("Add") and hasClickAction()); saveScreen("add-menu") }

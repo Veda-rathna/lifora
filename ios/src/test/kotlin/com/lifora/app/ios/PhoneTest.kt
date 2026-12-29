@@ -56,6 +56,14 @@ class PhoneTest {
         File(dir, "empty").writeBytes(ByteArray(0)); assertContentEquals(ByteArray(0), File(dir, "empty").readBytes())
     }
 
+    /** Every pattern the pages write a time with. The always-on timer once ended Lifora here, because only the iPhone did not know "EEEE". */
+    @Test fun timesByPattern() {
+        val t = LocalDateTime.of(2026, 12, 5, 14, 7, 9)
+        fun by(p: String) = java.time.format.DateTimeFormatter.ofPattern(p, Locale.getDefault()).format(t)
+        assertEquals("Saturday, 5 December", by("EEEE, d MMMM")); assertEquals("Sat 5 Dec", by("EEE d MMM"))
+        assertEquals("14:07", by("HH:mm")); assertEquals("2:07 PM", by("h:mm a")); assertEquals("2026-12-05T14:07:09.000Z", by("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"))
+    }
+
     /** The example of RFC 7636. */
     @Test fun signInSecret() = assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", PhoneGoogle.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"))
 

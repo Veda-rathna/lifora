@@ -95,6 +95,9 @@ class AppController(
     /** The global focus timer; survives tab switches. */
     val focus = FocusController(this, prefs)
 
+    /** The timer alone on the screen while nobody touches anything (ui/shell/FocusCalm.kt). */
+    val calm = CalmTimer(prefs)
+
     /** The look, colours, tiles and other choices this device has in common with the person's other ones. */
     val choices = SharedChoices(prefs, context?.prefs(CalPrefs.FILE), user.id) { Appearance.load(prefs); tiles.load(); focus.loadSaved() }
 

@@ -56,8 +56,8 @@ internal fun LiforaColors.tinted(look: Look, color: Color, gradient: Boolean): L
             val (near, far) = beside(of.hue)
             // greys, so the lights are as strong in yellow as in blue
             it.copy(
-                glowA = (if (light) Color(0x6BC2C2C2) else Color(0x6B5C5C5C)).to(if (light) .5f else .8f, near),
-                glowB = (if (light) Color(0x5CC8C8C8) else Color(0x60585858)).to(if (light) .45f else .72f, far),
+                glowA = (if (light) Color(0x6BC2C2C2) else Color(0x6A5B5B5B)).to(if (light) .5f else .9f, near),
+                glowB = (if (light) Color(0x5CC8C8C8) else Color(0x6B5C5C5C)).to(if (light) .45f else .78f, far),
             )
         }
     }

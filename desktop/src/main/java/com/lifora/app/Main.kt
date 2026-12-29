@@ -238,7 +238,11 @@ fun LiforaApp(session: Session, handle: ShellHandle = remember { ShellHandle() }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalScreen provides Screen(maxWidth.value.toInt(), maxHeight.value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)) {
                 StartGate(session) { a -> androidx.compose.runtime.key(a.user.id) { LockGate(session) { SetupGate(a.store) { AppShell(session, a.user, a.store, handle) } } } }
-                CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides bar) { com.lifora.app.ui.shell.WindowBar(Modifier.align(Alignment.TopCenter)) }
+                CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides bar) {
+                    // its signs must be seen on the black page of the always-on timer too
+                    val c = if (handle.app?.calm?.shown == true) com.lifora.app.ui.theme.calmColors() else com.lifora.app.ui.theme.Lc
+                    CompositionLocalProvider(com.lifora.app.ui.theme.LocalLiforaColors provides c) { com.lifora.app.ui.shell.WindowBar(Modifier.align(Alignment.TopCenter)) }
+                }
             }
         }
     } }

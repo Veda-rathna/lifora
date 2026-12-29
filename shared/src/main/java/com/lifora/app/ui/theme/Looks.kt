@@ -155,6 +155,10 @@ object Appearance {
     fun colorsOn(light: Boolean, accent: Accent? = this.accent, look: Look = this.look): LiforaColors = lookColors(look, light, accent, gradient(look))
 }
 
+/** The always-on timer: the dark side of the person's look on a black page. */
+@Composable
+fun calmColors(): LiforaColors = androidx.compose.runtime.remember(Appearance.look, Appearance.accent, Appearance.gradient) { Appearance.colorsOn(false).copy(bg = Color.Black) }
+
 /** True when the page is light now. "Automatic" follows the device. */
 @Composable
 fun lightNow(): Boolean = Appearance.isLight(systemDark())
