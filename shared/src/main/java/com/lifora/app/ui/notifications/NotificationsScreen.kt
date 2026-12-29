@@ -77,7 +77,7 @@ private val READING = 880.dp
 private enum class About(val word: String, val icon: ImageVector) {
     TASKS("Tasks", Icons.Outlined.CheckBox),
     MONEY("Money", Icons.Outlined.AccountBalanceWallet),
-    ASSETS("Vehicles and home", Icons.Outlined.Inventory2),
+    ASSETS("Assets", Icons.Outlined.Inventory2),
     OTHER("Other", Icons.Outlined.Notifications);
 
     companion object {

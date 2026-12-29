@@ -319,7 +319,7 @@ object Engine {
                 parts += if (rem < 0) "${grouped(-rem)} ${a!!.meterUnit} over" else "${grouped(rem)} ${a!!.meterUnit} left"
             out += Item(
                 key = "maintenance:${s.id}", kind = "maintenance", id = s.id, title = s.title,
-                detail = (listOf(a?.name ?: "Vehicle or home") + parts).joinToString(" · "),
+                detail = (listOf(a?.name ?: "Asset") + parts).joinToString(" · "),
                 date = m.effectiveDate, status = m.status, snoozedUntil = s.snoozedUntil,
             )
         }

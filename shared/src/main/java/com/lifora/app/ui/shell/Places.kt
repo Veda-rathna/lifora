@@ -19,7 +19,7 @@ enum class Place(val label: String, val icon: ImageVector, val tab: Tab, val foc
     GOALS("Goals", Icons.Outlined.Flag, Tab.TRACK, "goals", Use.GOALS),
     FOCUS("Focus", Icons.Outlined.Timer, Tab.TRACK, "timer", Use.FOCUS),
     PROGRESS("Progress", Icons.Outlined.Insights, Tab.TRACK, "review"),
-    ASSETS("Vehicles and home", Icons.Outlined.Inventory2, Tab.ASSETS, "assets", Use.ASSETS),
+    ASSETS("Assets", Icons.Outlined.Inventory2, Tab.ASSETS, "assets", Use.ASSETS),
     RENEWALS("Renewals", Icons.Outlined.Autorenew, Tab.ASSETS, "renewals", Use.RENEWALS),
     SETTINGS("Settings", Icons.Outlined.Settings, Tab.SETTINGS, null);
 

@@ -13,7 +13,7 @@ class FinderTest {
     @Test fun everydayWordsLeadToThePage() {
         for ((typed, page) in listOf(
             "budget" to "Budgets", "trading" to "Trading", "inbox" to "To sort", "net worth" to "Net worth", "groups" to "Groups", "habits" to "Habits", "auto-plan" to "Auto-plan", "autoplan" to "Auto-plan",
-            "salary" to "Income", "timer" to "Focus", "car" to "Vehicles and home", "asset" to "Vehicles and home", "insurance" to "Renewals", "where is my calendar" to "Calendar", "stocks" to "Trading", "todo" to "Tasks",
+            "salary" to "Income", "timer" to "Focus", "car" to "Assets", "asset" to "Assets", "insurance" to "Renewals", "where is my calendar" to "Calendar", "stocks" to "Trading", "todo" to "Tasks",
             "add habit" to "Add habit", "new expense" to "Add expense",
         )) assertEquals(typed, page, Finder.find(typed).firstOrNull()?.label)
         assertTrue("loan", Finder.find("loan").map { it.label }.containsAll(listOf("Accounts", "Net worth", "Owed and shared")))

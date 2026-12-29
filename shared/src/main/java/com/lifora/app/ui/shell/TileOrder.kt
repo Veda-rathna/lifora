@@ -26,6 +26,6 @@ class TileOrder(private val prefs: UiPrefs) {
 
     companion object { const val KEY = "tiles"; private const val MOST = 400
         /** Tiles that were called otherwise when an order was saved, on this device or on an older one. */
-        private val RENAMED = mapOf("Assets" to "Vehicles and home", "Loans and cards" to "Cards and loans")
+        private val RENAMED = mapOf("Vehicles and home" to "Assets", "Loans and cards" to "Cards and loans")
     }
 }
