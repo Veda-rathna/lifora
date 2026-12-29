@@ -146,7 +146,7 @@ fun LockGate(session: Session, content: @Composable () -> Unit) {
         if (AppLock.locked) {
             // pop-ups are windows of their own, so the page is one as well; this lies under it for the moment until it is there
             Box(Modifier.fillMaxSize().background(Lc.bg).clickable(remember { MutableInteractionSource() }, null) {})
-            Dialog(leave, FULL_DIALOG) { LockPage(session) }
+            Dialog(leave, FULL_DIALOG) { com.lifora.app.ui.theme.SameSize { LockPage(session) } }
         }
     }
 }

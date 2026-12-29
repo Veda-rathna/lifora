@@ -73,7 +73,7 @@ internal fun <T> PageTabs(items: List<Pair<T, String>>, value: T, onChange: (T) 
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widths = remember(items, counts, density, style) {
-            with(density) { items.map { (v, l) -> measurer.measure(l, style).size.width.toDp() + ((counts[v] ?: 0).takeIf { it > 0 }?.let { measurer.measure("$it", small).size.width.toDp() + 6.dp } ?: 0.dp) } }
+            with(density) { items.map { (v, l) -> measurer.measure(l, style).size.width.toDp() + ((counts[v] ?: 0).takeIf { it > 0 }?.let { maxOf(measurer.measure(if (it > 99) "99+" else "$it", small).size.width.toDp() + 10.dp, 18.dp) + 6.dp } ?: 0.dp) } }
         }
         val more = remember(density, style) { with(density) { measurer.measure(MORE, style).size.width.toDp() } } + 20.dp
         val at = items.indexOfFirst { it.first == value }.coerceAtLeast(0)
@@ -121,9 +121,9 @@ private fun Tab(label: String, width: androidx.compose.ui.unit.Dp, on: Boolean, 
             .semantics { selected = on; if (menu) contentDescription = "More sections" },
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (menu) 2.dp else 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (menu) 2.dp else 0.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, softWrap = false)
-            if (count > 0) Text("$count", style = MaterialTheme.typography.labelSmall, color = c.quiet, maxLines = 1, softWrap = false)
+            if (count > 0) CountMark(count, on)
             if (menu) Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(18.dp), tint = ink)
         }
     }

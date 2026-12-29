@@ -42,6 +42,13 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2026-12-29", "3.17.0", "1.15.0", "1.12.0", listOf(
+            NewThing("The same on every phone", "A smaller phone, or one with a larger font, shows every page as it is meant to look. Very large words still make Lifora's words larger.", A + I),
+            NewThing("Take back a ticked step", "Open Steps done on a goal and tap a tick to open that step again."),
+            NewThing("The calendar's List opens smoothly", "It fades in like the other views."),
+            NewThing("The keyboard stays away", "It no longer opens by itself when you go to Tasks.", A),
+            NewThing("Easier to read", "A long date stays on one line, and the number after a name is a small round mark."),
+        )),
         ReleaseNote("2026-12-28", "3.16.0", "1.14.0", "1.11.0", listOf(
             NewThing("Only the pages you use", "Settings > What you use puts the others under \"Not used yet\". Nothing is deleted, and opening one brings it back."),
             NewThing("Money in fewer pages", "Overview has one line for each page. Subscriptions are in Bills, net worth in Accounts, groups in Owed and shared."),
@@ -66,8 +73,8 @@ object ReleaseNotes {
         )),
         ReleaseNote("2026-12-26", "3.13.0", "1.11.0", "1.8.0", listOf(
             NewThing("Opens faster, takes less room", "The download is about a third smaller. On Windows it gets quicker from the second start on.", C),
-            NewThing("Buttons in Quick Settings", "Add an expense or a task, speak, or start the focus timer from the panel at the top of the screen. Settings > Widgets and voice puts them there.", A),
-            NewThing("Buttons in the Control Center", "Add an expense or a task, speak, or start the focus timer from there, on iOS 18 or newer. Settings says how to place them.", I),
+            NewThing("Buttons in Quick Settings", "Add an expense or a task, speak, or start the focus timer from the panel at the top of the screen. Put them there in the panel itself: tap the pencil.", A),
+            NewThing("Buttons in the Control Center", "Add an expense or a task, speak, or start the focus timer from there, on iOS 18 or newer. Hold an empty place there and tap Add a Control.", I),
             NewThing("Habit map by year", "Arrows lead to earlier years, and to the next one with the days you have planned."),
             NewThing("Hidden things are easier to find", "Tasks and Habits have a button for what you hid on that page. It opens after your fingerprint, face or PIN."),
             NewThing("Focus timer with the wheel", "Scroll down for more time, up for less.", C),

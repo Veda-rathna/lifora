@@ -68,5 +68,5 @@ internal fun remindersAllowed(ctx: Context): Boolean = NotificationManagerCompat
 internal fun GuideWindow(onBack: () -> Unit, sheet: @Composable () -> Unit) =
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
         com.lifora.app.ui.components.BlurBehind()
-        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = if (LocalConfiguration.current.screenWidthDp >= 600) Alignment.Center else Alignment.BottomCenter) { sheet() }
+        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = if (LocalConfiguration.current.screenWidthDp >= 600) Alignment.Center else Alignment.BottomCenter) { com.lifora.app.ui.theme.SameSize(sheet) }
     }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -94,10 +95,13 @@ fun PeriodBar(
     label: String?, onBack: () -> Unit, onNext: () -> Unit, back: String = "Previous", next: String = "Next", canBack: Boolean = true, canNext: Boolean = true,
     choice: PeriodChoice? = null, end: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    // a date never breaks into two lines; a long one gets a little smaller
+    val style = MaterialTheme.typography.titleSmall
     val steps: @Composable RowScope.() -> Unit = {
         if (label != null) {
             IconButton(onBack, Modifier.width(if (choice != null) 40.dp else 48.dp), enabled = canBack) { Icon(Icons.Outlined.ChevronLeft, back) }
-            Text(label, if (IS_COMPUTER) Modifier.widthIn(min = 120.dp) else Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2)
+            Text(label, if (IS_COMPUTER) Modifier.widthIn(min = 120.dp) else Modifier.weight(1f), style = style, textAlign = TextAlign.Center, maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * .7f, maxFontSize = style.fontSize))
             IconButton(onNext, Modifier.width(if (choice != null) 40.dp else 48.dp), enabled = canNext) { Icon(Icons.Outlined.ChevronRight, next) }
             if (IS_COMPUTER) Spacer(Modifier.weight(1f))
         } else Spacer(Modifier.weight(1f))

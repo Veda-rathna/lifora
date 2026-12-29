@@ -49,6 +49,8 @@ import com.lifora.app.data.ReleaseNotes
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.LiforaTheme
 import com.lifora.app.ui.theme.contrast
+import com.lifora.app.ui.theme.fitScale
+import com.lifora.app.ui.theme.fitWords
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,7 +70,7 @@ import java.time.LocalDate
  * and checks the rules of docs/ARCHITECTURE.md, "Every page is checked". It finds the pages by itself, from the tabs, the More
  * sheet and the settings list, so a new page is checked from the day it is added, without a change here.
  *
- * Three phones: a usual one, a narrow one with large words, and one with the words twice as large. Then a tablet, a folding phone
+ * Four phones: a usual one, a smaller one with larger words, a narrow one with large words, and one with the words twice as large. Then a tablet, a folding phone
  * that is open, and a phone on its side.
  * With recordRoborazziDebug it also takes a picture of each page and measures how well its words stand out;
  * LIFORA_LOOK=glass-light does that in another look. LIFORA_PAGES=money,add opens only the pages with these words in their name
@@ -94,11 +96,17 @@ class EveryPageTest {
     }
 
     @Test @Config(sdk = [35], qualifiers = "w412dp-h2600dp-xhdpi") fun `a usual phone`() = check("usual")
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h2600dp-xhdpi", fontScale = 1.15f) fun `a smaller phone with larger words`() = check("small")
     @Test @Config(sdk = [35], qualifiers = "w320dp-h2600dp-xhdpi", fontScale = 1.3f) fun `a narrow phone with large words`() = check("narrow")
     @Test @Config(sdk = [35], qualifiers = "w360dp-h3600dp-xhdpi", fontScale = 2f) fun `words twice as large`() = check("huge")
     @Test @Config(sdk = [35], qualifiers = "w1100dp-h2000dp-xhdpi") fun `a tablet`() = check("tablet")
     @Test @Config(sdk = [35], qualifiers = "w673dp-h2000dp-xhdpi", fontScale = 1.3f) fun `an open folding phone with large words`() = check("fold")
     @Test @Config(sdk = [35], qualifiers = "w851dp-h393dp-land-xhdpi") fun `a phone on its side`() = check("side")
+
+    /** One dp of the page and the size of its words: a smaller phone shows the usual page smaller (ui/theme/SameSize.kt), so it is measured in its own dp. */
+    private val config get() = rule.activity.resources.configuration
+    private val dp get() = rule.activity.resources.displayMetrics.density * fitScale(config.screenWidthDp, config.smallestScreenWidthDp)
+    private val words get() = fitWords(config.fontScale)
 
     private fun check(name: String) {
         size = name + (Harness.LOOK?.let { "-$it" } ?: "")
@@ -240,7 +248,7 @@ class EveryPageTest {
     private fun level(page: String) {
         val title = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).firstOrNull { !it.boundsInRoot.isEmpty } ?: return
         val first = nodes(isTab).filter { it.config.contains(SemanticsProperties.Text) && names(it).none { n -> n in bar } }.minOfOrNull { it.boundsInRoot.left } ?: return
-        val apart = ((title.boundsInRoot.left - first) / rule.activity.resources.displayMetrics.density).toInt()
+        val apart = ((title.boundsInRoot.left - first) / dp).toInt()
         if (kotlin.math.abs(apart) > 24) found += "TITLE ASIDE\t$page\t$apart dp from the left edge of the tabs"
     }
 
@@ -250,7 +258,7 @@ class EveryPageTest {
         val press = c.contains(SemanticsActions.OnClick)
         val seen = n.boundsInRoot
         if (!press && !c.contains(SemanticsActions.SetText) || seen.isEmpty) return
-        val d = rule.activity.resources.displayMetrics.density
+        val d = dp
         val name = names(n).joinToString(" | ").replace('\n', ' ').take(80)
         val touch = n.touchBoundsInRoot
         val whole = seen.height >= n.size.height - 1 && seen.width >= n.size.width - 1
@@ -279,13 +287,13 @@ class EveryPageTest {
         // "5 steps: Pay rent, Pay..." is a taste of what is in a template
         val taste = Regex("""\d+ steps: """).containsMatchIn(text)
         if (!hours && !taste) if (lines.any { l.isLineEllipsized(it) } || l.multiParagraph.didExceedMaxLines || whole && (wide > b.width + 3 || l.multiParagraph.height > b.height + 6)) found += "CUT\t$page\t$short"
-        if (sp * rule.activity.resources.configuration.fontScale < 10.9f) found += "TINY\t$page\t$short\t$sp sp"
+        if (sp * words < 10.9f) found += "TINY\t$page\t$short\t$sp sp"
         if (!hours) for (i in lines) { val e = l.getLineEnd(i); if (i < l.lineCount - 1 && e in 1 until text.length && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit()) found += "BROKEN\t$page\t$short" }
         // what cannot be used now may be faint, and what is half scrolled away fades
         // a small window stands somewhere in the picture, not at its corner; its colours are those of a sheet
         if (!whole || picture == null || n.root().size.width < rule.activity.window.decorView.width * .98f || n.root().size.height < rule.activity.window.decorView.height * .9f || short.isBlank() || generateSequence(n) { it.parent }.any { it.config.contains(SemanticsProperties.Disabled) }) return
         // under the tab bar at the bottom
-        if (n.root().size.height - b.bottom < 110 * rule.activity.resources.displayMetrics.density) return
+        if (n.root().size.height - b.bottom < 110 * dp) return
         val best = standsOut(picture, n)
         val bold = (l.layoutInput.style.fontWeight?.weight ?: 400) >= 600
         // 3 and 4.5, less a little for thin letters whose edges are half drawn

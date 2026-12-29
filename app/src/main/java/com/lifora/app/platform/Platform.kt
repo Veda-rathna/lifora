@@ -26,6 +26,7 @@ import com.lifora.app.data.GoogleAccess
 import com.lifora.app.data.PlayGoogleAccess
 import java.io.File
 import java.io.IOException
+import kotlin.math.roundToInt
 
 /*
  * What the shared code (shared/) needs from the device it runs on. The computer app has a file with the same names:
@@ -59,7 +60,14 @@ val platformContext: PlatformContext @Composable get() = LocalContext.current
 /** The size of the screen in dp and the person's text size. */
 data class Screen(val screenWidthDp: Int, val screenHeightDp: Int, val fontScale: Float)
 @Composable
-fun screen(): Screen = LocalConfiguration.current.let { Screen(it.screenWidthDp, it.screenHeightDp, it.fontScale) }
+fun screen(): Screen = LocalConfiguration.current.let { c ->
+    val fit = com.lifora.app.ui.theme.LocalFit.current ?: return@let Screen(c.screenWidthDp, c.screenHeightDp, c.fontScale)
+    Screen((c.screenWidthDp / fit.scale).roundToInt(), (c.screenHeightDp / fit.scale).roundToInt(), fit.fontScale)
+}
+
+/** The shorter side of the phone in its own dp, the same when it is turned. */
+@Composable
+internal fun narrowSide(): Int = LocalConfiguration.current.smallestScreenWidthDp
 
 /** Whether the person set the whole phone to dark. */
 @Composable

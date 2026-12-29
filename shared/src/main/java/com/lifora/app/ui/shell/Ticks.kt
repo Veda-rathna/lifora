@@ -5,6 +5,7 @@ import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
+import com.lifora.app.domain.Goals
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Steps
 import com.lifora.app.domain.TaskFlow
@@ -57,6 +58,15 @@ internal fun AppController.whenFree(t: Task, go: () -> Unit) {
     val w = TaskFlow.openBlockers(t, around(t.id)).firstOrNull()
     if (w == null) go()
     else scope.launch { if (ask("Still waiting", "This task is still waiting on ${w.title}. Mark done anyway?", ok = "Mark done")) go() }
+}
+
+/** Takes the tick off a finished step of a goal, however long ago it was set. One that repeats may still count as done, because of the time before: the message then says which day was taken back. */
+internal fun AppController.untickGoalStep(id: String) {
+    val old = state.tasks.find { it.id == id } ?: return
+    val day = Goals.doneOn(old)
+    val new = Engine.untick(old)
+    putTask(new)
+    toast(if (day != null && Goals.stepDone(new)) "${Dates.nice(day)} is no longer ticked" else "Reopened") { putTask(old) }
 }
 
 /** Skips one date of a repeating task. */

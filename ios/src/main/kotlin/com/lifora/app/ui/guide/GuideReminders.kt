@@ -44,5 +44,5 @@ internal fun ColumnScope.GuideReminders(on: Boolean, onChange: (Boolean) -> Unit
 internal fun GuideWindow(onBack: () -> Unit, sheet: @Composable () -> Unit) =
     Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, usePlatformInsets = false, useSoftwareKeyboardInset = false, dismissOnClickOutside = false)) {
         com.lifora.app.ui.components.BlurBehind()
-        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = if (screen().screenWidthDp >= 600) Alignment.Center else Alignment.BottomCenter) { sheet() }
+        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = if (screen().screenWidthDp >= 600) Alignment.Center else Alignment.BottomCenter) { com.lifora.app.ui.theme.SameSize(sheet) }
     }

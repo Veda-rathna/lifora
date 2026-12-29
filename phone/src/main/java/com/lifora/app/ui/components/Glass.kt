@@ -68,6 +68,7 @@ import com.kyant.backdrop.shadow.Shadow
 import com.lifora.app.platform.FULL_DIALOG
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
+import com.lifora.app.ui.theme.SameSize
 import com.lifora.app.ui.theme.glass
 import com.lifora.app.ui.theme.glassRim
 
@@ -192,8 +193,10 @@ fun GlassSheet(
         // a drag on the title counts as a scroll of nothing, so it passes StayPut too
         val still = rememberScrollableState { 0f }
         Column(roof.fillMaxWidth().nestedScroll(StayPut).scrollable(still, Orientation.Vertical).popupGlass(Lc, shape)) {
-            if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
-            content()
+            SameSize {
+                if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
+                content()
+            }
         }
     }
 }
@@ -203,7 +206,7 @@ fun GlassSheet(
 fun GlassDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, properties: DialogProperties = FULL_DIALOG, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         BlurBehind()
-        GlassPanel(modifier, content = content)
+        SameSize { GlassPanel(modifier, content = content) }
     }
 }
 
