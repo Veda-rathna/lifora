@@ -163,3 +163,5 @@ fun PdfDocument.page(w: Int, h: Int, no: Int): android.graphics.pdf.PdfDocument.
 
 /** A pop-up that lays itself out over the whole window. */
 val FULL_DIALOG = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+/** The same for a box that is [shown] only partly (0 to 1) because it is coming or going. Here BlurBehind makes the page behind it dark. */
+fun fadingDialog(@Suppress("UNUSED_PARAMETER") shown: Float) = FULL_DIALOG

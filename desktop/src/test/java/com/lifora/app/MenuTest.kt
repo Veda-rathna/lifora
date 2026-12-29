@@ -6,7 +6,11 @@ import com.lifora.app.platform.WindowFrame
 import com.lifora.app.ui.shell.Place
 import com.lifora.app.ui.shell.SHORTCUTS
 import com.lifora.app.ui.shell.SideMenu
+import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.Tab
+import com.lifora.app.ui.theme.Accent
+import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.Look as Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,6 +43,47 @@ class MenuTest {
             s.press("Close the menu"); assertTrue(Look(s).button("Goals").box.width < 60)
             s.onUi { SHORTCUTS.first { it.keys.endsWith("B") }.run(s.app, s.back) }; s.settle(); assertTrue("Ctrl+B", s.onUi { SideMenu.shown })
         }
+    }
+
+    private val away = 700 to 400
+    private fun Shot.goalsWide() = Look(this).button("Goals").box.width > 150
+
+    @Test fun opensUnderTheMouse() = Shot(menu = false).use { s ->
+        s.onUi { Appearance.set(s.app.prefs, Theme.GLASS); Appearance.setAccent(s.app.prefs, Accent.PINK) }; s.settle()
+        val page = Look(s).button("Summary").box
+        s.save("menu-hover-0"); val before = s.picture()
+        s.move(30, 300); s.settle(3); assertFalse("a mouse that only passes does not open it", s.goalsWide())
+        s.settle(); s.save("menu-hover-1"); assertTrue("open", s.goalsWide()); assertFalse("not kept", s.onUi { SideMenu.shown })
+        assertEquals("the page stays where it is", page, Look(s).button("Summary").box)
+        // the light of the window goes on behind it: an empty spot of the bar has the colour it had when it was closed
+        val now = s.picture(); assertEquals(before[4, 400], now[4, 400])
+        s.move(200, 400); s.settle(); assertTrue("as long as the mouse is on it", s.goalsWide())
+        s.move(away.first, away.second); s.settle(); assertFalse("closed again", s.goalsWide())
+        // a page picked from it opens, and it goes with the mouse
+        s.move(30, 300); s.settle(); s.press("Goals"); assertEquals(Place.GOALS, s.onUi { s.app.showing }); assertTrue(s.goalsWide())
+        s.move(away.first, away.second); s.settle(); assertFalse(s.goalsWide())
+        // the sign keeps it open; closed by hand it stays closed until the mouse has been away
+        s.move(30, 300); s.settle(); s.press("Open the menu"); s.move(away.first, away.second); s.settle(); assertTrue("kept", s.goalsWide())
+        s.press("Close the menu"); assertFalse("closed by hand", s.goalsWide()); s.settle(); assertFalse(s.goalsWide())
+        s.move(away.first, away.second); s.settle(); s.move(30, 300); s.settle(); assertTrue("opens again", s.goalsWide())
+        // a box opened from it does not leave it standing there
+        s.press("Search"); s.move(away.first, away.second); s.settle(); s.onUi { s.app.modal = null }; s.settle(); s.move(away.first + 5, away.second); s.settle(); assertFalse("after a box", s.goalsWide())
+    }
+
+    @Test fun opensUnderTheMouseInASmallWindow() = Shot(760, 560, menu = false).use { s ->
+        s.move(30, 300); s.settle(); s.save("menu-small-hover"); assertTrue(s.goalsWide())
+        s.move(600, 300); s.settle(); assertFalse(s.goalsWide())
+    }
+
+    /** Search comes and goes: half way there it is neither the page alone nor the finished box. */
+    @Test fun searchFades() = Shot().use { s ->
+        fun at() = s.picture().let { p -> listOf(p[620, 60], p[620, 300], p[1000, 700]) }
+        val page = at()
+        s.onUi { s.app.modal = ShellModal.Search }; s.settle(6); s.save("search-coming"); val coming = at()
+        s.settle(); s.save("search-open"); val open = at(); assertEquals(1, Look(s).layers)
+        s.onUi { s.app.modal = null }; s.settle(5); s.save("search-going"); val going = at(); assertEquals("still drawn", 1, Look(s).layers)
+        s.settle(); assertEquals(page, at()); assertEquals("gone", 0, Look(s).layers)
+        for (i in page.indices) { assertTrue("coming $i", coming[i] != page[i] && coming[i] != open[i]); assertTrue("going $i", going[i] != page[i] && going[i] != open[i]) }
     }
 
     @Test fun liesOverASmallWindow() = Shot(760, 560, menu = false).use { s ->

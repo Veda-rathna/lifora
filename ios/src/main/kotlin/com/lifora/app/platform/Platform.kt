@@ -145,6 +145,9 @@ fun googleAccess(ctx: PlatformContext): GoogleAccess = PhoneGoogle(ctx.swift)
 
 /** A pop-up that lays itself out over the whole window; its content keeps clear of the status bar and the keyboard itself. */
 val FULL_DIALOG = DialogProperties(usePlatformDefaultWidth = false, usePlatformInsets = false, useSoftwareKeyboardInset = false)
+/** The same for a box that is [shown] only partly (0 to 1) because it is coming or going: the page behind it gets dark with it. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+fun fadingDialog(shown: Float) = DialogProperties(usePlatformDefaultWidth = false, usePlatformInsets = false, useSoftwareKeyboardInset = false, scrimColor = FULL_DIALOG.scrimColor.let { it.copy(alpha = it.alpha * shown) })
 
 // ---- the iPhone's own pages ----
 

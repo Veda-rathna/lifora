@@ -30,10 +30,10 @@ private var open by mutableIntStateOf(0)
 @Composable
 internal fun windowBlur(): Boolean = remember { open == 0 } && !Lc.flat
 
-/** Call inside a pop-up: blurs the page behind it. */
+/** Call inside a pop-up: blurs the page behind it, until it is [leaving]. The blur comes and goes by itself, whatever part of the pop-up is [shown]. */
 @Composable
-fun BlurBehind(@Suppress("UNUSED_PARAMETER") radius: Dp = 22.dp) {
-    DisposableEffect(Unit) { open++; onDispose { open-- } }
+fun BlurBehind(@Suppress("UNUSED_PARAMETER") radius: Dp = 22.dp, @Suppress("UNUSED_PARAMETER") shown: Float = 1f, leaving: Boolean = false) {
+    if (!leaving) DisposableEffect(Unit) { open++; onDispose { open-- } }
 }
 
 /** For the page all pop-ups stand over. */

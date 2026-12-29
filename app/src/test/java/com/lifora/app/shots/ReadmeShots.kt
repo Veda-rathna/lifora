@@ -178,6 +178,7 @@ class ReadmeShots {
         rule.onNode(hasContentDescription("Focus timer:", substring = true)).performClick()
         rule.mainClock.advanceTimeBy(1500); saveScreen("timer-away")
     }
+    @Test @Config(qualifiers = TABLET) fun tabletHome() = page("tablet-home", "home")
     @Test @Config(qualifiers = TABLET) fun tabletMore() { openMore(); saveScreen("tablet-more") }
 
     @Test fun addMenu() { open("home"); tap(hasContentDescription("Add") and hasClickAction()); saveScreen("add-menu") }

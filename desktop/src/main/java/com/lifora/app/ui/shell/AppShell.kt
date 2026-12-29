@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -66,7 +67,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -110,6 +113,7 @@ import com.lifora.app.ui.components.LocalBottomBar
 import com.lifora.app.ui.components.LocalMessages
 import com.lifora.app.ui.components.LocalOwnLight
 import com.lifora.app.ui.components.ambient
+import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.pageEnter
 import com.lifora.app.ui.components.pageExit
 import com.lifora.app.ui.screens.ScreenRegistry
@@ -122,6 +126,7 @@ private const val SMALL_WINDOW = 980
 private val SIDE = 236.dp
 private val SIDE_SMALL = 64.dp
 private val ICON = 19.dp
+private const val MENU_MS = 220
 /** How much further Lifora's sign reaches than the other icons, on each side. */
 private val LOGO_MORE = 1.5.dp
 
@@ -132,19 +137,29 @@ class ShellHandle {
     val open: AppController? get() = app.takeIf { !AppLock.locked }
 }
 
-/** The menu at the left. In a wide window the person's choice is kept; in a small one it opens over the page and closes again after a click. */
+/** The menu at the left. Closed, it opens over the page while the mouse is on it. In a wide window the person's choice is kept; in a small one it opens over the page and closes again after a click. */
 object SideMenu {
     private const val KEY = "desktop.menu"
     var open by mutableStateOf(false)
         private set
     var over by mutableStateOf(false)
     internal var small by mutableStateOf(false)
+    /** The person's own choice, by a click or Ctrl+B. */
     val shown: Boolean get() = if (small) over else open
+    /** The mouse is on the bar. */
+    private var mouse by mutableStateOf(false)
+    /** Closed by hand while the mouse is on it: it stays closed until the mouse has been away. */
+    internal var rests by mutableStateOf(false)
+        private set
+    /** Open over the page only as long as the mouse is on it. */
+    val peeks: Boolean get() = mouse && !rests && !shown
 
-    fun load(prefs: UiPrefs) { open = prefs.get(KEY) == "open"; over = false }
+    internal fun mouse(on: Boolean) { mouse = on; if (!on) rests = false }
+
+    fun load(prefs: UiPrefs) { open = prefs.get(KEY) == "open"; over = false; mouse = false; rests = false }
     /** On a new installation, so the names of the pages are seen before their signs are known. */
     fun startOpen(prefs: UiPrefs) = prefs.set(KEY, "open")
-    fun toggle(prefs: UiPrefs) { if (small) over = !over else { open = !open; prefs.set(KEY, if (open) "open" else null) } }
+    fun toggle(prefs: UiPrefs) { if (small) over = !over else { open = !open; prefs.set(KEY, if (open) "open" else null) }; rests = mouse && !shown }
 }
 
 /**
@@ -173,13 +188,17 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
             val rail = if (mac) maxOf(SIDE_SMALL, 74.dp / Zoom.percent * 100) else SIDE_SMALL
             SideEffect { if (SideMenu.small != small) { SideMenu.small = small; SideMenu.over = false } }
             LaunchedEffect(tab, app.showing) { SideMenu.over = false }
-            val t by animateFloatAsState(if (if (small) SideMenu.over else SideMenu.open) 1f else 0f, tween(220), label = "menu")
+            // how much of the page's width the menu has, and how far it is open: under the mouse it opens over the page, which stays where it is
+            val kept by animateFloatAsState(if (!small && SideMenu.open) 1f else 0f, tween(MENU_MS), label = "room for the menu")
+            // the short wait: a mouse that only passes does not open it, and one that slips off for a moment does not close it
+            val wait = if (SideMenu.shown || SideMenu.rests) 0 else if (SideMenu.peeks) 90 else 160
+            val t by animateFloatAsState(if (SideMenu.shown || SideMenu.peeks) 1f else 0f, move(tween(MENU_MS, wait)), label = "menu")
             // what the page has once the menu stands still
             val side = if (!small && SideMenu.open) SIDE else rail
             val screen = Screen((maxWidth - side).value.toInt(), (maxHeight - top).value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)
             CompositionLocalProvider(LocalScreen provides screen, LocalOwnLight provides false, LocalBottomBar provides 24.dp) {
                 Row(Modifier.fillMaxSize()) {
-                    Spacer(Modifier.width(if (small) rail else lerp(rail, SIDE, t)))
+                    Spacer(Modifier.width(lerp(rail, SIDE, kept)))
                     Box(Modifier.weight(1f).fillMaxHeight().padding(top = top)) {
                         NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
                             for (t in Tab.entries) composable("${t.route}?focus={focus}", listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
@@ -201,9 +220,10 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
                         }
                     }
                 }
-                if (small && t > 0f) Box(Modifier.fillMaxSize().background(Lc.bg.copy(alpha = .6f * t)).pointerInput(Unit) { detectTapGestures { SideMenu.over = false } })
+                val behind by animateFloatAsState(if (small && SideMenu.over) .6f else 0f, tween(MENU_MS), label = "page behind the menu")
+                if (small && behind > 0f) Box(Modifier.fillMaxSize().background(Lc.bg.copy(alpha = behind)).pointerInput(Unit) { detectTapGestures { SideMenu.over = false } })
                 BackHandler(small && SideMenu.over) { SideMenu.over = false }
-                SideBar(app, tab, t, rail, small && t > 0f, Modifier.width(lerp(rail, SIDE, t)))
+                SideBar(app, tab, t, rail, if (t > kept) with(LocalDensity.current) { Size(this@BoxWithConstraints.maxWidth.toPx(), this@BoxWithConstraints.maxHeight.toPx()) } else null, Modifier.width(lerp(rail, SIDE, maxOf(t, kept))))
                 ScreenRegistry.GlobalSheets()
                 ShellHooks()
                 ShareChoices(app)
@@ -216,10 +236,10 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
 
 /**
  * Everything one click away: add and search on top, the pages, and at the bottom where the data is, notifications and settings. Closed it shows icons
- * only; [t] goes from 0 (closed) to 1 (open). The icons stay where they are on the way, the names come in beside them.
+ * only; [t] goes from 0 (closed) to 1 (open). The icons stay where they are on the way, the names come in beside them. [over]: it lies over the page of this window.
  */
 @Composable
-private fun SideBar(app: AppController, tab: Tab, t: Float, rail: Dp, floating: Boolean, modifier: Modifier) {
+private fun SideBar(app: AppController, tab: Tab, t: Float, rail: Dp, over: Size?, modifier: Modifier) {
     val c = Lc
     val state = appState()
     val frame = LocalFrame.current
@@ -230,8 +250,12 @@ private fun SideBar(app: AppController, tab: Tab, t: Float, rail: Dp, floating: 
     // in the middle of the closed bar, which has a line at its right edge
     val start = lerp((rail - 1.dp - 20.dp - ICON) / 2, 10.dp, t)
     fun pick(f: () -> Unit) { SideMenu.over = false; f() }
-    // over the page it must not let the page shine through
-    Row(modifier.fillMaxHeight().then(if (floating) Modifier.background(c.bg) else Modifier).background(c.side).clipToBounds()) {
+    val mouse = remember { MutableInteractionSource() }
+    val on by mouse.collectIsHoveredAsState()
+    LaunchedEffect(on) { SideMenu.mouse(on) }
+    DisposableEffect(Unit) { onDispose { SideMenu.mouse(false) } }
+    // over the page it must not let the page shine through; it shows the light of the window that stands there without it
+    Row(modifier.fillMaxHeight().hoverable(mouse).clipToBounds().then(if (over != null) Modifier.ambient(c, over).pointerInput(Unit) { detectTapGestures { } } else Modifier).background(c.side)) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = side).padding(top = top, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             MenuButton(t, start) { SideMenu.toggle(app.prefs) }
             Spacer(Modifier.height(10.dp))

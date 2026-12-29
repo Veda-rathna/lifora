@@ -39,12 +39,14 @@ internal fun windowBlur(): Boolean {
 /** How something small is drawn half see-through: each line by itself, without a picture in between that would cut its edges. */
 internal val FADE = CompositingStrategy.ModulateAlpha
 
-/** Call inside a pop-up: blurs the page behind its window. */
+/** Call inside a pop-up: blurs the page behind its window. [shown]: how much of the pop-up is there (0 to 1) while it comes or goes; the page behind gets dark and blurred with it. */
 @Composable
-fun BlurBehind(radius: Dp = 22.dp) {
-    if (!windowBlur()) return
+fun BlurBehind(radius: Dp = 22.dp, shown: Float = 1f, @Suppress("UNUSED_PARAMETER") leaving: Boolean = false) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
-    val px = with(LocalDensity.current) { radius.roundToPx() }
+    val dark = remember(window) { window.attributes.dimAmount }
+    SideEffect { if (window.attributes.dimAmount != dark * shown) window.setDimAmount(dark * shown) }
+    if (!windowBlur()) return
+    val px = with(LocalDensity.current) { (radius * shown).roundToPx() }
     SideEffect {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)

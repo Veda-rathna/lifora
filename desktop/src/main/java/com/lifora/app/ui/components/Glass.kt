@@ -50,7 +50,7 @@ fun <T> GlassPage(section: T, modifier: Modifier = Modifier, header: @Composable
 
 /** Nothing is blurred here, but every box over the page calls this: the top of the window must stay in reach. */
 @Composable
-fun BlurBehind(@Suppress("UNUSED_PARAMETER") radius: Dp = 22.dp) = com.lifora.app.ui.shell.WindowBarOverDialog()
+fun BlurBehind(@Suppress("UNUSED_PARAMETER") radius: Dp = 22.dp, @Suppress("UNUSED_PARAMETER") shown: Float = 1f, @Suppress("UNUSED_PARAMETER") leaving: Boolean = false) = com.lifora.app.ui.shell.WindowBarOverDialog()
 
 @Composable
 fun popupColor(): Color = Lc.sheet

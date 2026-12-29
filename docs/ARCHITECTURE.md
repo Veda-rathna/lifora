@@ -51,7 +51,8 @@ flowchart LR
   dots with a right click; other rows get that with `LocalRowMenu` and `Modifier.rowMenu`.
 - The menu at the left (`SideBar`, `SideMenu` in `AppShell.kt`) starts as a strip of icons. Lifora's sign at its top opens and closes it (Ctrl+B); under the mouse the sign turns into the usual three lines. A wide window
   keeps the choice (`desktop.menu`); below 980dp the open menu lies over the page and closes after a click. The sign must stay below `WindowFrame.room`: the strip above it belongs to the window and takes every click.
-  Tests open it unless `Shot(menu = false)`.
+  Closed, it also opens while the mouse is on it (`SideMenu.peeks`): then it lies over the page, which stays where it is, and closes when the mouse leaves. A click on the sign keeps it open; closed by hand it
+  stays closed until the mouse has been away. Tests open it unless `Shot(menu = false)`.
 - Scroll bars (`ScrollBar` in `platform/Mouse.kt`) show while something moves or the mouse is on them, and fade away after that.
 - The window has no title bar of its own; the app starts at its very top and `WindowBar` draws the three buttons there. How that is done differs (`WindowFrame.Kind`):
   Windows keeps its real window and only the bar goes (`WindowsFrame`: `WM_NCCALCSIZE`, `WM_NCHITTEST`), so window layouts, shadows and snapping stay; Linux opens without a frame and hands
@@ -262,6 +263,8 @@ After https://liquidglass.onemorethink.dev. Content sits on calm, plain panels (
   pages are drawn for a moment: draw the page you are given and use `kept` for data of the current one. A new page or section must do the same.
 - A page is built within its first picture, so a long list is a `LazyColumn`: hundreds of rows in a plain `Column` hold the phone up until the fade is over
   and the page snaps in (`OpenListTest`). The empty spot at the start of `AppShell` takes the focus some phones give by themselves, so no search box gets it.
+- Search is opened from every page, so it comes and goes: `FadingDialog(open, ...)` rises a little and fades in, and fades out. It is told that it is not open any more instead of being left out.
+  The calendar's own search box fades in and out with the same times (`BOX_IN_MS`, `BOX_OUT_MS`).
 - What slides, grows or bounces takes its spec through `move(...)`, and a list goes to a line with `goTo(i)`: with the iPhone's "Reduce Motion" they are there at once.
   Fades and colours do not need it. Android does the same by itself. Material's own sheet still slides: it does not let an app change that.
 - `PageHeader(width = ...)` gets the width of the page below it, so on a tablet the title and the buttons stand over its two edges.
@@ -373,7 +376,8 @@ gradient (`Appearance.gradient`). `ui/theme/Looks.kt`.
   writes Flat down for a new installation.
 - All three are grey until the person picks a main colour, which then colours everything, words and lines too (`tinted` in `ui/theme/Tint.kt`). Each part takes the hue but stays as
   light as it was (`dyed`), so what could be read before can still be read. Grey, black and white have no hue and leave the page grey.
-- Gradient: two lights behind the page (`glowA`, `glowB`), in the main colour and in the one beside it on the wheel (`beside`). Plain: no lights, and a little more of the colour in the page itself. Until the person
+- Gradient: two lights behind the page (`glowA`, `glowB`), in the main colour and in the one beside it on the wheel (`beside`). On a dark page they stand in opposite corners and reach the middle
+  (`Modifier.ambient`); `LooksTest` says how bright they may be. Nothing on a page may paint `Lc.bg` over them: use `pageLight()`. Plain: no lights, and a little more of the colour in the page itself. Until the person
   chooses, Glass is a gradient and the other two are plain; the choice then counts in all three.
 - Six more looks existed up to Android 3.11 and computer 1.9 (Paper, Ocean, Aurora, Forest, Sunset, Royal). `Appearance.load` turns one that is still kept, or that arrives from a device with an older version, into the
   nearest of the three with its colour (`GONE`). A main colour the person had picked stays.

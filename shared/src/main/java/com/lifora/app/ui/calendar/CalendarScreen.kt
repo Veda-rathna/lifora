@@ -12,17 +12,24 @@ import com.lifora.app.platform.platformContext
 import com.lifora.app.platform.screen
 import com.lifora.app.ui.components.kept
 import com.lifora.app.ui.components.PageFade
+import com.lifora.app.ui.components.BOX_IN_MS
+import com.lifora.app.ui.components.BOX_OUT_MS
 import com.lifora.app.ui.theme.Inter
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -253,31 +260,46 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             }
             val offerToday = !todayShown && !searching
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val nav: @Composable RowScope.() -> Unit = {
+                    GlassIconButton(Icons.Outlined.ChevronLeft, "Previous", { step(-1) })
+                    GlassIconButton(Icons.Outlined.ChevronRight, "Next", { step(1) })
+                    // after the arrows, so they stay under the mouse when it comes and goes
+                    if (!phone) Appear(offerToday) { GhostButton("Today", ::goToday, Modifier.padding(start = 4.dp)) }
+                    val toYear = fewTabs && !searching && (view == CalendarRules.CalView.MONTH || view == CalendarRules.CalView.WEEK)
+                    val fromYear = fewTabs && !searching && view == CalendarRules.CalView.YEAR
+                    Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 8.dp)) {
+                        Text(
+                            titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp),
+                            modifier = Modifier.semantics { heading() }.then(if (phone) Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = if (toYear) "Show the year" else if (fromYear) "Show the month" else "Go to today") { if (toYear) setView(CalendarRules.CalView.YEAR) else if (fromYear) setView(CalendarRules.CalView.MONTH) else goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier).weight(1f, fill = false),
+                        )
+                        if (toYear || fromYear) Icon(if (toYear) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowUp, null, Modifier.size(20.dp), tint = Lc.muted)
+                        if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(front.days.first())}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 4.dp)) {
-                    if (!(phone && searchOpen)) {
-                        GlassIconButton(Icons.Outlined.ChevronLeft, "Previous", { step(-1) })
-                        GlassIconButton(Icons.Outlined.ChevronRight, "Next", { step(1) })
-                        // after the arrows, so they stay under the mouse when it comes and goes
-                        if (!phone) Appear(offerToday) { GhostButton("Today", ::goToday, Modifier.padding(start = 4.dp)) }
-                        val toYear = fewTabs && !searching && (view == CalendarRules.CalView.MONTH || view == CalendarRules.CalView.WEEK)
-                        val fromYear = fewTabs && !searching && view == CalendarRules.CalView.YEAR
-                        Row(Modifier.weight(1f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 8.dp)) {
-                            Text(
-                                titleText, style = TextStyle(fontFamily = Inter, fontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = if (phone) (if (barW < 400.dp) 16.sp else 17.sp) else 20.sp),
-                                modifier = Modifier.semantics { heading() }.then(if (phone) Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = if (toYear) "Show the year" else if (fromYear) "Show the month" else "Go to today") { if (toYear) setView(CalendarRules.CalView.YEAR) else if (fromYear) setView(CalendarRules.CalView.MONTH) else goToday() }.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).wrapCenter() else Modifier).weight(1f, fill = false),
-                            )
-                            if (toYear || fromYear) Icon(if (toYear) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowUp, null, Modifier.size(20.dp), tint = Lc.muted)
-                            if (view == CalendarRules.CalView.WEEK && !searching && !phone) Text("W${CalendarRules.isoWeek(front.days.first())}", style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 24.sp), color = Lc.muted, maxLines = 1)
+                    if (!phone) nav() else AnimatedContent(searchOpen, Modifier.weight(1f), transitionSpec = { (fadeIn(tween(BOX_IN_MS)) togetherWith fadeOut(tween(BOX_OUT_MS))).using(null) }, label = "search") { open ->
+                        if (open) CalField(query, { query = it }, "Search events", "Search events", Modifier.fillMaxWidth(), leading = Icons.Outlined.Search,
+                            trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
+                        else Row(verticalAlignment = Alignment.CenterVertically) {
+                            nav()
+                            com.lifora.app.ui.shell.OfflineCloud()
+                            if (!foldToday) Appear(offerToday) { GlassIconButton(Icons.Outlined.Today, "Today", ::goToday) }
+                            MoreMenu("More calendar options", listOf(
+                                MoreItem("Today", Icons.Outlined.Today, ::goToday, hidden = !foldToday || !offerToday),
+                                MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
+                                MoreItem("Show or hide", Icons.Outlined.FilterList, { drawer = true }),
+                                MoreItem(if (full) "Show my day only" else "Show all 24 hours", Icons.Outlined.Schedule, { setFull(!full) }, hidden = view != CalendarRules.CalView.DAY && view != CalendarRules.CalView.THREE_DAY),
+                            ), glass = true)
                         }
                     }
                     if (tabsInline) ViewTabs(VIEW_TABS, view, { setView(it); query = "" }, Modifier.widthIn(max = if (IS_COMPUTER && barW < 980.dp) 400.dp else 460.dp))
-                    if (phone && searchOpen) CalField(query, { query = it }, "Search events", "Search events", Modifier.weight(1f), leading = Icons.Outlined.Search,
-                        trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
                     if (!phone && !foldSearch) {
-                        if (searchOpen || query.isNotEmpty()) CalField(query, { query = it }, "Search events", "Search events", Modifier.width(220.dp), leading = Icons.Outlined.Search,
+                        AnimatedContent(searchOpen || query.isNotEmpty(), transitionSpec = { (fadeIn(tween(BOX_IN_MS)) togetherWith fadeOut(tween(BOX_OUT_MS))).using(SizeTransform { _, _ -> move(tween(BOX_OUT_MS)) }) }, contentAlignment = Alignment.CenterEnd, label = "search") { open ->
+                        if (open) CalField(query, { query = it }, "Search events", "Search events", Modifier.width(220.dp), leading = Icons.Outlined.Search,
                             trailing = { IconTap(Icons.Outlined.Close, "Close search", closeSearch, width = 44.dp) })
                         else GlassIconButton(Icons.Outlined.Search, "Search events", { searchOpen = true })
+                        }
                     }
                     if (!phone) Box {
                         val badge = hidden.size + (if (showDone) 1 else 0) + (if (foldSearch && searching) 1 else 0)
@@ -298,19 +320,9 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             } }
                         }
                     }
-                    if (phone && !searchOpen) {
-                        com.lifora.app.ui.shell.OfflineCloud()
-                        if (!foldToday) Appear(offerToday) { GlassIconButton(Icons.Outlined.Today, "Today", ::goToday) }
-                        MoreMenu("More calendar options", listOf(
-                            MoreItem("Today", Icons.Outlined.Today, ::goToday, hidden = !foldToday || !offerToday),
-                            MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
-                            MoreItem("Show or hide", Icons.Outlined.FilterList, { drawer = true }),
-                            MoreItem(if (full) "Show my day only" else "Show all 24 hours", Icons.Outlined.Schedule, { setFull(!full) }, hidden = view != CalendarRules.CalView.DAY && view != CalendarRules.CalView.THREE_DAY),
-                        ), glass = true)
-                    }
                     GlassIconButton(Icons.Outlined.Add, "New task", { quickOpen = true }, primary = true)
                 }
-                if (!tabsInline && !(phone && searchOpen)) ViewTabs(if (fewTabs) PHONE_TABS else VIEW_TABS, if (fewTabs && (view == CalendarRules.CalView.WEEK || view == CalendarRules.CalView.YEAR)) CalendarRules.CalView.MONTH else view, { setView(it); query = "" }, Modifier.fillMaxWidth())
+                if (!tabsInline) AnimatedVisibility(!(phone && searchOpen), enter = fadeIn(tween(BOX_IN_MS)) + expandVertically(move(tween(BOX_OUT_MS))), exit = fadeOut(tween(BOX_OUT_MS)) + shrinkVertically(move(tween(BOX_OUT_MS)))) { ViewTabs(if (fewTabs) PHONE_TABS else VIEW_TABS, if (fewTabs && (view == CalendarRules.CalView.WEEK || view == CalendarRules.CalView.YEAR)) CalendarRules.CalView.MONTH else view, { setView(it); query = "" }, Modifier.fillMaxWidth()) }
             }
         }
         Spacer(Modifier.size(Space.md))
