@@ -22,14 +22,28 @@ header nav a:not(.button):hover{text-decoration:underline}
 .phone{padding:2.6%;border-radius:13% / 6.2%;background:linear-gradient(145deg,#6a6a72,#3a3a40 45%,#2a2a2f);box-shadow:0 30px 60px #0009}
 .phone img{width:100%;border-radius:10.5% / 4.9%}
 
-.hero{background:radial-gradient(70% 90% at 75% 100%,#2b3566,#1b2038 45%,transparent 75%),#151517;overflow:hidden}
+/* the colour of the theme on show; motion.js changes it */
+@property --glow{syntax:"<color>";inherits:true;initial-value:#2b3566}
+.hero,.looks{--glow:#2b3566;position:relative;transition:--glow 1.4s ease}
+.hero{background:radial-gradient(70% 90% at 75% 100%,var(--glow),color-mix(in oklab,var(--glow) 40%,#151517) 45%,transparent 75%),#151517;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .wrap{position:relative}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;padding-block:24px clamp(32px,4vw,56px)}
 .hero p{margin-top:20px;font-size:19px;color:#cfcfd6;max-width:34em}
 .hero .note{font-size:16px;color:var(--muted)}
 .hero .act{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .stage{position:relative;padding-block:24px 56px}
 .window{width:100%;border-radius:12px;box-shadow:0 0 0 1px #ffffff26,0 30px 60px #0009}
-.stage .phone{position:absolute;right:-2%;bottom:20px;width:27%;padding:.7%}
+.stage .phone{position:absolute;right:-2%;bottom:20px;width:29%;padding:.75%}
+.screens{position:relative;overflow:hidden}
+.screens img{width:100%}
+.screens img+img{position:absolute;inset:0;height:100%}
+.phone .screens{border-radius:10.5% / 4.9%}
+.phone .screens img{border-radius:0}
+.pause{min-height:44px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:16px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pause:hover{color:var(--ink)}
+.pause:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+.stage .pause{position:absolute;left:0;bottom:4px}
 
 .facts{border-top:1px solid var(--line);padding-block:clamp(36px,4vw,56px)}
 .facts dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 40px;margin:0}
@@ -40,6 +54,13 @@ header nav a:not(.button):hover{text-decoration:underline}
 .feature .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:center}
 .feature:nth-of-type(even) .text{order:2}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:6%;max-width:540px;width:100%;margin-inline:auto}
+/* the two phones pass each other a little while the page scrolls */
+@supports (animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+.pair .phone{animation:pass linear both;animation-timeline:view();--by:22px}
+.pair .phone+.phone{--by:-22px}
+.pair.one .phone{--by:14px}
+}}
+@keyframes pass{from{transform:translateY(var(--by))}to{transform:translateY(calc(var(--by)*-1))}}
 .pair.one{grid-template-columns:47%;justify-content:center}
 .text p{margin-top:16px;color:#cfcfd6}
 .text ul{margin-top:20px;padding:0;list-style:none}
@@ -62,7 +83,14 @@ header .button{min-height:44px;padding-inline:20px}
 .looks,.desk,.download,.questions{padding-block:clamp(56px,7vw,96px);border-top:1px solid var(--line)}
 .looks p,.desk p,.download p{margin-top:16px;color:#cfcfd6;max-width:44em}
 .strip{display:flex;gap:20px;overflow-x:auto;margin-top:40px;padding:4px max(20px,calc((100vw - 1200px)/2 + 4vw)) 24px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
-.strip img{width:clamp(170px,19vw,230px);flex:none;border-radius:24px;box-shadow:0 0 0 1px #ffffff2e}
+.look{width:clamp(170px,19vw,230px);flex:none;border-radius:24px;background:#0c0c0e;box-shadow:0 0 0 1px #ffffff2e}
+.look img{width:100%;border-radius:inherit}
+/* the themes in a circle that turns by itself; without motion.js they stay a row to scroll */
+.looks:has(.ring){background:radial-gradient(60% 55% at 50% 68%,var(--glow),color-mix(in oklab,var(--glow) 40%,#151517) 45%,transparent 78%)}
+.ring{display:block;position:relative;overflow:clip;overflow-clip-margin:0;margin-top:24px;padding:0;height:calc(clamp(170px,19vw,230px)*2.14 + 96px);cursor:grab;touch-action:pan-y;user-select:none}
+.ring.held{cursor:grabbing}
+.ring .look{position:absolute;left:50%;top:56px;will-change:transform;box-shadow:0 0 0 1px #ffffff2e,0 24px 50px #0008}
+.ring img{pointer-events:none}
 .strip:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:40px}
 .windows+p{margin-top:32px}

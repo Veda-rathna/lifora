@@ -14,6 +14,7 @@
 <meta name="theme-color" content="#151517">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script src="motion.js" defer></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -21,7 +22,7 @@
 <nav><a class="wide" href="#features">Features</a><a class="wide" href="#google">Privacy</a><a class="wide" href="#questions">Questions</a><a class="button light" href="#download">Download</a></nav>
 </div></header>
 <main>
-<div class="hero"><div class="wrap">
+<div class="hero" id="hero"><canvas aria-hidden="true"></canvas><div class="wrap">
 <div>
 <h1>Your day, your money and your habits, in one calm app</h1>
 <p>Lifora keeps your tasks, calendar, bills, spending, habits and the things you own in one place, and reminds you in time.</p>
@@ -29,8 +30,9 @@
 <p class="note">For Android, iPhone, Windows, Mac and Linux. No account and no ads.</p>
 </div>
 <div class="stage">
-<img class="window" src="img/computer-home.webp" width="1600" height="1000" alt="Lifora's Home page on a computer">
-<div class="phone"><img src="img/money.webp" width="620" height="1325" alt="The Money page on a phone"></div>
+<div class="window screens"><img src="img/computer-look-lines-dark-blue-gradient.webp" width="1600" height="1000" alt="Lifora's Home page on a computer"></div>
+<div class="phone"><div class="screens"><img src="img/look-lines-dark-blue-gradient.webp" width="420" height="898" alt="Home on a phone, in the same theme"></div></div>
+<button class="pause" type="button" hidden>Pause movement</button>
 </div>
 </div></div>
 
@@ -168,18 +170,20 @@
 </div></section>
 </div>
 
-<section class="looks"><div class="wrap">
+<section class="looks" id="looks"><div class="wrap">
 <h2>Make it yours</h2>
 <p>Three themes, Glass, Flat and Lines, each dark, light or following your device. The background is one plain colour, or a gradient that runs softly into the next. Move the tiles into your own order. Lock Lifora with fingerprint, face or PIN, and hide the tasks and habits that are nobody else's business. Only you can open them again.</p>
 </div>
 <div class="strip" tabindex="0" role="group" aria-label="Home in the three themes, in different colours">
-<img loading="lazy" src="img/look-glass-dark-teal-gradient.webp" width="420" height="898" alt="Glass, dark, in teal with a gradient">
-<img loading="lazy" src="img/look-flat-light-pink-plain.webp" width="420" height="898" alt="Flat, light, in plain pink">
-<img loading="lazy" src="img/look-lines-dark-green-plain.webp" width="420" height="898" alt="Lines, dark, in plain green">
-<img loading="lazy" src="img/look-glass-light-purple-gradient.webp" width="420" height="898" alt="Glass, light, in purple with a gradient">
-<img loading="lazy" src="img/look-flat-dark-orange-plain.webp" width="420" height="898" alt="Flat, dark, in plain orange">
-<img loading="lazy" src="img/look-lines-dark-blue-gradient.webp" width="420" height="898" alt="Lines, dark, in blue with a gradient">
-</div></section>
+<div class="look"><img loading="lazy" src="img/look-glass-dark-teal-gradient.webp" width="420" height="898" alt="Glass, dark, in teal with a gradient"></div>
+<div class="look"><img loading="lazy" src="img/look-flat-light-pink-plain.webp" width="420" height="898" alt="Flat, light, in plain pink"></div>
+<div class="look"><img loading="lazy" src="img/look-lines-dark-green-plain.webp" width="420" height="898" alt="Lines, dark, in plain green"></div>
+<div class="look"><img loading="lazy" src="img/look-glass-light-purple-gradient.webp" width="420" height="898" alt="Glass, light, in purple with a gradient"></div>
+<div class="look"><img loading="lazy" src="img/look-flat-dark-orange-plain.webp" width="420" height="898" alt="Flat, dark, in plain orange"></div>
+<div class="look"><img loading="lazy" src="img/look-lines-dark-blue-gradient.webp" width="420" height="898" alt="Lines, dark, in blue with a gradient"></div>
+</div>
+<div class="wrap"><button class="pause" type="button" hidden>Pause movement</button></div>
+</section>
 
 <section class="desk"><div class="wrap">
 <h2>At home on your computer</h2>
