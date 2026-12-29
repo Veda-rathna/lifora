@@ -29,6 +29,8 @@ if [ $code != 0 ] && [ "$2" != island ]; then
   if [ -n "$again" ]; then
     echo "::warning::the Mac did not answer Xcode, so these run once more: $(echo $again)"
     which=(); for n in $again; do which+=("-only-testing:$t/$n"); done
+    # as on a new phone: Lifora would go on in the middle of its first start, where the walk before was cut off
+    xcrun simctl uninstall "$ID" com.lifora.app
     walk "${3%.xcresult}-again.xcresult" "${which[@]}"
   fi
 fi
