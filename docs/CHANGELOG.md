@@ -6,6 +6,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [3.18.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.18.0) | A new first start: choose your features one page at a time; Money can be switched off as a whole; "Vehicles and home" is called Assets |
 | [3.17.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.17.0) | Every page looks the same on smaller phones and with a larger font; a ticked step of a goal can be taken back; the List of the calendar opens smoothly |
 | [3.16.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.16.0) | A simpler Lifora: only the pages you use, Money in fewer pages, shorter forms and tidier lists; amounts, accounts and trips in any currency, converted into yours; the search finds pages too |
 | [3.15.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.15.0) | A switch in Settings for trying test versions before everybody else |
@@ -45,6 +46,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.16.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.16.0) | A new first start: choose your features one page at a time; Money can be switched off as a whole; "Vehicles and home" is called Assets; the keyboard shortcuts in groups side by side |
 | [1.15.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.15.0) | A ticked step of a goal can be taken back; long dates stay on one line; the List of the calendar opens smoothly |
 | [1.14.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.14.0) | A simpler Lifora: only the pages you use, Money in fewer pages, shorter forms and tidier lists; amounts, accounts and trips in any currency, converted into yours; the search finds pages too |
 | [1.13.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.13.0) | A switch in Settings for trying test versions before everybody else |
@@ -66,6 +68,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.13.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.13.0) | A new first start: choose your features one page at a time; Money can be switched off as a whole; "Vehicles and home" is called Assets |
 | [1.12.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.12.0) | Every page looks the same on smaller phones and with a larger font; a ticked step of a goal can be taken back; the List of the calendar opens smoothly |
 | [1.11.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.11.0) | A simpler Lifora: only the pages you use, Money in fewer pages, shorter forms and tidier lists; amounts, accounts and trips in any currency, converted into yours; the search finds pages too |
 | [1.10.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.10.0) | A switch in Settings for trying test versions before everybody else |
