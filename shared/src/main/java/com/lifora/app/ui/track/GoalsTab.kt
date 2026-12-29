@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,6 +62,7 @@ import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.finishAsking
+import com.lifora.app.ui.shell.untickGoalStep
 import com.lifora.app.ui.tasks.TipEmpty
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
@@ -158,17 +160,35 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
                 }))
             }
         }
+        DoneSteps(app, goal, p.steps?.ticked.orEmpty())
+    }
+}
+
+/** The finished steps of a goal, folded away in its card. A tick set by mistake comes off here, also days later. */
+@Composable
+internal fun DoneSteps(app: AppController, goal: Goal, ticked: List<Task>) {
+    if (ticked.isEmpty()) return
+    var open by rememberSaveable(goal.id) { mutableStateOf(false) }
+    Column(Modifier.padding(top = Space.xs)) {
+        FoldHeader("Steps done", ticked.size, open, inCard = true) { open = !open }
+        if (open) for (t in ticked) key(t.id) {
+            StepRow(t, true, "Reopen ${t.title}", Goals.doneOn(t)?.let { "Done ${Dates.nice(it)}" }, { app.untickGoalStep(t.id) })
+        }
     }
 }
 
 @Composable
 internal fun NextStep(app: AppController, t: Task, trailing: (@Composable () -> Unit)? = null) {
+    StepRow(t, t.id in app.finishing, "Mark ${t.title} done", t.dueDate?.ifEmpty { null }?.let { Dates.nice(it) }, { app.finishAsking(t) }, trailing)
+}
+
+@Composable
+private fun StepRow(t: Task, ticked: Boolean, does: String, sub: String?, onTick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        val going = t.id in app.finishing
-        GlassCheck(going, Modifier.padding(end = Space.sm).semantics { contentDescription = "Mark ${t.title} done" }, onChange = { app.finishAsking(t) })
+        GlassCheck(ticked, Modifier.padding(end = Space.sm).semantics { contentDescription = does }, onChange = { onTick() })
         Column(Modifier.weight(1f)) {
-            StrikeText(t.title, going, style = MaterialTheme.typography.bodyMedium)
-            if (!t.dueDate.isNullOrEmpty()) Cap(Dates.nice(t.dueDate))
+            StrikeText(t.title, ticked, style = MaterialTheme.typography.bodyMedium)
+            if (sub != null) Cap(sub)
         }
         trailing?.invoke()
     }

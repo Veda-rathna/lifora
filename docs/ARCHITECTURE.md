@@ -132,8 +132,8 @@ RemoteViews with layouts in `res/layout/w_*.xml`: no Compose, no Inter (launcher
 
 ## Quick Settings buttons
 
-Six buttons for the panel at the top of the phone, in `tile/Tiles.kt`: `TileKind` lists them with what a tap and what touching and holding open. Settings > Widgets and voice has a page that asks the phone to add
-them (Android 13 and newer; older ones only from the panel itself).
+Six buttons for the panel at the top of the phone, in `tile/Tiles.kt`: `TileKind` lists them with what a tap and what touching and holding open. The person adds them in the panel itself (the pencil). Settings does
+not mention them, nor the iPhone's controls: that was asked for on 2026-12-29.
 - A new button needs: a class and `TileKind`, a name in `values/tiles.xml` and a service in the manifest. Never rename a class: Android knows a placed button by it.
 - The add buttons open `WidgetAddActivity`, so the form stands over whatever app is open. The timer's goes through `FocusRemote` and opens nothing. A locked phone shows the panel to anybody, so no button says
   what is in the data.

@@ -84,4 +84,24 @@ class GoalsTest {
         assertEquals(2, p.done)
         assertEquals(0.4, p.pct, 1e-12)
     }
+
+    @Test fun `a ticked step opens again as it was`() {
+        for (was in listOf(task("plain"), task("dated", dueDate = "2026-12-10"), task("weekly", dueDate = "2026-12-12", recurrence = Recurrence(1, "week")))) {
+            val done = Engine.completeTask(was, REF)
+            val steps = Goals.goalProgress(base().copy(tasks = listOf(done)), goal, REF).steps!!
+            assertEquals(was.title, listOf(done), steps.ticked)
+            assertEquals(was, Engine.untick(done))
+        }
+        // finished long ago, without a note of when
+        assertEquals("active", Engine.untick(task(status = "done")).status)
+    }
+
+    @Test fun `unticking goes back past the skipped dates, and the last tick comes first`() {
+        val was = task("weekly", dueDate = "2026-12-12", recurrence = Recurrence(1, "week"))
+        val skipped = Engine.completeTask(Engine.completeTask(was, REF), REF) { it.copy(skipped = true) }
+        assertEquals(REF, Goals.doneOn(skipped))
+        assertEquals(was, Engine.untick(skipped))
+        val old = Engine.completeTask(task("old"), "2026-12-01"); val new = Engine.completeTask(task("new"), "2026-12-09")
+        assertEquals(listOf("new", "old"), Goals.goalProgress(base().copy(tasks = listOf(old, new)), goal, REF).steps!!.ticked.map { it.title })
+    }
 }

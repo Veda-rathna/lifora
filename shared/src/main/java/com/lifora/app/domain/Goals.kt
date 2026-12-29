@@ -10,7 +10,7 @@ import kotlin.math.max
 /** Goals: one place that brings together the money saved, the steps done and the habits kept. Ported from src/lib/goals.ts. */
 object Goals {
     data class Money(val saved: Double, val target: Double, val pct: Double, val perMonth: Double? = null)
-    data class Steps(val done: Int, val total: Int, val pct: Double, val next: List<Task>)
+    data class Steps(val done: Int, val total: Int, val pct: Double, val next: List<Task>, /** every step done, the last one first */ val ticked: List<Task> = emptyList())
     data class HabitsPart(val done: Int, val planned: Int, val pct: Double)
     data class GoalProgress(
         val money: Money? = null,
@@ -29,6 +29,9 @@ object Goals {
         return t.history.any { it.skipped != true } && Engine.taskStatus(t, ref) != "overdue"
     }
 
+    /** The day a step was last done; null when nobody wrote it down. */
+    fun doneOn(t: Task): String? = t.history.find { it.skipped != true }?.doneDate
+
     fun goalProgress(st: State, goal: Goal, ref: String = Dates.today()): GoalProgress {
         val parts = mutableListOf<Double>()
         val target = goal.targetDate
@@ -46,13 +49,13 @@ object Goals {
         var steps: Steps? = null
         val tasks = st.tasks.filter { it.goalId == goal.id && it.status != TaskStatus.ARCHIVED }
         if (tasks.isNotEmpty()) {
-            val open = tasks.filter { !stepDone(it, ref) }
+            val (ticked, open) = tasks.partition { stepDone(it, ref) }
             val next = open.sortedWith { a, b ->
                 val c = JsCompat.localeCompare(a.dueDate ?: "9999", b.dueDate ?: "9999")
                 if (c != 0) c else JsCompat.localeCompare(a.title, b.title)
             }.take(3)
-            val done = tasks.size - open.size
-            steps = Steps(done, tasks.size, done.toDouble() / tasks.size, next)
+            val done = ticked.size
+            steps = Steps(done, tasks.size, done.toDouble() / tasks.size, next, ticked.sortedByDescending { doneOn(it) ?: "" })
             parts += steps.pct
         }
 

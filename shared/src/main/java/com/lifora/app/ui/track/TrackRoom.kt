@@ -140,6 +140,7 @@ private fun OpenGoalCard(goal: Goal, state: State, on: Boolean, onOpen: () -> Un
             Cap("Next")
             for (t in next) key(t.id) { NextStep(app, t) }
         }
+        DoneSteps(app, goal, p.steps?.ticked.orEmpty())
     }
 }
 

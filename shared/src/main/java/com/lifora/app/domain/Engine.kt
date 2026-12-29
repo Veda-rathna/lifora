@@ -138,11 +138,20 @@ object Engine {
 
     /** Undo the latest completion: restore the previous due date and status. Returns the changed task. */
     fun undoComplete(t: Task): Task {
-        val last = t.history.firstOrNull() ?: return t
         val rest = t.history.drop(1)
+        // finishing a one-time task left its dates alone
+        if (t.recurrence == null) return t.copy(status = TaskStatus.ACTIVE, history = rest)
+        val last = t.history.firstOrNull() ?: return t
         val dl = t.deadline
         val deadline = if (dl != null && t.dueDate != null) shiftStamp(dl, Dates.diffDays(t.dueDate, last.dueDate)) else dl
         return t.copy(status = TaskStatus.ACTIVE, dueDate = last.dueDate, deadline = deadline, history = rest)
+    }
+
+    /** Takes back the last time [t] was really done, with the dates skipped since. */
+    fun untick(t: Task): Task {
+        var x = t
+        do { val skipped = x.history.firstOrNull()?.skipped == true; x = undoComplete(x) } while (skipped && x.history.isNotEmpty())
+        return x
     }
 
     /** Shift a 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:mm' stamp by n days. */
