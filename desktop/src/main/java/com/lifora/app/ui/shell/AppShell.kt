@@ -165,7 +165,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
     SideEffect { app.tab = tab }
 
     CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> MessagePill(d) } }) {
-        BoxWithConstraints(Modifier.fillMaxSize().ambient(Lc)) {
+        BoxWithConstraints(Modifier.fillMaxSize().noticesTouch(app.calm).ambient(Lc)) {
             val small = maxWidth < SMALL_WINDOW.dp
             // on a Mac the three round buttons of the window stand over the side bar
             val mac = LocalFrame.current.kind == WindowFrame.Kind.MAC
@@ -178,7 +178,7 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
             val side = if (!small && SideMenu.open) SIDE else rail
             val screen = Screen((maxWidth - side).value.toInt(), (maxHeight - top).value.toInt(), androidx.compose.ui.platform.LocalDensity.current.fontScale)
             CompositionLocalProvider(LocalScreen provides screen, LocalOwnLight provides false, LocalBottomBar provides 24.dp) {
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize().underCalm(app.calm)) {
                     Spacer(Modifier.width(if (small) rail else lerp(rail, SIDE, t)))
                     Box(Modifier.weight(1f).fillMaxHeight().padding(top = top)) {
                         NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
@@ -203,7 +203,8 @@ fun AppShell(session: Session, user: User, store: StateStore, handle: ShellHandl
                 }
                 if (small && t > 0f) Box(Modifier.fillMaxSize().background(Lc.bg.copy(alpha = .6f * t)).pointerInput(Unit) { detectTapGestures { SideMenu.over = false } })
                 BackHandler(small && SideMenu.over) { SideMenu.over = false }
-                SideBar(app, tab, t, rail, small && t > 0f, Modifier.width(lerp(rail, SIDE, t)))
+                SideBar(app, tab, t, rail, small && t > 0f, Modifier.underCalm(app.calm).width(lerp(rail, SIDE, t)))
+                FocusCalm(app)
                 ScreenRegistry.GlobalSheets()
                 ShellHooks()
                 ShareChoices(app)

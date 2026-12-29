@@ -185,6 +185,7 @@ fun GlassSheet(
         scrimColor = Color.Black.copy(alpha = .45f), dragHandle = null, contentWindowInsets = { if (fullHeight) WindowInsets(0, 0, 0, 0) else BottomSheetDefaults.windowInsets.only(WindowInsetsSides.Bottom) },
     ) {
         BlurBehind()
+        com.lifora.app.ui.shell.OverPage()
         val statusBar = WindowInsets.statusBars
         val roof = Modifier.layout { m, c ->
             val p = m.measure(c.copy(minHeight = 0, maxHeight = (c.maxHeight - statusBar.getTop(this) - 12.dp.roundToPx()).coerceAtLeast(0)))
@@ -206,6 +207,7 @@ fun GlassSheet(
 fun GlassDialog(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, properties: DialogProperties = FULL_DIALOG, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         BlurBehind()
+        com.lifora.app.ui.shell.OverPage()
         SameSize { GlassPanel(modifier, content = content) }
     }
 }

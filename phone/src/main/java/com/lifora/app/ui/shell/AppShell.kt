@@ -147,7 +147,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val showBar = !wide && !typing
-        Box(Modifier.fillMaxSize().then(if (wide) Modifier.ambient(Lc) else Modifier.background(Lc.bg))) {
+        Box(Modifier.fillMaxSize().noticesTouch(app.calm).then(if (wide) Modifier.ambient(Lc) else Modifier.background(Lc.bg))) {
+            Box(Modifier.fillMaxSize().underCalm(app.calm)) {
             // Some phones give the focus to the first thing that takes it when a page opens or a box closes. On Tasks that is the search box, and the
             // keyboard came up. This empty spot stands before it; with keys instead of a finger it is not there.
             val keys = LocalInputModeManager.current
@@ -188,6 +189,8 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                 if (showBar) CompositionLocalProvider(LocalGlassBackdrop provides page) { TabPill(tab, onGo = { app.go(it) }, onMore = { moreOpen = true }) }
                 else Spacer(Modifier.navigationBarsPadding().height(8.dp))
             }
+            }
+            FocusCalm(app)
         }
 
         if (moreOpen) {
