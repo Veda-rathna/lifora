@@ -106,6 +106,7 @@ class TrackShots {
     @Test fun habitFormNew() = shoot("track_habitform_new", sample) { HabitForm(null, {}) }
     @Test fun habitFormEdit() = shoot("track_habitform_edit", sample) { HabitForm(sample.habits.first(), {}) }
     @Test fun goalFormNew() = shoot("track_goalform_new", sample) { GoalForm(null, {}) }
+    @Test fun goalScore() { val st = sample; shoot("track_goal_score", st) { com.lifora.app.ui.track.GoalScoreSheet(st.goals.first { !it.numbers.isNullOrEmpty() }.id) {} } }
     @Test fun goalNumber() { val st = sample; val g = st.goals.first { !it.numbers.isNullOrEmpty() }; shoot("track_goal_number", st) { com.lifora.app.ui.track.LogNumberSheet(g.id, g.numbers!![0].id) {} } }
     @Test fun goalNumberNew() = shoot("track_goal_number_new", sample) { com.lifora.app.ui.track.GoalNumberForm(null, {}, {}, {}) }
     @Test fun goalFormEdit() = shoot("track_goalform_edit", sample) { GoalForm(sample.goals.first(), {}) }

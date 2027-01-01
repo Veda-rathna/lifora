@@ -9,6 +9,7 @@ import com.lifora.app.domain.DayTypes
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.GoalNumbers
+import com.lifora.app.domain.GoalWeeks
 import com.lifora.app.domain.Goals
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Heard
@@ -163,8 +164,10 @@ object AssistTools {
     /** Without the money saved for it, which needs the person's yes for money. */
     private fun Call.goal(g: Goal): JsonObject {
         val p = Goals.goalProgress(seen, g, ref)
+        val weeks = GoalWeeks.weeks(seen, g, ref)
         return obj("id" to g.id, "name" to g.name, "target_date" to g.targetDate, "done" to (g.done == true), "note" to g.note, "steps_done" to p.steps?.done, "steps" to p.steps?.total, "days_left" to p.daysLeft,
             "saved" to p.money?.saved?.takeIf { allowed.seeMoney }, "saving_target" to p.money?.target?.takeIf { allowed.seeMoney },
+            "weekly_score" to GoalWeeks.score(weeks)?.let { all -> obj("percent" to Math.round(all * 100), "weeks" to weeks.map { obj("from" to it.from, "done" to it.done, "planned" to it.planned) }) },
             "numbers" to g.numbers.orEmpty().map { n -> obj("id" to n.id, "name" to n.name, "unit" to n.unit, "start" to n.start, "target" to n.target, "now" to GoalNumbers.now(n), "log" to GoalNumbers.entries(n).takeLast(30).map { (d, v) -> obj("date" to d, "value" to v) }) })
     }
 
@@ -438,13 +441,14 @@ object AssistTools {
     }
 
     private fun Call.saveGoal(): Outcome {
-        args.only("id", "name", "target_date", "note", "done")
+        args.only("id", "name", "target_date", "note", "done", "score_weeks")
         val id = args.text("id")?.ifEmpty { null }
         val old = id?.let { i -> seen.goals.find { it.id == i } ?: bad("There is no goal with the id \"$i\". Nothing was changed.") }
         var g = old ?: Goal(Ids.uid(), args.need("name"), TRACK_COLORS[all.goals.size % TRACK_COLORS.size], createdAt = ref)
         args.text("name")?.let { g = g.copy(name = it.ifEmpty { bad("A goal needs a name.") }) }
         args.text("target_date")?.let { v -> g = g.copy(targetDate = v.ifEmpty { null }?.let { day("target_date", it) }) }
         args.text("note", 5000)?.let { g = g.copy(note = it.ifEmpty { null }) }
+        args.whole("score_weeks", 1, 52)?.let { g = g.copy(scoreWeeks = it) }
         args.flag("done")?.let { g = g.copy(done = it.takeIf { d -> d }, doneAt = if (it) g.doneAt ?: ref else null) }
         val next = if (old == null) all.copy(goals = all.goals + g) else (if (args.flag("done") == null) all else Wishes.withGoal(all, g.id, g.done == true, ref)).copy(goals = all.goals.map { if (it.id == g.id) g else it })
         return Outcome(next, say("goal" to goal(g)), if (old == null) "Added a goal" else "Changed a goal", listOf(g.name), 1)
@@ -592,7 +596,7 @@ object AssistTools {
         AssistTool("check_habits", "Tick habits", "Sets how often habits were done on a day.", Need.TASKS, true,
             s("checks" to objects("One object for each habit and day", s("id" to text("The habit"), "date" to text("Today when left out"), "count" to whole("How often; 0 takes the tick away; the whole day's number when left out"), need = listOf("id"))), need = listOf("checks"))) { checkHabits() },
         AssistTool("list_goals", "See goals", "Goals, how far they are and what belongs to them.", Need.TASKS, false, s()) { args.only(); read("Read goals", "today" to ref, "goals" to seen.goals.map { goal(it) }) },
-        AssistTool("save_goal", "Add or change a goal", "Adds a goal, or changes the one with this id.", Need.TASKS, true, s("id" to text("Only to change one"), "name" to text("Its name"), "target_date" to text("YYYY-MM-DD"), "note" to text("More words"), "done" to p("boolean", "Reached or not"))) { saveGoal() },
+        AssistTool("save_goal", "Add or change a goal", "Adds a goal, or changes the one with this id.", Need.TASKS, true, s("score_weeks" to whole("How many weeks its weekly score looks back, usually 4"), "id" to text("Only to change one"), "name" to text("Its name"), "target_date" to text("YYYY-MM-DD"), "note" to text("More words"), "done" to p("boolean", "Reached or not"))) { saveGoal() },
         AssistTool("save_goal_number", "Write down a number of a goal", "A goal can have numbers that go from a start to a target, such as weight in kg or a longest run in km. Writes down how one is on a day, or adds or changes the number itself. Only what the person told you.", Need.TASKS, true,
             s("goal_id" to text("The goal"), "name" to text("Name of the number, such as Weight"), "value" to p("number", "How it is on that day"), "date" to text("Today when left out"), "unit" to text("Such as kg, km or pages"), "start" to p("number", "Where it started, 0 when left out"), "target" to p("number", "Where it should get to; needed for a new number"), need = listOf("goal_id", "name"))) { goalNumber() },
         AssistTool("add_money_entries", "Add money entries", "Adds money that was already spent or has already come in, in the person's own currency. Only what the person told you; never a guess. Works only when the person allows it in Lifora.", Need.ADD_MONEY, true,

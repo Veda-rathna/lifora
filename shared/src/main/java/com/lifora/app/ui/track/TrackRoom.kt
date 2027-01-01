@@ -135,6 +135,7 @@ private fun OpenGoalCard(goal: Goal, state: State, on: Boolean, onOpen: () -> Un
             p.steps?.let { Measure("Steps", "${it.done} of ${it.total} done", it.pct, col) }
             for (h in habits) { val r = rate(h, ref); if (r.planned > 0) Measure(h.name, "${r.done} of ${r.planned} days", r.done.toDouble() / r.planned, col) }
             GoalNumberRows(goal, col)
+            GoalScoreRow(goal, state, col)
         }
         val next = p.steps?.next
         if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.md).semantics { contentDescription = "Next steps" }) {

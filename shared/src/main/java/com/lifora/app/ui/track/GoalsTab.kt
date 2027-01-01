@@ -150,6 +150,7 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
         val line = progressLines(state, goal, monthly = false).joinToString(" \u00b7 ").ifEmpty { if (p.numbers == null) "Nothing linked yet" else "" }
         if (line.isNotEmpty()) Cap(line, Modifier.padding(top = Space.sm))
         GoalNumberRows(goal, col, Modifier.padding(top = Space.sm))
+        GoalScoreRow(goal, state, col)
         val next = p.steps?.next
         if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.sm).semantics { contentDescription = "Next steps" }) {
             val more = next.size - 1

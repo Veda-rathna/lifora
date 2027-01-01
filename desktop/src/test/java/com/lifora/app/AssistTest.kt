@@ -118,6 +118,13 @@ class AssistTest {
         wrong(st.copy(tasks = st.tasks.map { it.copy(recurrence = null) }), "change_one_date", """{"id":"w","date":"$t","skip":true}""")
     }
 
+    @Test fun weeklyScoreOfAGoal() {
+        val t = Dates.today(); val h = com.lifora.app.model.Habit("h", "Run", "#000000", goalId = "g", createdAt = t, log = mapOf(t to 1))
+        val st = State(goals = listOf(com.lifora.app.model.Goal("g", "Fit", "#000000")), habits = listOf(h))
+        assertTrue("\"percent\":100" in run(st, "list_goals").text); assertEquals(12, run(st, "save_goal", """{"id":"g","score_weeks":12}""").state.goals[0].scoreWeeks)
+        wrong(st, "save_goal", """{"id":"g","score_weeks":0}""")
+    }
+
     @Test fun numbersOfAGoal() {
         val t = Dates.today(); val st = State(goals = listOf(com.lifora.app.model.Goal("g", "Run", "#000000")))
         val a = run(st, "save_goal_number", """{"goal_id":"g","name":"Longest run","unit":"km","target":5,"value":3}""").state
