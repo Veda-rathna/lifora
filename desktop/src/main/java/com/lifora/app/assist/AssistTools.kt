@@ -148,6 +148,7 @@ object AssistTools {
 
     private fun Call.habit(h: Habit) = obj(
         "id" to h.id, "name" to h.name, "days" to h.days?.map { DAYS[it.coerceIn(0, 6)] }, "times_a_day" to h.target.takeIf { it > 1 }, "time" to h.time, "duration_minutes" to h.durationMin,
+        "after_habit" to Habits.before(h, seen.habits)?.name, "cue" to h.cue, "note" to h.note,
         "planned_today" to Habits.plannedOn(h, ref), "done_today" to Habits.doneOn(h, ref), "count_today" to Habits.countOn(h, ref).takeIf { h.target > 1 },
         "streak" to Habits.streak(h, ref).current, "best_streak" to Habits.streak(h, ref).best, "goal" to seen.goals.find { it.id == h.goalId }?.name,
         "last_7_days_done" to (0..6).map { Dates.addDays(ref, -it) }.filter { Habits.doneOn(h, it) },
@@ -325,7 +326,7 @@ object AssistTools {
     /* ---------- habits and goals ---------- */
 
     private fun Call.saveHabit(): Outcome {
-        args.only("id", "name", "days", "times_a_day", "time", "duration_minutes", "goal")
+        args.only("id", "name", "days", "times_a_day", "time", "duration_minutes", "goal", "after_habit", "cue", "note")
         val id = args.text("id")?.ifEmpty { null }
         val old = id?.let { i -> seen.habits.find { it.id == i } ?: bad("There is no habit with the id \"$i\". Nothing was changed.") }
         var h = old ?: Habit(Ids.uid(), args.need("name"), TRACK_COLORS[all.habits.size % TRACK_COLORS.size], createdAt = ref)
@@ -335,6 +336,16 @@ object AssistTools {
         args.text("time")?.let { v -> h = h.copy(time = v.ifEmpty { null }?.let { time("time", it) }) }
         args.whole("duration_minutes", 0, 24 * 60)?.let { h = h.copy(durationMin = it.takeIf { n -> n > 0 }) }
         args.text("goal")?.let { v -> h = h.copy(goalId = v.ifEmpty { null }?.let { n -> named("goal", n, seen.goals) { it.name }.id }) }
+        val after = args.text("after_habit")
+        val cue = args.text("cue", 100)
+        if (!after.isNullOrEmpty() && !cue.isNullOrEmpty()) bad("A habit comes after another habit or after a cue, not both. Send one of them.")
+        after?.let { v ->
+            val first = v.ifEmpty { null }?.let { n -> seen.habits.filter { it.archived != true }.let { l -> l.find { it.id == n } ?: named("habit", n, l) { it.name } } }
+            if (first != null && Habits.canFollow(h.id, all.habits).none { it.id == first.id }) bad("\"${h.name}\" cannot come after \"${first.name}\": that is the same habit, or it already comes after this one. Nothing was changed.")
+            h = h.copy(after = first?.id, cue = if (first != null) null else h.cue)
+        }
+        cue?.let { v -> h = h.copy(cue = v.ifEmpty { null }, after = if (v.isEmpty()) h.after else null) }
+        args.text("note", 2000)?.let { h = h.copy(note = it.ifEmpty { null }) }
         val next = if (old == null) all.copy(habits = all.habits + h) else all.copy(habits = all.habits.map { if (it.id == h.id) h else it })
         return Outcome(next, say("habit" to habit(h)), if (old == null) "Added a habit" else "Changed a habit", listOf(h.name), 1)
     }
@@ -477,7 +488,8 @@ object AssistTools {
         AssistTool("finish_tasks", "Tick off tasks", "Marks tasks as done. A repeating task moves to its next date.", Need.TASKS, true, s("ids" to texts("The tasks"), "date" to text("The day it was done, today when left out"), "even_if_waiting" to p("boolean", "Only after the person said so"), need = listOf("ids"))) { finishTasks() },
         AssistTool("list_habits", "See habits", "Habits with their days, streaks and the last seven days.", Need.TASKS, false, s()) { args.only(); read("Read habits", "today" to ref, "habits" to seen.habits.filter { it.archived != true }.map { habit(it) }) },
         AssistTool("save_habit", "Add or change a habit", "Adds a habit, or changes the one with this id.", Need.TASKS, true,
-            s("id" to text("Only to change one"), "name" to text("Its name"), "days" to wholes("Weekdays, 0 is Sunday; all seven for every day"), "times_a_day" to whole("Usually 1"), "time" to text("HH:MM"), "duration_minutes" to whole("How long"), "goal" to text("Name of a goal that exists"))) { saveHabit() },
+            s("id" to text("Only to change one"), "name" to text("Its name"), "days" to wholes("Weekdays, 0 is Sunday; all seven for every day"), "times_a_day" to whole("Usually 1"), "time" to text("HH:MM"), "duration_minutes" to whole("How long"), "goal" to text("Name of a goal that exists"),
+                "after_habit" to text("Habit stacking: name or id of the habit this one comes right after; empty for none"), "cue" to text("Instead of after_habit: what it comes after when that is not a habit, like \"After waking up\"; empty for none"), "note" to text("A short note"))) { saveHabit() },
         AssistTool("check_habits", "Tick habits", "Sets how often habits were done on a day.", Need.TASKS, true,
             s("checks" to objects("One object for each habit and day", s("id" to text("The habit"), "date" to text("Today when left out"), "count" to whole("How often; 0 takes the tick away; the whole day's number when left out"), need = listOf("id"))), need = listOf("checks"))) { checkHabits() },
         AssistTool("list_goals", "See goals", "Goals, how far they are and what belongs to them.", Need.TASKS, false, s()) { args.only(); read("Read goals", "today" to ref, "goals" to seen.goals.map { goal(it) }) },

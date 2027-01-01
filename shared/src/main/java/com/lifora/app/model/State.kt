@@ -396,6 +396,11 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val createdAt: String = "",
     /** as [Task.hidden] */
     val hidden: Boolean? = null,
+    /** habit stacking: the id of the habit it comes after. It may be gone, hidden or archived: ask `Habits.before` */
+    val after: String? = null,
+    /** habit stacking: what it comes after when that is not a habit, in the person's words ("After waking up"). Never together with [after] */
+    val cue: String? = null,
+    val note: String? = null,
 )
 
 @Serializable data class FocusSession(

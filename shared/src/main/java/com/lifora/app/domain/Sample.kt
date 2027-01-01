@@ -195,7 +195,7 @@ object Sample {
         val habitDefs = listOf(
             Habit(id = uid(), name = "Drink 8 glasses of water", color = "#4f8cff", target = 8, areaId = "health", createdAt = habitStart),
             Habit(id = uid(), name = "Read 20 minutes", color = "#a78bfa", target = 1, time = "21:30", durationMin = 20, areaId = "growth", goalId = learn, createdAt = habitStart),
-            Habit(id = uid(), name = "Meditate", color = "#22c3a6", target = 1, days = wd, time = "06:00", durationMin = 15, areaId = "health", goalId = fit, createdAt = habitStart),
+            Habit(id = uid(), name = "Meditate", color = "#22c3a6", target = 1, days = wd, time = "06:00", durationMin = 15, areaId = "health", goalId = fit, cue = "After waking up", createdAt = habitStart),
             Habit(id = uid(), name = "No sugar", color = "#f2b134", target = 1, areaId = "health", createdAt = addDays(t, -40)),
         )
         val shape = listOf(0.75 to 9, 0.65 to 4, 0.85 to 12, 0.55 to 2)

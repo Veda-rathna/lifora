@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.Habit
@@ -55,6 +56,9 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
 
+/** The choice "Something I already do"; the others are ids of habits. */
+private const val CUE = "cue"
+
 /**
  * "New habit" / "Edit habit" (Track.tsx HabitForm). [habit] is the habit to edit (null = new).
  * [prefill] is a ready draft for a new habit (Quick add "Open full form"); a blank id or colour is filled in.
@@ -69,7 +73,9 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
             habit ?: prefill?.let { p -> p.copy(id = p.id.ifBlank { base.id }, color = p.color.ifBlank { base.color }, createdAt = p.createdAt.ifBlank { base.createdAt }) } ?: base,
         )
     }
-    var more by remember { mutableStateOf(habit != null && (habit.goalId != null || habit.areaId != null || habit.target > 1)) }
+    var more by remember { mutableStateOf(habit != null && (habit.goalId != null || habit.areaId != null || habit.target > 1 || !habit.note.isNullOrEmpty())) }
+    // the cue has a field of its own once "Something I already do" is chosen
+    var cued by remember { mutableStateOf(!h.cue.isNullOrEmpty()) }
     val days = if (h.days.isNullOrEmpty()) listOf(0, 1, 2, 3, 4, 5, 6) else h.days!!
 
     fun save() {
@@ -77,6 +83,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
         val out = h.copy(
             name = h.name.trim(), days = if (days.size == 7) null else days,
             time = h.time?.takeIf { it.isNotEmpty() }, durationMin = if (!h.time.isNullOrEmpty()) h.durationMin else null,
+            cue = h.cue?.trim()?.ifEmpty { null }, note = h.note?.trim()?.ifEmpty { null },
         )
         app.update { st ->
             val i = st.habits.indexOfFirst { it.id == out.id }
@@ -102,6 +109,13 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
             { TimeField(h.time, { h = h.copy(time = it) }, label = "Time (optional)", hint = "Shows it on the calendar", optional = true) },
             if (!h.time.isNullOrEmpty()) ({ DurationField(h.durationMin, { h = h.copy(durationMin = it) }, label = "Length", hint = "How long it blocks on the calendar", start = h.time, max = 720) }) else null,
         )
+        SelectField(
+            listOf("" to "Nothing", CUE to "Something I already do") + Habits.canFollow(h.id, state.habits).map { it.id to it.name },
+            h.after ?: if (cued) CUE else "",
+            { v -> cued = v == CUE; h = h.copy(after = v.takeIf { it.isNotEmpty() && it != CUE }, cue = if (cued) h.cue else null) },
+            label = "Comes after", hint = "Tie it to something you already do", placeholder = "Nothing",
+        )
+        if (cued) LTextField(h.cue ?: "", { h = h.copy(cue = it) }, label = "Your cue", placeholder = "e.g. After waking up, After lunch")
         Field("Colour") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                 for (hex in TRACK_COLORS) {
@@ -126,6 +140,7 @@ fun HabitForm(habit: Habit?, onClose: () -> Unit, prefill: Habit? = null) {
                 { AreaSelectField(state, h.areaId, { h = h.copy(areaId = it) }) },
                 { NumberField(h.target, { h = h.copy(target = it ?: 1) }, label = "Times per day", hint = "e.g. 8 for glasses of water", min = 1, max = 50) },
             )
+            LTextField(h.note ?: "", { h = h.copy(note = it) }, label = "Note", singleLine = false, minLines = 2)
             if (habit != null) GhostButton(if (habit.archived == true) "Restore" else "Archive", {
                 app.archiveHabit(habit)
                 onClose()
