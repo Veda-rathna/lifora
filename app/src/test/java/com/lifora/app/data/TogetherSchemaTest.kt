@@ -12,6 +12,7 @@ import com.lifora.app.model.Settings
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
 import com.lifora.app.model.TogetherLink
+import com.lifora.app.platform.LAB
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -22,8 +23,8 @@ import java.time.ZoneId
 
 /** Writes what Lifora would share to build/together, for checking it against the format's schema.json. */
 class TogetherSchemaTest {
-    @Before fun on() { Together.on = true }
-    @After fun off() { Together.on = false }
+    @Before fun on() { Together.test = true }
+    @After fun off() { Together.on = true; Together.test = LAB }
 
     private val utc = ZoneId.of("UTC")
     private val now = Instant.parse("2027-01-01T12:00:00Z")

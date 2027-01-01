@@ -101,7 +101,7 @@ internal const val SOCIAL_LINK = "social-link"
 internal fun AppController.openSocialLink(place: String, open: (String) -> Unit) {
     scope.launch {
         session.hurry()
-        try { open("${Together.SCHEME}://open/$place") } catch (_: Exception) { toast("Social Link Test is not on this device") }
+        try { open("${Together.SCHEME}://open/$place") } catch (_: Exception) { toast(if (Together.test) "Social Link Test is not on this device" else "Social Link is not on this device") }
     }
 }
 private fun enc(id: String) = URLEncoder.encode(id, "UTF-8").replace("+", "%20")

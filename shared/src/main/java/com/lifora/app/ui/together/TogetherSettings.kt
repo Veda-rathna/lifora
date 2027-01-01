@@ -103,8 +103,10 @@ private fun Off(busy: Boolean, late: TogetherSync.Status?, go: (suspend () -> St
     SCard { Shares(people, tasks, money, { people = it }, { tasks = it }, { money = it }) }
     SNote("Never shared: hidden tasks, tasks without one of these people, notes about a person, accounts, budgets and everything else in Lifora.")
     SNote("Social Link shares names, birthdays, reminders and events. Only Social Link reminds you of those; Lifora just shows them.")
-    SHead("Try it first")
-    SCard { ActionRow("Use a pretend Social Link", { go { sync.start(share, pretending = true); "Connected with made-up people" } }, desc = "Made-up people on this $DEVICE only. Nothing goes to Google.") }
+    if (Together.test) {
+        SHead("Try it first")
+        SCard { ActionRow("Use a pretend Social Link", { go { sync.start(share, pretending = true); "Connected with made-up people" } }, desc = "Made-up people on this $DEVICE only. Nothing goes to Google.") }
+    }
 }
 
 @Composable

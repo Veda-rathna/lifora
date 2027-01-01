@@ -82,7 +82,7 @@ Text only (`docs/`, `README.md`) starts none of them.
 ## Trying something out next to the real app
 `./gradlew assembleLab` makes `app/build/outputs/apk/lab/app-lab.apk`: the release build under its own name ("Lifora Test", `com.lifora.app.lab`), so it
 installs beside the real app. It has its own data on the phone, and needs its own Android client to connect Google Drive, in a Google project of its own ("Lifora Test").
-It has a brown icon, answers links with `lifora-test://`, and is the only build that can be connected with Social Link: [TOGETHER.md](TOGETHER.md).
+It has a brown icon, answers links with `lifora-test://`, and connects only with the test version of Social Link: [TOGETHER.md](TOGETHER.md).
 
 ## Signing
 `keystore.properties` (never commit it, it is in `.gitignore`):

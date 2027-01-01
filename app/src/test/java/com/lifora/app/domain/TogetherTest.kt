@@ -15,6 +15,7 @@ import com.lifora.app.model.Settings
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
 import com.lifora.app.model.TogetherLink
+import com.lifora.app.platform.LAB
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,8 +32,8 @@ import java.time.ZoneId
 
 /** The rules of the two files of Lifora and Social Link (docs/together/FORMAT.md in the repository of Social Link). */
 class TogetherTest {
-    @Before fun on() { Together.on = true }
-    @After fun off() { Together.on = false }
+    @Before fun on() { Together.test = true }
+    @After fun off() { Together.on = true; Together.test = LAB }
 
     private val utc = ZoneId.of("UTC")
     private val now = Instant.parse("2027-01-01T12:00:00Z")
@@ -207,6 +208,22 @@ class TogetherTest {
         assertEquals(listOf(PersonRef("c_arun", "Arun Kumar"), PersonRef("x", "Xavier", gone = true)), r.tasks[0].people); assertEquals(listOf("c_arun", null), r.people.map { it.person })
         assertEquals("not shared is not gone", s, take(s, file(p = null)).state)
         assertEquals("a circle ends", true, take(s, file(joined = mapOf("old" to "mid", "mid" to "old"))).state.tasks[0].people!![0].gone)
+    }
+
+    @Test fun `what an assistant deleted stays out of the file and comes back with the people of now`() {
+        val s = Bin.delete(state(Task("t", "A", people = listOf(PersonRef("old", "A. Kumar")))), setOf("t"), "b", "2027-01-01T12:00:00Z", "Claude")
+        assertEquals("[]", build(s)["tasks"].toString())
+        val r = take(s, file(joined = mapOf("old" to "c_arun"))).state
+        assertTrue(r.tasks.isEmpty()); assertEquals(listOf(PersonRef("c_arun", "Arun Kumar")), Bin.restore(r, "b").tasks.single().people)
+        assertNull(Bin.restore(Together.forget(r), "b").tasks.single().people)
+    }
+
+    @Test fun `a test and a real connection never mix`() {
+        val trial = build(state()); assertTrue("test" in trial)
+        Together.test = false
+        val real = build(state()); assertFalse("test" in real)
+        assertEquals(Together.Read.Bad("test"), Together.read(Together.bytes(trial), null)); assertTrue(Together.read(Together.bytes(real), null) is Together.Read.Own)
+        assertFalse("test" in Together.FOLDER); assertFalse("test" in Together.SCHEME)
     }
 
     // ---- what Lifora asks ----

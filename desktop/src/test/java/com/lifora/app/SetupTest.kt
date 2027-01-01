@@ -57,8 +57,9 @@ class SetupTest {
         assertFalse(begin(ctx, again)); assertTrue(Setup.waiting); assertEquals(Accent.TEAL, Appearance.accent)
         Shot(state = null, ctx = ctx, session = again, menu = false).use { s ->
             assertTrue(s.sees("Make Lifora yours")); assertEquals("what was picked stays", Accent.TEAL, Appearance.accent)
-            s.press("Continue"); assertTrue(s.sees("Your Lifora is ready")); assertTrue("what was picked stays too", s.sees("Trading")); s.save("setup-5-ready"); assertNull(s.handle.app)
-            s.press("Open Lifora"); s.save("setup-6-app")
+            s.press("Continue"); assertTrue(s.sees("Do you use Social Link too?")); s.save("setup-5-social-link")
+            s.press("Continue"); assertTrue(s.sees("Your Lifora is ready")); assertTrue("what was picked stays too", s.sees("Trading")); s.save("setup-6-ready"); assertNull(s.handle.app)
+            s.press("Open Lifora"); s.save("setup-7-app")
             assertFalse("asked once", s.sees("Choose your features")); assertTrue("the names in the menu show", s.onUi { SideMenu.open })
             assertEquals(setOf(Use.RENEWALS, Use.ASSETS, Use.SAVINGS, Use.OWED), s.onUi { Use.entries.filter { !Uses.used(s.app.state.settings, it) }.toSet() })
         }
@@ -67,7 +68,7 @@ class SetupTest {
     }
 
     private fun Shot.tick(name: String) = Look(this).buttons().first { it.name.startsWith(name) }.box.center.let { click(it.x.toInt(), it.y.toInt()) }
-    private fun Shot.toTheEnd() { press("Use without Google"); repeat(3) { press("Continue") } }
+    private fun Shot.toTheEnd() { press("Use without Google"); repeat(4) { press("Continue") } }
 
     @Test fun theSampleKeepsEveryPage() {
         val (ctx, session) = fresh(); begin(ctx, session)
@@ -81,7 +82,7 @@ class SetupTest {
     @Test fun withoutMoney() {
         val (ctx, session) = fresh(); begin(ctx, session)
         Shot(state = null, ctx = ctx, session = session, menu = false).use { s ->
-            s.press("Use without Google"); s.tick("Money"); s.press("Continue"); s.press("Continue"); s.press("Open Lifora"); s.save("setup-7-without-money")
+            s.press("Use without Google"); s.tick("Money"); repeat(3) { s.press("Continue") }; s.press("Open Lifora"); s.save("setup-8-without-money")
             fun there() = Look(s).buttons().any { it.name == "Money" }
             assertFalse(there()); s.press("Not used yet"); assertTrue(there()); s.press("Money")
             assertTrue(s.onUi { Uses.used(s.app.state.settings, Use.MONEY) }); s.press("Not used yet"); assertTrue(there())

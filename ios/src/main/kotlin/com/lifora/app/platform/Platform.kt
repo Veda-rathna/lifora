@@ -46,8 +46,8 @@ val DEVICE: String get() = if (UIDevice.currentDevice.userInterfaceIdiom == UIUs
 /** Whether the person asked the iPhone ("Reduce Motion") for less movement: then what slides, grows or bounces is there at once, and fades stay. */
 fun lessMotion(): Boolean = UIAccessibilityIsReduceMotionEnabled()
 val APP_VERSION: String get() = info("CFBundleShortVersionString")
-/** "Lifora Test", an app of its own beside the real one. Only it can be connected with the app Social Link (docs/TOGETHER.md, .github/iphone/ipa.sh). */
-val TOGETHER_BUILD: Boolean get() = info("LiforaLab") == "1"
+/** "Lifora Test", an app of its own beside the real one. It tries out the connection with Social Link (docs/TOGETHER.md, .github/iphone/ipa.sh). */
+val LAB: Boolean get() = info("LiforaLab") == "1"
 /** What links into this app begin with. */
 val LINK_SCHEME: String get() = info("LiforaScheme").ifEmpty { "lifora" }
 

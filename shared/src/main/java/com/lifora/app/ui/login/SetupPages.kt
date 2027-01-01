@@ -100,7 +100,7 @@ internal enum class SetupStep(val title: String, val about: String) {
     FEATURES("Choose your features", "Home, Calendar and Tasks are always there. Pick what else you need."),
     MONEY("What do you need in Money?", "Expenses and Bills are always there. Pick what else you need."),
     LOOK("Make Lifora yours", "Pick a theme and a colour. You can change them later in Settings."),
-    /** Only in the version that can be connected (domain/Together.kt). */
+    /** Yes opens the page to connect it, once Lifora is open (domain/Together.kt). */
     SOCIAL("Do you use Social Link too?", "It keeps your people and their birthdays. Both apps can share them, and work as well without each other."),
     READY("Your Lifora is ready", "This is what you picked. To add or remove something later, open Settings, What you use.");
 

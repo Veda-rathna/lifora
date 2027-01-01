@@ -27,6 +27,7 @@ class LaunchTest {
 
     @Test fun `links from Social Link only open a page and only in the version that can be connected`() {
         val ids = "1AbC_def-123,2XyZ_ghi-456"
+        Together.on = false
         assertNull(Launch.fromQuery("action=connect&files=$ids"))
         assertEquals(LaunchRequest(action = "task"), Launch.fromQuery("action=task&person=c_arun"))
         Together.on = true
@@ -37,7 +38,7 @@ class LaunchTest {
             assertEquals("no more than two, and only what can be an id", listOf("1AbC_def-123", "2XyZ_ghi-456"), Launch.fromQuery("action=connect&files=..%2Fetc,$ids,3third-file")!!.files)
             assertEquals(LaunchRequest(action = "task", person = "c_arun"), Launch.fromQuery("action=task&person=c_arun"))
             assertNull(Launch.fromQuery("action=expense&person=c_arun")!!.person)
-        } finally { Together.on = false }
+        } finally { Together.on = true }
     }
 
     @Test fun `old more links`() {
