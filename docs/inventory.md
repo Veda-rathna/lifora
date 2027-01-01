@@ -564,6 +564,8 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
   Empty "No open tasks. Add one above."
 ### 4.7 Event detail (modal titled with the event title)
 - In the app, each date still to come of a repeating task has "Move this date" and "Skip this date" (`domain/OneDate.kt`). The task form lists the dates left out under "Not on these dates"; a tap brings one back.
+- "Day types" (`ui/sheets/DayTypesSheet.kt`; from Calendar, Settings > Planning and search): kinds of days such as "College day" with a colour, busy hours, own planning hours or none, own tasks and repeating tasks
+  that are left out. A tap gives the chosen date a type or makes it a usual day (Undo); the calendar shows the type first under "All day", and a tap on it opens the sheet at that date. Habits are not left out, and the types are not sent to Google Calendar.
 - Task/other: when line "<date> · <Wkd> · <start> – <end>" or " · All day"; "Repeats every [N] unit(s)[ on weekdays]"; category; detail; notes;
   status pill ("Done" or Pill); "Finish the <date> one first." (when an earlier occurrence is open);
   tips "Tip: drag a block to move it, or drag its bottom edge to change the length." (+ " Moving a repeating task moves the whole series."), "This is in the past and still open."

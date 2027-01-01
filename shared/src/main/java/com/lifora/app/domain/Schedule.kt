@@ -158,7 +158,7 @@ object ScheduleRules {
             .flatMap { taskBlocks(it, from, to, dflt) }
         // timed habits are busy time too, so clash checks and auto-plan keep clear of them
         val habits = st.habits.filter { exclude?.contains(HABIT_BLOCK + it.id) != true }.flatMap { habitBlocks(it, from, to) }
-        return tasks + habits
+        return tasks + habits + DayTypes.blocks(st, from, to)
     }
 
     fun overlaps(a: Block, b: Block): Boolean = a.date == b.date && a.start < b.end && b.start < a.end
@@ -166,7 +166,7 @@ object ScheduleRules {
     fun findClashes(mine: List<Block>, others: List<Block>): List<Clash> {
         val byDate = others.groupBy { it.date }
         val out = mutableListOf<Clash>()
-        for (a in mine) for (b in byDate[a.date].orEmpty()) if (b.taskId != a.taskId && overlaps(a, b)) out += Clash(a.date, a, b)
+        for (a in mine) for (b in byDate[a.date].orEmpty()) if (b.taskId != a.taskId && overlaps(a, b) && !DayTypes.belongs(a, b)) out += Clash(a.date, a, b)
         return out
     }
 
@@ -243,7 +243,8 @@ object ScheduleRules {
     }
 
     fun scheduleHealth(st: State, from: String, to: String, ref: String = Dates.today()): Health {
-        val blocks = stateBlocks(st, from, to)
+        // a day at college is long, not badly planned
+        val blocks = stateBlocks(st, from, to).filter { !it.taskId.startsWith(DayTypes.BUSY_BLOCK) }
         val paused = pausedPlanIds(st)
         val deadlinesByDay = LinkedHashMap<String, List<String>>()
         for (t in st.tasks) {

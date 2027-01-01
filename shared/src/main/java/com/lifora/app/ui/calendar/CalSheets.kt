@@ -143,7 +143,7 @@ private fun summaryOf(q: CalendarRules.QuickAdd, categories: List<com.lifora.app
    Calendar filters and the task panel (the "Tasks & calendars" sheet)
    ===================================================================== */
 
-private val FILTER_KINDS = listOf("task" to "Tasks", "habit" to "Habits", "subscription" to "Payments", "income" to "Income", "maintenance" to "Servicing", "warranty" to "Warranties")
+private val FILTER_KINDS = listOf("task" to "Tasks", "habit" to "Habits", "subscription" to "Payments", "income" to "Income", "maintenance" to "Servicing", "warranty" to "Warranties", "day" to "Day types")
 
 /** One box: what it shows or hides ([keys]). */
 private class CalFilter(val keys: List<String>, val label: String, val color: String)

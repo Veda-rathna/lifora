@@ -99,6 +99,20 @@ class AssistTest {
         wrong(st.copy(tasks = st.tasks.map { it.copy(recurrence = null) }), "change_one_date", """{"id":"w","date":"$t","skip":true}""")
     }
 
+    @Test fun dayTypes() {
+        val t = Dates.today(); val on = Dates.addDays(t, 2)
+        val st = State(tasks = listOf(com.lifora.app.model.Task("g", "Gym", dueDate = t, recurrence = com.lifora.app.model.Recurrence(1, "day"))))
+        val made = run(st, "save_day_type", """{"name":"College day","busy_from":"06:00","busy_to":"17:00","tasks":[{"title":"Pack my bag","time":"05:30"}],"leave_out":["g"]}""").state
+        val set = run(made, "set_day_types", """{"days":[{"date":"$on","type":"college day"}]}""").state
+        assertEquals(on to "05:30", set.tasks.first { it.title == "Pack my bag" }.let { it.dueDate to it.dueTime }); assertEquals(setOf(on), set.tasks.first { it.id == "g" }.skips!!.keys)
+        assertTrue("College day" in run(set, "get_overview").text); assertTrue("\"day_types\"" in run(set, "get_calendar").text)
+        val id = made.dayTypes.single().id
+        assertEquals("the same title stays the same task", made.dayTypes.single().tasks[0].id, run(set, "save_day_type", """{"id":"$id","tasks":[{"title":"Pack my bag","time":"05:45"}]}""").state.dayTypes.single().tasks[0].id)
+        assertEquals(made.tasks.size, run(set, "set_day_types", """{"days":[{"date":"$on","type":""}]}""").state.tasks.size)
+        for (a in listOf("""{"date":"$on","type":"Nothing"}""", """{"date":"${Dates.addDays(t, -1)}","type":"College day"}""", """{"date":"$on"}""")) wrong(made, "set_day_types", """{"days":[$a]}""")
+        for (a in listOf(""""name":"college DAY"""", """"name":"x","busy_from":"09:00"""", """"name":"x","busy_from":"09:00","busy_to":"08:00"""", """"name":"x","leave_out":["nobody"]""")) wrong(made, "save_day_type", "{$a}")
+    }
+
     @Test fun hiddenThingsDoNotExist() {
         val t = sample.tasks.first { it.status == TaskStatus.ACTIVE }; val h = sample.habits.first { it.archived != true }
         val c = com.lifora.app.model.Completion("c1", Dates.today(), Dates.today(), cost = 4711.0)

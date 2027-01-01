@@ -67,17 +67,19 @@ object AutoSchedule {
         val busy = ArrayList<Block>(ScheduleRules.stateBlocks(st, o.from, last, ids))
         val ws = ScheduleRules.toMin(o.workStart)
         val we = ScheduleRules.toMin(o.workEnd)
+        val hours = (0 until o.days).map { DayTypes.hours(st, Dates.addDays(o.from, it), ws, we, o.workDays) }
+        val longest = hours.maxOfOrNull { h -> if (h == null) 0 else h.second - h.first } ?: 0
         val placed = ArrayList<Proposal>()
         val unplaced = ArrayList<Unplaced>()
         for (t in order) {
             val dur = maxOf(5, Math.ceil(((t.durationMin ?: dflt) * pad) / 5).toInt() * 5)
-            if (dur > we - ws) { unplaced.add(Unplaced(t.id, t.title, "Longer than your working hours")); continue }
+            if (dur > maxOf(longest, we - ws)) { unplaced.add(Unplaced(t.id, t.title, "Longer than your working hours")); continue }
             val due = ScheduleRules.effectiveDue(t)?.take(10)
             var slot: Slot? = null
             var i = 0
             while (i < o.days && slot == null) {
                 val date = Dates.addDays(o.from, i)
-                if (!o.workDays.isNullOrEmpty() && !o.workDays.contains(ScheduleRules.weekday(date))) { i++; continue }
+                val (ws, we) = hours[i] ?: run { i++; null } ?: continue
                 var m = ws
                 if (i == 0 && o.nowMin != null) m = maxOf(ws, Math.ceil((o.nowMin + 15) / 15.0).toInt() * 15)
                 val day = busy.filter { it.date == date }

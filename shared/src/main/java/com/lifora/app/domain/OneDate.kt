@@ -51,6 +51,24 @@ object OneDate {
         return Moved(out.copy(dueDate = on, steps = fresh, snoozedUntil = null, deadline = t.deadline?.let { Engine.shiftStamp(it, Dates.diffDays(date, on)) }), single)
     }
 
+    /** [t] without [date], which does not count as skipped: the day is of a type that leaves it out (domain/DayTypes.kt). [show] takes it back. */
+    fun hide(t: Task, date: String): Task {
+        val out = t.copy(skips = t.skips.orEmpty() + (date to 1))
+        if (date != t.dueDate) return out
+        val on = ScheduleRules.stepRecurrence(date, t.recurrence!!, out.skips)
+        return out.copy(dueDate = on, deadline = t.deadline?.let { Engine.shiftStamp(it, Dates.diffDays(date, on)) })
+    }
+
+    fun show(t: Task, date: String): Task {
+        if (t.skips?.containsKey(date) != true) return t
+        val out = back(t, date)
+        val r = t.recurrence ?: return out
+        val due = t.dueDate ?: return out
+        // it was the next one, and nothing was ticked since
+        if (due <= date || ScheduleRules.stepRecurrence(date, r, t.skips) != due || t.history.any { it.dueDate >= date }) return out
+        return out.copy(dueDate = date, deadline = t.deadline?.let { Engine.shiftStamp(it, Dates.diffDays(due, date)) })
+    }
+
     /** The dates still to come that were taken out of [t]. */
     fun left(t: Task): List<String> = if (t.recurrence == null) emptyList() else t.skips?.keys.orEmpty().filter { it > t.dueDate.orEmpty() }.sorted()
     /** [date] comes again. */

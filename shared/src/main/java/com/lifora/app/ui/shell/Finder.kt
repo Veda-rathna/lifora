@@ -6,6 +6,7 @@ import com.lifora.app.ui.add.INSIDE
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.lifora.app.domain.Inbox
@@ -56,6 +57,7 @@ internal object Finder {
         PROGRESS.map { (view, name) -> Finding(name, "Progress", Place.PROGRESS.icon, PROGRESS_WORDS[view].orEmpty()) { it.go(Tab.TRACK, view) } } +
         Finding("Today's summary", "Open", Icons.Outlined.WbSunny, "brief morning day", page = false) { it.modal = ShellModal.Today } +
         Finding("Auto-plan", "Plan your tasks into free time", Icons.Outlined.AutoAwesome, "autoplan schedule arrange spread organise organize", page = false) { it.modal = ShellModal.AutoPlan() } +
+        Finding("Day types", "College day, free day and others", Icons.Outlined.EventNote, "kind of day work holiday busy hours college free routine", page = false) { it.modal = ShellModal.DayTypes() } +
         (ITEMS + MONEY_ITEMS + INSIDE).distinctBy { it.kind }.map { i ->
             val name = when (i.kind) { AddKind.TEMPLATE -> "Add from template"; AddKind.IMPORT -> i.title; else -> "Add ${i.title.lowercase()}" }
             Finding(name, i.sub, Icons.Outlined.Add, "new create", page = false) { it.add = i.kind }

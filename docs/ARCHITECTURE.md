@@ -81,6 +81,9 @@ flowchart LR
   the app, or notes down something that relies on the file, calls `finishWriting()` first. Google Drive follows a moment later. Offline edits are kept and sent later.
 - One date of a repeating task is skipped or moved with `domain/OneDate`. A date left out stands in `Task.skips`; a moved one becomes a task of its own that does not repeat. Step a task's dates with
   `ScheduleRules.occurrences(task, ...)` or `stepRecurrence(date, rule, task.skips)`, never without the skips. Versions before this one show those dates still.
+- Kinds of days (`domain/DayTypes`): `State.dayTypes` are the kinds, `State.days` says which date is which. `DayTypes.set` writes real tasks (ids made from the date, so two devices make the same one) and
+  `OneDate.hide`; the mark of the date remembers both, so they can be taken back. Anything that plans into free time asks `DayTypes.hours` for a date, not `settings.workStart`. Busy hours are blocks of
+  `ScheduleRules.stateBlocks`, with `DayTypes.BUSY_BLOCK` in front, and are no work in Workload and the schedule health.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).
 - A form saves with `formEdit(opened, edited, live)` (`ui/add/AddParts.kt`), never the whole object it opened: only the fields changed in the
