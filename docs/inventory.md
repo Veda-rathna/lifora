@@ -381,7 +381,7 @@ Done = status done; Archived = status archived.
 - Pill: "Paused" (plan paused) / "Buffer used" / "Overdue".
 - Tap row → TaskForm (edit).
 - ⋯ "More actions for <title>": `TaskMenu` (ui/tasks/TaskMenu.kt), the same on Tasks, Home, the summary and the hidden ones: "Tomorrow", "Pick date" (`TaskFlow.putOff`), "Edit", "Skip to next", "Delete", then "More actions" for the rest,
-  "Done with details", "Hide", "Delete" (Undo); "Skip to next" (active recurring; `completeTask(..., {skipped:true})`, toast "Skipped to next occurrence");
+  "Done with details", "Hide", "Delete" (Undo); "Skip to next" (active recurring; `OneDate.skip`, toast "Skipped. Next on <date>"); "Move this date" stands in place of "Pick date" when the task repeats (`MoveOneDate`: new date and time; the other dates stay);
   "Waiting for…" (opens WaitingDialog) / "No longer waiting" (clear waiting; toast "Back on your lists" / Undo) — only if `canWait`;
   "Bring back" (Someday tab; `bringBack`: undated → inbox); "Reopen" (done → active); "Archive" (toast "Archived" / Undo); "Restore" (archived → active).
 - Inbox rows show **InboxTools** (src/pages/Inbox.tsx; lib `sortToDate`, `setArea`, `sortToSomeday`, `doneSorting`):
@@ -563,6 +563,7 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
   checkbox (complete → toast "<title> done"), title + sub ("<date> · <time> · repeats"), grip; drag onto grid/day to schedule; tap → TaskForm.
   Empty "No open tasks. Add one above."
 ### 4.7 Event detail (modal titled with the event title)
+- In the app, each date still to come of a repeating task has "Move this date" and "Skip this date" (`domain/OneDate.kt`). The task form lists the dates left out under "Not on these dates"; a tap brings one back.
 - Task/other: when line "<date> · <Wkd> · <start> – <end>" or " · All day"; "Repeats every [N] unit(s)[ on weekdays]"; category; detail; notes;
   status pill ("Done" or Pill); "Finish the <date> one first." (when an earlier occurrence is open);
   tips "Tip: drag a block to move it, or drag its bottom edge to change the length." (+ " Moving a repeating task moves the whole series."), "This is in the past and still open."
@@ -795,11 +796,13 @@ lib: `checkIn`, `countOn`, `doneOn`, `heatmap`, `plannedOn`, `streak` (habits.ts
   name; sub: area dot · "c of target today" / "Done today" / "Not yet today" / "Rest day" · time · days ("Mon Wed …") · goal chip; streak flame with current count (tooltip "Best: N days");
   ⋯ "One less" (target>1, count>0; step −1), "Edit", "Archive"/"Restore"; week strip of last 7 days (each day toggles check-in; on phones a compact strip opening a sheet
   "Tap a day to check it in or take it back.").
+- Habit stacking (app only): a row says "After <habit>" or the cue, here, on Home and in Today; stacked habits stand one after the other; the message after a tick of today ends with "Next: <habit>".
 - "Habit map" card: one calendar year, "Previous year" and "Next year" (up to next year, which shows the planned days outlined), select "All habits" | each habit; the whole year in one row, or 2 to 4 rows on narrow screens; legend "Less … More", "Planned"; "N of M check-ins done" (next year "N check-ins planned"); when a habit is selected, this year also "Current streak N · best M".
 - Empty: TIPS `track-habits` "Build a habit" / "Add something you want to do regularly. Tap it each day to keep your streak going." / "Gym 6am daily" / "New habit";
   archived empty "No archived habits" / "Habits you archive are kept here."
 - **HabitForm** (exported; "New habit"/"Edit habit"; from header, QuickAdd full form): "Habit" placeholder "e.g. Gym, Reading 20 pages, Water"; "Which days" 7 toggles S M T W T F S (at least one; all 7 saved as undefined);
-  "Time (optional)" hint "Shows it on the calendar"; "Length" (disabled until a time; max 720; placeholder 30) hint "How long it blocks on the calendar"/"Add a time first"; "Goal" (GoalField);
+  "Time (optional)" hint "Shows it on the calendar"; "Length" (disabled until a time; max 720; placeholder 30) hint "How long it blocks on the calendar"/"Add a time first";
+  "Comes after" (habit stacking, app only): "Nothing" | "Something I already do" (then "Your cue", placeholder "e.g. After waking up, After lunch") | each habit that does not come after this one; "Note" under More details; "Goal" (GoalField);
   "Area"; "Times per day" NumberInput 1–50 hint "e.g. 8 for glasses of water"; "Colour" 7 swatches (#6fd6ff #6be3b0 #ffc15e #ff8fa3 #b69cff #8fbcff #f2a0c0; default cycles).
   Save toast "Habit added"/"Habit saved" + ", shown on the calendar" when timed. Footer: Delete (ask "Delete this habit?" / "Its check-ins and streaks are deleted too." / "Delete" danger), "Archive"/"Restore", "Cancel", "Save".
 
@@ -842,6 +845,13 @@ Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts
   Footer: "Delete" (ask "Delete this goal?" / "Its tasks, habits and savings goal are kept, just no longer linked." / "Delete" danger), "Mark done" (if linked habits: ask title "Archive its habits too?",
   body "N linked habit(s) will move to Archived. Their streaks are kept.", ok "Archive habits", cancel "Keep habits"; sets done/doneAt; toast "Goal done. Well done."), "Reopen" (done goals), "Cancel", "Save"
   (toast "Goal added"/"Goal saved").
+
+### 6.4b Bucket list and Top lists (new in the app, not in the web app)
+Tabs on Goals: `Goals`, `Bucket list`, `Top lists`. Header add: "New goal", "Add to bucket list", "New list".
+- **Bucket list**: "This year N", "Someday N" (no headings while all are for someday), "Done N" folded. Row: tick (Undo), name, goal percent, "About <cost>", first line of the note. Menu: "Make it a goal" / "Open the goal", "Plan for this year" / "Move to Someday", "Delete" (Undo).
+- **WishForm** ("Add to bucket list" / "Edit bucket list item"): one wish on each line; "When" This year or Someday; More details: "Rough cost", "Note", attachments; "Done on" for a done one.
+- **Top lists**: a card for each list with its items in order; cards can be moved. **TopListForm** ("New list" / "Edit list"): "Name" with ideas, "How many" Top 3, 5 or 10, one line for each place with up and down; "Delete".
+- Both are in the search, the Excel export, the backup and the sample data.
 
 ### 6.5 Balance (src/pages/Balance.tsx; lib `areaBalance` (balance.ts))
 > In the app now under the heading "Life balance" on Insights, not a page of its own.

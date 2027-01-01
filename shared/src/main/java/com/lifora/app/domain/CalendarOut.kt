@@ -21,7 +21,7 @@ import java.security.MessageDigest
 /** What Lifora shows in Google Calendar: the same things as its own calendar, in Google's words. No network here ([com.lifora.app.data.CalendarSync]). */
 object CalendarOut {
     const val NAME = "Lifora"
-    const val ABOUT = "Made by the Lifora app. Changes made here are not taken over by Lifora. To remove it: Lifora, Settings, Google Calendar."
+    const val ABOUT = "Made by the Lifora app. A new event made here is offered in Lifora as a task. Changes to the events Lifora made are not taken over. To remove it: Lifora, Settings, Google Calendar."
 
     /** Lifora's marks on an event: what it stands for, and a fingerprint of what was written. */
     const val KEY = "lifora"
@@ -50,7 +50,8 @@ object CalendarOut {
             if (time == null && !cal.days) continue
             val repeat = t.recurrence?.takeIf { it.anchor == Anchor.SCHEDULE }?.let { rule(date!!, it) }
             if (date!! < oldest && repeat == null) continue
-            out += event("task:${t.id}", t.title, date, time, maxOf(15, t.durationMin ?: usual), repeat, cal.zone, t.notes, if (cal.remind) st.settings.leadMin ?: Reminders.LEAD_MIN else null)
+            out += event("task:${t.id}", t.title, date, time, maxOf(15, t.durationMin ?: usual), repeat, cal.zone, t.notes, if (cal.remind) st.settings.leadMin ?: Reminders.LEAD_MIN else null,
+                t.skips?.keys.orEmpty().filter { isDate(it) && it > date }.sorted())
         }
         // only tasks say that they are samples; while there are some, the bills beside them are samples too
         if (cal.bills && st.tasks.none { it.sample == true }) {
@@ -77,7 +78,7 @@ object CalendarOut {
     private val TIME = Regex("([01]\\d|2[0-3]):[0-5]\\d")
     private fun isDate(d: String?) = d != null && DATE.matches(d)
 
-    private fun event(key: String, title: String, date: String, time: String?, minutes: Int, repeat: String?, zone: String, notes: String?, remind: Int? = null): Event {
+    private fun event(key: String, title: String, date: String, time: String?, minutes: Int, repeat: String?, zone: String, notes: String?, remind: Int? = null, without: List<String> = emptyList()): Event {
         val plain = buildJsonObject {
             put("summary", title.trim().ifEmpty { "(No title)" }.take(1000))
             put("description", notes.orEmpty().take(8000)) // Google's limit is 8192
@@ -92,7 +93,14 @@ object CalendarOut {
                 putJsonObject("start") { put("dateTime", "${date}T$time:00"); put("timeZone", zone) }
                 putJsonObject("end") { put("dateTime", if (to == 24 * 60) "${Dates.addDays(date, 1)}T00:00:00" else "${date}T${ScheduleRules.fromMin(to)}:00"); put("timeZone", zone) }
             }
-            if (repeat != null) putJsonArray("recurrence") { add(repeat) }
+            if (repeat != null) putJsonArray("recurrence") {
+                add(repeat)
+                // the dates taken out of the repeat, said the same way as the start
+                if (without.isNotEmpty()) add(
+                    if (time == null) "EXDATE;VALUE=DATE:" + without.joinToString(",") { it.replace("-", "") }
+                    else "EXDATE;TZID=$zone:" + without.joinToString(",") { it.replace("-", "") + "T" + time.replace(":", "") + "00" },
+                )
+            }
             // never the calendar's own reminders: they would come on top. Google cannot remind on the day of something without a time (only before its midnight), so that stays with Lifora
             putJsonObject("reminders") {
                 put("useDefault", false)
@@ -101,10 +109,13 @@ object CalendarOut {
             }
         }
         val marks = buildJsonObject { putJsonObject("private") { put(KEY, key.take(500)); put(VERSION, hash(plain.toString()).take(16)) } }
-        return Event(key, "lifora" + hash(key).take(32), title, date, time, JsonObject(plain + ("extendedProperties" to marks)))
+        return Event(key, idOf(key), title, date, time, JsonObject(plain + ("extendedProperties" to marks)))
     }
 
-    private fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+    /** The id in Google of the event that stands for [key]. */
+    fun idOf(key: String) = "lifora" + hash(key).take(32)
+
+    internal fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
     private val DAYS = listOf("SU", "MO", "TU", "WE", "TH", "FR", "SA")
 

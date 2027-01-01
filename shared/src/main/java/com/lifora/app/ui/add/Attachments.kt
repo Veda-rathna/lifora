@@ -57,7 +57,7 @@ private fun fmtSize(n: Long) = if (n < 1024) "$n B" else if (n < 1048576) "${Mat
  * A file that is not in Drive yet says "Waiting to upload"; Session.sync sends it once the form is saved.
  */
 @Composable
-internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachment>?) -> Unit) {
+internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachment>?) -> Unit, hint: String = "Bills, receipts, warranty cards.") {
     val app = LocalApp.current
     val ctx = platformContext
     var busy by remember { mutableStateOf(false) }
@@ -118,7 +118,7 @@ internal fun AttachmentsField(value: List<Attachment>, onChange: (List<Attachmen
                 IconButton({ remove(a) }, Modifier.size(Space.tap)) { Icon(Icons.Outlined.Close, contentDescription = "Remove ${a.name}", tint = Lc.muted) }
             }
             SecondaryButton(if (busy) "Adding\u2026" else "Attach file or photo", pick, enabled = !busy, icon = Icons.Outlined.AttachFile)
-            Note("Bills, receipts, warranty cards. Up to 3 MB each.")
+            Note("$hint Up to 3 MB each.")
         }
     }
 }

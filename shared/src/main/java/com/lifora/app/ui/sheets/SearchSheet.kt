@@ -94,7 +94,7 @@ private const val RECENT_KEY = "remember.recentSearch"
 
 private val KIND = mapOf(
     "task" to "Task", "asset" to "Asset", "subscription" to "Subscription", "income" to "Income", "received" to "Received", "expense" to "Expense", "plan" to "Plan",
-    "habit" to "Habit", "goal" to "Savings", "person" to "Owed", "group" to "Group", "trade" to "Trade", "renewal" to "Renewal", "account" to "Account", "lifegoal" to "Goal", "setting" to "Setting", "page" to "Page", "action" to "Action",
+    "habit" to "Habit", "goal" to "Savings", "person" to "Owed", "group" to "Group", "trade" to "Trade", "renewal" to "Renewal", "account" to "Account", "lifegoal" to "Goal", "wish" to "Bucket list", "toplist" to "Top list", "setting" to "Setting", "page" to "Page", "action" to "Action",
 )
 
 private fun kindIcon(kind: String): ImageVector = when (kind) {

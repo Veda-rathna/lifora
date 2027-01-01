@@ -72,7 +72,7 @@ fun TodaySheet(onClose: () -> Unit) {
     val tasksById = state.tasks.associateBy { it.id }
     val timed = b.timed.filter { it.done != true }
     val due = b.dueToday.filter { it.done != true }
-    val habits = state.habits.filter { h -> b.habitsLeft.any { it.id == h.id } }
+    val habits = b.habitsLeft.mapNotNull { left -> state.habits.find { it.id == left.id } }
     val bills = b.bills.filter { it.date <= Dates.addDays(ref, 7) }
     // a bill that is also a task due now stands once, in "Due and overdue", with its amount
     val listed = (timed + due + b.overdue).map { it.id }.toSet()
@@ -109,7 +109,7 @@ fun TodaySheet(onClose: () -> Unit) {
         if (habits.isNotEmpty()) Block("Habits") {
             for (h in habits) {
                 val going = habitKey(h.id) in app.finishing
-                ListRow(h.name, meta = if (h.target > 1) "${Habits.countOn(h, ref)} of ${h.target}" else null, leaving = going, leading = {
+                ListRow(h.name, meta = com.lifora.app.ui.home.habitMeta(h, ref), leaving = going, leading = {
                     GlassCheck(going, Modifier.rowCheck().semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) })
                 })
             }

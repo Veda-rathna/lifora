@@ -20,6 +20,7 @@ import com.lifora.app.model.Settings
 import com.lifora.app.model.Task
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.theme.LiforaTheme
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -74,5 +75,26 @@ class GoogleCalendarTest {
         rule.onNode(hasText("Remove everything") and hasClickAction()).performClick()
         wait("removing") { cal.calendars.isEmpty() && shown("Show Lifora in Google Calendar") }
         assertEquals(3, a.store.state.value.tasks.size)
+    }
+
+    @Test fun `an event of somebody else is offered in Tasks and added by hand`() {
+        val ctx: Context = ApplicationProvider.getApplicationContext()
+        val s = Session(ctx, google, OldAccount(ctx, "http://127.0.0.1:9/"), { t, e -> cal.api(t, e) }) { t, e -> drive.drive(t, e) }
+        s.startOnPhone()
+        val a = s.auth.value as Session.Auth.SignedIn
+        a.store.update { st -> st.copy(tasks = listOf(Task("t", "Task", dueDate = Dates.today())), settings = Settings(guideDone = true)) }
+        rule.setContent { LiforaTheme { AppShell(s, a.user, a.store, startRoute = "settings") } }
+        press("Google Calendar"); press("Add 1 event")
+        wait("adding") { cal.titles().size == 1 && shown("1 event there") }
+        val day = Dates.addDays(Dates.today(), 1)
+        cal.calendars.values.single().events["duet1"] = com.lifora.app.core.LiforaJson.parseToJsonElement(
+            """{"id":"duet1","summary":"Call Ravi","status":"confirmed","start":{"date":"$day"},"end":{"date":"${Dates.addDays(day, 1)}"}}""") as kotlinx.serialization.json.JsonObject
+        kotlinx.coroutines.MainScope().launch { s.calendar!!.retry() }
+        wait("offering") { shown("1 new event to look at") }
+        press("1 new event to look at")
+        wait("the page") { shown("From Google Calendar") && shown("Call Ravi") }
+        assertEquals(1, a.store.state.value.tasks.size)
+        press("Add task")
+        wait("taking over") { a.store.state.value.tasks.any { it.title == "Call Ravi" && it.dueDate == day } && "duet1" !in cal.calendars.values.single().events && cal.titles().size == 2 }
     }
 }

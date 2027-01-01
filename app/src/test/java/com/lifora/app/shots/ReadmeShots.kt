@@ -135,6 +135,7 @@ class ReadmeShots {
 
     @Test fun habits() = place("habits", "Habits")
     @Test fun goals() = place("goals", "Goals")
+    @Test fun bucket() = place("bucket", "Goals", "Bucket list")
     @Test fun focus() = place("focus", "Focus")
     @Test fun focusRunning() {
         val task = sample.tasks.first { it.title == "Finish structural drawings" }

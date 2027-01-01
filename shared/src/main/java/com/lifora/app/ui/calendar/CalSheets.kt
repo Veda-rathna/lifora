@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Checkbox
@@ -44,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lifora.app.ui.shell.skipTask
 import com.lifora.app.domain.Areas
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.CalendarRules
@@ -52,12 +55,14 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Ids
+import com.lifora.app.domain.OneDate
 import com.lifora.app.model.Priority
 import com.lifora.app.model.Task
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassCheck
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.PrimaryButton
+import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.home.overdueText
 import com.lifora.app.ui.home.rowCheck
 import com.lifora.app.ui.shell.LocalApp
@@ -275,6 +280,7 @@ private fun DetailLine(icon: androidx.compose.ui.graphics.vector.ImageVector?, t
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EventDetail(ev: CalEvent, refDate: String, onClose: () -> Unit, onEdit: (Task) -> Unit, onDone: () -> Unit, onHabit: (Int) -> Unit, onGo: () -> Unit) {
     val app = LocalApp.current
@@ -284,6 +290,8 @@ internal fun EventDetail(ev: CalEvent, refDate: String, onClose: () -> Unit, onE
     val t = if (ev.kind == "task") state.tasks.find { it.id == ev.refId } else null
     val cat = state.categories.find { it.id == ev.categoryId }
     val canDone = t != null && t.status == "active" && t.dueDate == ev.date && !ev.done
+    var moving by remember { mutableStateOf(false) }
+    if (moving && t != null) { com.lifora.app.ui.tasks.MoveOneDate(t, ev.date, onClose); return }
     CalSheet(ev.title, onClose, footer = {
         if (t != null) GhostButton("Delete", {
             app.scope.launch {
@@ -313,6 +321,10 @@ internal fun EventDetail(ev: CalEvent, refDate: String, onClose: () -> Unit, onE
                 if (ev.done) com.lifora.app.ui.components.Pill("Done", color = Lc.ok, background = Lc.okBg) else StatusPill(ev.status)
                 if (t != null && !canDone && !ev.done && !t.dueDate.isNullOrEmpty() && t.dueDate < ev.date) Text("Finish the ${Dates.nice(t.dueDate)} one first.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
+            if (t != null && !ev.done && OneDate.can(t, ev.date)) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                SecondaryButton("Move this date", { moving = true })
+                SecondaryButton("Skip this date", { app.skipTask(t.id, ev.date); onClose() })
+            }
         }
     }
 }
@@ -337,7 +349,8 @@ private fun HabitDetail(ev: CalEvent, hb: com.lifora.app.model.Habit, refDate: S
     }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DetailLine(Icons.Outlined.Schedule, "${Dates.nice(ev.date, true)} · ${CalLayout.wdName(ev.date)} · ${CalendarRules.labelTime(ev.start!!)} – ${CalendarRules.labelTime(ev.end!!)}", bold = true)
-            DetailLine(Icons.Outlined.Repeat, "Habit · $days")
+            DetailLine(Icons.Outlined.Repeat, listOfNotNull("Habit", days, Habits.stackText(hb, appState().habits)).joinToString(" · "))
+            if (!hb.note.isNullOrEmpty()) DetailLine(Icons.Outlined.Description, hb.note)
             if (target > 1) DetailLine(Icons.Outlined.Flag, "$c of $target${if (ev.date == refDate) " today" else ""}")
             if (done) com.lifora.app.ui.components.Pill("Done", color = Lc.ok, background = Lc.okBg) else StatusPill(ev.status)
             if (future) Text("You can check this in on the day.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)

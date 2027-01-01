@@ -117,7 +117,7 @@ class DriveFiles(private val dir: File) {
         /** The label with the attachment's id on a file in Drive. */
         const val ID = "a"
 
-        fun all(s: State): List<Attachment> = s.tasks.flatMap { it.attachments.orEmpty() } + s.renewals.flatMap { it.attachments.orEmpty() }
+        fun all(s: State): List<Attachment> = s.tasks.flatMap { it.attachments.orEmpty() } + s.renewals.flatMap { it.attachments.orEmpty() } + s.bucket.flatMap { it.attachments.orEmpty() }
         fun ids(s: State): Set<String> = all(s).mapTo(HashSet()) { it.id }
     }
 }

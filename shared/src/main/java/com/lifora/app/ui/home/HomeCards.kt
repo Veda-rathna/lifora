@@ -194,12 +194,17 @@ private fun DayLine(name: String, how: String, part: Float? = null) = Column(Mod
     if (part != null) ProgressBar(part, height = 6.dp, description = "$name: $how")
 }
 
+/** Under the name of a habit that is still open: how far it is, and what it comes after. */
+@Composable
+internal fun habitMeta(h: Habit, day: String): String? =
+    listOfNotNull(if (h.target > 1) "${Habits.countOn(h, day)} of ${h.target}" else null, Habits.stackText(h, appState().habits)).joinToString(" \u00b7 ").ifEmpty { null }
+
 /** A habit of today on Home: its tick, and how far it is when it is done several times a day. */
 @Composable
 internal fun HabitRow(h: Habit, modifier: Modifier = Modifier, gapBelow: Dp = 0.dp) {
     val app = LocalApp.current
     val going = habitKey(h.id) in app.finishing
-    ListRow(h.name, modifier, gapBelow = gapBelow, leaving = going, meta = if (h.target > 1) "${Habits.countOn(h, Dates.today())} of ${h.target}" else null, onClick = { app.go(Tab.TRACK, h.id) },
+    ListRow(h.name, modifier, gapBelow = gapBelow, leaving = going, meta = habitMeta(h, Dates.today()), onClick = { app.go(Tab.TRACK, h.id) },
         leading = { GlassCheck(going, Modifier.rowCheck().semantics { contentDescription = "Check in ${h.name}" }, onChange = { app.checkHabit(h.id, leaves = true) }) })
 }
 

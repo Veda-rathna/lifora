@@ -8,13 +8,16 @@ import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Goals
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Steps
+import com.lifora.app.domain.OneDate
 import com.lifora.app.domain.TaskFlow
+import com.lifora.app.domain.Wishes
 import com.lifora.app.model.Completion
 import com.lifora.app.model.Habit
 import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Subscription
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
+import com.lifora.app.model.Wish
 import kotlinx.coroutines.launch
 
 /*
@@ -69,12 +72,24 @@ internal fun AppController.untickGoalStep(id: String) {
     toast(if (day != null && Goals.stepDone(new)) "${Dates.nice(day)} is no longer ticked" else "Reopened") { putTask(old) }
 }
 
-/** Skips one date of a repeating task. */
-internal fun AppController.skipTask(id: String) {
+/** Skips one date of a repeating task, the next one when none is named. */
+internal fun AppController.skipTask(id: String, date: String? = null) {
     val old = state.tasks.find { it.id == id } ?: return
-    val new = Engine.completeTask(old, Dates.today()) { it.copy(skipped = true) }
+    val on = date ?: old.dueDate ?: return
+    val new = OneDate.skip(old, on)
     putTask(new)
-    toast("Skipped${nextOn(new.dueDate)}") { putTask(old) }
+    toast(if (on == old.dueDate) "Skipped${nextOn(new.dueDate)}" else "Skipped ${Dates.nice(on)}") { putTask(old) }
+}
+
+/** Puts one date of a repeating task on another day or time; its other dates stay. */
+internal fun AppController.moveOneDate(id: String, date: String, to: String, time: String?) {
+    val old = state.tasks.find { it.id == id } ?: return
+    if (!OneDate.can(old, date)) return
+    val (series, single) = OneDate.move(old, date, to, time)
+    update { st -> st.copy(tasks = listOfNotNull(single) + st.tasks.map { if (it.id == id) series else it }) }
+    toast("Moved to ${Dates.nice(to)}" + if (single != null) nextOn(series.dueDate) else "") {
+        update { st -> st.copy(tasks = st.tasks.filter { it.id != single?.id }.map { if (it.id == id) old else it }) }
+    }
 }
 
 /** Ticks or unticks a step. The last one may finish the whole task: then the task's row is struck out too. */
@@ -99,6 +114,26 @@ internal fun AppController.deleteTask(id: String) {
     val old = state.tasks.find { it.id == id } ?: return
     delete("Task deleted", old.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != id }, id)) }
 }
+
+/** Ticks a wish of the bucket list, or takes the tick off. The goal it became, if any, is left as it is. */
+internal fun AppController.tickWish(id: String) {
+    val old = state.bucket.find { it.id == id } ?: return
+    fun put(w: Wish) = update { st -> st.copy(bucket = st.bucket.map { if (it.id == id) w else it }) }
+    if (!old.doneAt.isNullOrEmpty()) { put(Wishes.tick(old, false)); toast("Back on your bucket list") { put(old) } }
+    else finish(id) {
+        val cur = state.bucket.find { it.id == id } ?: return@finish
+        put(Wishes.tick(cur, true)); toast("Done. One off your bucket list.") { put(cur) }
+    }
+}
+
+/** Plans a wish for this year, or puts it back to someday. */
+internal fun AppController.planWish(id: String, now: Boolean) {
+    val old = state.bucket.find { it.id == id } ?: return
+    fun put(w: Wish) = update { st -> st.copy(bucket = st.bucket.map { if (it.id == id) w else it }) }
+    put(Wishes.plan(old, now)); toast(if (now) "Planned for this year" else "Moved to Someday") { put(old) }
+}
+
+internal fun AppController.deleteWish(id: String) = delete("Deleted from your bucket list", state.bucket.find { it.id == id }?.attachments) { st -> st.copy(bucket = st.bucket.filter { it.id != id }) }
 
 /** Puts a habit away, or takes it out again. */
 internal fun AppController.archiveHabit(h: Habit) {
@@ -137,7 +172,9 @@ internal fun AppController.checkHabit(id: String, date: String = Dates.today(), 
         put(new)
         if (n <= Habits.countOn(old, date)) return
         val day = if (date == Dates.today()) "" else " on ${Dates.nice(date)}"
-        toast(if (Habits.doneOn(new, date)) "${old.name} done$day" else "${old.name}: $n of ${old.target}$day") { put(old) }
+        // the next one of its stack, only while the person is at it
+        val next = if (day.isEmpty()) Habits.next(id, seen.habits, date)?.let { ". Next: ${it.name}" } ?: "" else ""
+        toast(if (Habits.doneOn(new, date)) "${old.name} done$day$next" else "${old.name}: $n of ${old.target}$day") { put(old) }
     }
     if (leaves && Habits.doneOn(new, date)) finish(habitKey(id)) { save() } else save()
 }

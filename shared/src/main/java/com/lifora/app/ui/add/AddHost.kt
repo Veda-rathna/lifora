@@ -38,6 +38,8 @@ fun AddHost() {
         AddKind.BILL -> BillForm(null, close, prefill = prefill as? Task)
         AddKind.BUDGET -> com.lifora.app.ui.money.BudgetForm(null, close)
         AddKind.GOAL -> com.lifora.app.ui.track.GoalForm(null, close)
+        AddKind.WISH -> com.lifora.app.ui.track.WishForm(null, close)
+        AddKind.TOP_LIST -> com.lifora.app.ui.track.TopListForm(null, close)
         AddKind.RENEWAL -> com.lifora.app.ui.assets.RenewalForm(null, close)
         AddKind.EXPENSE -> ExpenseForm(null, close, initial = prefill as? ManualExpense)
         AddKind.INCOME -> IncomeForm(null, close, initial = prefill as? IncomeSource)

@@ -42,6 +42,14 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2027-01-01", "3.20.0", "1.18.0", "1.15.0", listOf(
+            NewThing("Bucket list", "Goals has a new tab for what you want to do one day, this year or someday. Tick it off, or make it a goal when you are ready to start."),
+            NewThing("Top lists", "Your own top 3, 5 or 10 of anything, in your order: books, places, or what matters most this year. Also a tab of Goals."),
+            NewThing("Habits that follow each other", "A habit can come after another one, or after something you already do, like waking up. Tick one, and Lifora names the next."),
+            NewThing("Change just one date", "Skip or move a single date of a repeating task, in the calendar or from its three dots. All its other dates stay."),
+            NewThing("Add tasks from Google Calendar", "A new event in your Lifora calendar, from you or an assistant such as Claude Duet, is offered in Tasks. It becomes a task only when you add it."),
+            NewThing("Reminders leave with the item", "Delete something, and a reminder of it that is already showing goes away too.", A + I),
+        )),
         ReleaseNote("2026-12-29", "3.19.0", "1.17.0", "1.14.0", listOf(
             NewThing("Always-on focus timer", "Leave the Focus page alone for 20 seconds while the timer runs, and only the time and your timer stay on a black screen. Touch it to go back. Settings can switch it off."),
             NewThing("A clearer gradient", "In the dark, the colours of a gradient now reach across the whole page."),

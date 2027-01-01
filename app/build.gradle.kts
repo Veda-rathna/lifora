@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 41
-        versionName = "3.19.0"
+        versionCode = 42
+        versionName = "3.20.0"
         // only the APK of the releases on GitHub installs new versions of itself (docs/UPDATES.md)
         buildConfigField("boolean", "SELF_UPDATE", "false")
         // Lifora together with the app Social Link is only tried out in the lab build (docs/TOGETHER.md)

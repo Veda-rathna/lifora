@@ -22,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.money
+import com.lifora.app.ui.tasks.RemovableChip
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import com.lifora.app.domain.Areas
 import com.lifora.app.domain.Blocking
 import com.lifora.app.domain.Buffer
@@ -29,6 +32,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.InputsParse
+import com.lifora.app.domain.OneDate
 import com.lifora.app.domain.Pushes
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.domain.TaskFlow
@@ -78,6 +82,7 @@ private val DAILY_KINDS = listOf("" to "every day", "wd" to "weekdays only", "we
  * [task] is the task to edit (null = a new one). [prefill] is a ready draft for a new task (quick add, templates, calendar);
  * [presetAssetId] links a new task to an asset.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAssetId: String? = null) {
     val app = LocalApp.current
@@ -114,7 +119,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
         val dueDate = if (!t.dueTime.isNullOrEmpty() && t.dueDate.isNullOrEmpty()) today() else t.dueDate
         // editing to a later date counts as a push
         val pushed = if (task != null && !task.dueDate.isNullOrEmpty() && !dueDate.isNullOrEmpty() && dueDate > task.dueDate) TaskFlow.moveTask(task, dueDate, "edit").pushes else t.pushes
-        return t.copy(foreign = t.foreign?.takeIf { it.holds(t.amount) }, pushes = pushed, dueDate = dueDate, title = t.title.trim(), recurrence = r, planRepeat = if (t.planId != null) ScheduleRules.recurrenceToRepeat(r) else t.planRepeat)
+        return t.copy(foreign = t.foreign?.takeIf { it.holds(t.amount) }, pushes = pushed, dueDate = dueDate, title = t.title.trim(), recurrence = r, skips = t.skips.takeIf { r != null }, planRepeat = if (t.planId != null) ScheduleRules.recurrenceToRepeat(r) else t.planRepeat)
     }
 
     fun save(force: Task? = null) {
@@ -185,6 +190,12 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             }
             remind()
         } else Grid2(often, remind)
+        val left = if (repeat) OneDate.left(t) else emptyList()
+        if (left.isNotEmpty()) Field("Not on these dates") {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                for (d in left) RemovableChip(Dates.nice(d, true), "Bring back ${Dates.nice(d, true)}") { t = OneDate.back(t, d) }
+            }
+        }
         com.lifora.app.ui.together.PeopleField(t.people.orEmpty()) { v -> t = t.copy(people = v.ifEmpty { null }) }
         // a new one is often one that was made before
         if (task == null && prefill == null && presetAssetId == null && t.title.isEmpty()) GhostButton("From template", { app.add = AddKind.TEMPLATE })
