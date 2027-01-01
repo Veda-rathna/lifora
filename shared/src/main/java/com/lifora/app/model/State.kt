@@ -585,6 +585,18 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 }
 
 /**
+ * What an AI assistant deleted in one go ([com.lifora.app.domain.Bin]), until the person puts it back or deletes it for good. [who] is the assistant's name, [at] an instant.
+ * [places]: where each thing stood in its list. [links]: what pointed to one of them and no longer does.
+ */
+@Serializable data class Binned(
+    val id: String, val at: String, val who: String,
+    val tasks: List<Task> = emptyList(), val habits: List<Habit> = emptyList(), val goals: List<Goal> = emptyList(), val plans: List<Plan> = emptyList(),
+    val places: Map<String, JInt> = emptyMap(), val links: List<BinLink> = emptyList(),
+)
+/** The task or habit [from] named [to] as its [field]: "goal", "plan" or "blocker". */
+@Serializable data class BinLink(val id: String, val from: String, val field: String, val to: String)
+
+/**
  * The connection with the app Social Link: two files in a folder of the person's Google Drive (docs/TOGETHER.md). [id] is its "pair". A list with ids, like [GoogleCalendar],
  * so that two devices never lose sight of one: without the ids of the files Lifora could not say that it ended.
  */
@@ -605,18 +617,6 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 @Serializable data class TogetherAsk(val id: String, val pair: String, val at: String, val what: String, val of: String, val date: String = "", val title: String = "")
 /** What Lifora did with a request of Social Link ([id]), so that it is never done twice. */
 @Serializable data class TogetherDone(val id: String, val pair: String, val ok: Boolean, val why: String? = null, val at: String)
-
-/**
- * What an AI assistant deleted in one go ([com.lifora.app.domain.Bin]), until the person puts it back or deletes it for good. [who] is the assistant's name, [at] an instant.
- * [places]: where each thing stood in its list. [links]: what pointed to one of them and no longer does.
- */
-@Serializable data class Binned(
-    val id: String, val at: String, val who: String,
-    val tasks: List<Task> = emptyList(), val habits: List<Habit> = emptyList(), val goals: List<Goal> = emptyList(), val plans: List<Plan> = emptyList(),
-    val places: Map<String, JInt> = emptyMap(), val links: List<BinLink> = emptyList(),
-)
-/** The task or habit [from] named [to] as its [field]: "goal", "plan" or "blocker". */
-@Serializable data class BinLink(val id: String, val from: String, val field: String, val to: String)
 
 @Serializable data class State(
     val version: JInt = 1,
@@ -651,11 +651,11 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val days: List<DayMark> = emptyList(),
     val googleCalendars: List<GoogleCalendar> = emptyList(),
     val rates: List<Rate> = emptyList(),
+    /** what AI assistants deleted */
+    val bin: List<Binned> = emptyList(),
     val together: List<TogetherLink> = emptyList(),
     val togetherAsks: List<TogetherAsk> = emptyList(),
     val togetherDone: List<TogetherDone> = emptyList(),
-    /** what AI assistants deleted */
-    val bin: List<Binned> = emptyList(),
     val settings: Settings = Settings(),
     /** Choices each device keeps for itself but passes on to the others (ui/shell/SharedChoices.kt). */
     val choices: List<Choice> = emptyList(),

@@ -22,8 +22,8 @@ android {
         applicationId = "com.lifora.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 42
-        versionName = "3.20.0"
+        versionCode = 43
+        versionName = "3.21.0"
         // only the APK of the releases on GitHub installs new versions of itself (docs/UPDATES.md)
         buildConfigField("boolean", "SELF_UPDATE", "false")
         // only the lab build is "Lifora Test" (docs/TOGETHER.md)
