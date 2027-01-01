@@ -19,6 +19,8 @@ There is no server of ours in it. What an assistant reads goes to the company th
 - Off at first. Tasks and habits are allowed once it is on; deleting, adding money and reading money are three more switches, all off at first (`Allowed`, `Need`).
 - An assistant can do what is in `AssistTools.ALL` and nothing else. Only `delete_items` deletes, see below. Files, policy and document numbers, settings, the lock, backups and the Google account are never in an answer.
 - Tools look things up in `Call.seen` (without hidden things), so a hidden task has the same answer as one that never was. Lists of money leave its cost out; balances stay right.
+- An amount is never said without "Read money" nor written without "Add money entries". That is also so for the rough cost on the bucket list, and for the savings goal that `make_bucket_goal` can add. All else on the bucket list and in top lists belongs to "Tasks and habits".
+- `save_top_list` takes nothing out of a list: what was not named stays behind the rest. There is no tool that deletes from the bucket list or a top list.
 - While Lifora is locked every call gets "Lifora is locked" and nothing more.
 - A call is done whole or not at all: every value is checked first (`AssistError`).
 - More than 10 changes in a minute, of all assistants together, wait for the person. Yes counts for ten minutes, no for one.

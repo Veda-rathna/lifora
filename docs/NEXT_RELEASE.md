@@ -7,7 +7,7 @@ Start from the newest `gh-pages`, and change the date of the page. In "AI assist
 
 Replace the item **What it can change** with:
 ```html
-<li><strong>What it can change:</strong> it can add, edit and tick off tasks, habits and goals, and add money entries only if you switch that on.</li>
+<li><strong>What it can change:</strong> it can add, edit and tick off tasks, habits, goals and your bucket list, and add or edit your top lists. It can add money entries and rough costs on your bucket list only if you switch that on.</li>
 <li><strong>What it can delete:</strong> nothing, unless you switch on Delete. Then it can delete tasks, habits, goals and plans, never money, renewals, things you own or files by themselves. Lifora asks you before more than three are deleted within an hour. What an assistant deleted stays in your Lifora data, also in your Google Drive if you connected it, until you put it back or choose Delete for good.</li>
 ```
 Replace the item **Your control** with:
@@ -22,7 +22,7 @@ In "How long data is kept, and how to delete it", add to the list:
 ## With the release: `README.md`, "Work with your AI assistant"
 Replace the lines "You decide what it may use", "It can never delete" and "A list of what it did" with:
 ```markdown
-- **You decide what it may use.** Tasks, habits and goals come first; adding money entries, reading money and deleting are three more switches
+- **You decide what it may use.** Tasks, habits, goals, your bucket list and top lists come first; adding money entries, reading money and deleting are three more switches
 - **It cannot delete by accident.** Deleting is off at first. When it is on, Lifora asks you before more than three things go, and you can put back everything an assistant deleted
 - **It never sees** hidden items, files and document numbers. While Lifora is locked it sees nothing
 - **A list of what it did** in the last 30 days, with Undo, and Rewind to just before a large delete

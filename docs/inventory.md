@@ -1049,7 +1049,7 @@ Order of sections on the page (top → bottom):
 ### 8.8b AI assistants (`AssistantSettings`, computer app only, not in the web app)
 - Until one is connected: what it is good for, and the assistants to choose from. Then also the switch "Let AI assistants use Lifora" (off stops all at once) and what they did.
 - Connect / Remove for Claude, ChatGPT, Gemini (through Google Antigravity) and Grok (Grok Bot). Claude is closed and opened again by Lifora after a question; for the others a box says the last step, and changes to "connected" by itself. An app that is not on the computer gets a "Get" button.
-- What assistants may use: "Tasks and habits" (on), "Delete" (off, only there with the first one on), "Add money entries" (off), "Read money" (off).
+- What assistants may use: "Tasks and habits" (on; also calendar, goals, bucket list and top lists), "Delete" (off, only there with the first one on), "Add money entries" (off; also writing rough costs on the bucket list), "Read money" (off; also seeing those).
 - More than 3 deletes in an hour ask first: "Let Claude delete 6 items?" with their names, "Delete 6 items" / "Keep them".
 - "Deleted by assistants", only while there is something: "Put back" on each, "Put all back" on each delete of several, "Delete these for good" (asks). On a phone it stands in Backup and export.
 - What they did: every look and change of 30 days, Undo on each change, "Rewind" on a delete of more than 3 (asks; takes back what assistants did after it too), "Undo all from today". More than 10 changes in a minute ask first.
