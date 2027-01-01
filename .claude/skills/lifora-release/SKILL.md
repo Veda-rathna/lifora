@@ -51,5 +51,9 @@ Several finished pull requests: keep each a draft (a draft uses no Mac), join th
 The apps find new versions by the tag and by the ends of the file names, and install them by themselves (docs/UPDATES.md): keep both as they are, and publish a release only with all of its files.
 
 ## 6. Afterwards
+- **Every official release, always**: point README.md and the website to it, without asking again (the owner's standing wish, 28 December 2026). A release is not finished before that.
+  - README.md: the buttons at the top and the table under them, and a row for each app in docs/CHANGELOG.md. Merge this only once the release is out, or its links lead nowhere.
+  - Website: the branch `gh-pages` is the website itself, plain HTML. Change the links in the section Download of `index.html`, open each one (it must answer 200), and push to `gh-pages`; it is online about a minute later.
+  - A test version changes neither.
 - `gh release list`: names, tags, number of files, which one is latest. Open each page once.
 - Tell the owner in a few lines: what is out, the links, what to try first.
