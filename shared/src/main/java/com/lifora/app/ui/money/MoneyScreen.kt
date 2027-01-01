@@ -1,5 +1,8 @@
 package com.lifora.app.ui.money
 
+import androidx.compose.runtime.SideEffect
+import com.lifora.app.platform.BackHandler
+import com.lifora.app.domain.Edition
 import com.lifora.app.ui.components.SectionHeader
 import com.lifora.app.ui.components.scrollToKey
 import androidx.compose.runtime.LaunchedEffect
@@ -79,7 +82,7 @@ import com.lifora.app.ui.theme.Space
  * The tabs of Money. The web has 14 sections (Money.tsx VIEWS); the ones that belong together share a tab here, with a switch at
  * the top of the page. The first three fit on every phone, the others are in the tiles behind "All".
  */
-private class MoneyTab(val id: String, val label: String, val icon: ImageVector)
+private class MoneyTab(val id: String, private val called: String, val icon: ImageVector) { val label get() = Uses.money(id)?.label ?: called }
 
 private val MONEY_TABS = listOf(
     MoneyTab("overview", "Overview", Icons.Outlined.PieChart),
@@ -94,8 +97,11 @@ private val MONEY_TABS = listOf(
 )
 
 /** The pages of Money, by id and name. */
-internal val MONEY_VIEWS = MONEY_TABS.map { it.id to it.label }
+internal val MONEY_VIEWS get() = MONEY_TABS.map { it.id to it.label }
 internal fun moneyIcon(id: String) = MONEY_TABS.first { it.id == id }.icon
+
+/** What the app Money has in its bar; its other pages are under More. */
+internal val MONEY_BAR = listOf("overview", "expenses", "bills", "budgets")
 
 /** What stands on a page of Money under a heading or behind a button, with the page it is on. A link and the search open it by its id, as when it was a page of its own. */
 internal class MoneyInside(val id: String, val label: String, val page: String)
@@ -133,7 +139,7 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    var view by rememberSaveable { mutableStateOf("overview") }
+    var view by rememberSaveable { mutableStateOf(focus.takeIf { f -> Edition.money && MONEY_VIEWS.any { it.first == f } } ?: "overview") }
     var period by rememberSaveable { mutableStateOf("month") }
     var from by rememberSaveable { mutableStateOf(Finance.periodRange("month", ref).from) }
     var to by rememberSaveable { mutableStateOf(Finance.periodRange("month", ref).to) }
@@ -162,7 +168,9 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
         val st = app.state
         val sub = st.subscriptions.find { it.id == f }
         val rc = st.received.find { it.id == f }
+        val bill = st.tasks.find { it.id == f && it.amount != null }
         when {
+            bill != null -> { openView("bills"); editing = Editing.Bill(bill) }
             sub != null -> { openView("bills"); editing = if (sub.isExpense) Editing.Repeat(sub) else Editing.Sub(sub) }
             st.incomes.any { it.id == f } -> openView("income")
             rc != null -> { openView("received"); editing = Editing.Received(rc) }
@@ -177,6 +185,10 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
             MONEY_VIEWS.any { it.first == f } || MONEY_INSIDE.any { it.id == f } -> openView(f)
         }
     }
+
+    // in the app Money every page is a place of its own, and the way back from it leads to the first one
+    SideEffect { app.moneyView = view }
+    BackHandler(Edition.money && view != "overview") { openView("overview") }
 
     // one account, one group or the report can be open: the page is about that, with its own way back
     val inAccount = view == "accounts" && state.accounts.any { it.id == accountId }
@@ -204,9 +216,9 @@ fun MoneyScreen(focus: String?, initialView: String? = null) {
     val columns = pageColumns()
     val budCols = if (IS_COMPUTER) columns else if (screenWidthDp() >= 700) 2 else 1
     GlassPage(page, header = {
-        PageHeader("Money", add?.first, add?.second ?: {}, voice = true, width = if (page.wide) WIDE else NARROW)
+        PageHeader(if (Edition.money) MONEY_VIEWS.first { it.first == view }.second else "Money", add?.first, add?.second ?: {}, voice = true, width = if (page.wide) WIDE else NARROW)
         // the tabs share the list's width and left edge on a tablet
-        Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS.filter { (id, _) -> id == view || Uses.money(id)?.let { Uses.used(state.settings, it) } != false }, view, onChange = show, icons = MONEY_TABS.associate { it.id to it.icon }, all = "All money pages") }
+        if (!Edition.money) Box(Modifier.widthIn(max = if (page.wide) WIDE else NARROW).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { MoneySubNav(MONEY_VIEWS.filter { (id, _) -> id == view || Uses.money(id)?.let { Uses.used(state.settings, it) } != false }, view, onChange = show, icons = MONEY_TABS.associate { it.id to it.icon }, all = "All money pages") }
     }) { at, pad ->
         val list = if (at.open != null) rememberLazyListState() else remember(at, scrolls[at.view]) { scrolls.getOrPut(at.view) { LazyListState() } }
         ScrollBar(list)

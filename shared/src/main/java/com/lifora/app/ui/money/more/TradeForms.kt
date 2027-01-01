@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.APP
 import com.lifora.app.domain.MoneyStyle
 import com.lifora.app.domain.money
 import androidx.compose.foundation.text.KeyboardOptions
@@ -141,7 +142,7 @@ internal fun PriceForm(trade: Trade, onClose: () -> Unit) {
         app.update { st -> st.copy(trades = st.trades.map { if (it.id == trade.id) it.copy(lastPrice = p) else it }) }
         app.toast("Price updated"); onClose()
     }, saveEnabled = price != null && price != 0.0, missing = "Add the price now") {
-        AmountField(price, { price = it }, label = "Price now", hint = "Lifora does not fetch live prices", currency = cur)
+        AmountField(price, { price = it }, label = "Price now", hint = "$APP does not fetch live prices", currency = cur)
         if (pnl != null) ResultLine("So far: ${signed(pnl, cur)} (${pctText(Ledger.tradeReturn(trade.copy(lastPrice = price)))})", pnl)
     }
 }

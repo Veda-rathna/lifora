@@ -1,5 +1,7 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.APP
 import com.lifora.app.domain.Use
 import com.lifora.app.domain.Uses
 import com.lifora.app.platform.DEVICE
@@ -41,6 +43,10 @@ enum class Tab(val route: String, val label: String) {
     TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
 
     companion object {
+        /** The page the app opens with. */
+        val START get() = if (Edition.money) MONEY else HOME
+        /** What the app Money does not have. */
+        val LIFE = setOf(HOME, CALENDAR, TASKS, TRACK, ASSETS)
         val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)
         /** The tabs that are always in reach, without Money for who does not use it. */
         fun main(s: com.lifora.app.model.Settings) = if (Uses.used(s, Use.MONEY)) PHONE_MAIN else PHONE_MAIN - MONEY
@@ -139,14 +145,14 @@ class AppController(
         answer.await()?.let { throw it }
         val c = session.calendar ?: throw ApiError.signIn()
         // Google's page has a tick box for each permission
-        return try { what(c) } catch (e: ApiError) { throw if (e.status == ApiError.SIGN_IN) ApiError(403, "Lifora was not allowed to make its calendar. Try again and leave that box ticked.") else e }
+        return try { what(c) } catch (e: ApiError) { throw if (e.status == ApiError.SIGN_IN) ApiError(403, "$APP was not allowed to make its calendar. Try again and leave that box ticked.") else e }
     }
 
     /** Social Link made these two shared files and sent the person here to connect them (Settings, Social Link). */
     var sharedFiles by mutableStateOf<List<String>>(emptyList())
 
     /** Opens Google's page for the two files shared with Social Link, with the ids to pick or none when Lifora makes them; set by ShellHooks, which then calls [shared]. */
-    var askShared: (files: List<String>) -> Unit = { shared(Result.failure(ApiError(501, "This Lifora cannot be connected with Social Link."))) }
+    var askShared: (files: List<String>) -> Unit = { shared(Result.failure(ApiError(501, "This $APP cannot be connected with Social Link."))) }
     private var waitingForShared: CompletableDeferred<Result<List<String>>>? = null
     fun shared(answer: Result<List<String>>) { waitingForShared?.complete(answer); waitingForShared = null }
 
@@ -175,7 +181,7 @@ class AppController(
         r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
         when (r.action) {
             "quick" -> if (r.voice) modal = ShellModal.Voice() else add = AddKind.MENU
-            "task" -> {
+            "task" -> if (Edition.money) add = AddKind.BILL else {
                 // only a person Social Link really shares; anybody can write a link
                 val p = session.together?.file?.value?.people?.find { it.id == r.person }
                 if (p != null) newTaskWith(listOf(com.lifora.app.model.PersonRef(p.id, p.name))) else add = AddKind.TASK
@@ -183,7 +189,7 @@ class AppController(
             UrlActions.CONNECT -> if (com.lifora.app.domain.Together.on) { sharedFiles = r.files; go(Tab.SETTINGS, SOCIAL_LINK) }
             "expense" -> add = AddKind.EXPENSE
             "income" -> add = AddKind.INCOME
-            "asset" -> add = AddKind.ASSET
+            "asset" -> add = if (Edition.money) AddKind.MONEY_MENU else AddKind.ASSET
             "sub" -> add = AddKind.SUB
         }
         if (r.view == "today") modal = ShellModal.Today
@@ -218,6 +224,8 @@ class AppController(
 
     /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. The tab that is open stays as it is and only gets the new [focus]. */
     fun go(tab: Tab, focus: String? = null) {
+        // a link, a notification or a widget may still name one of them: a bill that comes once is a task
+        if (Edition.money && tab in Tab.LIFE) return go(Tab.MONEY, focus ?: "overview")
         if (nav == null) return leave(tab, focus)
         if (tab == Tab.MONEY) bringBack(Use.MONEY)
         Place.entries.find { it.tab == tab && it.focus == focus }?.use?.let(::bringBack)
@@ -225,7 +233,7 @@ class AppController(
         if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.let { it["go"] = FocusSent.next(it["go"], focus) }; return }
         val route = if (focus != null) "${tab.route}?focus=${java.net.URLEncoder.encode(focus, "UTF-8").replace("+", "%20")}" else tab.route
         nav.navigate(route) {
-            if (tab == Tab.HOME) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
+            if (tab == Tab.START) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
         }
     }
 
@@ -233,7 +241,10 @@ class AppController(
     internal var showing by mutableStateOf<Place?>(null)
 
     /** The tab on screen, told by the shell. */
-    var tab by mutableStateOf(Tab.HOME)
+    var tab by mutableStateOf(Tab.START)
+
+    /** The page of Money on screen, told by MoneyScreen: the app Money has them in its bar. */
+    var moneyView by mutableStateOf("overview")
 
     /** The focus timer is in use and the person is not on its page: the small bar shows it ([FocusFloat], on a computer a window of its own). */
     val focusAway: Boolean get() = focus.active && !(tab == Tab.TRACK && showing == Place.FOCUS)
@@ -304,7 +315,7 @@ class AppController(
     var modal by mutableStateOf<ShellModal?>(null)
 
     fun signOut() = scope.launch {
-        if (!ask("Sign out?", "Lifora is removed from this $DEVICE. Everything stays in the Google Drive of ${user.email}; sign in again to get it back.", ok = "Sign out")) return@launch
+        if (!ask("Sign out?", "$APP is removed from this $DEVICE. Everything stays in the Google Drive of ${user.email}; sign in again to get it back.", ok = "Sign out")) return@launch
         if (session.signOut()) AppLock.clear(prefs) else {
             val ok = ask("Sign out and lose unsaved changes?", com.lifora.app.domain.Offline.lostChangesBody(store.pending.value), ok = "Sign out anyway", cancel = "Stay signed in", danger = true)
             if (ok) { session.signOut(force = true); AppLock.clear(prefs) }

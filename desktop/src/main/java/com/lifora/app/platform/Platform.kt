@@ -36,6 +36,8 @@ fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BUILD.getProperty("version", "")
 /** "Lifora Test" (LIFORA_LAB=1): a program of its own beside the real one, with its own folder, key and autostart. It tries out the connection with Social Link (docs/TOGETHER.md). */
 val LAB: Boolean = BUILD.getProperty("lab") == "true"
+/** The app Money is only on Android so far (domain/Edition.kt). */
+const val MONEY_APP: Boolean = false
 val APP_NAME: String = if (LAB) "Lifora Test" else "Lifora"
 /** What links into this app begin with. */
 const val LINK_SCHEME: String = "lifora"

@@ -1,5 +1,10 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.ui.theme.Lc
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import com.lifora.app.domain.Quick
+import com.lifora.app.domain.Edition
 import com.lifora.app.model.Subscription
 import com.lifora.app.ui.components.SecondaryButton
 import androidx.compose.runtime.Composable
@@ -90,6 +95,7 @@ internal fun billParts(bill: Task?, onClose: () -> Unit, prefill: Task? = null, 
             AccountField(state, s.accountId, { id -> s = s.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(s.amount, s.foreign), today())?.let { s = s.copy(amount = it.amount, foreign = it.foreign) } }, "Paid from", Accounts.payable(state))
             if (s.autopay != true) DaysBeforeField(s.reminders, { s = s.copy(reminders = it) }, label = "Remind me before")
         }
-        if (bill != null) SecondaryButton("Open as task", { onClose(); app.go(Tab.TASKS, bill.id) })
+        bill?.recurrence?.let { r -> if (Edition.money) Text("Repeats: ${Quick.describeRepeat(r)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
+        if (bill != null && !Edition.money) SecondaryButton("Open as task", { onClose(); app.go(Tab.TASKS, bill.id) })
     }
 }

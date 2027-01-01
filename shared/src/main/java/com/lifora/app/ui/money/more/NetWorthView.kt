@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.APP
 import com.lifora.app.ui.components.FixedWords
 import com.lifora.app.ui.components.WallTile
 import com.lifora.app.domain.money
@@ -82,7 +83,7 @@ internal fun NetWorthCard(nw: NetWorth.Summary) {
             Text("Owned ${f(nw.assets)} \u00B7 Owed ${f(nw.liabilities)}", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
             if (prev != null) Text((if (diff >= 0) "+" else MINUS) + f(Math.abs(diff)) + " since ${monName(prev.month)}", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             if (series.size >= 2) FixedWords(1.1f) { NwChart(series, cur) }
-            else Text("Your history starts this month. Lifora saves your net worth at the start of each month.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            else Text("Your history starts this month. $APP saves your net worth at the start of each month.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
     if (older) OlderFigure { older = false }
@@ -101,7 +102,7 @@ internal fun otherWorth(nw: NetWorth.Summary): List<WallTile> {
     val things = nw.rows.filter { it.ref?.type == "asset" }.mapNotNull { r -> state.assets.firstOrNull { it.id == r.key }?.let { it to r.amount } }
     value?.let { AssetValueModal(it) { value = null } }
     return buildList {
-        if (rest.isNotEmpty()) add("From the rest of Lifora" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = fmtMoney(r.amount, cur)) })
+        if (rest.isNotEmpty()) add("From the rest of $APP" to { for ((r, meta) in rest) ListRow(r.label, meta = meta, amount = fmtMoney(r.amount, cur)) })
         if (things.isNotEmpty()) add("Assets" to {
             for ((a, amount) in things) {
                 val sub = if (NetWorth.isEstimated(a, dep)) "Estimated" else if (a.currentValue != null) "As of ${Dates.nice(a.valueAsOf ?: ref, true)}" else "Price paid"

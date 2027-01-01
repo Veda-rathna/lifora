@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.APP
 import com.lifora.app.ui.components.MoveWall
 import com.lifora.app.ui.money.GroupsRoom
 import com.lifora.app.ui.components.hasRoom
@@ -37,7 +38,7 @@ import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-private const val GROUPS_TEXT = "Going on a trip or sharing a flat? Make a group, add your friends and type each expense as it happens. Lifora works out who owes whom. A \"Just me\" group keeps your own spending for one thing together."
+private val GROUPS_TEXT get() = "Going on a trip or sharing a flat? Make a group, add your friends and type each expense as it happens. $APP works out who owes whom. A \"Just me\" group keeps your own spending for one thing together."
 
 /** The Groups sub-tab: the list of trips and shared homes, or one group opened (inventory 5.14). Draws only the content. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -58,7 +59,7 @@ fun GroupsView(openId: String?, setOpenId: (String?) -> Unit) {
         val done = groups.filter { it.archived == true }
         MoreColumn {
             if (groups.isEmpty()) {
-                val tip = com.lifora.app.ui.Tips.TIPS.getValue("money-groups")
+                val tip = com.lifora.app.ui.Tips.of("money-groups")
                 EmptyState(tip.title, GROUPS_TEXT, tip.example, tip.actionLabel, { adding = true }, Icons.Outlined.Luggage)
             } else {
                 if (live.isNotEmpty()) GroupGrid(live, cur, { setOpenId(it) })

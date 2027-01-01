@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcuts of the app Money. Each opens a link MainActivity understands (domain/Launch). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="expense" android:enabled="true" android:icon="@drawable/sc_receipt"
+        android:shortcutShortLabel="@string/sc_expense_short" android:shortcutLongLabel="@string/sc_expense_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora-money://open?action=expense&amp;source=shortcut"
+            android:targetPackage="com.lifora.app.money" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="income" android:enabled="true" android:icon="@drawable/sc_income"
+        android:shortcutShortLabel="@string/sc_income_short" android:shortcutLongLabel="@string/sc_income_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora-money://open?action=income&amp;source=shortcut"
+            android:targetPackage="com.lifora.app.money" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="bill" android:enabled="true" android:icon="@drawable/sc_bill"
+        android:shortcutShortLabel="@string/sc_bill_short" android:shortcutLongLabel="@string/sc_bill_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora-money://open?action=task&amp;source=shortcut"
+            android:targetPackage="com.lifora.app.money" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="quick" android:enabled="true" android:icon="@drawable/sc_mic"
+        android:shortcutShortLabel="@string/sc_quick_short" android:shortcutLongLabel="@string/sc_quick_long">
+        <intent android:action="android.intent.action.VIEW" android:data="lifora-money://open?action=quick&amp;voice=1&amp;source=shortcut"
+            android:targetPackage="com.lifora.app.money" android:targetClass="com.lifora.app.MainActivity" />
+    </shortcut>
+</shortcuts>

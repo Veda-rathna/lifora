@@ -1,5 +1,6 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import android.accounts.Account
 import android.app.PendingIntent
@@ -110,7 +111,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     }
 
     private fun sharedOf(r: AuthorizationResult): String {
-        if (SHARED !in r.grantedScopes) throw ApiError(403, "Lifora was not allowed to use the shared files. Try again and leave that box ticked.")
+        if (SHARED !in r.grantedScopes) throw ApiError(403, "$APP was not allowed to use the shared files. Try again and leave that box ticked.")
         return r.accessToken ?: throw ApiError.signIn()
     }
 
@@ -118,7 +119,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
 
     private fun checked(r: AuthorizationResult): String {
         // Google's page has a tick box for the folder; without it nothing can be saved
-        if (SCOPE !in r.grantedScopes) throw ApiError(403, "Lifora was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
+        if (SCOPE !in r.grantedScopes) throw ApiError(403, "$APP was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
         return r.accessToken ?: throw ApiError.signIn()
     }
 
@@ -138,7 +139,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
             code == CommonStatusCodes.NETWORK_ERROR || code == CommonStatusCodes.TIMEOUT -> ApiError.offline()
             code == CommonStatusCodes.CANCELED || code == 12501 -> ApiError(CANCELLED, "Google Drive was not connected.")
             // this package name and signing key are not registered in the Google Cloud project (docs/GOOGLE_DRIVE.md)
-            code == CommonStatusCodes.DEVELOPER_ERROR || message.orEmpty().contains("28444") -> ApiError(NOT_SET_UP, "Google sign-in is not set up for this version of Lifora yet. You can use Lifora on this $DEVICE meanwhile.")
+            code == CommonStatusCodes.DEVELOPER_ERROR || message.orEmpty().contains("28444") -> ApiError(NOT_SET_UP, "Google sign-in is not set up for this version of $APP yet. You can use $APP on this $DEVICE meanwhile.")
             code == CommonStatusCodes.SIGN_IN_REQUIRED || code == CommonStatusCodes.INVALID_ACCOUNT || code == CommonStatusCodes.RESOLUTION_REQUIRED -> ApiError.signIn()
             code in 1..3 || code == 9 || code == CommonStatusCodes.API_NOT_CONNECTED -> ApiError(NOT_SET_UP, "This needs Google Play services, which are missing or out of date on this $DEVICE.")
             else -> ApiError(500, "Google did not answer as expected ($code). Please try again.")

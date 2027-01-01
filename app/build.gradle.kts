@@ -28,6 +28,8 @@ android {
         buildConfigField("boolean", "SELF_UPDATE", "false")
         // only the lab build is "Lifora Test" (docs/TOGETHER.md)
         buildConfigField("boolean", "LAB", "false")
+        // only the money build is the app Money (docs/MONEY_APP.md)
+        buildConfigField("boolean", "MONEY", "false")
         buildConfigField("String", "LINK_SCHEME", "\"lifora\"")
         manifestPlaceholders["linkScheme"] = "lifora"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -67,6 +69,19 @@ android {
             buildConfigField("boolean", "LAB", "true")
             buildConfigField("String", "LINK_SCHEME", "\"lifora-test\"")
             manifestPlaceholders["linkScheme"] = "lifora-test"
+            matchingFallbacks += "release"
+        }
+        // the app Money, from the same code: installs next to Lifora and has data of its own (docs/MONEY_APP.md)
+        create("money") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".money"
+            versionNameSuffix = "-test"
+            // it is not released yet: without the key of the releases it can still be installed for trying it out
+            if (keyProps.isEmpty) signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("boolean", "MONEY", "true")
+            buildConfigField("String", "LINK_SCHEME", "\"lifora-money\"")
+            manifestPlaceholders["linkScheme"] = "lifora-money"
             matchingFallbacks += "release"
         }
     }

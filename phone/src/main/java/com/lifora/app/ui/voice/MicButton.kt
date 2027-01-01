@@ -1,5 +1,6 @@
 package com.lifora.app.ui.voice
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,7 +53,7 @@ object MicTexts {
     const val OTHER = "Could not listen. Check your connection and try again, or type it."
     val LANGUAGE get() = MIC_LANGUAGE
     const val BLOCKED_TITLE = "Microphone is blocked"
-    val BLOCKED_BODY get() = "To use your voice, allow the microphone for Lifora: open the app's settings on your $DEVICE, set Microphone to Allow, then try again."
+    val BLOCKED_BODY get() = "To use your voice, allow the microphone for $APP: open the app's settings on your $DEVICE, set Microphone to Allow, then try again."
     /** Same name the web keeps in localStorage ("mic explained once"). */
     const val EXPLAINED_KEY = "remember.micExplained"
 }

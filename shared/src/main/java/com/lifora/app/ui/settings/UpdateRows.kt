@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.APP
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,7 @@ internal fun UpdateRows() {
         if (v != null) SecondaryButton("Update", { Updates.press(ctx) }, enabled = Updates.step == Updates.Step.READY)
         else SecondaryButton("Check now", { scope.launch { Updates.look(app.prefs, aloud = true) } }, enabled = !Updates.looking)
     }
-    SwitchRow("Look for updates by itself", auto, { auto = it; Updates.setAuto(app.prefs, it) }, desc = "Asks GitHub, where Lifora is published. Nothing about you is sent")
+    SwitchRow("Look for updates by itself", auto, { auto = it; Updates.setAuto(app.prefs, it) }, desc = "Asks GitHub, where $APP is published. Nothing about you is sent")
     SwitchRow(TEST_VERSIONS, tests, { tests = it; Updates.setTests(app.prefs, it) }, desc = "Try new things on this $DEVICE before everybody else. They may have faults")
 }
 

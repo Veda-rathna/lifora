@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- another colour behind the mark, so Money is told from Lifora on the home screen until it has an icon of its own -->
+    <color name="lifora_icon_bg">#0F5C46</color>
+</resources>

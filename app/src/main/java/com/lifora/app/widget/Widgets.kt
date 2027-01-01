@@ -74,7 +74,11 @@ enum class WidgetKind(
     NETWORTH(NetWorthWidget::class.java, WidgetGroup.MONEY, "Net worth", "What you own less what you owe, over time", "4 x 2", R.drawable.w_preview_networth, listOf(Opt.MONTHS, Opt.HIDE_MONEY)),
     RENEWALS(RenewalsWidget::class.java, WidgetGroup.THINGS, "Renewals and upkeep", "What runs out or needs a service", "4 x 2", R.drawable.w_preview_renewals, listOf(Opt.SHOW, Opt.DAYS, Opt.HIDE_MONEY), listOf(30, 90, 365), 90, listOf("all" to "All", "renewals" to "Renewals", "upkeep" to "Upkeep"));
 
-    companion object { fun of(provider: String?): WidgetKind? = entries.find { it.provider.name == provider } }
+    companion object {
+        /** Those this app has. The app Money takes the others out of its manifest too (app/src/money/AndroidManifest.xml). */
+        val here get() = if (com.lifora.app.domain.Edition.money) entries.filter { it.group == WidgetGroup.MONEY } else entries
+        fun of(provider: String?): WidgetKind? = entries.find { it.provider.name == provider }
+    }
 }
 
 /** What the widgets are drawn from: the data of the signed-in person and the focus timer. */

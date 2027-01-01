@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import android.app.Activity
 import androidx.activity.compose.BackHandler
@@ -53,7 +54,7 @@ fun ShellHooks() {
     LaunchedEffect(app) {
         if (!app.session.justMoved) return@LaunchedEffect
         val yes = app.ask(
-            "Your data is now on this $DEVICE", "Lifora no longer uses a Lifora account or the website. Connect your Google Drive to keep a safe copy there and to use Lifora on another device.",
+            "Your data is now on this $DEVICE", "$APP no longer uses a $APP account or the website. Connect your Google Drive to keep a safe copy there and to use $APP on another device.",
             ok = "Connect Google Drive", cancel = "Not now",
         )
         app.session.justMoved = false
@@ -86,7 +87,7 @@ fun LeaveOnBack(app: AppController, atStart: Boolean) {
     var armed by remember { mutableLongStateOf(0L) }
     BackHandler(enabled = atStart) {
         if (System.currentTimeMillis() < armed) activity?.finish()
-        else { armed = System.currentTimeMillis() + 2000; app.toast("Press back again to close Lifora") }
+        else { armed = System.currentTimeMillis() + 2000; app.toast("Press back again to close $APP") }
     }
 }
 

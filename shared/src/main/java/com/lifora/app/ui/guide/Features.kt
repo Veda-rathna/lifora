@@ -1,5 +1,8 @@
 package com.lifora.app.ui.guide
 
+import com.lifora.app.ui.money.MONEY_VIEWS
+import com.lifora.app.domain.Uses
+import com.lifora.app.domain.Edition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -105,8 +108,8 @@ private fun FeatureCard(u: Use, on: Boolean, modifier: Modifier, onChange: (Bool
 /** What the person's Lifora has now, as small tiles that pop up one after the other. */
 @Composable
 internal fun FeaturePreview(picked: Set<Use>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val always = listOf(Tab.HOME, Tab.CALENDAR, Tab.TASKS).map { it.label to it.icon }
-    val tiles = always + Use.entries.filter { it in picked && (!it.inMoney || Use.MONEY in picked) }.map { it.label to it.icon }
+    val always = if (Edition.money) MONEY_VIEWS.filter { Uses.money(it.first) == null }.map { (id, name) -> name to moneyIcon(id) } else listOf(Tab.HOME, Tab.CALENDAR, Tab.TASKS).map { it.label to it.icon }
+    val tiles = always + Use.offered.filter { it in picked && (!it.inMoney || Use.MONEY in picked) }.map { it.label to it.icon }
     val across = if (tight()) 2 else if (maxWidth < 520.dp) 3 else 5
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
         for ((r, row) in tiles.chunked(across).withIndex()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.md)) {

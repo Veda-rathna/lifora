@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.platformContext
 import com.lifora.app.platform.PlatformContext
 import androidx.compose.foundation.clickable
@@ -38,6 +39,7 @@ import com.lifora.app.data.guessCurrency
 import com.lifora.app.domain.Currencies
 import com.lifora.app.domain.Currency
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Edition
 import com.lifora.app.domain.Foreigns
 import com.lifora.app.core.StateMerge
 import com.lifora.app.ui.components.GhostButton
@@ -102,6 +104,7 @@ internal fun CurrencySettings() {
         }
         if (m != MoneyStyle(c)) SBlock { BtnRow { SecondaryButton("Use the usual style", { set(::usual) }) } }
     }
+    if (Edition.money) return // it has no things
     SHead("Net worth")
     SCard { SwitchRow("Estimate values of your things", s.netWorthDepreciation != false, { on -> set { it.copy(netWorthDepreciation = on) } }, desc = "Things you own count for less as they get older") }
 }
@@ -127,7 +130,7 @@ private fun ChangeCurrency(code: String, onClose: () -> Unit) {
     val r = rate
     val to = Currencies.of(code).name
     val body = if (r == null) "There is no exchange rate at the moment, so amounts cannot be converted. The numbers you entered would stay the same, with another sign."
-        else "Lifora can convert everything you entered at the latest rate, " + (if (r >= 1) "1 $was = ${MoneyStyle.of(code).format(Foreigns.turn(1.0, r, code))}" else "1 $code = ${MoneyStyle.of(was).format(Foreigns.turn(1.0, 1 / r, was))}") +
+        else "$APP can convert everything you entered at the latest rate, " + (if (r >= 1) "1 $was = ${MoneyStyle.of(code).format(Foreigns.turn(1.0, r, code))}" else "1 $code = ${MoneyStyle.of(was).format(Foreigns.turn(1.0, 1 / r, was))}") +
             ". What you really paid stays beside each entry, and accounts stay in their own currency."
     GlassDialog(onClose) { ChangeBody("Change to $to?", body, convert = if (r == null) null else ({
         val before = app.state

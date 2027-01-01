@@ -180,13 +180,22 @@ object Quick {
     private val MONTH_WORD = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
 
     /** Reads one sentence. `as` forces a kind (used by the "Bill or task?" choice). `ref` is today, YYYY-MM-DD. */
+    /** The kinds the app Money does not have. */
+    val LIFE = setOf("task", "habit")
+
+    /** Reads [text]; [as] says what it is when the person chose that. In the app Money it is always about money. */
     fun parseEntry(text: String, ref: String, st: State, `as`: String? = null): Parsed {
+        val p = read(text, ref, st, `as`)
+        return if (Edition.money && p.kind in LIFE) read(text, ref, st, "expense") else p
+    }
+
+    private fun read(text: String, ref: String, st: State, `as`: String? = null): Parsed {
         // "Title: a, b, c" is a task with steps
         val sm = TITLE_COLON.find(JsRegex.trim(text))
         if (sm != null) {
             val items = TRAIL_BANG.replace(sm.groupValues[2], "").split(",").map { JsRegex.trim(it) }.filter { it.isNotEmpty() }
             if (items.size >= 2) {
-                val r = parseEntry(sm.groupValues[1], ref, st, `as`)
+                val r = read(sm.groupValues[1], ref, st, `as`)
                 if (r is Parsed.TaskItem) return r.copy(steps = items)
             }
         }

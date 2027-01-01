@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.Quick
+import com.lifora.app.domain.Edition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -183,6 +185,67 @@ internal fun lessons(computer: Boolean): List<Lesson> {
     )
 }
 
+/** The first lesson of the app Money. */
+internal val MONEY_START = Lesson(
+    "Start here: write down what you spend", "A few seconds each time, and the end of the month holds no surprise.",
+    listOf(
+        "On **Overview**, tap + at the top.",
+        "Write it in your own words, with the amount, or choose **Expense**.",
+        "Money shows what it understood. Correct what is wrong.",
+        "Press **Save**. Where your money went is under **Expenses**.",
+    ),
+)
+
+/** What the app Money is for, after [MONEY_START]. */
+internal fun moneyLessons() = listOf(
+    Lesson(
+        "Never miss a bill", "Rent, EMI, school fees, mobile and everything else that comes back.",
+        listOf(
+            "Open **Bills** and tap + at the top.",
+            "Write the name, the amount and the day it is due. Choose **Once** or **Repeats**. Netflix, a gym or mobile? Choose **Subscription** at the top.",
+            "Is it paid by itself? Turn **Autopay** on. If not, Money reminds you.",
+            "In the week a bill is due, a circle stands beside it. Tap it when you have paid: the bill goes into your expenses and, if it repeats, moves to its next date.",
+        ),
+    ),
+    Lesson(
+        "Keep to a budget", "Money warns you while there is still something left.",
+        listOf(
+            "Open **Budgets** and tap + at the top.",
+            "Choose all spending or one category, and write your limit for the week or the month.",
+            "Go on writing down what you spend. The bar fills up, and you get a warning before the limit.",
+        ),
+    ),
+    Lesson(
+        "See how much you have", "Cash, bank, cards and loans in one place.",
+        listOf(
+            "Open **Accounts** under **More** in the bar, and add your wallet and your bank with what is on them now.",
+            "Choose one in **Paid from** with each expense, and its balance follows.",
+        ),
+    ),
+    Lesson(
+        "Save for something", "A trip, a new phone or money for a bad day.",
+        listOf(
+            "Open **Goals** under **More** in the bar, and tap + at the top.",
+            "Write what it is for, how much you need and until when. You see how much to put aside each month.",
+        ),
+    ),
+    Lesson(
+        "Know who owes whom", "Money you lent, trips with friends and a shared home.",
+        listOf(
+            "Open **Owed and shared** under **More** in the bar.",
+            "Tap + for money you lent or borrowed, or press **New group** for a trip. Write each expense as it happens, and Money works out who pays whom.",
+        ),
+    ),
+    Lesson(
+        "Be reminded, and keep your data safe", "Do this once.",
+        listOf(
+            "Open **Settings**, then **Reminders**, and turn on **Alerts on this device**.",
+            "Your data is on this phone only. Open **Settings**, then **Backup and export**, and press **Download backup** now and then.",
+        ),
+        MISSING,
+    ),
+)
+
 private const val MISSING = "Is a page missing, or one there you never need? Open **Settings**, then **What you use**."
 
 /** The words between ** in heavier letters, as the person finds them on the screen. */
@@ -214,13 +277,13 @@ private fun LessonCard(l: Lesson, more: (@Composable () -> Unit)? = null) = LCar
 @Composable
 internal fun GuidePage() {
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-        LessonCard(START) {
+        LessonCard(if (Edition.money) MONEY_START else START) {
             Text("For example, write:", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            for (e in EXAMPLES) Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (e in EXAMPLES.filter { !Edition.money || it.kind !in Quick.LIFE }) Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("\u201c${e.typed}\u201d", style = MaterialTheme.typography.bodyLarge)
                 Text(e.makes, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
     }
-        for (l in lessons(IS_COMPUTER)) LessonCard(l)
+        for (l in if (Edition.money) moneyLessons() else lessons(IS_COMPUTER)) LessonCard(l)
     }
 }

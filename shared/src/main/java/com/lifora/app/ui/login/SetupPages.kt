@@ -1,5 +1,8 @@
 package com.lifora.app.ui.login
 
+import com.lifora.app.domain.named
+import com.lifora.app.domain.APP
+import com.lifora.app.domain.Edition
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -96,7 +99,7 @@ fun SetupGate(store: StateStore, app: @Composable () -> Unit) {
 }
 
 /** One question on each. [MONEY] is asked only of who uses Money, and data that was there before is asked for the look alone. */
-internal enum class SetupStep(val title: String, val about: String) {
+internal enum class SetupStep(private val called: String, val about: String) {
     FEATURES("Choose your features", "Home, Calendar and Tasks are always there. Pick what else you need."),
     MONEY("What do you need in Money?", "Expenses and Bills are always there. Pick what else you need."),
     LOOK("Make Lifora yours", "Pick a theme and a colour. You can change them later in Settings."),
@@ -104,8 +107,10 @@ internal enum class SetupStep(val title: String, val about: String) {
     SOCIAL("Do you use Social Link too?", "It keeps your people and their birthdays. Both apps can share them, and work as well without each other."),
     READY("Your Lifora is ready", "This is what you picked. To add or remove something later, open Settings, What you use.");
 
+    val title get() = called.named()
+
     companion object {
-        val shown get() = entries.filter { it != SOCIAL || Together.on }
+        val shown get() = entries.filter { (it != SOCIAL || Together.on) && (!Edition.money || it != FEATURES && it != SOCIAL) }
         fun of(new: Boolean, picked: Set<Use>) = if (!new) listOf(LOOK) else shown.filter { it != MONEY || Use.MONEY in picked }
     }
 }
@@ -160,7 +165,7 @@ internal fun SetupPages(store: StateStore, at: SetupStep? = null) {
                     AnimatedVisibility(i > 0, enter = expandHorizontally(move(tween(240))) + fadeIn(tween(240)), exit = shrinkHorizontally(move(tween(200))) + fadeOut(tween(120))) {
                         GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", { if (i > 0) show(steps[i - 1]) }, Modifier.padding(end = Space.sm))
                     }
-                    PrimaryButton(if (i == steps.lastIndex) "Open Lifora" else "Continue", { if (i == steps.lastIndex) open() else show(steps[i + 1]) }, Modifier.weight(1f))
+                    PrimaryButton(if (i == steps.lastIndex) "Open $APP" else "Continue", { if (i == steps.lastIndex) open() else show(steps[i + 1]) }, Modifier.weight(1f))
                 }
             }
         }

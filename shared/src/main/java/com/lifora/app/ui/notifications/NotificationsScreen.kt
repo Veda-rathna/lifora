@@ -152,7 +152,7 @@ fun NotificationsScreen(focus: String?) {
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 if (list.isEmpty()) item("empty") {
-                    val tip = Tips.TIPS.getValue("notifications")
+                    val tip = Tips.of("notifications")
                     EmptyState(tip.title, tip.text, icon = Icons.Outlined.Notifications)
                 }
                 items(entries, key = { when (it) { is Entry.Head -> "h-" + it.title; is Entry.Row -> it.n[0].id } }) { e ->

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +21,7 @@ internal val DEVICE_OPTIONS: List<Option> get() = listOf(
     Option(SPage.GENERAL, "Home screen widgets", "widget"),
     Option(SPage.GENERAL, "Focus timer over other apps", "floating pill bubble"),
     Option(SPage.GENERAL, "Voice language", "speak speech microphone tamil english"),
-    Option(SPage.ABOUT, "Remove Lifora", "uninstall delete app"),
+    Option(SPage.ABOUT, "Remove $APP", "uninstall delete app"),
 )
 
 /** Settings > Widgets and voice: the rows only an Android phone has. */
@@ -27,8 +29,8 @@ internal val DEVICE_OPTIONS: List<Option> get() = listOf(
 internal fun DeviceRows() {
     var widgets by remember { mutableStateOf(false) }
     if (widgets) WidgetsSheet { widgets = false }
-    ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more")
-    FocusOverRow()
+    ActionRow("Home screen widgets", { widgets = true }, desc = if (Edition.money) "Spending, bills, budgets and more" else "Today, habits, bills and more")
+    if (!Edition.money) FocusOverRow()
 }
 
 /** The timer over other apps. Lifora also offers it when the first timer is started. */
@@ -51,10 +53,10 @@ internal fun DeviceLastRows() {
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
     if (ask) ExplainDialog(
-        "Remove Lifora", "Android's page for Lifora opens next. Press Uninstall there. What is only on this $DEVICE goes with it; what is in your Google Drive stays.",
+        "Remove $APP", "Android's page for $APP opens next. Press Uninstall there. What is only on this $DEVICE goes with it; what is in your Google Drive stays.",
         "Continue", "Cancel", { ask = false; openAppSettings(ctx) }, { ask = false },
     )
-    ActionRow("Remove Lifora", { ask = true }, desc = "Uninstall it from this $DEVICE", danger = true)
+    ActionRow("Remove $APP", { ask = true }, desc = "Uninstall it from this $DEVICE", danger = true)
 }
 
 /** Settings > AI assistants. Only a computer has that page ([SPage.shown]). */

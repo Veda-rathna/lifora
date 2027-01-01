@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.APP
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -128,7 +129,7 @@ object Updates {
     /** What the box says: the risk of a test version, what this device needs first, or both. */
     internal fun ask(ctx: PlatformContext, v: NewVersion): UpdateAsk {
         val needs = if (Updater.canInstall(ctx, v)) null else Updater.ask(v)
-        return if (!v.test) needs ?: Updater.ask(v) else UpdateAsk("Lifora ${v.version} is a test version", listOfNotNull(RISK, needs?.body).joinToString("\n\n"), needs?.ok ?: "Update")
+        return if (!v.test) needs ?: Updater.ask(v) else UpdateAsk("$APP ${v.version} is a test version", listOfNotNull(RISK, needs?.body).joinToString("\n\n"), needs?.ok ?: "Update")
     }
 
     /** The box was answered with yes: the installation, the page of the system, or the one to download from. */
@@ -170,7 +171,7 @@ object Updates {
         prefs.set(WENT, null)
         if (went == APP_VERSION) {
             // the release notes say it better, where they come up
-            if (WhatsNew.due(prefs).isEmpty()) said = "Lifora is now version $went"
+            if (WhatsNew.due(prefs).isEmpty()) said = "$APP is now version $went"
             Updater.clean(ctx)
         } else said = "The update was not installed. Press Update to try again."
     }
@@ -219,10 +220,10 @@ private fun megabytes(n: Long) = "${maxOf(1, (n + 500_000) / 1_000_000)} MB"
 private fun words(v: NewVersion) = when (Updates.step) { Updates.Step.READY -> "Update"; Updates.Step.LOADING -> "${Updates.percent} %"; Updates.Step.WAITING -> "Ready"; Updates.Step.INSTALLING -> "Installing" }
 /** For the mouse resting on the button, and for the screen reader. */
 fun updateName(v: NewVersion) = when (Updates.step) {
-    Updates.Step.READY -> "Update to Lifora ${v.version}" + (if (v.test) ", a test version" else "") + (v.file?.let { " (${megabytes(it.size)})" } ?: "")
-    Updates.Step.LOADING -> "Downloading Lifora ${v.version}, ${Updates.percent} %"
-    Updates.Step.WAITING -> "Lifora ${v.version} is ready, and waits for what you are writing"
-    Updates.Step.INSTALLING -> "Installing Lifora ${v.version}"
+    Updates.Step.READY -> "Update to $APP ${v.version}" + (if (v.test) ", a test version" else "") + (v.file?.let { " (${megabytes(it.size)})" } ?: "")
+    Updates.Step.LOADING -> "Downloading $APP ${v.version}, ${Updates.percent} %"
+    Updates.Step.WAITING -> "$APP ${v.version} is ready, and waits for what you are writing"
+    Updates.Step.INSTALLING -> "Installing $APP ${v.version}"
 }
 
 /** "Update": the one bright button in its corner, there only while a newer version waits. [height] is what is seen; the finger gets [touch]. */

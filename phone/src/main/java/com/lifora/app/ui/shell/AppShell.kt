@@ -1,5 +1,9 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.ui.money.moneyIcon
+import com.lifora.app.ui.money.MONEY_VIEWS
+import com.lifora.app.ui.money.MONEY_BAR
+import com.lifora.app.domain.Edition
 import com.lifora.app.ui.components.move
 import com.lifora.app.ui.components.pageExit
 import com.lifora.app.ui.components.pageEnter
@@ -121,7 +125,7 @@ import com.lifora.app.ui.theme.Corners
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppShell(session: Session, user: User, store: StateStore, startRoute: String = Tab.HOME.route) {
+fun AppShell(session: Session, user: User, store: StateStore, startRoute: String = Tab.START.route) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -129,7 +133,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
     val app = remember(user.id) { AppController(session, user, store, nav, snackbar, scope, context.applicationContext) }
     androidx.compose.runtime.SideEffect { if (app.user != user) app.user = user }
     val entry by nav.currentBackStackEntryAsState()
-    val tab = Tab.of(entry?.destination?.route) ?: Tab.HOME
+    val tab = Tab.of(entry?.destination?.route) ?: Tab.START
     androidx.compose.runtime.SideEffect { app.tab = tab }
     val config = screen()
     val wide = config.screenWidthDp >= 600
@@ -138,7 +142,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
     val topRoom by animateDpAsState(if (spot.docked) ISLAND else 0.dp, move(tween(220)), label = "room for the timer")
     var moreOpen by remember { mutableStateOf(false) }
 
-    LeaveOnBack(app, atStart = tab == Tab.HOME && nav.previousBackStackEntry == null)
+    LeaveOnBack(app, atStart = tab == Tab.START && nav.previousBackStackEntry == null)
 
     androidx.compose.runtime.CompositionLocalProvider(LocalApp provides app, LocalMessages provides { SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides null) { MessagePill(d) } } }) {
         // the page fills the whole screen and the glass bar floats over it, bending the rows that pass underneath
@@ -154,7 +158,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
             val keys = LocalInputModeManager.current
             Spacer(Modifier.size(1.dp).clearAndSetSemantics { }.focusProperties { canFocus = keys.inputMode == InputMode.Touch }.focusable())
             Row(Modifier.fillMaxSize().then(if (wide) Modifier else Modifier.layerBackdrop(page))) {
-                if (wide) SideRail(tab, short, onGo = { app.go(it) }, onMore = { moreOpen = true })
+                if (wide) SideRail(app, tab, short) { moreOpen = true }
                 Box(Modifier.weight(1f)) {
                     CompositionLocalProvider(LocalBottomBar provides if (showBar) navInset + TAB_BAR else navInset, LocalOwnLight provides !wide, LocalTopRoom provides topRoom) {
                         NavHost(nav, startDestination = "$startRoute?focus={focus}", enterTransition = { pageEnter }, exitTransition = { pageExit }) {
@@ -186,7 +190,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                     CompositionLocalProvider(LocalGlassBackdrop provides if (wide) null else page) { SyncPill(n, pending) }
                 }
                 SnackbarHost(snackbar) { d -> CompositionLocalProvider(LocalGlassBackdrop provides if (wide) null else page) { MessagePill(d) } }
-                if (showBar) CompositionLocalProvider(LocalGlassBackdrop provides page) { TabPill(tab, onGo = { app.go(it) }, onMore = { moreOpen = true }) }
+                if (showBar) CompositionLocalProvider(LocalGlassBackdrop provides page) { TabPill(app, tab) { moreOpen = true } }
                 else Spacer(Modifier.navigationBarsPadding().height(8.dp))
             }
             }
@@ -195,10 +199,16 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 
         if (moreOpen) {
             fun open(p: Place) { moreOpen = false; app.open(p) }
-            TileSheet("more", "More", Place.used(app.state.settings).map { p -> Tile(p.label, p.icon) { open(p) } }, { moreOpen = false }) {
+            // the app Money has its pages in the bar and here, in place of those of Lifora
+            fun open(view: String) { moreOpen = false; app.go(Tab.MONEY, view) }
+            val s = app.state.settings
+            val tiles = if (Edition.money) MONEY_VIEWS.filter { (id, _) -> id !in MONEY_BAR && Uses.money(id)?.let { Uses.used(s, it) } != false }.map { (id, name) -> Tile(name, moneyIcon(id)) { open(id) } }
+                else Place.used(s).map { p -> Tile(p.label, p.icon) { open(p) } }
+            TileSheet("more", "More", tiles, { moreOpen = false }) {
                 val saved = saveState(app)
                 ListRow(Place.SETTINGS.label, meta = saved.text, metaColor = if (saved.trouble) Lc.warn else androidx.compose.ui.graphics.Color.Unspecified, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
-                NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } } +
+                if (Edition.money) NotUsed(Uses.unused(s, inMoney = true).map { u -> NotUsedPage(u.label, u.about, moneyIcon(u.id)) { open(u.id) } })
+                else NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } } +
                     (if (Uses.used(app.state.settings, Use.MONEY)) emptyList() else listOf(NotUsedPage(Use.MONEY.label, Use.MONEY.about, Tab.MONEY.icon) { moreOpen = false; app.go(Tab.MONEY) })))
             }
         }
@@ -217,13 +227,24 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
 /** Height of the floating tab bar with the gaps around it. */
 private val TAB_BAR = 82.dp
 
+/** One place in the bar. */
+private class BarItem(val label: String, val icon: ImageVector, val on: Boolean, val open: () -> Unit)
+
+/** What the bar has, with More at the end: in Lifora its main tabs, in the app Money the pages people open most. */
+@Composable
+private fun barItems(app: AppController, tab: Tab, onMore: () -> Unit): List<BarItem> {
+    val s = appState().settings
+    val main = if (Edition.money) MONEY_VIEWS.filter { (id, _) -> id in MONEY_BAR && Uses.money(id)?.let { Uses.used(s, it) } != false }.map { (id, name) -> BarItem(name, moneyIcon(id), tab == Tab.MONEY && app.moneyView == id) { app.go(Tab.MONEY, id) } }
+        else Tab.main(s).map { t -> BarItem(t.label, t.icon, tab == t) { app.go(t) } }
+    return main + BarItem("More", Icons.Outlined.Menu, tab in Tab.MORE || tab == Tab.MONEY && main.none { it.on }, onMore)
+}
+
 /** Tablets and phones turned sideways: a floating glass column of tabs. The same five as on phones; a short screen shows icons only. */
 @Composable
-private fun SideRail(tab: Tab, short: Boolean, onGo: (Tab) -> Unit, onMore: () -> Unit) {
+private fun SideRail(app: AppController, tab: Tab, short: Boolean, onMore: () -> Unit) {
         Box(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.glass(Lc, RoundedCornerShape(34.dp), Lc.glassBar).padding(6.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (t in Tab.main(appState().settings)) RailItem(t.icon, t.label, tab == t, !short) { onGo(t) }
-            RailItem(Icons.Outlined.Menu, "More", tab in Tab.MORE, !short, onMore)
+            for (b in barItems(app, tab, onMore)) RailItem(b.icon, b.label, b.on, !short, b.open)
         }
     }
 }
@@ -253,11 +274,10 @@ private fun NavLabel(text: String, color: androidx.compose.ui.graphics.Color, ba
 
 /** The phone tab bar: a floating pill of clear glass over the page, each icon with its name under it. A glass pill glides to the open tab. */
 @Composable
-private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
+private fun TabPill(app: AppController, tab: Tab, onMore: () -> Unit) {
     val c = Lc
-    val main = Tab.main(appState().settings)
-    val items = main.map { Triple(it, it.icon, it.label) } + Triple(null, Icons.Outlined.Menu, "More")
-    val current = if (tab in Tab.MORE || tab == Tab.MONEY && tab !in main) items.lastIndex else main.indexOf(tab)
+    val items = barItems(app, tab, onMore)
+    val current = items.indexOfFirst { it.on }
     val pos = animateFloatAsState(current.toFloat(), move(spring(dampingRatio = .9f, stiffness = 380f)), label = "pos")
     fun near(i: Int) = (1f - kotlin.math.abs(i - pos.value)).coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
@@ -266,16 +286,15 @@ private fun TabPill(tab: Tab, onGo: (Tab) -> Unit, onMore: () -> Unit) {
             glassPill(c, w * pos.value.coerceIn(0f, items.size - 1f), w, size.height)
         }) {
             for ((i, item) in items.withIndex()) {
-                val (t, icon, label) = item
                 val press = remember(i) { MutableInteractionSource() }
                 Column(
-                    Modifier.weight(1f).height(52.dp).clickable(role = Role.Tab, interactionSource = press, indication = null) { if (t == null) onMore() else onGo(t) }
-                        .semantics(mergeDescendants = true) { contentDescription = label; selected = i == current }
+                    Modifier.weight(1f).height(52.dp).clickable(role = Role.Tab, interactionSource = press, indication = null) { item.open() }
+                        .semantics(mergeDescendants = true) { contentDescription = item.label; selected = i == current }
                         .graphicsLayer { compositingStrategy = FADE; alpha = .72f + .28f * near(i) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                 ) {
-                    Icon(icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f))
-                    Box(Modifier.clearAndSetSemantics {}) { NavLabel(label, c.ink, 11f) }
+                    Icon(item.icon, null, tint = c.ink, modifier = Modifier.size(22.dp).swell(press, .1f))
+                    Box(Modifier.clearAndSetSemantics {}) { NavLabel(item.label, c.ink, 11f) }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.login
 
+import com.lifora.app.domain.APP
+import com.lifora.app.domain.Edition
 import com.lifora.app.platform.DEVICE
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +73,16 @@ fun LoginScreen(session: Session, problem: String? = null) {
         }
     }
     val choices: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().rise(3), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+        if (!Edition.google) Column(Modifier.fillMaxWidth().rise(3), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+            PrimaryButton("Start", { session.startOnPhone() }, Modifier.fillMaxWidth())
+            Text("Your data stays on this $DEVICE only. Keeping it in Google Drive comes later.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
+            Column(Modifier.fillMaxWidth().rise(6), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text("Have a backup file? One from Lifora works too: only the money in it is taken, and Lifora itself is not changed.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
+                error?.let { Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = Lc.bad, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
+                GhostButton("Open backup file", { error = null; pick() }, Modifier.fillMaxWidth())
+            }
+        } else Column(Modifier.fillMaxWidth().rise(3), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
             Text("Keep your data in your Google Drive", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(
                 "Only this app can open it. Sign in with the same Google account on another device and everything is there.",
@@ -94,9 +105,9 @@ fun LoginScreen(session: Session, problem: String? = null) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Bloom(72.dp)
-            Text(if (com.lifora.app.domain.Together.test) "Lifora Test" else "Lifora", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md).rise(1))
+            Text(if (com.lifora.app.domain.Together.test) "Lifora Test" else APP, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md).rise(1))
             // before anything is asked: what this is
-            Text("Your tasks, bills, habits and money in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl).rise(2), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), color = Lc.quiet, textAlign = TextAlign.Center)
+            Text(if (Edition.money) "What you earn, spend, save and owe in one place." else "Your tasks, bills, habits and money in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl).rise(2), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), color = Lc.quiet, textAlign = TextAlign.Center)
             // a panel only where there is room around it
             Box(Modifier.widthIn(max = 420.dp).fillMaxWidth()) { if (isWide()) GlassPanel { Box(Modifier.padding(Space.xl)) { choices() } } else choices() }
         }

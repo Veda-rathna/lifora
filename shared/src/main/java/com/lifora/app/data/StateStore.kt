@@ -1,5 +1,6 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.APP
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.core.StateMerge
 import com.lifora.app.core.over
@@ -278,7 +279,7 @@ class StateStore(
             var tries = 0
             try {
                 while (dirty && !unreadable) {
-                    if (tries++ == 5) throw ApiError(409, "Another device is saving at the same time. Lifora will try again.")
+                    if (tries++ == 5) throw ApiError(409, "Another device is saving at the same time. $APP will try again.")
                     _status.value = SyncStatus.SAVING
                     val sending = local
                     // the answer is always applied, even if the caller was cancelled meanwhile (see scheduleSave)

@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import android.Manifest
 import android.content.Context
@@ -24,10 +25,10 @@ import com.lifora.app.ui.shell.LocalApp
 /** Wording shared by the Settings section, the first-run guide and screenshots (web: NotifySettings, lib/device.ts). */
 object NotifyTexts {
     const val EXPLAIN_TITLE = "Turn on alerts for this device?"
-    val EXPLAIN_BODY get() = "Reminders, the morning brief and bill alerts, even when Lifora is closed. Your $DEVICE asks once next: choose Allow."
-    val BLOCKED get() = "Notifications are blocked. Allow them for Lifora in your $DEVICE's settings."
+    val EXPLAIN_BODY get() = "Reminders, the morning brief and bill alerts, even when $APP is closed. Your $DEVICE asks once next: choose Allow."
+    val BLOCKED get() = "Notifications are blocked. Allow them for $APP in your $DEVICE's settings."
     const val HOW_TITLE = "Allow notifications"
-    val HOW_BODY get() = "Open Lifora's notification settings on your $DEVICE, turn notifications on, then come back and turn alerts on."
+    val HOW_BODY get() = "Open $APP's notification settings on your $DEVICE, turn notifications on, then come back and turn alerts on."
     const val ON = "Notifications are on for this device"
     const val OFF = "Notifications off for this device"
     const val TEST_SENT = "Test sent. It should arrive in a few seconds."

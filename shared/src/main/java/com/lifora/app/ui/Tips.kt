@@ -1,5 +1,8 @@
 package com.lifora.app.ui
 
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.named
+
 // One helpful tip for every empty place: what it is for, an example, and a button label.
 // Ported from remember-app/src/tips.ts. `icon` is the web LineName key as a plain string.
 data class Tip(
@@ -11,6 +14,17 @@ data class Tip(
 )
 
 object Tips {
+    /** The tip as this app says it: Money has no tasks and no things one owns. */
+    fun of(key: String): Tip {
+        val tip = TIPS.getValue(key)
+        if (!Edition.money) return tip
+        return when (key) {
+            "money-bills" -> tip.copy(text = "Rent, loans, subscriptions and everything else you have to pay are listed here with their due dates.")
+            "notifications" -> tip.copy(example = "Home loan EMI is due tomorrow")
+            else -> tip.copy(text = tip.text.named())
+        }
+    }
+
     val TIPS: Map<String, Tip> = mapOf(
         "home-today" to Tip(title = "Nothing due today", text = "Things due today show up here. Add a task or a bill and Lifora reminds you.", example = "Pay electricity bill on the 10th", icon = "check", actionLabel = "New task"),
         "calendar" to Tip(title = "Nothing in this view", text = "Tasks with a date and time appear on the calendar.", example = "Doctor appointment tomorrow 4:30pm", icon = "calendar", actionLabel = "New task"),

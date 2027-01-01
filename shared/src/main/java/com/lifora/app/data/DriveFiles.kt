@@ -1,5 +1,6 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.domain.Ids
@@ -73,7 +74,7 @@ class DriveFiles(private val dir: File) {
     suspend fun open(a: Attachment, drive: Drive?): File {
         if (has(a.id)) return bin(a.id)
         if (drive == null) throw ApiError(404, "This file is not on this $DEVICE.")
-        val f = drive.list(Drive.FILE).firstOrNull { it.props[ID] == a.id } ?: throw ApiError(404, "This file is not in Google Drive yet. Open Lifora on the device it was added on.")
+        val f = drive.list(Drive.FILE).firstOrNull { it.props[ID] == a.id } ?: throw ApiError(404, "This file is not in Google Drive yet. Open $APP on the device it was added on.")
         val bytes = drive.download(f.id)
         withContext(Dispatchers.IO) { put(Meta(a.id, a.name, a.type, inDrive = true), bytes) }
         return bin(a.id)

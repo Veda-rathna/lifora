@@ -12,7 +12,7 @@ class TipsTest {
 
     @Test
     fun homeTodayTipMatchesWeb() {
-        val tip = Tips.TIPS.getValue("home-today")
+        val tip = Tips.of("home-today")
         assertEquals("Nothing due today", tip.title)
         assertEquals("Things due today show up here. Add a task or a bill and Lifora reminds you.", tip.text)
         assertEquals("Pay electricity bill on the 10th", tip.example)
@@ -22,7 +22,7 @@ class TipsTest {
 
     @Test
     fun searchTipKeepsEscapedQuotesAsPlainText() {
-        val tip = Tips.TIPS.getValue("search")
+        val tip = Tips.of("search")
         assertEquals("Nothing found", tip.title)
         assertEquals("Try a shorter word, or type a sentence like 'Petrol 500' to add it.", tip.text)
         assertEquals(null, tip.actionLabel)
@@ -30,7 +30,7 @@ class TipsTest {
 
     @Test
     fun moneyReceivedExampleMatchesWeb() {
-        val tip = Tips.TIPS.getValue("money-received")
+        val tip = Tips.of("money-received")
         assertEquals("No received money yet", tip.title)
         assertEquals("Dad sent me 5,000", tip.example)
         assertEquals("Add received money", tip.actionLabel)

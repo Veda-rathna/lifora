@@ -1,5 +1,7 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.MoneyOnly
+import com.lifora.app.domain.Edition
 import com.lifora.app.domain.Guide
 import com.lifora.app.platform.deviceOnlyDir
 import com.lifora.app.platform.googleAccess
@@ -181,7 +183,7 @@ class Session(
     fun startOnPhone() { if (user == null) { val u = User(Ids.uid(), ""); save(u); open(u) } }
 
     /** A backup file on a new device: the data stays on this device with everything that was in the file ([raw] is checked already, BackupFile.readRaw). */
-    fun startFromBackup(raw: JsonObject) { if (user == null) { startOnPhone(); (_auth.value as? Auth.SignedIn)?.store?.replaceRaw(raw) } }
+    fun startFromBackup(raw: JsonObject) { if (user == null) { startOnPhone(); (_auth.value as? Auth.SignedIn)?.store?.replaceRaw(MoneyOnly.read(raw).first) } }
 
     /**
      * Connects the Google account [token] belongs to: signs in on a new phone, adds Google Drive to data that was only on this phone, or renews
@@ -231,7 +233,7 @@ class Session(
     /** The drive whose older files were made readable for every device; once per start is enough. */
     private var opened: Drive? = null
     private suspend fun openLabels(d: Drive) {
-        if (opened === d || Together.test) return // the test version has no files of old versions, and must not touch any it finds ([DriveCopy])
+        if (opened === d || Together.test || Edition.money) return // the test version has no files of old versions, and must not touch any it finds ([DriveCopy])
         try { d.openLabels(); opened = d } catch (_: ApiError) { /* offline, or not ours to read: the next sync tries again */ }
     }
 

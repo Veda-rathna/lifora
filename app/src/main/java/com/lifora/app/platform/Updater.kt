@@ -1,5 +1,6 @@
 package com.lifora.app.platform
 
+import com.lifora.app.domain.APP
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -44,8 +45,8 @@ object Updater {
 
     fun canInstall(ctx: Context, v: NewVersion): Boolean = v.file != null && ctx.packageManager.canRequestPackageInstalls()
 
-    fun ask(v: NewVersion): UpdateAsk = if (v.file == null) UpdateAsk("Lifora ${v.version} is ready", "This version has to be downloaded from its page.", "Open the page")
-    else UpdateAsk("Allow Lifora to update itself", "Android asks for this once. Turn on \"Allow from this source\" on the page that opens, then come back: Lifora ${v.version} is installed by itself. Your data and settings stay.", "Continue")
+    fun ask(v: NewVersion): UpdateAsk = if (v.file == null) UpdateAsk("$APP ${v.version} is ready", "This version has to be downloaded from its page.", "Open the page")
+    else UpdateAsk("Allow $APP to update itself", "Android asks for this once. Turn on \"Allow from this source\" on the page that opens, then come back: $APP ${v.version} is installed by itself. Your data and settings stay.", "Continue")
 
     fun goOn(ctx: Context, v: NewVersion) {
         AppLock.errand()

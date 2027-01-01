@@ -1,5 +1,6 @@
 package com.lifora.app.domain
 
+import com.lifora.app.platform.MONEY_APP
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.model.MoneyPerson
 import com.lifora.app.model.PersonEntryKind
@@ -62,8 +63,8 @@ data class SocialLink(
  * Until somebody connects, Lifora only shows where it can be done. "Lifora Test" ([test]) connects with the test version of Social Link only.
  */
 object Together {
-    /** Whether this Lifora can be connected with Social Link at all. False only in tests, which see what Lifora is without it. */
-    var on: Boolean = true
+    /** Whether this Lifora can be connected with Social Link at all. False in the app Money, and in tests that see what Lifora is without it. */
+    var on: Boolean = !MONEY_APP
     /** "Lifora Test": its files carry a mark, so that a test and a real connection never mix. */
     var test: Boolean = LAB
 

@@ -4,6 +4,8 @@ The Android app, and since 3.4.0 the computer app beside it ("Phone and computer
 data is on the phone and, when the person connects it, in their own Google Drive ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)). The web app is a
 separate product; the app began as a port of it, which is why names and rules below still point to its files.
 
+The app Money is built from the same code with a switch, `Edition.money`: [MONEY_APP.md](MONEY_APP.md). Text a person sees says `$APP`, not "Lifora".
+
 ## Layers
 
 | Package | What lives there |

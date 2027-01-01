@@ -1,5 +1,6 @@
 package com.lifora.app.ui.add
 
+import com.lifora.app.domain.Edition
 import androidx.compose.runtime.Composable
 import com.lifora.app.model.IncomeSource
 import com.lifora.app.model.ManualExpense
@@ -19,7 +20,7 @@ fun AddHost() {
     when (app.add) {
         null -> {}
         AddKind.MENU -> AddMenu(
-            onPick = { app.add = it },
+            onPick = { app.add = it }, money = Edition.money,
             // the typed sentence opens the Quick add sheet (preview card, Save)
             onQuick = { text -> app.add = null; app.modal = ShellModal.Quick(text) },
             onClose = close,

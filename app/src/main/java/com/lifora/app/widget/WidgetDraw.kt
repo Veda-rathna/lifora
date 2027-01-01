@@ -1,5 +1,6 @@
 package com.lifora.app.widget
 
+import com.lifora.app.domain.APP
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -45,7 +46,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         PendingIntent.getActivity(ctx, 0, if (link.startsWith("action=")) WidgetAddActivity.open(ctx, link) else WidgetClickActivity.open(ctx, link), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun message() = rv(R.layout.w_message).apply {
-        setTextViewText(R.id.w_title, "Open Lifora to start")
+        setTextViewText(R.id.w_title, "Open $APP to start")
         setViewVisibility(R.id.w_logo, if (box.h < 90) View.GONE else View.VISIBLE)
         setOnClickPendingIntent(android.R.id.background, opens("tab=home"))
     }

@@ -1,5 +1,7 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
 import kotlinx.serialization.json.JsonArray
@@ -71,7 +73,7 @@ class Drive(
                 fun labels(k: String) = (f[k] as? JsonObject).orEmpty().mapValues { (it.value as? JsonPrimitive)?.contentOrNull.orEmpty() }
                 val open = labels("properties")
                 val props = labels("appProperties") + open
-                if (KIND !in props) throw ApiError(ApiError.OLD_COPY, "Your data was saved by an older Lifora. Update Lifora on your phone and open it once while it is online, then try again here.")
+                if (KIND !in props) throw ApiError(ApiError.OLD_COPY, "Your data was saved by an older $APP. Update $APP on your phone and open it once while it is online, then try again here.")
                 out += DriveFile(f.text("id"), f.text("createdTime"), props, forAll = KIND in open)
             }
             page = o.text("nextPageToken").ifEmpty { null }
@@ -115,9 +117,10 @@ class Drive(
     companion object {
         /** The label that says what a file is: [STATE] (all the data) or [FILE] (an attachment). */
         const val KIND = "t"
-        const val STATE = "state"
-        const val FILE = "file"
-        const val STATE_NAME = "lifora.json.gz"
+        // The app Money has labels of its own. With Lifora's Google project both apps would share one hidden folder, and neither may ever read, merge or delete what the other saved.
+        val STATE get() = if (Edition.money) "money-state" else "state"
+        val FILE get() = if (Edition.money) "money-file" else "file"
+        val STATE_NAME get() = if (Edition.money) "money.json.gz" else "lifora.json.gz"
 
         private fun JsonObject.text(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
         private fun String.toMediaTypeSafe() = runCatching { toMediaType() }.getOrElse { "application/octet-stream".toMediaType() }
@@ -129,10 +132,10 @@ class Drive(
             return when {
                 code == 401 || reason == "insufficientPermissions" || reason == "authError" -> ApiError.signIn()
                 reason == "storageQuotaExceeded" -> ApiError(ApiError.FULL, "Your Google Drive is full. Free up some space there; your changes are safe on this $DEVICE.")
-                code == 429 || reason == "rateLimitExceeded" || reason == "userRateLimitExceeded" -> ApiError(429, "Google Drive is busy. Lifora will try again.")
+                code == 429 || reason == "rateLimitExceeded" || reason == "userRateLimitExceeded" -> ApiError(429, "Google Drive is busy. $APP will try again.")
                 reason == "accessNotConfigured" || body.contains("SERVICE_DISABLED") -> ApiError(403, "The Google Drive API is not switched on for this app yet.")
                 code == 404 -> ApiError(404, "The file is no longer in Google Drive.")
-                else -> ApiError(code, "Google Drive did not answer as expected ($code). Lifora will try again.")
+                else -> ApiError(code, "Google Drive did not answer as expected ($code). $APP will try again.")
             }
         }
     }

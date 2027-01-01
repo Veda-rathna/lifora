@@ -8,7 +8,7 @@ import com.lifora.app.model.State
  * Home, Calendar, Tasks and Progress are always there, and Expenses and Bills as long as [MONEY] is used. [inMoney]: a page of Money, there only while Money is.
  * [first] says whether it is ticked when a new installation asks.
  */
-enum class Use(val id: String, val label: String, val about: String, val inMoney: Boolean, val first: Boolean) {
+enum class Use(val id: String, private val called: String, val about: String, val inMoney: Boolean, val first: Boolean) {
     HABITS("habits", "Habits", "Gym, reading, water, walks", false, true),
     GOALS("life-goals", "Goals", "Ooty trip, an exam, weight", false, true),
     FOCUS("focus", "Focus", "A timer for work and study", false, false),
@@ -20,12 +20,20 @@ enum class Use(val id: String, val label: String, val about: String, val inMoney
     ACCOUNTS("accounts", "Accounts", "Bank, cash, cards and net worth", true, true),
     SAVINGS("goals", "Savings", "Put money aside for something", true, false),
     OWED("owed", "Owed and shared", "Money lent, trips with friends", true, false),
-    TRADING("trading", "Trading", "Shares you buy and sell", true, false),
+    TRADING("trading", "Trading", "Shares you buy and sell", true, false);
+
+    /** The app Money has no goals besides those one saves for, so that page is simply called Goals there. */
+    val label get() = if (this == SAVINGS && Edition.money) "Goals" else called
+
+    companion object {
+        /** What can be chosen in this app. In Money, Money itself is not a choice. */
+        val offered get() = if (Edition.money) entries.filter { it.inMoney } else entries
+    }
 }
 
 /** Which pages the person uses (`settings.unused`; null = never asked, everything is shown). */
 object Uses {
-    fun used(s: Settings, u: Use): Boolean = u.id !in s.unused.orEmpty() && (!u.inMoney || Use.MONEY.id !in s.unused.orEmpty())
+    fun used(s: Settings, u: Use): Boolean = Edition.money && u == Use.MONEY || u.id !in s.unused.orEmpty() && (!u.inMoney || Edition.money || Use.MONEY.id !in s.unused.orEmpty())
     fun unused(s: Settings, inMoney: Boolean): List<Use> = Use.entries.filter { it.inMoney == inMoney && !used(s, it) }
     /** The page of Money called [view]. */
     fun money(view: String): Use? = Use.entries.find { it.inMoney && it.id == view }

@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.APP
 import com.lifora.app.ui.components.DaysBeforeField
 import com.lifora.app.platform.DEVICE
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +42,7 @@ fun NotifySettings() {
 
     SCard {
         SwitchRow("Alerts on this device", access.state == AlertState.ON, { on -> if (on) access.turnOn() else access.turnOff() },
-            desc = if (access.state == AlertState.DENIED) "Blocked on this $DEVICE" else "Off: reminders are only inside Lifora")
+            desc = if (access.state == AlertState.DENIED) "Blocked on this $DEVICE" else "Off: reminders are only inside $APP")
         when (access.state) {
             AlertState.ON -> ActionRow("Send test", access::sendTest, desc = "Shows one alert now, to see that it works")
             AlertState.DENIED -> ActionRow("How to allow", access::turnOn)
@@ -55,9 +57,9 @@ fun NotifySettings() {
 
     SHead("How early")
     SCard {
-        SRow("Tasks", desc = "Days before a task is due", controlWidth = CONTROL_W) { DaysBeforeField(s.taskReminders, { v -> set { it.copy(taskReminders = v) } }, description = "Remind me before tasks") }
+        if (!Edition.money) SRow("Tasks", desc = "Days before a task is due", controlWidth = CONTROL_W) { DaysBeforeField(s.taskReminders, { v -> set { it.copy(taskReminders = v) } }, description = "Remind me before tasks") }
         SRow("Bills", desc = "Days before a bill is due", controlWidth = CONTROL_W) { DaysBeforeField(s.subReminders, { v -> set { it.copy(subReminders = v) } }, description = "Remind me before bills") }
-        SRow("Alert before timed tasks", desc = "Minutes before they start", controlWidth = CONTROL_W) {
+        if (!Edition.money) SRow("Alert before timed tasks", desc = "Minutes before they start", controlWidth = CONTROL_W) {
             SStepper(s.leadMin ?: Reminders.LEAD_MIN, { v -> set { it.copy(leadMin = v) } }, min = 0, max = 240, step = 5, unit = "min")
         }
     }
@@ -86,12 +88,12 @@ internal fun RemindOfSection() {
     val quiet = st.settings.quiet.orEmpty()
     val turn by app.session.rings.changes.collectAsState()
     val google = remember(turn, st.googleCalendars) { app.session.rings.here && CalendarSync.active(st)?.remind == true }
-    val all = Reminders.About.entries
+    val all = Reminders.About.shown
     val on = all.count { it.name !in quiet }
-    SFold("What Lifora reminds you of", if (on == all.size) "All on" else if (on == 0) "All off" else "$on of ${all.size} on") {
+    SFold("What $APP reminds you of", if (on == all.size) "All on" else if (on == 0) "All off" else "$on of ${all.size} on") {
         for (a in all) SwitchRow(a.label, a.name !in quiet, { on -> app.update { s -> s.copy(settings = s.settings.copy(quiet = (quiet - a.name + if (on) emptyList() else listOf(a.name)).ifEmpty { null })) } },
             desc = if (a == Reminders.About.TIMED && google) "Google Calendar reminds you of those it has" else a.desc)
-        SBlock { Text("What you switch off still appears on the Notifications page in Lifora.", style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
+        SBlock { Text("What you switch off still appears on the Notifications page in $APP.", style = MaterialTheme.typography.bodySmall, color = Lc.muted) }
     }
 }
 
@@ -109,7 +111,7 @@ internal fun QuietHoursSection() {
         if (from.isNotEmpty()) {
             SRow("Quiet from", controlWidth = CONTROL_W) { TimeField(from, { v -> if (v != null) set { it.copy(quietFrom = v) } }) }
             SRow("Quiet until", controlWidth = CONTROL_W) { TimeField(to, { v -> if (v != null) set { it.copy(quietTo = v) } }) }
-            SwitchRow("Except tasks with a time", s.quietTimed != true, { on -> set { it.copy(quietTimed = if (on) null else true) } }, desc = "Tasks and habits with a time still remind you, such as a 6 AM walk")
+            if (!Edition.money) SwitchRow("Except tasks with a time", s.quietTimed != true, { on -> set { it.copy(quietTimed = if (on) null else true) } }, desc = "Tasks and habits with a time still remind you, such as a 6 AM walk")
         }
     }
     if (from.isNotEmpty()) SNote(if (Reminders.quietHours(s) == null) "The quiet hours start and end at the same time, so no hour is quiet." else "A summary you set to a time in the quiet hours still comes then.")

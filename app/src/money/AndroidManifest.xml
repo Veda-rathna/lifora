@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app Money: without the widgets and the Quick Settings buttons of what it does not have, and without what only they or the updates of Lifora need. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
+    <application>
+        <service android:name="com.lifora.app.tile.TaskTile" tools:node="remove" />
+        <service android:name="com.lifora.app.tile.FocusTile" tools:node="remove" />
+        <service android:name="com.lifora.app.tile.TodayTile" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.TodayWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.QuickWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.DayWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.FocusWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.HabitsWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.AgendaWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.MonthWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.OverviewWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.DaysWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.PlannerWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.BoardWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.HeatWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.GoalsWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.RenewalsWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.FocusBarWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.ShortcutsWidget" tools:node="remove" />
+    </application>
+</manifest>

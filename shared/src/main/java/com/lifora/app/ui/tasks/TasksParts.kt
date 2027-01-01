@@ -117,7 +117,7 @@ internal fun tipIcon(name: String): ImageVector = when (name) {
 /** The empty place for [key] (a key of [Tips.TIPS]); the button shows only when the tip has a label. */
 @Composable
 internal fun TipEmpty(key: String, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    val tip = Tips.TIPS.getValue(key)
+    val tip = Tips.of(key)
     EmptyState(tip.title, tip.text, tip.example, tip.actionLabel, if (tip.actionLabel != null) onAction else null, tipIcon(tip.icon), modifier)
 }
 

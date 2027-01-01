@@ -114,7 +114,7 @@ fun AccountsView(openId: String?, setOpenId: (String?) -> Unit) {
         val others = otherWorth(nw)
         if (nw.rows.isNotEmpty()) NetWorthCard(nw)
         if (live.isEmpty()) {
-            val tip = Tips.TIPS.getValue("money-accounts")
+            val tip = Tips.of("money-accounts")
             EmptyState(tip.title, tip.text, tip.example, "Add wallet cash", { adding = "cash" }, Icons.Outlined.AccountBalanceWallet)
             SecondaryButton("Add a bank account", { adding = "bank" }, Modifier.wideButton(), icon = Icons.Outlined.AccountBalance)
             if (others.isNotEmpty()) CardGroups("account-groups", others)

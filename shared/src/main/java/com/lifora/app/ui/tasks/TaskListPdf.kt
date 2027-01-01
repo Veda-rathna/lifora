@@ -1,5 +1,6 @@
 package com.lifora.app.ui.tasks
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.PaintStyle
 import com.lifora.app.platform.page
 import com.lifora.app.platform.Typeface
@@ -39,7 +40,7 @@ internal fun buildTaskListPdf(st: State, ref: String = Dates.today()): ByteArray
     var pageNo = 1
     var y = m + 10
     val pages = mutableListOf<Int>()
-    fun footer() { page.canvas.drawText("Lifora \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey); page.canvas.drawText("Page $pageNo", w - m - 36f, 820f, grey) }
+    fun footer() { page.canvas.drawText("$APP \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey); page.canvas.drawText("Page $pageNo", w - m - 36f, 820f, grey) }
     fun newPage() { footer(); doc.finishPage(page); pageNo++; page = doc.page(w, h, pageNo); y = m + 10 }
     fun fit(s: String, p: Paint, width: Float): String { var t = s; while (t.length > 1 && p.measureText(t) > width) t = t.dropLast(2); return if (t.length < s.length) t.trimEnd() + "\u2026" else t }
     bold.textSize = 20f; page.canvas.drawText("Task list", m, y + 10, bold); bold.textSize = 11f; y += 28

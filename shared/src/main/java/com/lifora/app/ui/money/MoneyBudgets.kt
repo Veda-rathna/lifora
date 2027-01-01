@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.APP
 import com.lifora.app.ui.components.tight
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.add.MoreDetails
@@ -63,7 +64,7 @@ internal fun LazyListScope.budgetsItems(state: State, onEdit: (Budget) -> Unit, 
 private fun SuggestHost(state: State, onNew: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     if (state.budgets.isEmpty()) {
-        val tip = Tips.TIPS.getValue("money-budgets")
+        val tip = Tips.of("money-budgets")
         // Lifora can only suggest after a full month of spending; until then the button makes a budget by hand
         val known = remember(state.manualExpenses, state.tasks, state.subscriptions) { Finance.suggestBudgets(state).rows.isNotEmpty() }
         EmptyState(tip.title, tip.text, tip.example, if (known) "Set up from my spending" else tip.actionLabel, if (known) ({ open = true }) else onNew, tipIcon(tip.icon))
@@ -174,7 +175,7 @@ private fun SuggestBudgets(onClose: () -> Unit) {
             app.toast("${picked.size} budget${if (picked.size > 1) "s" else ""} created"); onClose()
         },
     ) {
-        if (sug.fullMonths < 1) Note("Add expenses for a month first, then Lifora can suggest budgets.")
+        if (sug.fullMonths < 1) Note("Add expenses for a month first, then $APP can suggest budgets.")
         else if (sug.rows.isEmpty()) Note("No category has enough spending to suggest a budget yet.")
         else {
             Note("Based on your average over the last ${sug.fullMonths} full ${if (sug.fullMonths == 1) "month" else "months"}. Change any amount before you create them.")
