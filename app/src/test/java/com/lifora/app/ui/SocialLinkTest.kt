@@ -111,7 +111,10 @@ class SocialLinkTest {
         assertTrue(shown("Meena Lakshmi's birthday")); assertTrue(shown("Arun Kumar's birthday")); picture("3-home")
         rule.onNode(hasContentDescription("Mark Call about the trip done")).performScrollTo().performClick()
         wait("the tick") { a.store.state.value.togetherAsks.any { it.of == "e_call" } }
+        // the answer takes seconds of real time, and on a fast machine the test's clock would run past the end of "Undo" in them
+        rule.mainClock.autoAdvance = false
         wait("its answer") { a.store.state.value.togetherAsks.isEmpty() }
+        rule.mainClock.autoAdvance = true
         press("Undo"); wait("the opposite") { a.store.state.value.togetherAsks.any { it.what == "untick" } || shown("Call about the trip") }
         press("Arun Kumar's birthday"); assertTrue(shown("turns")); picture("4-birthday")
         press("Add a task")
