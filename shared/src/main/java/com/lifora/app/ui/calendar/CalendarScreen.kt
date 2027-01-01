@@ -54,6 +54,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
@@ -85,6 +86,7 @@ import androidx.compose.ui.unit.sp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.CalendarRules.CalEvent
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.DayTypes
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Habits
 import com.lifora.app.model.Task
@@ -101,6 +103,7 @@ import com.lifora.app.ui.components.PageHeader
 import com.lifora.app.ui.components.ToggleRow
 import com.lifora.app.ui.components.pageLight
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.OnFocus
 import com.lifora.app.ui.shell.checkHabit
 import com.lifora.app.ui.shell.finishTask
@@ -206,6 +209,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             if (view == CalendarRules.CalView.YEAR) r.days to emptyMap()
             else r.days to CalendarRules.buildEvents(state, r.from, r.to, ref, showDone).filter(visible).groupBy { it.date }
                 .let { if (view == CalendarRules.CalView.WEEK || view == CalendarRules.CalView.MONTH) CalLayout.collapseHabits(it) else CalLayout.dropTwinHabits(it) }
+                // the kind of day stands first
+                .let { m -> DayTypes.events(state, r.from, r.to).filter(visible).fold(m) { all, e -> all + (e.date to listOf(e) + all[e.date].orEmpty()) } }
         }
         return CalPage(key, at, rel, days, byDay)
     }
@@ -223,7 +228,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     fun openNew(t: Task) { form = FormTarget(prefill = t) }
     fun reminders() = state.settings.taskReminders
     fun pickDay(d: String) { cursor = d; selDay = d; setView(CalendarRules.CalView.DAY) }
-    fun openEv(e: CalEvent) { if (CalLayout.isHabitGroup(e)) pickDay(e.date) else detail = e }
+    fun openEv(e: CalEvent) { if (CalLayout.isHabitGroup(e)) pickDay(e.date) else if (e.kind == "day") app.modal = ShellModal.DayTypes(e.refId) else detail = e }
+    fun dayTypes() { app.modal = ShellModal.DayTypes(if (view == CalendarRules.CalView.DAY) cursor else selDay) }
     fun goToday() {
         seek++
         if (pageKey(view, cursor) == pageKey(view, ref) || view == CalendarRules.CalView.AGENDA && ref in pages[0].days) { slide.stop(); selDay = ref; return }
@@ -288,6 +294,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                             MoreMenu("More calendar options", listOf(
                                 MoreItem("Today", Icons.Outlined.Today, ::goToday, hidden = !foldToday || !offerToday),
                                 MoreItem("Search events", Icons.Outlined.Search, { searchOpen = true }),
+                                MoreItem("Day types", Icons.Outlined.EventNote, ::dayTypes),
                                 MoreItem("Show or hide", Icons.Outlined.FilterList, { drawer = true }),
                                 MoreItem(if (full) "Show my day only" else "Show all 24 hours", Icons.Outlined.Schedule, { setFull(!full) }, hidden = view != CalendarRules.CalView.DAY && view != CalendarRules.CalView.THREE_DAY),
                             ), glass = true)
@@ -301,6 +308,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         else GlassIconButton(Icons.Outlined.Search, "Search events", { searchOpen = true })
                         }
                     }
+                    if (!phone) GlassIconButton(Icons.Outlined.EventNote, "Day types", ::dayTypes)
                     if (!phone) Box {
                         val badge = hidden.size + (if (showDone) 1 else 0) + (if (foldSearch && searching) 1 else 0)
                         Box {

@@ -22,7 +22,7 @@ There is no server of ours in it. What an assistant reads goes to the company th
 - While Lifora is locked every call gets "Lifora is locked" and nothing more.
 - A call is done whole or not at all: every value is checked first (`AssistError`).
 - More than 10 changes in a minute, of all assistants together, wait for the person. Yes counts for ten minutes, no for one.
-- Every look and change is in `assistants.json` in the data folder, for 30 days. A change keeps what was before and after; Undo puts back each field that is still as the assistant left it, and keeps the rest.
+- Every look and change is in `assistants.json` in the data folder, for 30 days. A change keeps what was before and after; Undo puts back each field that is still as the assistant left it, and keeps the rest. What a tool took out of a list comes back too (`Part.after` is null): `set_day_types` takes a day's own untouched tasks away.
 - Signing out removes the connections and the list; "Erase all data" clears the list.
 
 ## Deleting
@@ -40,6 +40,8 @@ There is no server of ours in it. What an assistant reads goes to the company th
 - The other device was first: its change wins and the thing is there again with its links, as with every delete in Lifora, and leaves the bin (`Bin.settle`).
 - "Delete for good" on one device wins over what the other one left in the bin.
 - An older Lifora keeps the bin in the data but does not show it. What was changed there offline and comes after the delete is lost, as it is with a normal delete.
+
+**Day types.** While a repeating task is in the bin, a date can get or lose a type that leaves it out. `BinLink` keeps which dates had left it out, and `DayTypes.back` puts that right when it returns. A day's own task that is in the bin is not made anew.
 
 What changes every task for a reason of its own (another main currency) has to change those in the bin too: `Bin.along`.
 

@@ -63,6 +63,8 @@ sealed interface ShellModal {
     /** Speak to add; [money] on the money pages, where every sentence is about money. */
     data class Voice(val money: Boolean = false) : ShellModal
     data class AutoPlan(val taskIds: List<String>? = null, val days: Int? = null) : ShellModal
+    /** Kinds of days; [date] is the one to set first, today when null. */
+    data class DayTypes(val date: String? = null) : ShellModal
 }
 
 /**

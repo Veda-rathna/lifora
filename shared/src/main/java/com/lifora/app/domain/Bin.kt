@@ -18,6 +18,8 @@ object Bin {
     const val GOAL = "goal"
     const val PLAN = "plan"
     const val BLOCKER = "blocker"
+    /** From a date whose day type leaves a repeating task out, to that task. */
+    const val DAY = "day"
 
     /** One row: a thing that can be put back. The tasks of a deleted plan come back with it and have no row. */
     class Row(val id: String, val name: String, val about: String)
@@ -42,6 +44,7 @@ object Bin {
         }
         val habits = st.habits.filter { it.id !in ids }.map { if (link(it.id, GOAL, it.goalId)) it.copy(goalId = null) else it }
         val bucket = st.bucket.map { if (link(it.id, GOAL, it.goalId)) it.copy(goalId = null) else it }
+        for (m in st.days) for (id in m.left?.keys.orEmpty()) link(m.id, DAY, id)
         return st.copy(
             tasks = tasks, habits = habits, bucket = bucket, goals = st.goals.filter { it.id !in ids }, plans = st.plans.filter { it.id !in ids },
             // an older copy of the same thing is out of date now
@@ -81,7 +84,7 @@ object Bin {
             tasks = next.tasks.map { clean(it) }, habits = next.habits.map { if (it.id in back) it.copy(goalId = it.goalId.among(known), areaId = it.areaId.among(areas)) else it },
             goals = next.goals.map { if (it.id in back) it.copy(areaId = it.areaId.among(areas)) else it }, plans = next.plans.map { if (it.id in back) it.copy(areaId = it.areaId.among(areas)) else it },
         )
-        return tie(open(whole, back), b.links.filter { it.to in back })
+        return tie(open(whole, back), b.links.filter { it.to in back }).days(back, b.links)
     }
 
     /** The things in [ids] no longer wait for what, by now, waits for them. */
@@ -110,8 +113,10 @@ object Bin {
     fun settle(st: State): State {
         val here = living(st)
         if (st.bin.none { b -> ids(b).let { l -> l.isEmpty() || l.any { it in here } } }) return st
-        return tie(st.copy(bin = without(st.bin, here)), st.bin.flatMap { it.links }.filter { it.to in here })
+        val links = st.bin.flatMap { it.links }.filter { it.to in here }
+        return tie(st.copy(bin = without(st.bin, here)), links).days(st.bin.flatMap { ids(it) }.filterTo(HashSet()) { it in here }, links)
     }
+    private fun State.days(back: Set<String>, links: List<BinLink>) = DayTypes.back(this, back, links.filter { it.field == DAY }.map { it.from to it.to })
 
     /** Deletes [entries] for good. What was put back before no longer names what is gone now. */
     fun empty(st: State, entries: Set<String>): State {

@@ -53,7 +53,7 @@ import com.lifora.app.ui.theme.Space
 
 /** A name, its words and a bar under them. */
 @Composable
-private fun Measure(name: String, value: String, part: Double, color: Color) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+internal fun Measure(name: String, value: String, part: Double, color: Color) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1)
@@ -125,7 +125,7 @@ private fun OpenGoalCard(goal: Goal, state: State, on: Boolean, onOpen: () -> Un
         }
         goal.note?.trim()?.takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = Space.md), style = MaterialTheme.typography.bodyMedium, color = Lc.muted, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         val habits = state.habits.filter { it.goalId == goal.id && it.archived != true }
-        if (p.money == null && p.steps == null && habits.isEmpty()) Cap("Nothing linked yet", Modifier.padding(top = Space.md))
+        if (p.money == null && p.steps == null && habits.isEmpty() && p.numbers == null) Cap("Nothing linked yet", Modifier.padding(top = Space.md))
         else Column(Modifier.padding(top = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             p.money?.let { m ->
                 Measure("Money", "${fmtMoney(m.saved, cur)} of ${fmtMoney(m.target, cur)}", m.pct, col)
@@ -134,6 +134,8 @@ private fun OpenGoalCard(goal: Goal, state: State, on: Boolean, onOpen: () -> Un
             }
             p.steps?.let { Measure("Steps", "${it.done} of ${it.total} done", it.pct, col) }
             for (h in habits) { val r = rate(h, ref); if (r.planned > 0) Measure(h.name, "${r.done} of ${r.planned} days", r.done.toDouble() / r.planned, col) }
+            GoalNumberRows(goal, col)
+            GoalScoreRow(goal, state, col)
         }
         val next = p.steps?.next
         if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.md).semantics { contentDescription = "Next steps" }) {

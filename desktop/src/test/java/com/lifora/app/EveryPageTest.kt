@@ -58,7 +58,7 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     // the bar at the side, the forms of the Add menu and the shell's own boxes
     add("bar" to { it.go(Tab.HOME) })
     for (k in AddKind.entries) add("add-" + k.name.lowercase() to { it.add = k })
-    add("box-search" to { it.modal = ShellModal.Search }); add("box-today" to { it.modal = ShellModal.Today }); add("box-autoplan" to { it.modal = ShellModal.AutoPlan() })
+    add("box-search" to { it.modal = ShellModal.Search }); add("box-today" to { it.modal = ShellModal.Today }); add("box-autoplan" to { it.modal = ShellModal.AutoPlan() }); add("box-daytypes" to { it.modal = ShellModal.DayTypes() })
     add("box-news" to { WhatsNew.open = ReleaseNotes.of().take(2) })
 }
 

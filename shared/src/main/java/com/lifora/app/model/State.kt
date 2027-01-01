@@ -122,6 +122,31 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val starter: Boolean? = null,
 )
 
+/** One task a day of a type brings along. */
+@Serializable data class DayTask(val id: String, val title: String, val time: String? = null, val durationMin: JInt? = null)
+
+/** A kind of day, such as "College day" (domain/DayTypes.kt). Times are 'HH:mm'. */
+@Serializable data class DayType(
+    val id: String,
+    val name: String,
+    val color: String = "#8fbcff",
+    /** the hours that are taken, so nothing is planned there */
+    val busyFrom: String? = null,
+    val busyTo: String? = null,
+    /** the hours to plan tasks in; null = the usual ones */
+    val planFrom: String? = null,
+    val planTo: String? = null,
+    /** no tasks are planned at all */
+    val noPlan: Boolean? = null,
+    val tasks: List<DayTask> = emptyList(),
+    /** ids of repeating tasks that do not come on such a day, each with a 1: number maps merge key by key */
+    val leaveOut: Map<String, JInt>? = null,
+    val createdAt: String = "",
+)
+
+/** The date [id] is a day of the type [type]. [made] are the tasks it brought, [left] the repeating ones it took out of that date. */
+@Serializable data class DayMark(val id: String, val type: String, val made: Map<String, JInt>? = null, val left: Map<String, JInt>? = null)
+
 @Serializable data class Task(
     val id: String,
     val title: String,
@@ -511,7 +536,9 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 /** Money moved between two of your own accounts: cash from the ATM, a card bill paid. Not spending, not income. [amount] is in the currency of [from]. */
 @Serializable data class Transfer(val id: String, val date: String, val amount: Double, val from: String, val to: String, val note: String? = null, val createdAt: String = "", val arrived: Arrived? = null)
 @Serializable data class NetWorthSnap(val id: String, val date: String, val total: Double, val assets: Double, val liabilities: Double, val parts: Map<String, Double> = emptyMap(), val manual: Boolean? = null)
-@Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "")
+@Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "", /** what is measured for it (domain/GoalNumbers.kt) */ val numbers: List<GoalNumber>? = null, /** how many weeks its weekly score looks back; null = the usual ones (domain/GoalWeeks.kt) */ val scoreWeeks: JInt? = null)
+/** A number that should get from [start] to [target], which may be lower. [log]: a date and how it was then. */
+@Serializable data class GoalNumber(val id: String, val name: String, val unit: String? = null, val start: Double = 0.0, val target: Double, val log: Map<String, Double> = emptyMap())
 
 /** Something the person wants to do one day (the bucket list, domain/Lists.kt). [goalId]: the goal it became. [year]: meant for that year, null = someday. [cost]: about how much, in the main currency. */
 @Serializable data class Wish(
@@ -590,6 +617,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val topLists: List<TopList> = emptyList(),
     val lifeAreas: List<LifeArea> = emptyList(),
     val templates: List<TaskTemplate> = emptyList(),
+    val dayTypes: List<DayType> = emptyList(),
+    val days: List<DayMark> = emptyList(),
     val googleCalendars: List<GoogleCalendar> = emptyList(),
     val rates: List<Rate> = emptyList(),
     /** what AI assistants deleted */

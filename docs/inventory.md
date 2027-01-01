@@ -564,6 +564,8 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
   Empty "No open tasks. Add one above."
 ### 4.7 Event detail (modal titled with the event title)
 - In the app, each date still to come of a repeating task has "Move this date" and "Skip this date" (`domain/OneDate.kt`). The task form lists the dates left out under "Not on these dates"; a tap brings one back.
+- "Day types" (`ui/sheets/DayTypesSheet.kt`; from Calendar, Settings > Planning and search): kinds of days such as "College day" with a colour, busy hours, own planning hours or none, own tasks and repeating tasks
+  that are left out. A tap gives the chosen date a type or makes it a usual day (Undo); the calendar shows the type first under "All day", and a tap on it opens the sheet at that date. Habits are not left out, and the types are not sent to Google Calendar.
 - Task/other: when line "<date> · <Wkd> · <start> – <end>" or " · All day"; "Repeats every [N] unit(s)[ on weekdays]"; category; detail; notes;
   status pill ("Done" or Pill); "Finish the <date> one first." (when an earlier occurrence is open);
   tips "Tip: drag a block to move it, or drag its bottom edge to change the length." (+ " Moving a repeating task moves the whole series."), "This is in the past and still open."
@@ -838,6 +840,8 @@ Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts
   Bars: "Money" "<saved> of <target>" + "<perMonth> a month to go"; "Steps" "d of n done"; "Habits" "N% kept, last 30 days"; none → "Nothing linked yet. Open it to link a savings goal, tasks or habits."
   "Next steps" list with tick buttons ("Mark <title> done" → `completeTask`) and due dates. Tap header → GoalForm.
 - "Done N" toggle shows finished goals.
+- **Numbers** (`domain/GoalNumbers.kt`, `ui/track/GoalNumberSheets.kt`): a goal can have things that are measured, each with a unit, a start and a target (also a lower one). Added in GoalForm under "Numbers". On the card each has a bar; a tap opens its sheet: "How is it now?", day, a line of how it went, and what was written down (remove, Undo). One number for a day. Together they count as one part of the goal's percent.
+- **Weekly score** (`domain/GoalWeeks.kt`, `ui/track/GoalWeeksSheet.kt`): of what was planned for the goal in a week (days of its habits, dates of its tasks), how much was done in that week; the score is the average of the weeks. Worked out from past ticks, nothing new is saved but the number of weeks. Skipped on purpose does not count, and today counts once it is done. On the card when something was planned; a tap shows each week and the choice of 4 (usual), 8 or 12 weeks.
 - **GoalForm** ("New goal"/"Edit goal"): "Goal" placeholder "e.g. Japan 2027"; "Target date (optional)"; "Colour" ColorInput (default cycles 7 colours); "Area";
   "Savings goal" select "None" + unlinked savings goals + "Create a new savings goal" → "Amount to save" hint "A savings goal with this name, colour and date is created"; "Note" textarea.
   (edit) "Linked tasks" list with remove (unlinks goalId) / "No tasks linked." + "Link tasks" → Picker modal "Link tasks" (checkbox list of active tasks; "Nothing to pick."; Save sets/clears goalId);

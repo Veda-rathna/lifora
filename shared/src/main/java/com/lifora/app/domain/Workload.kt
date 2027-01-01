@@ -29,7 +29,7 @@ object Workload {
 
         for (b in blocks) {
             val d = byDate[b.date]
-            if (d != null) d.plannedMin += b.end - b.start
+            if (d != null && !b.taskId.startsWith(DayTypes.BUSY_BLOCK)) d.plannedMin += b.end - b.start
         }
         for (t in st.tasks) {
             if (t.status != TaskStatus.ACTIVE || !t.dueTime.isNullOrEmpty() || (t.amount != null && t.amount != 0.0) || t.source == "google" ||
@@ -43,7 +43,7 @@ object Workload {
         }
 
         for (d in perDay) {
-            if (s.workDays != null && !s.workDays.contains(ScheduleRules.weekday(d.date))) continue
+            val (ws, we) = DayTypes.hours(st, d.date, ws, we, s.workDays) ?: continue
             val from = if (d.date == ref && nowMin != null) maxOf(ws, nowMin) else ws
             if (from >= we) continue
             val busy = blocks.filter { it.date == d.date }.map { intArrayOf(maxOf(from, it.start), minOf(we, it.end)) }

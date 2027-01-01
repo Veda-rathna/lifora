@@ -51,7 +51,7 @@ enum class Assistant(val key: String, val label: String, val app: String, val ab
 
 /** One thing in the data that an assistant changed: what it was ([before], null when it was added) and what it became. [list] is its name in the data. */
 @Serializable
-data class Part(val list: String, val id: String, val before: JsonObject? = null, val after: JsonObject)
+data class Part(val list: String, val id: String, val before: JsonObject? = null, val after: JsonObject? = null)
 
 /**
  * One line of "What they did". [undone] says how taking it back ended. What was deleted is not in [parts] but in the bin, as the entry [bin]; [gone] counts it, [ids] says which, and
@@ -312,22 +312,29 @@ object Assistants {
     private fun items(o: JsonObject, list: String): List<JsonObject> = (o[list] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
     private val JsonObject.id: String? get() = (this["id"] as? JsonPrimitive)?.contentOrNull
 
-    /** Everything with an id that is new or different in [after]. */
-    internal fun changed(before: JsonObject, after: JsonObject): List<Part> = after.keys.filter { after[it] is JsonArray && after[it] != before[it] }.flatMap { list ->
-        val was = items(before, list).associateBy { it.id }
-        items(after, list).mapNotNull { x -> x.id?.takeIf { was[it] != x }?.let { Part(list, it, was[it], x) } }
+    /** Everything with an id that is new, different or gone in [after]. The bin has its own way back ([Bin.restore]). */
+    internal fun changed(before: JsonObject, after: JsonObject): List<Part> = (before.keys + after.keys).filter { it != "bin" && (before[it] is JsonArray || after[it] is JsonArray) && after[it] != before[it] }.flatMap { list ->
+        val was = items(before, list).associateBy { it.id }; val now = items(after, list).mapTo(HashSet()) { it.id }
+        items(after, list).mapNotNull { x -> x.id?.takeIf { was[it] != x }?.let { Part(list, it, was[it], x) } } + was.values.mapNotNull { x -> x.id?.takeIf { it !in now }?.let { Part(list, it, x) } }
     }
 
     /** [st] without what [parts] did. What the person changed since then stays as they made it; [Pair.second] counts those. */
     internal fun without(st: State, parts: List<Part>): Pair<State, Int> {
         var now = st.toJson(); var kept = 0
-        // a plan or goal goes after the tasks that name it
-        for (p in parts.sortedBy { it.list != "tasks" && it.list != "habits" }) {
+        val away = st.bin.flatMapTo(HashSet()) { Bin.ids(it) }
+        // a plan or goal goes after the tasks that name it, and those after the day they were made for
+        for (p in parts.sortedBy { when (it.list) { "days" -> 0; "tasks", "habits" -> 1; else -> 2 } }) {
             val all = items(now, p.list); val x = all.find { it.id == p.id }
+            if (p.after == null) {
+                // it was taken away; one that is there again is newer
+                if (x != null || p.before == null || p.id in away) kept++ else now = JsonObject(now + (p.list to JsonArray(all + p.before)))
+                continue
+            }
             if (x == null) { if (p.before != null) kept++; continue }
             val next = if (p.before == null) {
                 val rest = JsonObject(now + (p.list to JsonArray(all.filter { it.id != p.id })))
-                if (x != p.after || "\"${p.id}\"" in JsonObject(rest - "bin").toString()) { kept++; continue }
+                // the id of a day is its date, which stands in many places and names nothing
+                if (x != p.after || p.list != "days" && "\"${p.id}\"" in JsonObject(rest - "bin").toString()) { kept++; continue }
                 rest
             } else {
                 val fields = (p.before.keys + p.after.keys).filter { p.before[it] != p.after[it] }

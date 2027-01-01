@@ -6,7 +6,10 @@ import com.lifora.app.core.toJson
 import com.lifora.app.core.toState
 import com.lifora.app.data.DriveFiles
 import com.lifora.app.model.Attachment
+import com.lifora.app.model.DayTask
+import com.lifora.app.model.DayType
 import com.lifora.app.model.Goal
+import com.lifora.app.model.GoalNumber
 import com.lifora.app.model.Habit
 import com.lifora.app.model.Plan
 import com.lifora.app.model.Recurrence
@@ -79,6 +82,33 @@ class BinTest {
         val moved = st.copy(tasks = st.tasks + series + single!!)
         val left = moved.gone("r")
         assertTrue(left.tasks.any { it.id == single.id }); assertEquals(moved, Bin.restore(left, "e")); assertEquals(setOf("2026-12-14"), Bin.restore(left, "e").tasks.first { it.id == "r" }.skips!!.keys)
+    }
+
+    @Test fun `day types while something is deleted`() {
+        val ref = "2027-01-04"; val wed = "2027-01-06"; val fri = "2027-01-08"
+        val college = DayType("c", "College day", tasks = listOf(DayTask("bus", "Bus", "06:15")), leaveOut = mapOf("gym" to 1))
+        val plain = st.copy(tasks = st.tasks + Task("gym", "Gym", dueDate = ref, recurrence = Recurrence(1, "day"), createdAt = ref), dayTypes = listOf(college, DayType("f", "Free day")))
+        val s = DayTypes.set(plain, wed, "c", ref)
+        fun State.gym() = tasks.first { it.id == "gym" }.skips?.keys.orEmpty()
+        assertEquals("nothing changed meanwhile", s, Bin.restore(s.gone("gym"), "e"))
+        // the day became a usual one, and another one a college day
+        val other = DayTypes.set(DayTypes.set(s.gone("gym"), wed, null, ref), fri, "c", ref)
+        val back = Bin.restore(other, "e")
+        assertEquals(setOf(fri), back.gym()); assertEquals(setOf("gym"), back.days.single().left!!.keys)
+        assertEquals("and that can be taken back", emptySet<String>(), DayTypes.set(back, fri, null, ref).gym())
+        // the same when the change of another device brings it back
+        val noted = s.copy(tasks = s.tasks.map { if (it.id == "gym") it.copy(notes = "Mine") else it })
+        for (out in listOf(merge(s, other, noted))) { assertEquals("Mine", out.tasks.first { it.id == "gym" }.notes); assertEquals(setOf(fri), out.gym()) }
+        // a deleted task of the day, with the person's words in it, is not made anew over its copy
+        val bus = s.tasks.first { it.title == "Bus" }
+        val wrote = s.copy(tasks = s.tasks.map { if (it.id == bus.id) it.copy(notes = "Line 5") else it }).gone(bus.id)
+        val again = DayTypes.set(DayTypes.set(wrote, wed, null, ref), wed, "c", ref)
+        assertTrue(again.tasks.none { it.title == "Bus" }); assertEquals("Line 5", Bin.restore(again, "e").tasks.single { it.title == "Bus" }.notes)
+    }
+
+    @Test fun `a goal comes back with its numbers and weeks`() {
+        val s = st.copy(goals = listOf(st.goals.single().copy(numbers = listOf(GoalNumber("n", "Weight", "kg", 80.0, 70.0, mapOf("2026-12-01" to 78.5))), scoreWeeks = 8)))
+        assertEquals(s, Bin.restore(s.gone("g").toJson().toState(), "e"))
     }
 
     @Test fun `files stay as long as they can come back`() = assertEquals(setOf("f"), DriveFiles.ids(st.gone("d")))
