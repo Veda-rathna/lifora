@@ -28,11 +28,11 @@ Lifora is a life management app (tasks, calendar, money, habits, goals, focus ti
 
 | App | Newest official version | Internal number | Next one |
 | --- | --- | --- | --- |
-| Android | [3.21.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.21.0) | `versionCode` 43 | higher in both |
-| Computer | [1.19.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.19.0), the "latest" on GitHub | | higher |
-| iPhone | [1.16.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.16.0) | build 21 | higher in both |
+| Android | [3.22.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.22.0) | `versionCode` 44 | higher in both |
+| Computer | [1.20.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.20.0), the "latest" on GitHub | | higher |
+| iPhone | [1.17.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.17.0) | build 22 | higher in both |
 
-- Everything finished is in `main` and published. The last published app change is [PR 138](https://github.com/Veda-rathna/lifora/pull/138). [PR 136](https://github.com/Veda-rathna/lifora/pull/136) makes 3.22.0, computer 1.20.0 and iPhone 1.17.0 (Lifora together with Social Link); these numbers are taken.
+- Everything finished is in `main` and published. The last published app change is [PR 136](https://github.com/Veda-rathna/lifora/pull/136), Lifora together with Social Link ([docs/TOGETHER.md](docs/TOGETHER.md)). The two real apps have not been tried connected with each other yet.
 - The newest test version is `test-3.17.2`. It is older than the official ones, so nobody is offered it.
 - The README and the [website](https://veda-rathna.github.io/lifora/) point to the versions above.
 
