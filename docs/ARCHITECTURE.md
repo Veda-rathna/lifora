@@ -107,7 +107,7 @@ flowchart LR
   (`SystemUnlock.kt`) and Lifora's own PIN (`Pin.kt`). The lock covers the pages; it does not encrypt the files.
 
 ## AI assistants (computer)
-Claude, ChatGPT and Antigravity can use Lifora on the same computer once the person connects them (Settings > AI assistants). Off at first, nothing hidden, nothing while locked, no deleting, and every change can be undone. Rules and how to add an action: docs/ASSISTANTS.md.
+Claude, ChatGPT and Antigravity can use Lifora on the same computer once the person connects them (Settings > AI assistants). Off at first, nothing hidden, nothing while locked, and every change can be undone. What they delete (own switch, asks above three) goes into `State.bin`, which only the person empties: `domain/Bin.kt`. Rules and how to add an action: docs/ASSISTANTS.md.
 
 ## Home screen widgets
 

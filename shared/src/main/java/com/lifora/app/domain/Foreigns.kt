@@ -161,13 +161,15 @@ object Foreigns {
     /** There are amounts that a new main currency would have to deal with. */
     fun hasAmounts(st: State): Boolean = st.accounts.isNotEmpty() || Engine.expenses(st).isNotEmpty() || st.subscriptions.isNotEmpty() || st.incomes.isNotEmpty() || st.received.isNotEmpty() ||
         st.budgets.isNotEmpty() || st.savingsGoals.isNotEmpty() || st.people.isNotEmpty() || st.groups.any { it.expenses.isNotEmpty() } || st.trades.isNotEmpty() || st.netWorthSnaps.isNotEmpty() ||
-        st.tasks.any { (it.amount ?: 0.0) != 0.0 } || st.assets.any { it.purchasePrice != null || it.currentValue != null } || st.renewals.any { it.cost != null }
+        st.bin.any { b -> b.tasks.any { t -> (t.amount ?: 0.0) != 0.0 || t.history.any { (it.cost ?: 0.0) != 0.0 } } } || st.tasks.any { (it.amount ?: 0.0) != 0.0 } || st.assets.any { it.purchasePrice != null || it.currentValue != null } || st.renewals.any { it.cost != null }
 
     /**
      * Everything in the new main currency [to], with one [rate] for all of it: so what was twice as much stays twice as much. Each entry keeps what was really paid beside it, and an
      * account stays in the currency it is kept in. The rates of [State.rates] follow with [settle].
      */
-    fun convert(st: State, to: String, rate: Double): State {
+    fun convert(st: State, to: String, rate: Double): State = Bin.along(st) { all(it, to, rate) }
+
+    private fun all(st: State, to: String, rate: Double): State {
         val was = main(st)
         if (was == to) return st
         fun m(n: Double) = turn(n, rate, to)

@@ -162,6 +162,8 @@ Automatic tests pass on every system, but these were never confirmed on real dev
 
 ## Open points
 
+- **When deleting by AI assistants is released** (`docs/ASSISTANTS.md`, "Deleting"), three texts are no longer true: "It can never delete anything" in `README.md`, the picture of the page beside it, and "It cannot delete anything" in `privacy.html` on `gh-pages`. The privacy page has to change **before** the release, and say that deleted items stay in the data until the person deletes them for good.
+
 - **iLoader:** the owner says that it refreshes Lifora by itself. Its code (version 2.4.8) shows no refresh, so our pages still say to install again within 7 days. Ask what happened on day 8 before changing them.
 - **Google sign-in for everybody:** it is not known here whether the Google Cloud project is set to "In production". While it is in "Testing", only listed test users can sign in, and they must do it again every 7 days.
 - **No licence file:** the code is public, but nothing says how others may use it. That is for the owner to decide.

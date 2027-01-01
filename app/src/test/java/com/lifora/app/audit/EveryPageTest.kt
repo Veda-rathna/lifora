@@ -124,7 +124,8 @@ class EveryPageTest {
 
     private fun walk() {
         // one task and one habit are hidden, so their page has something to show
-        val store = Harness.store(Sample.sampleState().let { s -> s.copy(tasks = s.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = s.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) }, true)
+        val store = Harness.store(Sample.sampleState().let { s -> s.copy(tasks = s.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = s.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h },
+            bin = listOf(com.lifora.app.model.Binned("bin", "2026-12-17T10:00:00Z", "Claude", tasks = s.tasks.take(6).map { it.copy(id = "gone-${it.id}") }, habits = s.habits.take(1).map { it.copy(id = "gone-${it.id}") }))) }, true)
         val session = Harness.session()
         Harness.online()
         // the pages of a new installation, then the app

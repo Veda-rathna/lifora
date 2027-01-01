@@ -1,5 +1,6 @@
 package com.lifora.app.core
 
+import com.lifora.app.domain.Bin
 import com.lifora.app.model.State
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
@@ -22,7 +23,7 @@ object StateMerge {
      */
     fun copies(base: JsonObject, local: JsonObject, server: JsonObject): JsonObject {
         val b = if (base.isEmpty()) base else filled(base); val l = filled(local); val s = filled(server)
-        return if (b == null || l == null || s == null) merge(base, local, server) else merge(b, l, s)
+        return if (b == null || l == null || s == null) merge(base, local, server) else binned(b, l, s, merge(b, l, s))
     }
 
     /** Whether two copies say something different; a field that only one of them writes out with its usual value does not count. */
@@ -30,7 +31,7 @@ object StateMerge {
 
     /** [copy] with every field this version knows, or null when this version cannot read it. */
     private fun filled(copy: JsonObject): JsonObject? =
-        runCatching { JsonOverlay.overlay(copy, copy.toState().toJson(), State.serializer().descriptor) as JsonObject }.getOrNull()
+        runCatching { copy.toState().over(copy) }.getOrNull()
 
     fun merge(base: JsonObject, local: JsonObject, server: JsonObject): JsonObject {
         val out = LinkedHashMap<String, JsonElement>(server)
@@ -54,6 +55,47 @@ object StateMerge {
             }
         }
         return JsonObject(out)
+    }
+
+    /**
+     * The bin ([Bin]) after a merge, so that no change is lost between it and the lists. Of something in the bin that
+     * - was changed on the other device (a habit ticked offline), the copy in the bin gets the change;
+     * - is in its list again (put back, or changed elsewhere, which wins over the delete), the one in the list gets what only the copy had, and leaves the bin.
+     * What both devices deleted is in the bin once. An entry one device took out (all put back, or deleted for good) does not return because the other one changed it.
+     */
+    private fun binned(base: JsonObject, local: JsonObject, server: JsonObject, merged: JsonObject): JsonObject {
+        fun bin(o: JsonObject) = (o["bin"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+        if (listOf(base, local, server, merged).all { bin(it).isEmpty() }) return merged
+        fun byId(l: List<JsonElement>) = l.filterIsInstance<JsonObject>().associateBy { JsonOverlay.idOf(it) }
+        fun list(o: JsonObject, l: String) = (o[l] as? JsonArray).orEmpty()
+        val out = LinkedHashMap<String, JsonElement>(merged)
+        val entries = bin(merged); val there = byId(entries).keys
+        val all = entries + (bin(local) + bin(server)).filter { JsonOverlay.idOf(it) !in there }
+        var kept = entries
+        for (l in Bin.LISTS) {
+            val was = byId(list(base, l)); val wasBin = byId(bin(base).flatMap { list(it, l) }); val mine = byId(list(local, l))
+            val now = LinkedHashMap(byId(list(merged, l)))
+            // both put it back and then changed it: there is no common one in the lists, so the merge took one side
+            val both = (list(local, l) + list(server, l)).filter { JsonOverlay.idOf(it).let { id -> id !in was && id in wasBin } }
+            for (x in (all.flatMap { list(it, l) } + both).filterIsInstance<JsonObject>()) {
+                val id = JsonOverlay.idOf(x); val live = now[id] ?: continue
+                // the copy's own ancestor: an old copy of something that is in its list as well is nobody's change
+                val b = wasBin[id] ?: was[id] ?: continue
+                if (x != b) now[id] = mergeItem(b, live, x)
+            }
+            if (now.isNotEmpty()) out[l] = JsonArray(now.values.toList())
+            kept = kept.map { e -> if (l !in e) e else JsonObject(e + (l to JsonArray(list(e, l).map { x ->
+                val id = JsonOverlay.idOf(x)
+                if (id in now || x !is JsonObject) return@map x
+                // also what the copy of the other device has when both deleted it
+                val copies = all.filter { it["id"] != e["id"] }.flatMap { list(it, l) }.filterIsInstance<JsonObject>().filter { JsonOverlay.idOf(it) == id }.map { it to (wasBin[id] ?: was[id]) }
+                (listOfNotNull(mine[id]).map { it to (was[id] ?: wasBin[id]) } + copies).fold(x) { y, (m, b) -> if (b == null || m == b) y else mergeItem(b, m, y) }
+            }))) }
+        }
+        out["bin"] = JsonArray(kept)
+        val gone = bin(base).map { JsonOverlay.idOf(it) }.filter { id -> bin(local).none { JsonOverlay.idOf(it) == id } || bin(server).none { JsonOverlay.idOf(it) == id } }
+        val st = JsonObject(out).toState()
+        return Bin.settle(st).let { s -> s.copy(bin = Bin.once(s.bin.filter { it.id !in gone })) }.over(JsonObject(out))
     }
 
     private fun same(a: JsonElement?, b: JsonElement?): Boolean = a == b
@@ -106,7 +148,7 @@ object StateMerge {
 
     /** Undo: [live] without the step from [before] to [after]. What came after that step stays. */
     fun back(before: State, after: State, live: State): State =
-        if (live == after) before else merge(after.toJson(), before.toJson(), live.toJson()).toState()
+        if (live == after) before else Bin.settle(merge(after.toJson(), before.toJson(), live.toJson()).toState())
 
     private fun mergeList(base: JsonArray, local: JsonArray, server: JsonArray): JsonArray {
         val b = base.associateBy(::id)

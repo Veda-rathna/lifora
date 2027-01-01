@@ -80,7 +80,7 @@ class Bridge(private val dir: File, private val key: String, private val out: Ou
 
     private fun describe(t: AssistTool) = buildJsonObject {
         put("name", t.name); put("title", t.title); put("description", t.about); put("inputSchema", t.args)
-        put("annotations", buildJsonObject { put("title", t.title); put("readOnlyHint", !t.changes); if (t.changes) { put("destructiveHint", false); put("idempotentHint", false) }; put("openWorldHint", false) })
+        put("annotations", buildJsonObject { put("title", t.title); put("readOnlyHint", !t.changes); if (t.changes) { put("destructiveHint", t.need == Need.DELETE); put("idempotentHint", false) }; put("openWorldHint", false) })
     }
 
     private fun fail(id: JsonElement, code: Int, why: String, data: JsonObject? = null) =

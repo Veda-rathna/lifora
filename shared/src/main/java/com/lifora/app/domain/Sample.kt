@@ -427,6 +427,7 @@ object Sample {
             accounts = s.accounts.filter { it.id !in gone }, transfers = s.transfers.filter { it.id !in gone }, netWorthSnaps = s.netWorthSnaps.filter { it.id !in gone },
             goals = s.goals.filter { it.id !in gone }.map { it.copy(savingsGoalId = it.savingsGoalId.left()) }, templates = s.templates.filter { it.id !in gone },
             notifications = s.notifications.filter { it.ref.id !in gone },
+            bin = Bin.without(s.bin, gone),
             settings = s.settings.copy(sampleIds = null),
         )
     }

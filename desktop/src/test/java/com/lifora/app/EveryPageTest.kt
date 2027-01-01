@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import com.lifora.app.domain.Dates
+import com.lifora.app.model.Binned
 import com.lifora.app.ui.money.MONEY_INSIDE
 import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.settings.SPage
@@ -91,7 +92,8 @@ class EveryPageTest {
         Shot(w, h).use { s ->
             s.onUi { before(s.app) }
             // one task and one habit are hidden, so their page has something to show
-            s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = st.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h }) } }
+            s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.mapIndexed { i, t -> if (i == 1) t.copy(hidden = true) else t }, habits = st.habits.mapIndexed { i, h -> if (i == 1) h.copy(hidden = true) else h },
+                bin = listOf(Binned("bin", "2026-12-17T10:00:00Z", "Claude", tasks = st.tasks.take(6).map { it.copy(id = "gone-${it.id}") }, habits = st.habits.take(1).map { it.copy(id = "gone-${it.id}") }))) } }
             for ((name, go) in places) {
                 s.onUi { s.app.add = null; s.app.modal = null; WhatsNew.open = emptyList(); AppLock.open(); go(s.app) }; s.quick(16)
                 if (System.getenv("LIFORA_PAGE_PICTURES") != null) s.save("page-$size-$name")

@@ -10,7 +10,7 @@ import com.lifora.app.assist.Bridge
 import com.lifora.app.assist.ClaudeApp
 import com.lifora.app.assist.Door
 import com.lifora.app.assist.OtherApp
-import com.lifora.app.assist.canUndo
+import com.lifora.app.domain.Bin
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
 import com.lifora.app.model.State
@@ -41,7 +41,7 @@ import java.time.LocalDate
 /** AI assistants: what the tools do, what they never say, and the whole way from a message of an assistant to the data and back. */
 class AssistTest {
     private val sample = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
-    private val all = Allowed(true, true, true)
+    private val all = Allowed(true, true, true, true)
 
     private val home = Files.createTempDirectory("home").toFile()
     private val claude = object : OtherApp { val did = mutableListOf<String>(); override fun stop() { did += "stop" }; override fun start(): Boolean { did += "start"; return true } }
@@ -106,7 +106,7 @@ class AssistTest {
         val st = sample.copy(renewals = listOf(com.lifora.app.model.Renewal("r", "Car insurance", expires = "2027-01-01", number = "POL-998877")))
         val no = Allowed(tasks = true)
         for (tool in AssistTools.ALL.filter { !it.changes && it.need.ok(no) }) run(st, tool.name, may = no).text.let { a -> for (w in listOf("amount", "balance", "\"cost", "saved\":", "\"kind\":\"subscription", "\"kind\":\"renewal")) assertFalse("${tool.name} says $w", w in a) }
-        assertEquals(setOf("get_money", "list_money_entries", "list_renewals", "add_money_entries"), AssistTools.ALL.filter { !it.need.ok(no) }.map { it.name }.toSet())
+        assertEquals(setOf("get_money", "list_money_entries", "list_renewals", "add_money_entries", "delete_items"), AssistTools.ALL.filter { !it.need.ok(no) }.map { it.name }.toSet())
         for (tool in AssistTools.ALL.filter { !it.changes }) assertFalse("the number of a policy is never said", "998877" in run(st, tool.name).text)
         val acc = st.accounts.first().name
         assertFalse("no names of accounts either", acc in wrong(st, "add_money_entries", """{"entries":[{"amount":5,"account":"Nope"}]}""", Allowed(true, true, false)))
@@ -184,7 +184,7 @@ class AssistTest {
         s.onUi { AppLock.open() }
 
         // hidden later: the list does not name it
-        val d = s.onUi { Assistants.log.first { it.canUndo } }
+        val d = s.onUi { Assistants.log.first { it.id in Assistants.undoable(s.app.state) } }
         assertEquals("From Claude", Assistants.words(d, s.app.state))
         s.onUi { s.app.update { st -> st.copy(tasks = st.tasks.map { if (it.title == "From Claude") it.copy(hidden = true) else it }) } }
         assertEquals("A hidden item", Assistants.words(d, s.app.state))
@@ -244,6 +244,117 @@ class AssistTest {
         press("Done"); press("Connect", 2); s.save("assistants-grok"); press("Close"); press("Remove", 1); press("Remove"); press("Remove"); s.save("assistants-remove"); press("Remove")
         assertTrue(s.onUi { Assistants.links.isEmpty() }); assertFalse("lifora" in file.readText()); assertFalse(Door.note(s.ctx.filesDir).exists())
         s.onUi { com.lifora.app.ui.theme.Appearance.load(UiPrefs(null)) }
+    }
+
+    /* ---------- deleting ---------- */
+
+    private fun item(kind: String, id: String, name: String) = """{"kind":"$kind","id":"$id","name":${Json.encodeToString(name)}}"""
+    private fun items(l: List<String>) = """{"items":[${l.joinToString(",")}]}"""
+    private fun tasks(st: State, n: Int, from: Int = 0) = items(st.tasks.filter { it.status == TaskStatus.ACTIVE && it.planId == null }.drop(from).take(n).map { item("task", it.id, it.title) })
+
+    @Test fun onlyTheRightThingIsDeleted() {
+        val h = sample.habits.first(); val g = sample.goals.first()
+        wrong(sample, "delete_items", items(listOf(item("habit", h.id, "Another name")))).let { assertTrue(it, h.name in it) }
+        for (bad in listOf(item("task", h.id, h.name), item("habit", "nobody", "x"), """{"kind":"habit","id":"${h.id}"}""", """{"kind":"account","id":"${sample.accounts.first().id}","name":"x"}""")) wrong(sample, "delete_items", items(listOf(item("goal", g.id, g.name), bad)))
+        // a hidden thing has the answer of one that never was, and a plan does not say that it has one
+        val p = sample.plans.first(); val t = sample.tasks.first { it.planId == p.id }
+        val st = sample.copy(tasks = sample.tasks.map { if (it.id == t.id) it.copy(hidden = true) else it })
+        assertEquals(wrong(st, "delete_items", items(listOf(item("task", "nobody", "x")))).replace("nobody", t.id), wrong(st, "delete_items", items(listOf(item("task", t.id, t.title)))))
+        val out = run(st, "delete_items", items(listOf(item("plan", p.id, p.name))))
+        assertFalse(t.id in out.gone); assertEquals(1 + sample.tasks.count { it.planId == p.id } - 1, out.gone.size)
+        assertEquals("the tool itself changes nothing", st, out.state)
+        val off = Shot(state = sample).use { s -> val key = s.onUi { Assistants.newKey(Assistant.CLAUDE) }; Assistants.answer(key, "delete_items", args(items(listOf(item("habit", h.id, h.name))))).also { assertEquals(sample.habits, s.onUi { s.app.state.habits }) } }
+        assertTrue("off at first", off.second && "not allowed" in off.first)
+    }
+
+    @Test fun aFewAreDeletedAtOnceAndMoreOnlyAfterAYes() = Shot(height = 1900, state = sample).use { s ->
+        val key = s.onUi { Assistants.newKey(Assistant.CLAUDE).also { Assistants.allow(Allowed(delete = true)) } }
+        var now = 1_800_000_000_000L; Assistants.clock = { now }
+        fun state() = s.onUi { s.app.state }
+        fun delete(a: String) = Assistants.answer(key, "delete_items", args(a))
+        fun later(a: String): Pair<Thread, Array<Pair<String, Boolean>?>> { val r = arrayOfNulls<Pair<String, Boolean>>(1); return Thread { r[0] = delete(a) }.apply { start() } to r }
+        fun asking() { val end = System.currentTimeMillis() + 5000; while (s.onUi { s.app.asking } == null && System.currentTimeMillis() < end) { s.settle(2); Thread.sleep(10) }; assertNotNull(s.onUi { s.app.asking }) }
+        val h = sample.habits.first { it.log.size > 5 }
+
+        assertFalse(delete(items(listOf(item("habit", h.id, h.name)))).second)
+        assertTrue(state().habits.none { it.id == h.id }); assertEquals(h, state().bin.single().habits.single())
+        assertFalse(delete(tasks(state(), 2)).second)
+        val three = state()
+
+        // one more in the same hour, one by one, asks as well; an Allow for many changes is no yes to it
+        val (a, ra) = later(tasks(three, 1)); asking(); s.onUi { s.app.asking!!.answer.complete(false) }; a.join(5000)
+        assertTrue(ra[0]!!.second); assertEquals(three, state())
+        assertTrue("not asked again at once", delete(tasks(three, 1)).second); assertNull(s.onUi { s.app.asking })
+
+        now += 61_000
+        val many = tasks(three, 6)
+        val (b, rb) = later(many); asking(); s.settle(); s.save("assistants-delete-ask"); assertEquals(three, state())
+        s.onUi { s.app.asking!!.answer.complete(true) }; b.join(5000)
+        assertFalse(rb[0]!!.first, rb[0]!!.second); assertEquals(three.tasks.size - 6, state().tasks.size)
+
+        // the yes was for those six and is used up
+        Assistants.wait = 200
+        val next = tasks(state(), 4)
+        assertTrue("answer in Lifora" in delete(next).first)
+        assertTrue("another delete meanwhile does not ride on the open question", "another delete" in delete(tasks(state(), 5)).first)
+        s.onUi { s.app.asking!!.answer.complete(true) }; s.settle()
+        val eleven = state()
+        val (c, rc) = later(tasks(state(), 5)); asking(); s.onUi { s.app.asking!!.answer.complete(false) }; c.join(5000)
+        assertTrue("a yes for four is none for five", rc[0]!!.second); assertEquals(eleven, state())
+
+        // what came after it: Claude adds one and changes one, the person changes another
+        now += 61_000
+        assertFalse(Assistants.answer(key, "add_tasks", args("""{"tasks":[{"title":"After"}]}""")).second)
+        val mine = state().habits.first()
+        s.onUi { s.app.update { st -> st.copy(habits = st.habits.map { if (it.id == mine.id) it.copy(name = "My name") else it }) } }
+        s.onUi { s.app.go(Tab.SETTINGS, "assistants") }; s.settle(); s.save("assistants-deleted")
+        assertNotNull(Look(s).find("Deleted by assistants")); assertNotNull(Look(s).find("Put all back"))
+        val big = s.onUi { Assistants.log.first { it.gone == 6 } }
+        assertEquals(2, s.onUi { Assistants.since(big, s.app.state).size })
+        s.onUi { Assistants.rewind(big.id) }
+        assertEquals("the six are where they were, what came after is gone", three.tasks, state().tasks); assertEquals("My name", state().habits.first { it.id == mine.id }.name)
+        assertEquals("what was deleted before stays deleted", 2, state().bin.size)
+
+        s.onUi { Assistants.undoToday() }
+        assertEquals(sample.tasks, state().tasks); assertEquals(sample.habits.map { it.id }, state().habits.map { it.id }); assertTrue(state().bin.isEmpty()); assertTrue(s.onUi { Assistants.undoable(s.app.state).isEmpty() })
+    }
+
+    @Test fun readingALotDoesNotResetTheCountOfDeletes() = Shot(state = sample).use { s ->
+        val key = s.onUi { Assistants.newKey(Assistant.CLAUDE).also { Assistants.allow(Allowed(delete = true)) } }
+        Assistants.wait = 200
+        assertFalse(Assistants.answer(key, "delete_items", args(tasks(sample, 3))).second)
+        repeat(260) { Assistants.answer(key, "list_goals", args("{}")); Assistants.answer(key, "list_habits", args("{}")) }
+        assertTrue(s.onUi { Assistants.undoable(s.app.state).size == 1 })
+        assertTrue("answer in Lifora" in Assistants.answer(key, "delete_items", args(tasks(s.onUi { s.app.state }, 1))).first)
+        s.onUi { s.app.asking!!.answer.complete(false) }
+        Unit
+    }
+
+    @Test fun aNoHoldsForAFewOfTheSameToo() = Shot(state = sample).use { s ->
+        val key = s.onUi { Assistants.newKey(Assistant.CLAUDE).also { Assistants.allow(Allowed(delete = true)) } }
+        var now = 1_800_000_000_000L; Assistants.clock = { now }; Assistants.wait = 200
+        fun delete(n: Int, from: Int = 0) = Assistants.answer(key, "delete_items", args(tasks(sample, n, from)))
+        assertTrue("answer in Lifora" in delete(5).first)
+        assertTrue("another delete" in delete(2).first)
+        s.onUi { s.app.asking!!.answer.complete(false) }; s.settle()
+        assertTrue("did not allow" in delete(2).first)
+        now += 61_000
+        assertTrue("one of the five still asks", "answer in Lifora" in delete(1).first)
+        s.onUi { s.app.asking!!.answer.complete(false) }; s.settle(); now += 61_000
+        assertFalse("another one does not", delete(1, 6).second)
+    }
+
+    @Test fun aChangeIsNotUndoneWhileTheThingIsDeleted() = Shot(state = sample).use { s ->
+        val key = s.onUi { Assistants.newKey(Assistant.CLAUDE).also { Assistants.allow(Allowed(delete = true)) } }
+        val h = sample.habits.first()
+        Assistants.answer(key, "save_habit", args("""{"id":"${h.id}","name":"Renamed"}""")); Assistants.answer(key, "delete_items", args(items(listOf(item("habit", h.id, "Renamed")))))
+        val (gone, renamed) = s.onUi { Assistants.log.take(2) }
+        assertFalse(s.onUi { Assistants.undo(renamed.id) })
+        assertTrue(s.onUi { Assistants.undo(gone.id) }); assertTrue(s.onUi { Assistants.undo(renamed.id) }); assertEquals(sample.habits, s.onUi { s.app.state.habits })
+        // emptied by the person: nothing left to undo
+        Assistants.answer(key, "delete_items", args(items(listOf(item("habit", h.id, h.name)))))
+        s.onUi { s.app.update { it.copy(bin = emptyList()) } }
+        assertFalse(s.onUi { Assistants.undo(Assistants.log.first().id) }); assertTrue(Bin.shown(s.onUi { s.app.state }).isEmpty())
     }
 
     /* ---------- the other apps' settings ---------- */

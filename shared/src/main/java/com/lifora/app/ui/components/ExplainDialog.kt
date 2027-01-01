@@ -1,5 +1,7 @@
 package com.lifora.app.ui.components
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +60,8 @@ fun GlassAsk(title: String, body: String?, ok: String, cancel: String?, danger: 
 fun AskBody(title: String, body: String?, ok: String, cancel: String?, danger: Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        // a long one scrolls, the buttons stay
+        if (body != null) Text(body, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (cancel != null) GhostButton(cancel, onCancel)
             if (danger) SecondaryButton(ok, onOk, danger = true) else PrimaryButton(ok, onOk)
