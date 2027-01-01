@@ -47,6 +47,24 @@ final class WalkTest: XCTestCase {
         tap(name, part: true, file: file, line: line)
     }
 
+    /// Scrolls a form in a sheet only as far as the button needs, and presses it. A swipe ([reach]) pulls a short form past its end,
+    /// and iOS can go on telling where the button was at that moment: the press then lands beside it.
+    private func dragTo(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+        guard row.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        let high = app.frame.height
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
+        for _ in 0..<8 {
+            let more = row.frame.midY - high * 0.78
+            print("WALK \(name) at \(row.frame), the screen is \(high) high")
+            if more <= 0 { break }
+            // the first points only say that it is a drag
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(more + 12, high * 0.3))), withVelocity: .slow, thenHoldForDuration: 0.5)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        tap(name, file: file, line: line)
+    }
+
     /// Presses a tab of the bar at the bottom and makes sure that its page opened: a press that does nothing would otherwise only show in the picture.
     private func openTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let all = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
@@ -194,7 +212,7 @@ final class WalkTest: XCTestCase {
         tap("Add")
         tap("Chores", part: true)
         // under the sample people of Social Link, so further down
-        reach("From template")
+        dragTo("From template")
         see("Tap one to add it to your tasks")
         picture("50-templates")
         tap("New template")
@@ -329,7 +347,7 @@ final class WalkTest: XCTestCase {
         tap("More"); tap("Habits")
         see("New habit")
         openTab("Home")
-        tap("Add"); tap("Chores", part: true); reach("From template")
+        tap("Add"); tap("Chores", part: true); dragTo("From template")
         see("Tap one to add it to your tasks")
         tap("New template")
         see("Template name")
