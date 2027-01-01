@@ -840,6 +840,7 @@ Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts
   Bars: "Money" "<saved> of <target>" + "<perMonth> a month to go"; "Steps" "d of n done"; "Habits" "N% kept, last 30 days"; none → "Nothing linked yet. Open it to link a savings goal, tasks or habits."
   "Next steps" list with tick buttons ("Mark <title> done" → `completeTask`) and due dates. Tap header → GoalForm.
 - "Done N" toggle shows finished goals.
+- **Numbers** (`domain/GoalNumbers.kt`, `ui/track/GoalNumberSheets.kt`): a goal can have things that are measured, each with a unit, a start and a target (also a lower one). Added in GoalForm under "Numbers". On the card each has a bar; a tap opens its sheet: "How is it now?", day, a line of how it went, and what was written down (remove, Undo). One number for a day. Together they count as one part of the goal's percent.
 - **GoalForm** ("New goal"/"Edit goal"): "Goal" placeholder "e.g. Japan 2027"; "Target date (optional)"; "Colour" ColorInput (default cycles 7 colours); "Area";
   "Savings goal" select "None" + unlinked savings goals + "Create a new savings goal" → "Amount to save" hint "A savings goal with this name, colour and date is created"; "Note" textarea.
   (edit) "Linked tasks" list with remove (unlinks goalId) / "No tasks linked." + "Link tasks" → Picker modal "Link tasks" (checkbox list of active tasks; "Nothing to pick."; Save sets/clears goalId);

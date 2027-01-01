@@ -378,7 +378,8 @@ object Sample {
         val goals = listOf(
             Goal(japan, "Japan 2027", "#8c9bff", addMonths(t, 10), japanSave, areaId = "travel", createdAt = addMonths(t, -3)),
             Goal(project, "Hand over Ramesh house", "#4f8cff", addMonths(t, 3), note = "Ground floor done, first floor slab next.", areaId = "career", createdAt = addMonths(t, -2)),
-            Goal(fit, "Lose 5 kg", "#e377c2", addMonths(t, 4), areaId = "health", createdAt = addMonths(t, -2)),
+            Goal(fit, "Lose 5 kg", "#e377c2", addMonths(t, 4), areaId = "health", createdAt = addMonths(t, -2), numbers = listOf(
+                GoalNumber(uid(), "Weight", "kg", 78.0, 73.0, mapOf(addDays(t, -40) to 77.4, addDays(t, -25) to 76.8, addDays(t, -11) to 76.1, addDays(t, -2) to 75.5)))),
             Goal(uid(), "Pay off the bike loan", "#f2b134", done = true, doneAt = addDays(t, -3), areaId = "money", createdAt = addMonths(t, -8)),
             Goal(learn, "Get better at AutoCAD", "#a78bfa", areaId = "growth", createdAt = addMonths(t, -2)),
         )

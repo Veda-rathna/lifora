@@ -8,6 +8,7 @@ import com.lifora.app.domain.Dates
 import com.lifora.app.domain.DayTypes
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
+import com.lifora.app.domain.GoalNumbers
 import com.lifora.app.domain.Goals
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Heard
@@ -27,6 +28,7 @@ import com.lifora.app.domain.WaitingRules
 import com.lifora.app.domain.Wishes
 import com.lifora.app.model.Anchor
 import com.lifora.app.model.Goal
+import com.lifora.app.model.GoalNumber
 import com.lifora.app.model.DayTask
 import com.lifora.app.model.DayType
 import com.lifora.app.model.Habit
@@ -162,7 +164,8 @@ object AssistTools {
     private fun Call.goal(g: Goal): JsonObject {
         val p = Goals.goalProgress(seen, g, ref)
         return obj("id" to g.id, "name" to g.name, "target_date" to g.targetDate, "done" to (g.done == true), "note" to g.note, "steps_done" to p.steps?.done, "steps" to p.steps?.total, "days_left" to p.daysLeft,
-            "saved" to p.money?.saved?.takeIf { allowed.seeMoney }, "saving_target" to p.money?.target?.takeIf { allowed.seeMoney })
+            "saved" to p.money?.saved?.takeIf { allowed.seeMoney }, "saving_target" to p.money?.target?.takeIf { allowed.seeMoney },
+            "numbers" to g.numbers.orEmpty().map { n -> obj("id" to n.id, "name" to n.name, "unit" to n.unit, "start" to n.start, "target" to n.target, "now" to GoalNumbers.now(n), "log" to GoalNumbers.entries(n).takeLast(30).map { (d, v) -> obj("date" to d, "value" to v) }) })
     }
 
     /* ---------- tasks ---------- */
@@ -447,6 +450,26 @@ object AssistTools {
         return Outcome(next, say("goal" to goal(g)), if (old == null) "Added a goal" else "Changed a goal", listOf(g.name), 1)
     }
 
+    private fun JsonObject.number(k: String): Double? = value(k)?.let { it.doubleOrNull?.takeIf { d -> d.isFinite() && Math.abs(d) < 1e12 } ?: bad("\"$k\" must be a number.") }
+
+    /** Adds or changes a number of a goal, or writes down how it is. */
+    private fun Call.goalNumber(): Outcome {
+        args.only("goal_id", "name", "unit", "start", "target", "value", "date")
+        val g = args.need("goal_id").let { i -> seen.goals.find { it.id == i } ?: bad("There is no goal with the id \"$i\". Nothing was changed.") }
+        val name = args.need("name", 100); val old = g.numbers?.find { it.name.equals(name, ignoreCase = true) }
+        var n = old ?: GoalNumber(Ids.uid(), name, target = args.number("target") ?: bad("\"${g.name}\" has no number called \"$name\". To add it, send a \"target\". Nothing was changed."))
+        args.text("unit", 20)?.let { n = n.copy(unit = it.ifEmpty { null }) }
+        args.number("start")?.let { n = n.copy(start = it) }; args.number("target")?.let { n = n.copy(target = it) }
+        if (n.start == n.target) bad("\"start\" and \"target\" are the same. Nothing was changed.")
+        val date = args.date("date") ?: ref
+        if (date > ref) bad("$date is still to come. Nothing was changed.")
+        val v = args.number("value")
+        if (v != null) n = n.copy(log = n.log + (date to v))
+        if (n == old) bad("Nothing to change was sent.")
+        val goal = g.copy(numbers = if (old == null) g.numbers.orEmpty() + n else g.numbers!!.map { if (it.id == n.id) n else it })
+        return Outcome(all.copy(goals = all.goals.map { if (it.id == g.id) goal else it }), say("goal" to goal(goal)), if (v != null) "Wrote down a number" else if (old == null) "Added a number to a goal" else "Changed a number of a goal", listOf("${g.name}: ${n.name}"), 1)
+    }
+
     /* ---------- money ---------- */
 
     private const val LEFT_OUT = "Lifora may leave entries out of this answer. The pages of Lifora are what counts."
@@ -570,6 +593,8 @@ object AssistTools {
             s("checks" to objects("One object for each habit and day", s("id" to text("The habit"), "date" to text("Today when left out"), "count" to whole("How often; 0 takes the tick away; the whole day's number when left out"), need = listOf("id"))), need = listOf("checks"))) { checkHabits() },
         AssistTool("list_goals", "See goals", "Goals, how far they are and what belongs to them.", Need.TASKS, false, s()) { args.only(); read("Read goals", "today" to ref, "goals" to seen.goals.map { goal(it) }) },
         AssistTool("save_goal", "Add or change a goal", "Adds a goal, or changes the one with this id.", Need.TASKS, true, s("id" to text("Only to change one"), "name" to text("Its name"), "target_date" to text("YYYY-MM-DD"), "note" to text("More words"), "done" to p("boolean", "Reached or not"))) { saveGoal() },
+        AssistTool("save_goal_number", "Write down a number of a goal", "A goal can have numbers that go from a start to a target, such as weight in kg or a longest run in km. Writes down how one is on a day, or adds or changes the number itself. Only what the person told you.", Need.TASKS, true,
+            s("goal_id" to text("The goal"), "name" to text("Name of the number, such as Weight"), "value" to p("number", "How it is on that day"), "date" to text("Today when left out"), "unit" to text("Such as kg, km or pages"), "start" to p("number", "Where it started, 0 when left out"), "target" to p("number", "Where it should get to; needed for a new number"), need = listOf("goal_id", "name"))) { goalNumber() },
         AssistTool("add_money_entries", "Add money entries", "Adds money that was already spent or has already come in, in the person's own currency. Only what the person told you; never a guess. Works only when the person allows it in Lifora.", Need.ADD_MONEY, true,
             s("entries" to objects("The entries", s("kind" to pick("expense is money spent, income is salary or business, received is a gift, refund or cashback", KINDS), "amount" to p("number", "Above 0"), "date" to text("Today when left out"), "note" to text("What it was for"),
                 "category" to text("For an expense: name of a category that exists"), "account" to text("Exact name of the account it was paid from or came into"), "from" to text("For received: who it is from"), need = listOf("amount"))), need = listOf("entries"))) { addMoney() },

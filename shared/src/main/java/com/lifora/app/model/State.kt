@@ -536,7 +536,9 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 /** Money moved between two of your own accounts: cash from the ATM, a card bill paid. Not spending, not income. [amount] is in the currency of [from]. */
 @Serializable data class Transfer(val id: String, val date: String, val amount: Double, val from: String, val to: String, val note: String? = null, val createdAt: String = "", val arrived: Arrived? = null)
 @Serializable data class NetWorthSnap(val id: String, val date: String, val total: Double, val assets: Double, val liabilities: Double, val parts: Map<String, Double> = emptyMap(), val manual: Boolean? = null)
-@Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "")
+@Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "", /** what is measured for it (domain/GoalNumbers.kt) */ val numbers: List<GoalNumber>? = null)
+/** A number that should get from [start] to [target], which may be lower. [log]: a date and how it was then. */
+@Serializable data class GoalNumber(val id: String, val name: String, val unit: String? = null, val start: Double = 0.0, val target: Double, val log: Map<String, Double> = emptyMap())
 
 /** Something the person wants to do one day (the bucket list, domain/Lists.kt). [goalId]: the goal it became. [year]: meant for that year, null = someday. [cost]: about how much, in the main currency. */
 @Serializable data class Wish(

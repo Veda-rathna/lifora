@@ -147,8 +147,9 @@ private fun GoalCard(goal: Goal, on: Boolean, onOpen: () -> Unit) {
                 Cap(dueText(goal, p.daysLeft), color = if ((p.daysLeft ?: 0) < 0 && goal.done != true && !goal.targetDate.isNullOrEmpty()) Lc.bad else Lc.muted)
             }
         }
-        val line = progressLines(state, goal, monthly = false).joinToString(" \u00b7 ").ifEmpty { "Nothing linked yet" }
-        Cap(line, Modifier.padding(top = Space.sm))
+        val line = progressLines(state, goal, monthly = false).joinToString(" \u00b7 ").ifEmpty { if (p.numbers == null) "Nothing linked yet" else "" }
+        if (line.isNotEmpty()) Cap(line, Modifier.padding(top = Space.sm))
+        GoalNumberRows(goal, col, Modifier.padding(top = Space.sm))
         val next = p.steps?.next
         if (goal.done != true && !next.isNullOrEmpty()) Column(Modifier.padding(top = Space.sm).semantics { contentDescription = "Next steps" }) {
             val more = next.size - 1

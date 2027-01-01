@@ -7,7 +7,7 @@ import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import kotlin.math.max
 
-/** Goals: one place that brings together the money saved, the steps done and the habits kept. Ported from src/lib/goals.ts. */
+/** Goals: one place that brings together the money saved, the steps done, the habits kept and the numbers reached. Ported from src/lib/goals.ts. */
 object Goals {
     data class Money(val saved: Double, val target: Double, val pct: Double, val perMonth: Double? = null)
     data class Steps(val done: Int, val total: Int, val pct: Double, val next: List<Task>, /** every step done, the last one first */ val ticked: List<Task> = emptyList())
@@ -18,6 +18,8 @@ object Goals {
         val habits: HabitsPart? = null,
         val overall: Double = 0.0,
         val daysLeft: Int? = null,
+        /** the numbers of the goal together, from 0 to 1 */
+        val numbers: Double? = null,
     )
 
     /** Habit check-ins are measured over this many days, up to the reference day. */
@@ -76,7 +78,10 @@ object Goals {
             if (planned != 0) parts += habitsPart.pct
         }
 
+        // together one part, so a goal with many numbers does not forget its steps
+        val numbers = goal.numbers?.takeIf { it.isNotEmpty() }?.map(GoalNumbers::part)?.average()?.also { parts += it }
+
         val overall = if (parts.isNotEmpty()) parts.fold(0.0) { a, b -> a + b } / parts.size else 0.0
-        return GoalProgress(money, steps, habitsPart, overall, daysLeft)
+        return GoalProgress(money, steps, habitsPart, overall, daysLeft, numbers)
     }
 }

@@ -118,6 +118,14 @@ class AssistTest {
         wrong(st.copy(tasks = st.tasks.map { it.copy(recurrence = null) }), "change_one_date", """{"id":"w","date":"$t","skip":true}""")
     }
 
+    @Test fun numbersOfAGoal() {
+        val t = Dates.today(); val st = State(goals = listOf(com.lifora.app.model.Goal("g", "Run", "#000000")))
+        val a = run(st, "save_goal_number", """{"goal_id":"g","name":"Longest run","unit":"km","target":5,"value":3}""").state
+        val b = run(a, "save_goal_number", """{"goal_id":"g","name":"longest RUN","value":3.5,"date":"${Dates.addDays(t, -1)}"}""").state
+        assertEquals(mapOf(t to 3.0, Dates.addDays(t, -1) to 3.5), b.goals[0].numbers!!.single().log); assertTrue("\"now\":3" in run(b, "list_goals").text)
+        for (x in listOf(""""name":"Weight","value":3""", """"name":"Longest run"""", """"name":"Longest run","value":"much"""", """"name":"Longest run","value":4,"date":"${Dates.addDays(t, 1)}"""", """"name":"Longest run","target":0""")) wrong(a, "save_goal_number", """{"goal_id":"g",$x}""")
+    }
+
     @Test fun dayTypes() {
         val t = Dates.today(); val on = Dates.addDays(t, 2)
         val st = State(tasks = listOf(com.lifora.app.model.Task("g", "Gym", dueDate = t, recurrence = com.lifora.app.model.Recurrence(1, "day"))))
