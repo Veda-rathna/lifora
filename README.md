@@ -50,6 +50,7 @@ Home shows what matters today: what is due, what is late, and how full the week 
 
 - **Tasks** with steps, repeats, an inbox for later sorting, and templates you can make yourself
 - **Calendar** by day, three days, week, month or year. Drag over an empty time to plan something there
+- **Day types** such as College day or Free day, each with its own tasks and hours
 - **Reminders** in time, on the days before that you pick, and a short brief in the morning. You choose the quiet hours
 - **Undo** for everything you tick or delete, and forms that ask before they close
 
@@ -81,7 +82,7 @@ You enter your own numbers. Lifora never connects to your bank.
 
 - **Habits** with streaks and a map of every year. One can follow another, so a routine stays together
 - **Focus timer** as a plain timer, Pomodoro or one that counts up, set to the minute. It stays in sight while you use other apps, and alone on a black screen when you leave it running
-- **Goals** that add up their steps, habits and savings by themselves, with a **bucket list** and your own **top lists** beside them
+- **Goals** that add up their steps, habits, savings and **your own numbers**, such as kilos or kilometres, with a **weekly score**, and a **bucket list** and your own **top lists** beside them
 - **Insights** and a guided review of your week
 
 <img src="docs/screenshots/timer.webp" alt="The running focus timer above the calendar on a computer and above the tasks on a phone" width="100%">
@@ -118,9 +119,10 @@ On a computer you can let Claude, the ChatGPT app, Gemini through Google Antigra
 This is new and has been tested with a stand-in, not yet with the real assistants.
 
 - **Off until you turn it on**, in Settings, AI assistants
-- **You decide what it may use.** Tasks, habits and goals come first; adding money entries and reading money are two more switches
-- **It can never delete** anything, or see hidden items, files and document numbers. While Lifora is locked it sees nothing
-- **A list of what it did** in the last 30 days, with Undo
+- **You decide what it may use.** Tasks, habits, goals, your bucket list and top lists come first; adding money entries, reading money and deleting are three more switches
+- **It cannot delete by accident.** Deleting is off at first. When it is on, Lifora asks you before more than three things go, and you can put back everything an assistant deleted
+- **It never sees** hidden items, files and document numbers. While Lifora is locked it sees nothing
+- **A list of what it did** in the last 30 days, with Undo, and Rewind to just before a large delete
 
 ## Made for each device
 

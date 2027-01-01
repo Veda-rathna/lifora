@@ -79,7 +79,7 @@ These are decisions made in earlier conversations. They still hold until the own
 What those documents do not say:
 
 - **The "newest kit in the project's files"** that the skill mentions was in the earlier account's storage and is not here. Use the folder [release/](release) as the model instead: `v3.20.0.md`, `computer-1.18.0.md` and `iphone-1.15.0.md` show the newest layout, the other three the short layout of a replaced page. Move the list of versions to the new page and add its row.
-- **The "Publish" workflow has done two real releases**, 3.19.0 and 3.20.0, and all files were right.
+- **The "Publish" workflow has done three real releases**, 3.19.0, 3.20.0 and 3.21.0, and all files were right.
 - **Cloud sessions of Claude could not** create releases, download workflow files or change GitHub's About box (403). The workflow solves the first two for official versions.
 - **Test versions** still need a computer where `gh` is signed in as the owner: download the installers of the green runs, rename them to `Lifora-<number>-test...`, and create one pre-release with the tag `test-<Android number>` and `--latest=false`. [docs/UPDATES.md](docs/UPDATES.md), "When publishing", has the rules for the names.
 - **A green "Everything this change needs has passed" can mean "replaced by a newer run".** Its log must list every part.
@@ -157,7 +157,6 @@ Automatic tests pass on every system, but these were never confirmed on real dev
 
 ## Open points
 
-- **When deleting by AI assistants is released**, three texts are no longer true: "It can never delete anything" in `README.md`, the picture beside it, and "It cannot delete anything" in `privacy.html` on `gh-pages`. The new texts are ready in `docs/NEXT_RELEASE.md`. The privacy page has to change **before** the release.
 
 - **iLoader:** the owner says that it refreshes Lifora by itself. Its code (version 2.4.8) shows no refresh, so our pages still say to install again within 7 days. Ask what happened on day 8 before changing them.
 - **Google sign-in for everybody:** it is not known here whether the Google Cloud project is set to "In production". While it is in "Testing", only listed test users can sign in, and they must do it again every 7 days.
