@@ -14,6 +14,11 @@ import com.lifora.app.ui.components.kept
 import com.lifora.app.ui.components.PageFade
 import com.lifora.app.ui.components.BOX_IN_MS
 import com.lifora.app.ui.components.BOX_OUT_MS
+import com.lifora.app.ui.together.SOCIAL_KIND
+import com.lifora.app.ui.together.SocialSheet
+import com.lifora.app.ui.together.socialEvents
+import com.lifora.app.ui.together.socialItem
+import com.lifora.app.ui.together.socialLink
 import com.lifora.app.ui.theme.Inter
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -201,13 +206,14 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
         }
     }
     // what each page shows, kept while the same data is shown, so a page that comes back or becomes the current one is not worked out again
-    val drawn = remember(state, ref, showDone, visible, view) { HashMap<String, Pair<List<String>, Map<String, List<CalEvent>>>>() }
+    val social = socialLink()
+    val drawn = remember(state, ref, showDone, visible, view, social) { HashMap<String, Pair<List<String>, Map<String, List<CalEvent>>>>() }
     fun pageAt(at: String, rel: Float): CalPage {
         val key = pageKey(view, at)
         val (days, byDay) = drawn.getOrPut(key) {
             val r = CalendarRules.viewRange(view, at)
             if (view == CalendarRules.CalView.YEAR) r.days to emptyMap()
-            else r.days to CalendarRules.buildEvents(state, r.from, r.to, ref, showDone).filter(visible).groupBy { it.date }
+            else r.days to (CalendarRules.buildEvents(state, r.from, r.to, ref, showDone) + socialEvents(social, r.from, r.to, ref, showDone)).filter(visible).groupBy { it.date }
                 .let { if (view == CalendarRules.CalView.WEEK || view == CalendarRules.CalView.MONTH) CalLayout.collapseHabits(it) else CalLayout.dropTwinHabits(it) }
                 // the kind of day stands first
                 .let { m -> DayTypes.events(state, r.from, r.to).filter(visible).fold(m) { all, e -> all + (e.date to listOf(e) + all[e.date].orEmpty()) } }
@@ -346,7 +352,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             val pages = kept(live, pages)
             val new = { d: String -> openNew(presetTask(reminders(), date = d)) }
             when {
-                at == null -> SearchResults(remember(state, query, ref, visible) { searchEvents(state, query, ref, visible) }, ref, ::openEv)
+                at == null -> SearchResults(remember(state, query, ref, visible, social) { searchEvents(state, query, ref, visible, social) }, ref, ::openEv)
                 at == CalendarRules.CalView.DAY || at == CalendarRules.CalView.THREE_DAY || at == CalendarRules.CalView.WEEK && !phone ->
                     FixedWords { TimeGrid(phone, slide, pages, seek, ref, nowM, full, ::pickDay, ::openEv, onCreate = { d, start, len -> openNew(presetTask(reminders(), date = d, time = CalendarRules.fmtMin(start), durationMin = len)) }, onMany = { many = it }) }
                 else -> SlidePages(slide, pages, edge) { p ->
@@ -355,8 +361,8 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
                         CalendarRules.CalView.MONTH -> MonthView(p.days, p.cursor, ref, p.byDay, phone, if (current) selDay else firstPick(p.cursor, ref), { selDay = it }, ::pickDay, ::openEv, onNew = new, seek = seek, onFold = if (fewTabs) ({ cursor = selDay; setView(CalendarRules.CalView.WEEK) }) else null)
                         CalendarRules.CalView.YEAR -> {
                             val year = p.cursor.take(4)
-                            val counts = remember(state, year, ref, visible) {
-                                HashMap<String, Int>().also { m -> for (e in CalendarRules.buildEvents(state, "$year-01-01", "$year-12-31", ref, habits = false)) if (visible(e)) m[e.date] = (m[e.date] ?: 0) + 1 }
+                            val counts = remember(state, year, ref, visible, social) {
+                                HashMap<String, Int>().also { m -> for (e in CalendarRules.buildEvents(state, "$year-01-01", "$year-12-31", ref, habits = false) + socialEvents(social, "$year-01-01", "$year-12-31", ref)) if (visible(e)) m[e.date] = (m[e.date] ?: 0) + 1 }
                             }
                             FixedWords { YearView(year, ref, counts, ::pickDay, seek, onSeen = { seen = p.key to it }) }
                         }
@@ -380,7 +386,10 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
     )
     many?.let { SameTimeSheet(it, onClose = { many = null }, onOpen = { ev -> many = null; openEv(ev) }) }
     detail?.let { ev ->
-        EventDetail(ev, ref, onClose = { detail = null }, onEdit = { t -> detail = null; form = FormTarget(task = t) }, onDone = { complete(ev); detail = null }, onHabit = { tapHabit(ev, it) },
+        if (ev.kind == SOCIAL_KIND) {
+            val item = social?.let { socialItem(it, ev.refId) }
+            if (social != null && item != null) SocialSheet(social, item, ref) { detail = null }
+        } else EventDetail(ev, ref, onClose = { detail = null }, onEdit = { t -> detail = null; form = FormTarget(task = t) }, onDone = { complete(ev); detail = null }, onHabit = { tapHabit(ev, it) },
             onGo = {
                 val k = ev.kind
                 detail = null

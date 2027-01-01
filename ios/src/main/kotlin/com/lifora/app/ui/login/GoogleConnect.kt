@@ -39,3 +39,25 @@ fun rememberGoogleConnect(session: Session, onDone: (ApiError?) -> Unit): Google
         me
     }
 }
+
+/**
+ * Google's page for the two files shared with Social Link: the permission alone, or with the ids of the files to pick. [onDone] gets the picked ids (none when Lifora makes the files
+ * itself), or an [ApiError].
+ */
+@Composable
+fun rememberSharedAccess(session: Session, onDone: (Result<List<String>>) -> Unit): (List<String>) -> Unit {
+    val scope = rememberCoroutineScope()
+    val done by rememberUpdatedState(onDone)
+    return remember(session) {
+        { files ->
+            scope.launch {
+                done(try {
+                    val (token, picked) = session.google.allowShared((session.auth.value as? Session.Auth.SignedIn)?.user?.email.orEmpty(), files)
+                    session.sameAccount(token)
+                    session.google.keepShared()
+                    Result.success(picked)
+                } catch (e: ApiError) { Result.failure(e) })
+            }
+        }
+    }
+}

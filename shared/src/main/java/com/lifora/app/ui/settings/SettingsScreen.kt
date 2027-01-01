@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Together
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Offline
 import com.lifora.app.domain.Sample
@@ -222,6 +223,7 @@ private fun SettingsPage(page: SPage) {
         SPage.NOTIFY -> NotifySettings()
         SPage.PLANNING -> PlanSettings()
         SPage.GOOGLE_CALENDAR -> GoogleCalendarSettings()
+        SPage.SOCIAL_LINK -> com.lifora.app.ui.together.TogetherSettings()
         SPage.AREAS -> AreaSettings()
         SPage.CATEGORIES -> CategorySettings()
         SPage.TEMPLATES -> TemplateSettings()
@@ -337,7 +339,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
 
     SCard {
         ActionRow("Download backup", {
-            saveJson(BackupFile.name(Dates.today()), BackupFile.write(app.store.rawJson()).toByteArray(Charsets.UTF_8)) { ok ->
+            saveJson(BackupFile.name(Dates.today()), BackupFile.write(Together.withoutLink(app.store.rawJson())).toByteArray(Charsets.UTF_8)) { ok ->
                 // the dates move only once the file is really written; they drive the backup reminder
                 if (ok) { app.update { it.copy(settings = it.settings.copy(lastBackup = Dates.today(), lastExport = Dates.today())) }; app.toast("Backup saved") }
             }

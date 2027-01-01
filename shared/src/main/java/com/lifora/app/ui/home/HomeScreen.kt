@@ -80,6 +80,9 @@ import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.pressRow
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
+import com.lifora.app.ui.together.SocialHome
+import com.lifora.app.ui.together.homeItems
+import com.lifora.app.ui.together.socialLink
 
 /** Width in dp from which Home shows the right panel (Today / Focus) beside its content, like the web's wide layout. */
 const val HOME_TWO_COLUMNS_DP = 840
@@ -142,6 +145,8 @@ private fun HomeBody() {
     val watch = state.budgets.map { it to Finance.budgetInfo(state, it, ref) }.filter { it.second.state != "ok" || Finance.paceOver(it.second, ref) }.sortedByDescending { it.second.pct }.take(3)
     // a few minutes too many are not worth a row
     val tooFull = remember(state, ref) { Workload.workload(state, ref, 7, minuteNow()) }.let { it.plannedMin > 0 && it.overBy >= 15 }
+    val social = socialLink()
+    val fromSocial = remember(social, ref) { social?.let { homeItems(it, ref) }.orEmpty() }
     val inbox = Inbox.inboxCount(state.tasks)
     val money = Uses.used(state.settings, Use.MONEY)
 
@@ -182,6 +187,7 @@ private fun HomeBody() {
 
         val blocks = buildList<WallTile> {
             add("today" to today)
+            if (social != null && fromSocial.isNotEmpty()) add("social-link" to { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { SocialHome(social, fromSocial, ref) } })
             if (tooFull) add("week" to { WorkloadMeter(Modifier.padding(top = Space.lg)) })
 
             // this month at a glance

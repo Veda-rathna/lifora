@@ -1049,7 +1049,7 @@ Order of sections on the page (top → bottom):
 ### 8.8b AI assistants (`AssistantSettings`, computer app only, not in the web app)
 - Until one is connected: what it is good for, and the assistants to choose from. Then also the switch "Let AI assistants use Lifora" (off stops all at once) and what they did.
 - Connect / Remove for Claude, ChatGPT, Gemini (through Google Antigravity) and Grok (Grok Bot). Claude is closed and opened again by Lifora after a question; for the others a box says the last step, and changes to "connected" by itself. An app that is not on the computer gets a "Get" button.
-- What assistants may use: "Tasks and habits" (on), "Delete" (off, only there with the first one on), "Add money entries" (off), "Read money" (off).
+- What assistants may use: "Tasks and habits" (on; also calendar, goals, bucket list and top lists), "Delete" (off, only there with the first one on), "Add money entries" (off; also writing rough costs on the bucket list), "Read money" (off; also seeing those).
 - More than 3 deletes in an hour ask first: "Let Claude delete 6 items?" with their names, "Delete 6 items" / "Keep them".
 - "Deleted by assistants", only while there is something: "Put back" on each, "Put all back" on each delete of several, "Delete these for good" (asks). On a phone it stands in Backup and export.
 - What they did: every look and change of 30 days, Undo on each change, "Rewind" on a delete of more than 3 (asks; takes back what assistants did after it too), "Undo all from today". More than 10 changes in a minute ask first.
@@ -1356,3 +1356,10 @@ Auth: cookie session `remember_session` (HttpOnly, Secure, SameSite=Lax, 90 days
 | `deleteFile(id)` | DELETE /api/attachments?id=<uuid> | – | `{ ok: true }` | 404 |
 
 Also: the service worker (`sw/sw.js`, Background Sync tag `remember-push`) does `PUT /api/state { data, baseRev }` from the IndexedDB mirror when the app is closed; natively replace with a WorkManager job doing the same PUT. Server-side cron (`api/cron.ts`) sends push reminders/briefs (not called by the client).
+
+## Together with Social Link (only in "Lifora Test", docs/TOGETHER.md)
+- First start: "Do you use Social Link too?" opens Settings > Social Link afterwards.
+- Settings > Social Link: Allow, Pick the two files (after a link from Social Link), what is shared (People, Tasks, Money owed), Use a pretend Social Link; connected: how it goes, Try again, Open Social Link, The same person?, Play Social Link (pretend only), Disconnect with "Remove its people from my entries".
+- Task form: People. Money owed: "In Social Link" when adding or editing a person.
+- Home: "From Social Link" (due reminders with a tick, today's events, birthdays of the next seven days). Calendar: the same days in every view, in search and as a kind to hide; a sheet with Open in Social Link, Done or Reopen, Add a task.
+- Links: `action=connect&files=`, `action=task&person=`.

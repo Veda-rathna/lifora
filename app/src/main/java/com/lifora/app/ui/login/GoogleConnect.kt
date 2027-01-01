@@ -61,3 +61,32 @@ fun rememberGoogleConnect(session: Session, onDone: (ApiError?) -> Unit): Google
         }.also { c = it }
     }
 }
+
+/**
+ * Google's page for the two files shared with Social Link: the permission alone, or with the ids of the files to pick. [onDone] gets the picked ids (none when Lifora makes the
+ * files itself), or an [ApiError].
+ */
+@Composable
+fun rememberSharedAccess(session: Session, onDone: (Result<List<String>>) -> Unit): (List<String>) -> Unit {
+    val scope = rememberCoroutineScope()
+    val done by rememberUpdatedState(onDone)
+    val page = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        done(
+            if (r.resultCode != Activity.RESULT_OK && r.data == null) Result.failure(ApiError(PlayGoogleAccess.CANCELLED, "Social Link was not connected."))
+            else try { Result.success(session.google.finishShared(r.data)) } catch (e: ApiError) { Result.failure(e) },
+        )
+    }
+    return remember(session) {
+        { files ->
+            scope.launch {
+                val email = (session.auth.value as? Session.Auth.SignedIn)?.user?.email.orEmpty()
+                try {
+                    when (val s = session.google.beginShared(email, files)) {
+                        is GoogleAccess.Step.Token -> done(Result.success(emptyList()))
+                        is GoogleAccess.Step.Ask -> { com.lifora.app.ui.shell.AppLock.errand(); page.launch(IntentSenderRequest.Builder(s.page.intentSender).build()) }
+                    }
+                } catch (e: ApiError) { done(Result.failure(e)) }
+            }
+        }
+    }
+}

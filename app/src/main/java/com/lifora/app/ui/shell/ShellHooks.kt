@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.launchInbox
 import com.lifora.app.ui.login.rememberGoogleConnect
+import com.lifora.app.ui.login.rememberSharedAccess
 import com.lifora.app.notify.AutoSync
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,6 +45,9 @@ fun ShellHooks() {
     val google = rememberGoogleConnect(app.session) { e -> app.connected(e) }
     app.connectGoogle = { calendar -> google.start(app.user.email.ifEmpty { null }, calendar) }
     LaunchedEffect(google.busy) { app.connecting = google.busy }
+
+    app.askShared = rememberSharedAccess(app.session, app::shared)
+    com.lifora.app.ui.together.TogetherHooks()
 
     // the first start after the update from the old, account-based Lifora
     LaunchedEffect(app) {

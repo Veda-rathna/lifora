@@ -10,6 +10,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.notify.PhoneNotes
 import com.lifora.app.ui.login.rememberGoogleConnect
+import com.lifora.app.ui.login.rememberSharedAccess
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import platform.UIKit.UIApplication
@@ -27,6 +28,9 @@ fun ShellHooks() {
     val google = rememberGoogleConnect(app.session) { e -> app.connected(e) }
     app.connectGoogle = { calendar -> google.start(app.user.email.ifEmpty { null }, calendar) }
     LaunchedEffect(google.busy) { app.connecting = google.busy }
+
+    app.askShared = rememberSharedAccess(app.session, app::shared)
+    com.lifora.app.ui.together.TogetherHooks()
 
     LaunchedEffect(app) { app.net.backOnline.collect { app.session.sync() } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { PhoneNotes.look { PhoneNotes.planNow() }; app.scope.launch { app.session.sync() } }

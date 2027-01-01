@@ -24,6 +24,9 @@ object Setup {
     /** Something is still to be chosen: the app waits behind those pages, also when it was closed there. */
     var waiting by mutableStateOf(false); private set
 
+    /** The person uses Social Link as well: the page to connect it opens after the last question (ui/together). */
+    var social by mutableStateOf(false)
+
     /** At every start, after [Appearance.load] and before the first page. True on a new installation. */
     fun begin(prefs: UiPrefs, session: Session): Boolean {
         waiting = prefs.get(KEY) == ASK
@@ -42,7 +45,7 @@ object Setup {
     }
 
     /** Where the person was when Lifora was closed in between, and what they had picked. */
-    internal fun step(prefs: UiPrefs): SetupStep? = SetupStep.entries.find { it.name == prefs.get(STEP) }
+    internal fun step(prefs: UiPrefs): SetupStep? = SetupStep.shown.find { it.name == prefs.get(STEP) }
     internal fun picked(prefs: UiPrefs): Set<Use> = prefs.get(PICKED)?.split(",")?.let { ids -> Use.entries.filter { it.id in ids } }?.toSet() ?: Use.entries.filter { it.first }.toSet()
     internal fun keep(prefs: UiPrefs, step: SetupStep, picked: Set<Use>) { prefs.set(STEP, step.name); prefs.set(PICKED, picked.joinToString(",") { it.id }) }
 

@@ -94,7 +94,7 @@ fun LoginScreen(session: Session, problem: String? = null) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Bloom(72.dp)
-            Text("Lifora", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md).rise(1))
+            Text(if (com.lifora.app.domain.Together.on) "Lifora Test" else "Lifora", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md).rise(1))
             // before anything is asked: what this is
             Text("Your tasks, bills, habits and money in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl).rise(2), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), color = Lc.quiet, textAlign = TextAlign.Center)
             // a panel only where there is room around it

@@ -12,7 +12,7 @@ plugins {
     alias(libs.plugins.compose.desktop)
 }
 
-val appVersion = "1.18.0"
+val appVersion = "1.19.0"
 // the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (platform/QuickStart.kt)
 val jarTime = 1_767_225_600_000L
 
@@ -21,12 +21,16 @@ val google = Properties().apply {
     val f = rootProject.file("google-desktop.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+// LIFORA_LAB=1 makes "Lifora Test" (docs/TOGETHER.md): a program of its own beside the real one. It never gets the real app's Google client.
+val lab = System.getenv("LIFORA_LAB") == "1"
+val appName = if (lab) "Lifora Test" else "Lifora"
 val buildInfo = tasks.register("buildInfo") {
     val out = layout.buildDirectory.dir("generated/info")
     val values = mapOf(
-        "version" to appVersion,
-        "clientId" to (System.getenv("LIFORA_GOOGLE_CLIENT_ID") ?: google.getProperty("clientId", "")),
-        "clientSecret" to (System.getenv("LIFORA_GOOGLE_CLIENT_SECRET") ?: google.getProperty("clientSecret", "")),
+        "version" to appVersion + if (lab) "-test" else "",
+        "lab" to lab.toString(),
+        "clientId" to if (lab) System.getenv("LIFORA_LAB_GOOGLE_CLIENT_ID").orEmpty() else System.getenv("LIFORA_GOOGLE_CLIENT_ID") ?: google.getProperty("clientId", ""),
+        "clientSecret" to if (lab) System.getenv("LIFORA_LAB_GOOGLE_CLIENT_SECRET").orEmpty() else System.getenv("LIFORA_GOOGLE_CLIENT_SECRET") ?: google.getProperty("clientSecret", ""),
     )
     inputs.properties(values)
     outputs.dir(out)
@@ -124,7 +128,7 @@ compose.desktop {
         if (org.gradle.internal.os.OperatingSystem.current().isMacOsX) jvmArgs += "-Dapple.awt.application.appearance=NSAppearanceNameDarkAqua"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Dmg)
-            packageName = "Lifora"
+            packageName = appName
             packageVersion = appVersion
             description = "Tasks, money, habits and renewals in one place"
             vendor = "Lifora"
@@ -141,9 +145,9 @@ compose.desktop {
             }
             macOS {
                 iconFile.set(project.file("icons/lifora.icns"))
-                bundleID = "com.lifora.app"
+                bundleID = if (lab) "com.lifora.app.lab" else "com.lifora.app"
                 appCategory = "public.app-category.productivity"
-                dockName = "Lifora"
+                dockName = appName
                 minimumSystemVersion = "12.0"
                 // reminders come on time also while the window is closed
                 infoPlist { extraKeysRawXml = "<key>LSAppNapIsDisabled</key><true/>" }
@@ -166,7 +170,7 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
     val os = org.gradle.internal.os.OperatingSystem.current()
     val mac = os.isMacOsX
     val intel = System.getProperty("os.arch") != "aarch64"
-    val root = layout.buildDirectory.dir("compose/binaries/main/app/" + if (mac) "Lifora.app" else "Lifora")
+    val root = layout.buildDirectory.dir("compose/binaries/main/app/" + if (mac) "$appName.app" else appName)
     val classes = project.file("startup-classes.txt")
     inputs.file(classes)
     inputs.dir("installer/linux")
@@ -183,7 +187,8 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         jars.listFiles { f -> f.name.endsWith(".jar") }!!.forEach { check(it.setLastModified(jarTime)) { "no date for $it" } }
         // Java 21 looks for the jars where they were when the classes were made ready, not where they are. So they are made ready for the place Lifora is installed in: the
         // packages for Linux have only one, and nearly every Mac has the same. On Windows it is a folder of the person, so there Lifora does it itself after its first start (QuickStart.kt)
-        val home = File(if (mac) "/Applications/Lifora.app" else "/opt/lifora")
+        // the test version is only unpacked somewhere (packageTest), so for it they are made for the place it is in now
+        val home = File(if (mac) "/Applications/$appName.app" else if (lab) "/opt/lifora-test" else "/opt/lifora")
         val linked = !os.isWindows && !home.exists() && runCatching { Files.createSymbolicLink(home.toPath(), app.toPath()) }.isSuccess
         if (!os.isWindows && !linked) logger.warn("$home cannot be made here: Lifora will work, but open slowly once installed (docs/BUILD.md)")
         val placed = if (linked) home.resolve(jars.relativeTo(app)) else jars
@@ -192,9 +197,9 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         val bin = runtime.resolve("bin")
         val hadBin = bin.exists()
         val java = File(System.getProperty("java.home"), "bin/$name").copyTo(bin.resolve(name), overwrite = true).apply { setExecutable(true) }
-        val path = jars.resolve("Lifora.cfg").readLines().filter { it.startsWith("app.classpath=") }.joinToString(File.pathSeparator) { placed.resolve(it.substringAfter('=').replace('\\', '/').substringAfter("\$APPDIR/")).path }
+        val path = jars.resolve("$appName.cfg").readLines().filter { it.startsWith("app.classpath=") }.joinToString(File.pathSeparator) { placed.resolve(it.substringAfter('=').replace('\\', '/').substringAfter("\$APPDIR/")).path }
         // tells the setup of a later version that this one can be asked to end (desktop/installer/lifora.iss)
-        jars.resolve("quits.txt").writeText("Lifora.exe --quit\n")
+        jars.resolve("quits.txt").writeText("$appName.exe --quit\n")
         // "Remove Lifora" in the menu of the icon (installer/linux/Lifora.desktop)
         if (os.isLinux) project.file("installer/linux/remove.sh").copyTo(jars.resolve("remove.sh"), overwrite = true).setExecutable(true, false)
         val ready = jars.resolve("lifora.jsa")
@@ -285,4 +290,18 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageT
     dependsOn(macRemover)
     // quoted twice: jpackage takes this list apart at spaces once more
     freeArgs.addAll("--mac-dmg-content", "\"'${layout.buildDirectory.file("mac-remover/Remove Lifora.app").get().asFile.path}'\"")
+}
+
+// "Lifora Test" has no installers, so it can never take the place of the real Lifora: it is one file to unpack. LIFORA_LAB=1 ./gradlew :desktop:packageTest
+tasks.register<Exec>("packageTest") {
+    dependsOn("createDistributable")
+    onlyIf { check(lab) { "packageTest needs LIFORA_LAB=1" }; true }
+    val os = org.gradle.internal.os.OperatingSystem.current()
+    val out = layout.buildDirectory.dir("compose/binaries/main/test").get().asFile
+    workingDir = layout.buildDirectory.dir("compose/binaries/main/app").get().asFile
+    // each system's own tool, so that links, rights and signatures stay as they are
+    if (os.isMacOsX) commandLine("/usr/bin/ditto", "-c", "-k", "--keepParent", "$appName.app", "$out/Lifora-Test.zip")
+    else if (os.isWindows) commandLine("tar", "-a", "-cf", "$out/Lifora-Test.zip", appName)
+    else commandLine("tar", "-czf", "$out/Lifora-Test.tar.gz", appName)
+    doFirst { workingDir.mkdirs(); out.mkdirs() }
 }

@@ -1,6 +1,8 @@
 package com.lifora.app.data
 
+import com.lifora.app.platform.APP_NAME
 import com.lifora.app.platform.IS_MAC
+import com.lifora.app.platform.TOGETHER_BUILD
 import com.lifora.app.platform.IS_WINDOWS
 import com.lifora.app.platform.PlatformContext
 import com.sun.jna.Library
@@ -64,7 +66,7 @@ internal class KeyringStore(private val other: SecretStore) : SecretStore {
     }
     private val lib: LibSecret? by lazy { runCatching { Native.load("libsecret-1.so.0", LibSecret::class.java) }.getOrNull() }
     private val schema: Pointer? by lazy { runCatching { lib?.secret_schema_new("com.lifora.app", 0, "use", 0, null) }.getOrNull() }
-    private val which = arrayOf<Any?>("use", "google", null)
+    private val which = arrayOf<Any?>("use", if (TOGETHER_BUILD) "google-test" else "google", null)
 
     override fun read(): String? = other.read() ?: runCatching {
         val s = schema ?: return null
@@ -78,7 +80,7 @@ internal class KeyringStore(private val other: SecretStore) : SecretStore {
         val done = runCatching {
             val s = schema ?: return@runCatching false
             if (secret == null) { lib!!.secret_password_clear_sync(s, null, e, *which); true }
-            else lib!!.secret_password_store_sync(s, null, "Lifora: Google Drive", secret, null, e, *which) && e.value == null
+            else lib!!.secret_password_store_sync(s, null, "$APP_NAME: Google Drive", secret, null, e, *which) && e.value == null
         }.getOrDefault(false)
         // one place only, or an old key could be read later
         other.write(if (done) null else secret)
@@ -86,7 +88,7 @@ internal class KeyringStore(private val other: SecretStore) : SecretStore {
 }
 
 /** The person's keychain on a Mac. When it cannot be used, [other] keeps the key. */
-internal class KeychainStore(private val other: SecretStore, private val service: String = "Lifora: Google Drive") : SecretStore {
+internal class KeychainStore(private val other: SecretStore, private val service: String = "$APP_NAME: Google Drive") : SecretStore {
     @Suppress("FunctionName")
     private interface Security : Library {
         fun SecKeychainFindGenericPassword(chain: Pointer?, sLen: Int, s: ByteArray, aLen: Int, a: ByteArray, pLen: IntByReference?, p: PointerByReference?, item: PointerByReference?): Int

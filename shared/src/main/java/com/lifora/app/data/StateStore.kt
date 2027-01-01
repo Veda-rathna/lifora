@@ -122,6 +122,9 @@ class StateStore(
         }
     }
 
+    /** The running number of the newest copy in Drive this device knows ([DriveCopy]); 0 without one. */
+    val number: Long get() = rev?.substringBefore(':')?.toLongOrNull() ?: 0
+
     /** Starts with empty data when there is none on this phone yet. */
     fun startEmpty() {
         if (_ready.value) return
@@ -176,7 +179,10 @@ class StateStore(
      */
     fun replaceRaw(raw: JsonObject) {
         val made = _state.value.googleCalendars
+        val was = _state.value
         decode(raw).let { put(Doc(raw, it), it) }
+        // the connection with Social Link belongs to this device's data as it is now, not to an old copy (domain/Together.kt)
+        update { it.copy(together = was.together, togetherAsks = was.togetherAsks, togetherDone = was.togetherDone) }
         // whatever comes instead, the calendars Lifora made in Google must stay known, or nobody could take them away again; the one in use now stays the one in use
         if (made.isNotEmpty()) update { s -> s.copy(googleCalendars = made + s.googleCalendars.filter { c -> made.none { it.id == c.id } }.map { it.copy(on = false, remove = true) }) }
     }

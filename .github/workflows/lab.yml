@@ -1,0 +1,143 @@
+# "Lifora Test" for every device (docs/TOGETHER.md): an app of its own beside the real Lifora, which tries out the connection with Social Link. Started by hand.
+# Its page on GitHub is marked as a test, has a tag no Lifora looks for when it asks for updates, and is never the "latest". Like a normal release it waits for the owner's approval
+# (docs/PUBLISH.md, "The key"). It never gets the Google clients of the real app.
+name: Lifora Test
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Put it on the release page too, after the owner's approval. Else it is only built
+        type: boolean
+        default: false
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['.github/workflows/lab.yml', '.github/lab.py', '.github/lab.md', '.github/iphone/ipa.sh']
+permissions:
+  contents: read
+env:
+  LIFORA_LAB: 1
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  android:
+    name: Android
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
+      - run: ./gradlew assembleLab
+      - run: mkdir made && cp app/build/outputs/apk/lab/app-lab-unsigned.apk made/android.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: lab-android, path: made, if-no-files-found: error, compression-level: 0 }
+      - name: Signing works (a key for the moment, not Lifora's)
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          export SIGNING_PASSWORD=only-for-this-test
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias lifora -keyalg RSA -keysize 2048 -validity 2 -dname CN=Test -storepass:env SIGNING_PASSWORD
+          export SIGNING_KEY=$(echo "$SIGNING_PASSWORD"; base64 -w0 "$RUNNER_TEMP/test.jks")
+          export EXPECT_KEY=$(keytool -exportcert -keystore "$RUNNER_TEMP/test.jks" -alias lifora -storepass:env SIGNING_PASSWORD | sha256sum | cut -d' ' -f1)
+          python3 .github/lab.py sign made/android.apk files
+
+  computer:
+    name: Computer (${{ matrix.name }})
+    if: ${{ !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-22.04 }
+          - { name: Windows, os: windows-latest }
+          - { name: Mac-Apple-chip, os: macos-latest }
+          - { name: Mac-Intel, os: macos-26-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
+      - run: ./gradlew :desktop:packageTest
+      - run: |
+          mkdir made; for f in desktop/build/compose/binaries/main/test/*; do e=${f##*/Lifora-Test}; cp "$f" "made/computer-${{ matrix.name }}$e"; done
+      # unpacked as a person would, and it must still run a while later
+      - name: It starts
+        run: |
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -q && sudo apt-get install -yq xvfb; tar -xzf "$GITHUB_WORKSPACE"/made/*; app=(xvfb-run -a "Lifora Test/bin/Lifora Test") ;;
+            Windows) 7z x -y "$(cygpath -w "$GITHUB_WORKSPACE")\\made\\*.zip" > /dev/null; app=("Lifora Test/Lifora Test.exe") ;;
+            macOS) ditto -x -k "$GITHUB_WORKSPACE"/made/*.zip .; codesign --verify --deep --strict "Lifora Test.app"; app=("Lifora Test.app/Contents/MacOS/Lifora Test") ;;
+          esac
+          "${app[@]}" > log.txt 2>&1 & pid=$!
+          sleep 25
+          kill -0 $pid || { cat log.txt; exit 1; }
+          case "$RUNNER_OS" in
+            Linux) data=~/.local/share; mine=lifora-test; real=lifora ;;
+            Windows) data=$(cygpath "$LOCALAPPDATA"); mine=LiforaTestData; real=LiforaData ;;
+            macOS) data="$HOME/Library/Application Support"; mine="Lifora Test"; real=Lifora ;;
+          esac
+          ls -la "$data/$mine"
+          if [ -e "$data/$real" ]; then echo "::error::it wrote into the folder of the real Lifora"; exit 1; fi
+          kill $pid || true
+      - uses: actions/upload-artifact@v7
+        with: { name: "lab-computer-${{ matrix.name }}", path: made, if-no-files-found: error, compression-level: 0 }
+
+  iphone:
+    name: iPhone
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      # the last step of the Kotlin compiler needs more memory than the other builds (iphone.yml)
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: corretto, java-version: 21, cache: gradle, cache-dependency-path: gradle/libs.versions.toml }
+      - uses: actions/cache/restore@v4
+        with: { path: ~/.konan, key: "iphone-libraries-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - run: ./gradlew :ios:kit:linkReleaseFrameworkIosArm64
+      - run: mkdir made && brew install xcodegen && .github/iphone/ipa.sh made/iphone.ipa
+      - name: It is an app of its own
+        run: |
+          unzip -q made/iphone.ipa -d "$RUNNER_TEMP/ipa"
+          say() { plutil -extract "$1" raw "$RUNNER_TEMP/ipa/Payload/Lifora.app/$2Info.plist"; }
+          test "$(say CFBundleIdentifier '')" = com.lifora.app.lab
+          test "$(say CFBundleIdentifier PlugIns/LiforaWidgets.appex/)" = com.lifora.app.lab.widgets
+          test "$(say CFBundleDisplayName '')" = "Lifora Test"
+          test "$(say LiforaLab '')" = 1
+          test "$(say CFBundleURLTypes.0.CFBundleURLSchemes.0 '')" = lifora-test
+          test "$(say LiforaGroup PlugIns/LiforaWidgets.appex/)" = group.com.lifora.app.lab
+      - uses: actions/upload-artifact@v7
+        with: { name: lab-iphone, path: made, if-no-files-found: error, compression-level: 0 }
+
+  publish:
+    name: Publish
+    needs: [android, computer, iphone]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # waits here for the owner
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # no Gradle and no action of others here: this job sees the key
+      - name: The code of this commit
+        run: |
+          git init -q . && git fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA" && git checkout -q FETCH_HEAD
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'lab-*' --dir made
+      - name: Sign Android
+        env:
+          SIGNING_KEY: ${{ secrets.LIFORA_SIGNING_KEY }}
+        run: python3 .github/lab.py sign made/lab-android/android.apk files
+      - run: python3 .github/lab.py release made files

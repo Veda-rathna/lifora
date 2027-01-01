@@ -108,6 +108,30 @@ class GoogleTest {
         eventually { store.key == "r2" }; assertEquals("c", google().calendarToken("x"))
     }
 
+    @Test fun theFilesSharedWithSocialLinkHaveAKeyOfTheirOwn() = try { com.lifora.app.domain.Together.on = true; runBlocking {
+        fun says(scope: String, key: String) { answer = { f -> 200 to """{"access_token":"a${asked.size}","expires_in":3600,${if (f["grant_type"] == "refresh_token") "" else "\"refresh_token\":\"$key\","}"scope":"$scope"}""" } }
+        val g = google({ p -> assertEquals(200, back(p, "state=${p.queryParameter("state")}&code=c1" + if (p.queryParameter("trigger_onepick") == null) "" else "&picked_file_ids=f1,f2")) })
+        says(DesktopGoogle.SCOPE, "main"); g.signIn(null); g.keep(); eventually { store.key == "main" }
+        assertEquals(ApiError.SIGN_IN, error { g.sharedToken("a@b.c") })
+        says(DesktopGoogle.SHARED, "shared")
+        val (token, picked) = g.allowShared("a@b.c", listOf("f1", "f2"))
+        assertEquals("asked for alone, or Google shows no file page", DesktopGoogle.SHARED, page.queryParameter("scope"))
+        assertEquals("f1,f2", page.queryParameter("file_ids")); assertEquals(listOf("f1", "f2"), picked); assertEquals("a@b.c", page.queryParameter("login_hint"))
+        assertEquals("not used before the account is checked", ApiError.SIGN_IN, error { g.sharedToken("a@b.c") })
+        g.keepShared(); assertEquals(token, g.sharedToken("a@b.c")); eventually { store.key == "main shared" }
+        // the next start knows both, and each goes its own way
+        val later = google()
+        later.sharedToken("a@b.c"); assertEquals("shared", asked.last()["refresh_token"])
+        later.token("a@b.c"); assertEquals("main", asked.last()["refresh_token"])
+        says(DesktopGoogle.SCOPE, "main2"); later.signIn("a@b.c"); later.keep(); eventually { store.key == "main2 shared" }
+        later.leave(); assertNull(store.key); assertEquals(ApiError.SIGN_IN, error { later.sharedToken("a@b.c") })
+    } } finally { com.lifora.app.domain.Together.on = false }
+
+    @Test fun theTestVersionHasItsOwnPlace() {
+        assertEquals("only Lifora Test can be connected with Social Link", false, com.lifora.app.platform.TOGETHER_BUILD)
+        assertTrue(com.lifora.app.platform.PlatformContext.ofSystem(true).filesDir != com.lifora.app.platform.PlatformContext.ofSystem(false).filesDir)
+    }
+
     @Test fun aNewTokenComesFromTheKey() = runBlocking {
         store.key = "k"
         answer = { 200 to """{"access_token":"new${asked.size}","expires_in":3600}""" }

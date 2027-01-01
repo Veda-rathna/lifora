@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
@@ -21,6 +22,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.platform.IS_COMPUTER
 import com.lifora.app.platform.Updater
+import com.lifora.app.domain.Together
+import com.lifora.app.ui.together.SOCIAL_LINK as SOCIAL
 
 /** The groups on the first page of Settings, in their order. The guide and what one uses stand on top, their names say enough. */
 internal enum class SGroup(private val text: String?) {
@@ -39,6 +42,7 @@ internal enum class SPage(val key: String, val label: String, val about: String,
     NOTIFY("notifications", "Reminders", "What Lifora tells you, and when", Icons.Outlined.Notifications, SGroup.DAY, "notifications alerts sound summaries"),
     PLANNING("planning", "Planning", "Hours, breaks and days off", Icons.Outlined.Schedule, SGroup.DAY, "work hours auto-plan schedule weekend"),
     GOOGLE_CALENDAR("google-calendar", "Google Calendar", "See your plans there too", Icons.Outlined.Event, SGroup.DAY, "sync connect gmail claude duet"),
+    SOCIAL_LINK(SOCIAL, "Social Link", "Share people, tasks and money", Icons.Outlined.Group, SGroup.DAY, "connect together birthdays friends contacts app"),
     LOOK("look", "Themes and colours", "Light or dark, theme, colour", Icons.Outlined.Palette, SGroup.LOOK, "look theme color appearance glass flat lines night"),
     CURRENCY("currency", "Money and currency", "How amounts are written", Icons.Outlined.Payments, SGroup.LOOK, "rupee dollar euro country exchange rate convert foreign"),
     AREAS("areas", "Life areas", "Like health, family and career", Icons.Outlined.Spa, SGroup.LISTS, "balance work parts of life"),
@@ -53,7 +57,7 @@ internal enum class SPage(val key: String, val label: String, val about: String,
 
     companion object {
         /** Those this device has. */
-        val shown = entries.filter { IS_COMPUTER || !it.computer }
+        val shown get() = entries.filter { (IS_COMPUTER || !it.computer) && (it != SOCIAL_LINK || Together.on) && (it != ASSISTANTS || !Together.on) /* it would put the test version in the place of the real one there */ }
         /** A notification names a backup as "backup:2026-12"; a found option is "backup:Erase all data". */
         fun of(focus: String?) = shown.find { it.key == focus?.substringBefore(':') }
     }
