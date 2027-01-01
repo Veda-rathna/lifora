@@ -28,7 +28,7 @@ import java.nio.file.attribute.PosixFilePermissions
 
 /** Signing in with Google on a computer, against a pretend Google on this machine. */
 class GoogleTest {
-    private class Memory : SecretStore { @Volatile var key: String? = null; override fun read() = key; override fun write(secret: String?) { key = secret } }
+    private class Memory : SecretStore { @Volatile var key: String? = null; @Volatile var reads = 0; override fun read() = key.also { reads++ }; override fun write(secret: String?) { key = secret } }
 
     private val store = Memory()
     private val asked = mutableListOf<Map<String, String>>()
@@ -125,6 +125,12 @@ class GoogleTest {
         later.token("a@b.c"); assertEquals("main", asked.last()["refresh_token"])
         says(DesktopGoogle.SCOPE, "main2"); later.signIn("a@b.c"); later.keep(); eventually { store.key == "main2 shared" }
         later.leave(); assertNull(store.key); assertEquals(ApiError.SIGN_IN, error { later.sharedToken("a@b.c") })
+    }
+
+    @Test fun withoutSocialLinkTheKeyIsReadOnceAStart() = runBlocking {
+        store.key = "main"; answer = { 200 to """{"access_token":"a${asked.size}","expires_in":1}""" }
+        val g = google(); repeat(3) { g.token("a@b.c") }
+        assertEquals(3, asked.size); assertEquals("some systems ask the person each time", 1, store.reads); assertEquals(ApiError.SIGN_IN, error { g.sharedToken("a@b.c") }); assertEquals(1, store.reads)
     }
 
     @Test fun theTestVersionHasItsOwnPlace() {

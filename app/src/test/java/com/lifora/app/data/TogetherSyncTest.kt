@@ -183,6 +183,36 @@ class TogetherSyncTest {
         shared.offline = false; a.step(); assertEquals("off", say("f1", "state")); assertEquals(TogetherSync.Step.IDLE, a.sync.status.value.step)
     }
 
+    @Test fun `an older Lifora that erases everything ends it too, also after a restart`() = runBlocking {
+        for (offline in listOf(false, true)) {
+            val a = Phone("a$offline"); a.edit { it.copy(tasks = listOf(water)) }; a.sync.start(TogetherSync.Share()); social.turn(); a.step(); assertEquals(1, count("f1", "tasks"))
+            // it does not know the connection, so nothing says that it ended
+            a.edit { State() }; shared.offline = offline; a.step(); assertNull(a.sync.file.value)
+            if (offline) { assertEquals("on", say("f1", "state")); a.restart(); shared.offline = false; a.step() }
+            assertEquals("off", say("f1", "state")); assertNull(shared.json("f1")["tasks"])
+            val n = shared.writes; a.step(); a.step(); assertEquals(n, shared.writes)
+            a.sync.start(TogetherSync.Share()); assertEquals("on", say("f1", "state")); a.sync.disconnect(true)
+        }
+    }
+
+    @Test fun `trying again does not say that it worked while it did not`() = runBlocking {
+        val a = Phone("a"); a.sync.start(TogetherSync.Share()); social.turn(); a.step()
+        hidden.offline = true; a.sync.disconnect(false)
+        assertTrue(refused { a.sync.retry() }.isNotEmpty()); assertEquals("on", say("f1", "state"))
+        hidden.offline = false; a.sync.retry(); assertEquals("off", say("f1", "state"))
+    }
+
+    @Test fun `a device that cannot read Social Link's file leaves the answers of another one`() = runBlocking {
+        val a = Phone("a"); a.edit { it.copy(tasks = listOf(water)) }; a.sync.start(TogetherSync.Share()); social.turn(); a.step()
+        social.tick(); a.step(); assertEquals(1, count("f1", "answers"))
+        val good = shared.files["f2"]!!; shared.files["f2"] = good.decodeToString().replace("\"version\":1", "\"version\":2").encodeToByteArray()
+        val b = Phone("b"); b.step(); b.edit { it.copy(tasks = it.tasks + Task("n", "New", people = listOf(PersonRef("c_ravi", "Ravi")))) }; b.step()
+        assertEquals(2, count("f1", "tasks")); assertEquals(1, count("f1", "answers"))
+        // a newer Lifora wrote ours: this one is too old to replace it
+        val newer = shared.files["f1"]!!.decodeToString().replace("\"version\":1", "\"version\":2").encodeToByteArray(); shared.files["f1"] = newer; shared.files["f2"] = good
+        b.step(); assertEquals(TogetherSync.Step.UPDATE, b.sync.status.value.step); assertTrue(newer.contentEquals(shared.files["f1"]!!))
+    }
+
     @Test fun `files of somebody else are refused, and nothing is cut off`() = runBlocking {
         val a = Phone("a"); a.sync.start(TogetherSync.Share()); a.sync.disconnect(false)
         shared.own = false; assertTrue("somebody else" in refused { a.sync.join(listOf("f1", "f2"), TogetherSync.Share()) }); shared.own = true
