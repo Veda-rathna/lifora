@@ -40,7 +40,9 @@ object DayTypes {
         val out = HashMap<String, Int>()
         val tasks = st.tasks.map { t -> if (type.leaveOut?.containsKey(t.id) == true && canLeave(t) && OneDate.can(t, date)) { out[t.id] = 1; OneDate.hide(t, date) } else t }
         val mark = DayMark(date, type.id, made = new.associate { it.id to 1 }.ifEmpty { null }, left = out.ifEmpty { null })
-        return st.copy(tasks = new.filter { it.id !in have && it.id !in gone } + tasks, days = (st.days.filter { it.id != date } + mark).sortedBy { it.id })
+        // one in the bin is not made anew: the copy there would be lost
+        val away = if (st.bin.isEmpty()) emptySet() else st.bin.flatMapTo(HashSet()) { Bin.ids(it) }
+        return st.copy(tasks = new.filter { it.id !in have && it.id !in gone && it.id !in away } + tasks, days = (st.days.filter { it.id != date } + mark).sortedBy { it.id })
     }
 
     private fun clear(st: State, date: String): State {
@@ -55,6 +57,23 @@ object DayTypes {
             tasks = st.tasks.filter { mark.made?.containsKey(it.id) != true || !untouched(it) }.map { if (mark.left?.containsKey(it.id) == true) OneDate.show(it, date) else it },
             days = st.days.filter { it.id != date },
         )
+    }
+
+    /**
+     * The repeating tasks in [ids] are back from the bin ([Bin]); [left] are the dates a type had taken out of them before, each with the task. Types were given and taken away
+     * meanwhile: what a date no longer leaves out comes again, and what it does now goes.
+     */
+    fun back(st: State, ids: Set<String>, left: List<Pair<String, String>>): State {
+        if (st.tasks.none { it.id in ids && it.recurrence != null }) return st
+        val days = st.days.associateByTo(LinkedHashMap()) { it.id }
+        val tasks = st.tasks.map { t ->
+            if (t.id !in ids || t.recurrence == null) return@map t
+            val out = left.filter { (date, id) -> id == t.id && days[date]?.left?.containsKey(id) != true }.sortedByDescending { it.first }.fold(t) { x, (date, _) -> OneDate.show(x, date) }
+            days.values.toList().filter { m -> m.left?.containsKey(t.id) != true && find(st, m.type)?.leaveOut?.containsKey(t.id) == true }.fold(out) { x, m ->
+                if (!canLeave(x) || !OneDate.can(x, m.id)) x else OneDate.hide(x, m.id).also { days[m.id] = m.copy(left = m.left.orEmpty() + (t.id to 1)) }
+            }
+        }
+        return st.copy(tasks = tasks, days = days.values.toList())
     }
 
     private fun coming(st: State, id: String, ref: String) = st.days.filter { it.type == id && it.id >= ref }.map { it.id }

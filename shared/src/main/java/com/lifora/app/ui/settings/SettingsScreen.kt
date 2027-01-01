@@ -356,6 +356,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
         ActionRow("Download Excel", { onExport("excel") }, desc = "A spreadsheet of your money and lists")
         ActionRow("Download PDF", { onExport("pdf") }, desc = "A report to read, print or send")
     }
+    if (!IS_COMPUTER) BinCards()
     SHead("Start again")
     SCard {
         if (Sample.has(state)) ActionRow("Remove sample data", {
