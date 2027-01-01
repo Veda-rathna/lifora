@@ -167,7 +167,12 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val hidden: Boolean? = null,
     /** in another currency, see [Foreign] */
     val foreign: Foreign? = null,
+    /** people of Social Link this is about (domain/Together.kt) */
+    val people: List<PersonRef>? = null,
 )
+
+/** Someone in Social Link, by the id they have there. [name] is the last one Lifora saw. [gone]: no longer shared, so only the name is left. */
+@Serializable data class PersonRef(val id: String, val name: String, val gone: Boolean? = null)
 
 @Serializable data class Attachment(val id: String, val name: String, val type: String, val size: Long, val addedAt: String, val pending: Boolean? = null)
 
@@ -420,7 +425,10 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val createdAt: String = "",
 )
 
-@Serializable data class MoneyPerson(val id: String, val name: String, val dueDate: String? = null, val note: String? = null, val entries: List<PersonEntry> = emptyList(), val createdAt: String = "")
+@Serializable data class MoneyPerson(val id: String, val name: String, val dueDate: String? = null, val note: String? = null, val entries: List<PersonEntry> = emptyList(), val createdAt: String = "",
+    /** the same person in Social Link: their id there (domain/Together.kt) */
+    val person: String? = null,
+)
 @Serializable data class PersonEntry(val id: String, val date: String, val kind: String, val amount: Double, val note: String? = null, val groupId: String? = null)
 
 @Serializable data class ExpenseGroup(
@@ -436,7 +444,7 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 ) {
     fun categoryOf(x: GroupExpense): String? = x.categoryId ?: categoryId
 }
-@Serializable data class GroupMember(val id: String, val name: String)
+@Serializable data class GroupMember(val id: String, val name: String, /** as [MoneyPerson.person] */ val person: String? = null)
 @Serializable data class GroupExpense(
     val id: String,
     val date: String,
@@ -531,6 +539,28 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     fun keep(yes: Boolean) = copy(on = false, live = yes)
 }
 
+/**
+ * The connection with the app Social Link: two files in a folder of the person's Google Drive (docs/TOGETHER.md). [id] is its "pair". A list with ids, like [GoogleCalendar],
+ * so that two devices never lose sight of one: without the ids of the files Lifora could not say that it ended.
+ */
+@Serializable data class TogetherLink(
+    val id: String,
+    /** file ids in Drive: the one Lifora writes, and the one it only reads */
+    val mine: String,
+    val theirs: String,
+    /** what Lifora puts in its file */
+    val people: Boolean = true,
+    val tasks: Boolean = true,
+    val money: Boolean = true,
+    val at: String = "",
+    /** ended by the person; stays until the file says so too */
+    val ending: Boolean? = null,
+)
+/** Something Lifora asks Social Link to do. Shown as done at once, and dropped when the answer is there. */
+@Serializable data class TogetherAsk(val id: String, val pair: String, val at: String, val what: String, val of: String, val date: String = "", val title: String = "")
+/** What Lifora did with a request of Social Link ([id]), so that it is never done twice. */
+@Serializable data class TogetherDone(val id: String, val pair: String, val ok: Boolean, val why: String? = null, val at: String)
+
 @Serializable data class State(
     val version: JInt = 1,
     val categories: List<Category> = emptyList(),
@@ -560,6 +590,9 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val templates: List<TaskTemplate> = emptyList(),
     val googleCalendars: List<GoogleCalendar> = emptyList(),
     val rates: List<Rate> = emptyList(),
+    val together: List<TogetherLink> = emptyList(),
+    val togetherAsks: List<TogetherAsk> = emptyList(),
+    val togetherDone: List<TogetherDone> = emptyList(),
     val settings: Settings = Settings(),
     /** Choices each device keeps for itself but passes on to the others (ui/shell/SharedChoices.kt). */
     val choices: List<Choice> = emptyList(),

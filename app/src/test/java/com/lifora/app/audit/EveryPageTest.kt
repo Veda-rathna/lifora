@@ -158,7 +158,7 @@ class EveryPageTest {
     /** The last section tab, which opens the ones that have no room. */
     private val MORE = listOf("More sections", "All money pages")
 
-    private val STEPS = SetupStep.entries.associateBy { "First start, ${it.name.lowercase()}" }
+    private val STEPS = SetupStep.shown.associateBy { "First start, ${it.name.lowercase()}" }
     private val USE_STEP = "First start, an empty account"
     private fun wanted(name: String) = ONLY == null || ONLY.any { name.contains(it, ignoreCase = true) }
 

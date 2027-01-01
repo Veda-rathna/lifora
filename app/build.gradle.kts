@@ -26,6 +26,10 @@ android {
         versionName = "3.19.0"
         // only the APK of the releases on GitHub installs new versions of itself (docs/UPDATES.md)
         buildConfigField("boolean", "SELF_UPDATE", "false")
+        // Lifora together with the app Social Link is only tried out in the lab build (docs/TOGETHER.md)
+        buildConfigField("boolean", "TOGETHER", "false")
+        buildConfigField("String", "LINK_SCHEME", "\"lifora\"")
+        manifestPlaceholders["linkScheme"] = "lifora"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -60,6 +64,9 @@ android {
             applicationIdSuffix = ".lab"
             buildConfigField("boolean", "SELF_UPDATE", "false")
             versionNameSuffix = "-test"
+            buildConfigField("boolean", "TOGETHER", "true")
+            buildConfigField("String", "LINK_SCHEME", "\"lifora-test\"")
+            manifestPlaceholders["linkScheme"] = "lifora-test"
             matchingFallbacks += "release"
         }
     }

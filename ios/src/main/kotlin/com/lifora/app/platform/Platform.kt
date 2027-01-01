@@ -46,6 +46,10 @@ val DEVICE: String get() = if (UIDevice.currentDevice.userInterfaceIdiom == UIUs
 /** Whether the person asked the iPhone ("Reduce Motion") for less movement: then what slides, grows or bounces is there at once, and fades stay. */
 fun lessMotion(): Boolean = UIAccessibilityIsReduceMotionEnabled()
 val APP_VERSION: String get() = info("CFBundleShortVersionString")
+/** Lifora together with the app Social Link is tried out on Android first (docs/TOGETHER.md). */
+const val TOGETHER_BUILD: Boolean = false
+/** What links into this app begin with. */
+const val LINK_SCHEME: String = "lifora"
 
 /** A value of the app's Info.plist. */
 internal fun info(key: String): String = NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String ?: ""

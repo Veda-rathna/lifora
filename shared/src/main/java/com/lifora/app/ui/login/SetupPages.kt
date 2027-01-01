@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
+import com.lifora.app.domain.Together
 import com.lifora.app.domain.Use
 import com.lifora.app.domain.money
 import com.lifora.app.platform.BackHandler
@@ -99,10 +100,13 @@ internal enum class SetupStep(val title: String, val about: String) {
     FEATURES("Choose your features", "Home, Calendar and Tasks are always there. Pick what else you need."),
     MONEY("What do you need in Money?", "Expenses and Bills are always there. Pick what else you need."),
     LOOK("Make Lifora yours", "Pick a theme and a colour. You can change them later in Settings."),
+    /** Only in the version that can be connected (domain/Together.kt). */
+    SOCIAL("Do you use Social Link too?", "It keeps your people and their birthdays. Both apps can share them, and work as well without each other."),
     READY("Your Lifora is ready", "This is what you picked. To add or remove something later, open Settings, What you use.");
 
     companion object {
-        fun of(new: Boolean, picked: Set<Use>) = if (!new) listOf(LOOK) else if (Use.MONEY in picked) entries.toList() else entries - MONEY
+        val shown get() = entries.filter { it != SOCIAL || Together.on }
+        fun of(new: Boolean, picked: Set<Use>) = if (!new) listOf(LOOK) else shown.filter { it != MONEY || Use.MONEY in picked }
     }
 }
 
@@ -143,6 +147,7 @@ internal fun SetupPages(store: StateStore, at: SetupStep? = null) {
                         Box(Modifier.rise(7)) { CurrencyBox(state.settings.money.currency) { code -> store.update { it.copy(settings = inCurrency(it.settings, code)) } } }
                     }
                     SetupStep.LOOK -> LookChoices(prefs, first = true)
+                    SetupStep.SOCIAL -> com.lifora.app.ui.together.SocialOffer(Setup.social) { Setup.social = it }
                     SetupStep.READY -> FeaturePreview(picked)
                 }
             } }

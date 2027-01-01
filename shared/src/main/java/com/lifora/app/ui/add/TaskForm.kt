@@ -185,6 +185,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
             }
             remind()
         } else Grid2(often, remind)
+        com.lifora.app.ui.together.PeopleField(t.people.orEmpty()) { v -> t = t.copy(people = v.ifEmpty { null }) }
         // a new one is often one that was made before
         if (task == null && prefill == null && presetAssetId == null && t.title.isEmpty()) GhostButton("From template", { app.add = AddKind.TEMPLATE })
         val sorted = listOfNotNull(

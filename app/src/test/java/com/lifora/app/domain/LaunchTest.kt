@@ -25,6 +25,21 @@ class LaunchTest {
         assertEquals(UrlActions.URL_ACTIONS.map { LaunchRequest(action = it) }, UrlActions.URL_ACTIONS.map { Launch.fromQuery("action=$it") })
     }
 
+    @Test fun `links from Social Link only open a page, and only in the version that can be connected`() {
+        val ids = "1AbC_def-123,2XyZ_ghi-456"
+        assertNull(Launch.fromQuery("action=connect&files=$ids"))
+        assertEquals(LaunchRequest(action = "task"), Launch.fromQuery("action=task&person=c_arun"))
+        Together.on = true
+        try {
+            val r = Launch.fromQuery("action=connect&files=$ids")!!
+            assertEquals(LaunchRequest(action = "connect", files = ids.split(",")), r)
+            assertEquals("parked and back", r, Launch.fromQuery(r.toQuery()))
+            assertEquals("no more than two, and only what can be an id", listOf("1AbC_def-123", "2XyZ_ghi-456"), Launch.fromQuery("action=connect&files=..%2Fetc,$ids,3third-file")!!.files)
+            assertEquals(LaunchRequest(action = "task", person = "c_arun"), Launch.fromQuery("action=task&person=c_arun"))
+            assertNull(Launch.fromQuery("action=expense&person=c_arun")!!.person)
+        } finally { Together.on = false }
+    }
+
     @Test fun `old more links`() {
         assertEquals("notifications", Launch.fromQuery("tab=more")!!.tab)
         assertEquals("settings", Launch.fromQuery("tab=more&focus=settings")!!.tab)

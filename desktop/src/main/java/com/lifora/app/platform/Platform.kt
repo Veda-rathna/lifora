@@ -34,6 +34,10 @@ internal val BUILD = Properties().apply { Prefs::class.java.getResourceAsStream(
 /** Always false: only the iPhone tells its apps to move less. */
 fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BUILD.getProperty("version", "")
+/** Lifora together with the app Social Link is tried out on Android first (docs/TOGETHER.md). */
+const val TOGETHER_BUILD: Boolean = false
+/** What links into this app begin with. */
+const val LINK_SCHEME: String = "lifora"
 
 /** A mouse is exact, so rows are lower than on a phone and more fits in the window. */
 val TOUCH: Dp = 36.dp

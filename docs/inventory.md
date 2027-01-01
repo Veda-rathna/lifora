@@ -1340,3 +1340,10 @@ Auth: cookie session `remember_session` (HttpOnly, Secure, SameSite=Lax, 90 days
 | `deleteFile(id)` | DELETE /api/attachments?id=<uuid> | – | `{ ok: true }` | 404 |
 
 Also: the service worker (`sw/sw.js`, Background Sync tag `remember-push`) does `PUT /api/state { data, baseRev }` from the IndexedDB mirror when the app is closed; natively replace with a WorkManager job doing the same PUT. Server-side cron (`api/cron.ts`) sends push reminders/briefs (not called by the client).
+
+## Together with Social Link (only in "Lifora Test", docs/TOGETHER.md)
+- First start: "Do you use Social Link too?" opens Settings > Social Link afterwards.
+- Settings > Social Link: Allow, Pick the two files (after a link from Social Link), what is shared (People, Tasks, Money owed), Use a pretend Social Link; connected: how it goes, Try again, Open Social Link, The same person?, Play Social Link (pretend only), Disconnect with "Remove its people from my entries".
+- Task form: People. Money owed: "In Social Link" when adding or editing a person.
+- Home: "From Social Link" (due reminders with a tick, today's events, birthdays of the next seven days). Calendar: the same days in every view, in search and as a kind to hide; a sheet with Open in Social Link, Done or Reopen, Add a task.
+- Links: `action=connect&files=`, `action=task&person=`.

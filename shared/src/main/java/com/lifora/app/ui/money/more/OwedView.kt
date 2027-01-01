@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Ledger
+import com.lifora.app.domain.SocialLink
+import com.lifora.app.ui.together.PersonField
 import com.lifora.app.model.MoneyPerson
 import com.lifora.app.model.PersonEntry
 import com.lifora.app.model.PersonEntryKind
@@ -142,8 +144,9 @@ internal fun PersonForm(onClose: () -> Unit, onSaved: ((String) -> Unit)? = null
     var date by remember { mutableStateOf(today()) }
     var due by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf("") }
+    var social by remember { mutableStateOf<SocialLink.Person?>(null) }
     val people = state.people
-    val match = people.firstOrNull { it.name.trim().lowercase() == name.trim().lowercase() }
+    val match = social?.let { s -> people.firstOrNull { it.person == s.id } } ?: people.firstOrNull { it.name.trim().lowercase() == name.trim().lowercase() }
     val ok = name.isNotBlank() && amount != null && amount!! > 0
     val save = save@{
         if (!ok) return@save
@@ -152,8 +155,8 @@ internal fun PersonForm(onClose: () -> Unit, onSaved: ((String) -> Unit)? = null
         var id = match?.id
         app.update { st ->
             val p = match?.let { m -> st.people.firstOrNull { it.id == m.id } }
-            if (p != null) st.copy(people = st.people.map { if (it.id == p.id) it.copy(entries = it.entries + entry, dueDate = due ?: it.dueDate) else it })
-            else { id = Ids.uid(); st.copy(people = listOf(MoneyPerson(id!!, name.trim(), dueDate = due, entries = listOf(entry), createdAt = today())) + st.people) }
+            if (p != null) st.copy(people = st.people.map { if (it.id == p.id) it.copy(entries = it.entries + entry, dueDate = due ?: it.dueDate, person = it.person ?: social?.id) else it })
+            else { id = Ids.uid(); st.copy(people = listOf(MoneyPerson(id!!, name.trim(), dueDate = due, entries = listOf(entry), createdAt = today(), person = social?.id)) + st.people) }
         }
         val more = if (match != null) " more" else ""
         app.toast(if (owesMe) "${name.trim()} owes you ${fmtMoney(amt, cur)}$more" else "You owe ${name.trim()} ${fmtMoney(amt, cur)}$more")
@@ -165,6 +168,8 @@ internal fun PersonForm(onClose: () -> Unit, onSaved: ((String) -> Unit)? = null
         LTextField(name, { name = it }, label = "Person", placeholder = "e.g. Ravi",
             hint = if (match != null) "Already in your list (${balanceText(match.name, Ledger.personBalance(match), cur)}). This adds to it." else null)
         if (people.isNotEmpty() && name.isEmpty()) ChipRow { for (p in people.take(8)) LChip(p.name, false, { name = p.name }) }
+        // who is tied already needs no second answer
+        if (match?.person == null || social != null) PersonField(social?.id, name) { p -> social = p; if (p != null && name.isBlank()) name = p.name }
         AmountField(amount, { amount = it }, label = "Amount", currency = cur)
         DateField(date, { v -> if (v != null) date = v }, label = if (owesMe) "Given on" else "Taken on", max = today())
         DateField(due, { due = it }, label = "Pay back by (optional)", optional = true)
@@ -223,8 +228,9 @@ internal fun PersonEdit(person: MoneyPerson, onClose: () -> Unit, onDeleted: () 
     var name by remember { mutableStateOf(person.name) }
     var due by remember { mutableStateOf(person.dueDate) }
     var note by remember { mutableStateOf(person.note ?: "") }
+    var social by remember { mutableStateOf(person.person) }
     AddSheet("Edit person", onClose, {
-        app.update { st -> st.copy(people = st.people.map { if (it.id == person.id) it.copy(name = name.trim(), dueDate = due?.ifEmpty { null }, note = note.trim().ifEmpty { null }) else it }) }
+        app.update { st -> st.copy(people = st.people.map { if (it.id == person.id) it.copy(name = name.trim(), dueDate = due?.ifEmpty { null }, note = note.trim().ifEmpty { null }, person = social) else it }) }
         app.toast("Saved"); onClose()
     }, saveEnabled = name.isNotBlank(), missing = "Add a name", deleteLabel = "Delete", onDelete = {
         scope.launch {
@@ -234,6 +240,7 @@ internal fun PersonEdit(person: MoneyPerson, onClose: () -> Unit, onDeleted: () 
         }
     }) {
         LTextField(name, { name = it }, label = "Name")
+        PersonField(social, name) { social = it?.id }
         DateField(due, { due = it }, label = "Pay back by (optional)", optional = true)
         LTextField(note, { note = it }, label = "Note (optional)", placeholder = "e.g. Cousin, office friend")
     }

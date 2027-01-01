@@ -34,6 +34,15 @@ interface GoogleAccess {
     suspend fun token(email: String): String
     /** As [token], and it may be used for Lifora's calendar. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
     suspend fun calendarToken(email: String): String
+    /**
+     * Starts asking for the permission for the two files shared with Social Link (docs/TOGETHER.md); it opens only files Lifora makes or the person picks. [files]: the ids to pick,
+     * on Google's file page; empty when Lifora makes them. That permission is asked for alone: Google takes no other one together with its file page.
+     */
+    suspend fun beginShared(email: String, files: List<String>): Step = throw ApiError.signIn()
+    /** The answer of the page from [beginShared]: the ids of the files that were picked. */
+    fun finishShared(answer: Intent?): List<String> = emptyList()
+    /** A token for these two files. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
+    suspend fun sharedToken(email: String): String = throw ApiError.signIn()
     /** Google refused [token]: the next one must be new. */
     suspend fun forget(token: String)
     /** Signed out. Google Play services keeps the permission, there is nothing to forget here. */
@@ -71,6 +80,40 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
         return r.accessToken ?: throw ApiError.signIn()
     }
 
+    private fun sharedRequest(email: String, files: List<String>) = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SHARED))).setAccount(Account(email, "com.google")).setOptOutIncludingGrantedScopes(true).apply {
+        if (files.isNotEmpty()) {
+            setPrompt(AuthorizationRequest.Prompt.CONSENT)
+            addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_OAUTH_TRIGGER, "true")
+            addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_ALLOW_MULTIPLE, "true")
+            addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_FILE_IDS, files.joinToString(","))
+        }
+    }.build()
+    private suspend fun authorizeShared(email: String, files: List<String>) =
+        try { client.authorize(sharedRequest(email, files)).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
+
+    override suspend fun beginShared(email: String, files: List<String>): GoogleAccess.Step {
+        val r = authorizeShared(email, files)
+        val page = r.pendingIntent
+        return if (r.hasResolution() && page != null) GoogleAccess.Step.Ask(page) else GoogleAccess.Step.Token(sharedOf(r))
+    }
+
+    override fun finishShared(answer: Intent?): List<String> = try {
+        val r = client.getAuthorizationResultFromIntent(answer)
+        sharedOf(r)
+        r.tokenResponseParams?.getString("picked_file_ids").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: Exception) { throw e as? ApiError ?: unknown() }
+
+    override suspend fun sharedToken(email: String): String {
+        val r = authorizeShared(email, emptyList())
+        if (r.hasResolution()) throw ApiError.signIn()
+        return sharedOf(r)
+    }
+
+    private fun sharedOf(r: AuthorizationResult): String {
+        if (SHARED !in r.grantedScopes) throw ApiError(403, "Lifora was not allowed to use the shared files. Try again and leave that box ticked.")
+        return r.accessToken ?: throw ApiError.signIn()
+    }
+
     override suspend fun forget(token: String) { runCatching { client.clearToken(ClearTokenRequest.builder().setToken(token).build()).await() } }
 
     private fun checked(r: AuthorizationResult): String {
@@ -82,6 +125,8 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     companion object {
         /** Only Lifora's own hidden folder, none of the person's files. */
         const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        /** Only files Lifora makes, or the person picks for it on Google's own page. For the two files shared with Social Link. */
+        const val SHARED = "https://www.googleapis.com/auth/drive.file"
         /** Making calendars of its own and filling them. It does not open any other calendar of the person, not even for reading. */
         const val CALENDAR = "https://www.googleapis.com/auth/calendar.app.created"
 

@@ -20,7 +20,7 @@ object Guide {
     /** The sample data in place of an empty account, with the currency that was chosen. Everything in it is there to be seen, so every page is shown. */
     fun sample(was: State): State {
         val sample = Sample.sampleState(); val s = was.settings
-        return sample.copy(googleCalendars = was.googleCalendars, settings = sample.settings.copy(currency = s.currency, moneySign = s.moneySign, moneyPlace = s.moneyPlace, moneyNumbers = s.moneyNumbers, moneyDecimals = s.moneyDecimals, guideDone = true))
+        return sample.copy(googleCalendars = was.googleCalendars, together = was.together, togetherAsks = was.togetherAsks, togetherDone = was.togetherDone, settings = sample.settings.copy(currency = s.currency, moneySign = s.moneySign, moneyPlace = s.moneyPlace, moneyNumbers = s.moneyNumbers, moneyDecimals = s.moneyDecimals, guideDone = true))
     }
 
     /** The sections of Home (by the names HomeScreen gives them) that belong to each area. */

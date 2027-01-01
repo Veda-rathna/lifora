@@ -44,6 +44,8 @@ interface GoogleAccess {
     suspend fun token(email: String): String
     /** As [token], and it may be used for Lifora's calendar. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
     suspend fun calendarToken(email: String): String
+    /** A token for the two files shared with Social Link. Only Lifora Test for Android has them so far (docs/TOGETHER.md). */
+    suspend fun sharedToken(email: String): String = throw ApiError.signIn()
     /** Google refused [token]: the next one must be new. */
     suspend fun forget(token: String)
 }

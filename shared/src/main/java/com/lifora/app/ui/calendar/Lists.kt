@@ -451,9 +451,9 @@ internal fun Agenda(days: List<String>, byDay: Map<String, List<CalEvent>>, refD
 }
 
 /** Events from 60 days ago to 365 days ahead that match [query] in title or detail (habits: their next day only), at most 80. */
-internal fun searchEvents(state: State, query: String, refDate: String, visible: (CalEvent) -> Boolean): List<CalEvent> {
+internal fun searchEvents(state: State, query: String, refDate: String, visible: (CalEvent) -> Boolean, social: com.lifora.app.domain.SocialLink? = null): List<CalEvent> {
     val q = query.trim().lowercase()
-    val all = CalendarRules.buildEvents(state, Dates.addDays(refDate, -60), Dates.addDays(refDate, 365), refDate, showDone = true)
+    val all = CalendarRules.buildEvents(state, Dates.addDays(refDate, -60), Dates.addDays(refDate, 365), refDate, showDone = true) + com.lifora.app.ui.together.socialEvents(social, Dates.addDays(refDate, -60), Dates.addDays(refDate, 365), refDate, showDone = true)
     return all.filter { visible(it) && (it.title.lowercase().contains(q) || it.detail?.lowercase()?.contains(q) == true) }
         .filterIndexed { _, e -> true }
         .let { hits ->
