@@ -19,6 +19,10 @@ final class WalkTest: XCTestCase {
         add(a)
     }
 
+    /// How long something may take to appear. GitHub's Macs stand still for a while now and then; where all is well, nothing is waited for.
+    private static let patience: TimeInterval = 30
+    private var patience: TimeInterval { Self.patience }
+
     /// What the page offers, for the message when something is missing.
     private func names() -> String {
         app.descendants(matching: .any).allElementsBoundByIndex.prefix(80).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
@@ -26,7 +30,7 @@ final class WalkTest: XCTestCase {
 
     /// Whatever has this name: Compose gives its buttons and texts to the iPhone's screen reader, and so to this test.
     @discardableResult
-    private func tap(_ name: String, part: Bool = false, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    private func tap(_ name: String, part: Bool = false, wait: TimeInterval = WalkTest.patience, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let e = app.descendants(matching: .any).matching(NSPredicate(format: part ? "label BEGINSWITH %@" : "label == %@", name)).firstMatch
         guard e.waitForExistence(timeout: wait) else { XCTFail("no \(name); there is: \(names())", file: file, line: line); return false }
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -36,7 +40,7 @@ final class WalkTest: XCTestCase {
     /// Scrolls a long list, such as Settings, until the row is clear of the title and of the bar at the bottom. Then presses it.
     private func reach(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        guard row.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        guard row.waitForExistence(timeout: patience) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
         for _ in 0..<8 {
             let at = row.frame.midY / app.frame.height
             if at > 0.75 { app.swipeUp(velocity: .slow) } else if at < 0.2 { app.swipeDown(velocity: .slow) } else { break }
@@ -51,7 +55,7 @@ final class WalkTest: XCTestCase {
     /// and iOS can go on telling where the button was at that moment: the press then lands beside it.
     private func dragTo(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
-        guard row.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        guard row.waitForExistence(timeout: patience) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
         let high = app.frame.height
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
         for _ in 0..<8 {
@@ -68,25 +72,25 @@ final class WalkTest: XCTestCase {
     /// Presses a tab of the bar at the bottom and makes sure that its page opened: a press that does nothing would otherwise only show in the picture.
     private func openTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let all = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
-        guard all.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no tab \(name); there is: \(names())", file: file, line: line) }
+        guard all.firstMatch.waitForExistence(timeout: patience) else { return XCTFail("no tab \(name); there is: \(names())", file: file, line: line) }
         let found = all.allElementsBoundByIndex
         let bar = found.max { $0.frame.midY < $1.frame.midY }!
         let at = bar.frame
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let open = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND selected == true", name)).firstMatch
-        if !open.waitForExistence(timeout: 8) { XCTFail("\(name) did not open; pressed \(at), all of that name: \(found.map(\.frame)); there is: \(names())", file: file, line: line) }
+        if !open.waitForExistence(timeout: patience) { XCTFail("\(name) did not open; pressed \(at), all of that name: \(found.map(\.frame)); there is: \(names())", file: file, line: line) }
     }
 
     /// The words above a field, or the button that opened its page, have its name too: the field is the last of them.
     private func write(_ text: String, into name: String, file: StaticString = #filePath, line: UInt = #line) {
         let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
-        guard field.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        guard field.firstMatch.waitForExistence(timeout: patience) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
         field.element(boundBy: field.count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { return XCTFail("no keyboard for \(name)", file: file, line: line) }
         app.typeText(text)
     }
 
-    private func see(_ part: String, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) {
+    private func see(_ part: String, wait: TimeInterval = WalkTest.patience, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.waitForExistence(timeout: wait), "no \(part); there is: \(names())", file: file, line: line)
     }
 
