@@ -3,6 +3,7 @@ package com.lifora.app.shots
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
@@ -199,12 +201,17 @@ class ReadmeShots {
     @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun tasksLargeText() = page("tasks-large-text", "tasks")
     @Test fun progress() = place("progress", "Progress")
     @Test fun settings() = place("settings", "Settings")
-    @Test fun look() { place("settings", "Settings"); tap(hasText("Themes and colours") and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }
+    private fun themes() {
+        place("settings", "Settings")
+        // it lies behind the bar at the bottom, where a tap would press the bar
+        rule.onAllNodes(hasText("Themes and colours") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
+    }
+    @Test fun look() { themes(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }
     /** Colours of one's own under the ready ones above the looks, and the colour wheel. */
     @Test fun colours() {
         val prefs = UiPrefs(rule.activity)
         for (c in listOf(0xFF2A7BFF, 0xFFE4572E, 0xFF12A594)) Appearance.keep(prefs, Color(c))
-        place("settings", "Settings"); tap(hasText("Themes and colours") and hasClickAction())
+        themes()
         val add = hasContentDescription("Add a colour of your own")
         rule.onNode(add).performScrollTo(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("colours")
         tap(add); rule.mainClock.advanceTimeBy(3000); saveScreen("colour-wheel")

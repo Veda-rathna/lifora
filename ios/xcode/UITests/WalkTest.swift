@@ -73,19 +73,19 @@ final class WalkTest: XCTestCase {
     }
 
     /// The first press after Lifora's first start sometimes gets lost on GitHub's Mac, which is still busy with the new app: then it is pressed again, as a person
-    /// would, and the log says so. Then come the pages of the first start, once on a new phone: the features, those of Money, the look, and what was picked.
+    /// would, and the log says so. Then come the pages of the first start, once on a new phone: the features, those of Money, the look, Social Link, and what was picked.
     private func useWithoutGoogle(file: StaticString = #filePath, line: UInt = #line) {
         let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
         for n in 1...3 {
             guard tap("Use without Google", file: file, line: line) else { return }
             // a minute, as in trySample: pressing it again while it goes away ends the test
-            if next.waitForExistence(timeout: 60) { return setUp(file: file, line: line) }
+            if next.waitForExistence(timeout: 60) { return firstPages(file: file, line: line) }
             print("Test note: press \(n) on Use without Google did nothing")
         }
     }
 
-    private func setUp(file: StaticString = #filePath, line: UInt = #line) {
-        for (n, after) in ["What do you need in Money?", "Make Lifora yours", "Your Lifora is ready"].enumerated() {
+    private func firstPages(file: StaticString = #filePath, line: UInt = #line) {
+        for (n, after) in ["What do you need in Money?", "Make Lifora yours", "Do you use Social Link too?", "Your Lifora is ready"].enumerated() {
             picture("01-setup-\(n + 1)")
             tap("Continue", file: file, line: line)
             see(after, wait: 15, file: file, line: line)
@@ -115,7 +115,7 @@ final class WalkTest: XCTestCase {
         let begun = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
         let from = Date()
         while !home.exists, !empty.exists, !begun.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
-        if empty.exists { useWithoutGoogle(); trySample() } else if begun.exists { setUp(); trySample() }
+        if empty.exists { useWithoutGoogle(); trySample() } else if begun.exists { firstPages(); trySample() }
         // the whole name: "Home, Calendar and Tasks" stands on the first start too
         XCTAssertTrue(home.waitForExistence(timeout: 40), "no Home; there is: \(names())")
     }
