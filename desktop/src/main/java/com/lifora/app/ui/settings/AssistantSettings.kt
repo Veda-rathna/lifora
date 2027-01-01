@@ -100,11 +100,11 @@ internal fun AssistantSettings() {
     val may = Assistants.allowed
     SHead("What assistants may use")
     SCard {
-        SwitchRow("Tasks and habits", may.tasks, { Assistants.allow(may.copy(tasks = it)) }, desc = "See, add, change and tick off, with your calendar and goals")
+        SwitchRow("Tasks and habits", may.tasks, { Assistants.allow(may.copy(tasks = it)) }, desc = "See, add, change and tick off, with your calendar, goals, bucket list and top lists")
         // what belongs to the first switch cannot be deleted without it
         if (may.tasks) SwitchRow("Delete", may.delete, { Assistants.allow(may.copy(delete = it)) }, desc = "Tasks, habits, goals and plans. You are asked before more than ${Assistants.FEW} go, and can put everything back")
-        SwitchRow("Add money entries", may.addMoney, { Assistants.allow(may.copy(addMoney = it)) }, desc = "Expenses, income and money received")
-        SwitchRow("Read money", may.seeMoney, { Assistants.allow(may.copy(seeMoney = it)) }, desc = "Balances, entries, bills and debts, with renewals and things you own")
+        SwitchRow("Add money entries", may.addMoney, { Assistants.allow(may.copy(addMoney = it)) }, desc = "Expenses, income and money received, and rough costs on your bucket list")
+        SwitchRow("Read money", may.seeMoney, { Assistants.allow(may.copy(seeMoney = it)) }, desc = "Balances, entries, bills and debts, with renewals, things you own and rough costs on your bucket list")
     }
     SNote("They can never delete for good or see hidden items, files, document numbers and settings. While Lifora is locked they see nothing.")
 

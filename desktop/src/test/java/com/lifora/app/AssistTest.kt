@@ -10,6 +10,7 @@ import com.lifora.app.assist.Bridge
 import com.lifora.app.assist.ClaudeApp
 import com.lifora.app.assist.Door
 import com.lifora.app.assist.OtherApp
+import com.lifora.app.core.toJson
 import com.lifora.app.domain.Bin
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.DayTypes
@@ -148,6 +149,59 @@ class AssistTest {
         for (a in listOf(""""name":"college DAY"""", """"name":"x","busy_from":"09:00"""", """"name":"x","busy_from":"09:00","busy_to":"08:00"""", """"name":"x","leave_out":["nobody"]""")) wrong(made, "save_day_type", "{$a}")
     }
 
+    @Test fun theBucketListIsFilledAndChanged() {
+        val t = Dates.today(); val year = Dates.clock().year
+        val st = run(State(), "add_bucket_items", """{"items":[{"name":"See the northern lights","when":"this_year","rough_cost":90000,"note":"In winter"},{"name":"Learn to swim"},{"name":"Run 5 km","done":true}]}""").state
+        val (lights, swim, ran) = st.bucket
+        assertEquals(year, lights.year); assertEquals(90000.0, lights.cost!!, 0.0); assertEquals("In winter", lights.note); assertNull(swim.year); assertNull(swim.cost); assertEquals(t, swim.createdAt); assertEquals(t, ran.doneAt)
+        val now = run(st, "change_bucket_items", """{"changes":[{"id":"${swim.id}","when":"this_year","done":true},{"id":"${lights.id}","when":"someday","note":"","rough_cost":0,"name":"Northern lights"}]}""").state.bucket
+        assertEquals(t to year, now[1].let { it.doneAt to it.year }); assertEquals(lights.copy(name = "Northern lights", year = null, note = null, cost = null), now[0])
+        val old = st.copy(bucket = st.bucket.map { if (it.id == ran.id) it.copy(doneAt = "2020-01-01", year = 2020) else it })
+        assertEquals("the day it was done and an earlier year stay", old.bucket, run(old, "change_bucket_items", """{"changes":[{"id":"${ran.id}","done":true,"when":"this_year"}]}""").state.bucket)
+        for (a in listOf("""{"name":""}""", """{"name":"x","when":"2030"}""", """{"name":"x","rough_cost":-1}""", """{"name":"x","goal":"y"}""", """{"note":"x"}""")) wrong(st, "add_bucket_items", """{"items":[{"name":"good"},$a]}""")
+        wrong(st, "change_bucket_items", """{"changes":[{"id":"${swim.id}","name":"y"},{"id":"nobody","name":"y"}]}""")
+    }
+
+    @Test fun roughCostsNeedTheMoneySwitches() {
+        val w = com.lifora.app.model.Wish("w", "Trek", cost = 4711.0); val st = State(bucket = listOf(w)); val no = Allowed()
+        assertTrue("\"rough_cost\":4711" in run(st, "list_bucket_list").text); assertFalse("4711" in run(st, "list_bucket_list", may = no).text)
+        for ((tool, a) in listOf("add_bucket_items" to """{"items":[{"name":"x","rough_cost":5}]}""", "change_bucket_items" to """{"changes":[{"id":"w","rough_cost":5}]}""", "make_bucket_goal" to """{"id":"w","save_for_it":true}""")) wrong(st, tool, a, no).let { assertTrue(it, "not allowed" in it && "4711" !in it) }
+        assertEquals(4711.0, run(st, "change_bucket_items", """{"changes":[{"id":"w","name":"Long trek"}]}""", no).state.bucket[0].cost!!, 0.0)
+        // one that may write but not read cannot find it out by trying
+        val blind = Allowed(addMoney = true)
+        fun tried(n: Int) = run(st, "change_bucket_items", """{"changes":[{"id":"w","rough_cost":$n}]}""", blind)
+        assertEquals(tried(5).text, tried(4711).text); assertEquals(tried(5).did, tried(4711).did)
+        assertFalse("4711" in run(st, "make_bucket_goal", """{"id":"w","save_for_it":true}""", blind).text)
+    }
+
+    @Test fun aBucketListItemBecomesAGoal() {
+        val st = State(bucket = listOf(com.lifora.app.model.Wish("w", "Trek", note = "Train first", cost = 500.0), com.lifora.app.model.Wish("d", "Done", doneAt = "2026-01-01"), com.lifora.app.model.Wish("f", "Free")))
+        val day = Dates.addDays(Dates.today(), 90)
+        val made = run(st, "make_bucket_goal", """{"id":"w","target_date":"$day","save_for_it":true}""").state; val g = made.goals.single()
+        assertEquals(listOf("Trek", "Train first", day), listOf(g.name, g.note, g.targetDate)); assertEquals(g.id, made.bucket[0].goalId); assertEquals(500.0, made.savingsGoals.single { it.id == g.savingsGoalId }.target, 0.0)
+        assertTrue(run(st, "make_bucket_goal", """{"id":"w"}""", Allowed()).state.let { it.savingsGoals.isEmpty() && it.goals.size == 1 })
+        assertEquals("the goal is reached, so is the wish", Dates.today(), run(made, "save_goal", """{"id":"${g.id}","done":true}""").state.bucket[0].doneAt)
+        wrong(made, "make_bucket_goal", """{"id":"w"}"""); wrong(st, "make_bucket_goal", """{"id":"d"}"""); wrong(st, "make_bucket_goal", """{"id":"f","save_for_it":true}"""); wrong(st, "make_bucket_goal", """{"id":"nobody"}""")
+        assertEquals("all of it is taken back", st to 0, Assistants.without(made, Assistants.changed(st.json(), made.json())))
+    }
+
+    @Test fun topListsAreMadeAndReordered() {
+        val st = run(State(), "save_top_list", """{"name":"Books","size":3,"items":["A","B","C"]}""").state; val l = st.topLists.single()
+        fun names(s: State) = com.lifora.app.domain.TopLists.ranked(s.topLists.single()).map { it.name }
+        fun change(a: String) = run(st, "save_top_list", """{"id":"${l.id}",$a}""")
+        assertEquals(listOf("A", "B", "C"), names(st)); assertEquals(3, l.size)
+        val moved = change(""""items":["c","New"]""")
+        assertEquals("nothing is lost, and C keeps its name", listOf("C", "New", "A", "B"), names(moved.state)); assertTrue("\"just_below\":[{\"place\":4,\"name\":\"B\"}]" in moved.text)
+        assertEquals("the same item, moved", l.items.first { it.name == "C" }.id, moved.state.topLists[0].items.first { it.name == "C" }.id)
+        assertEquals(st to 0, Assistants.without(moved.state, Assistants.changed(st.json(), moved.state.json())))
+        change(""""name":"Best books","size":5,"rename_items":[{"from":"a","to":"A Tale"}]""").state.let { assertEquals(listOf("A Tale", "B", "C"), names(it)); assertEquals("Best books" to 5, it.topLists[0].let { x -> x.name to x.size }) }
+        assertEquals("an empty list of items takes nothing out", st, change(""""items":[]""").state)
+        assertEquals("more than five need the longest", 10, run(State(), "save_top_list", """{"name":"Films","items":["1","2","3","4","5","6"]}""").state.topLists[0].size)
+        for (a in listOf(""""size":4""", """"name":""""", """"items":["x","X"]""", """"rename_items":[{"from":"Z","to":"Y"}]""", """"rename_items":[{"from":"A","to":"b"}]""")) wrong(st, "save_top_list", """{"id":"${l.id}",$a}""")
+        wrong(st, "save_top_list", """{"name":"books"}"""); wrong(st, "save_top_list", """{"id":"nobody","name":"x"}"""); wrong(st, "save_top_list", """{"items":["x"]}""")
+        assertTrue("Books" in run(st, "list_top_lists").text)
+    }
+
     @Test fun hiddenThingsDoNotExist() {
         val t = sample.tasks.first { it.status == TaskStatus.ACTIVE }; val h = sample.habits.first { it.archived != true }
         val c = com.lifora.app.model.Completion("c1", Dates.today(), Dates.today(), cost = 4711.0)
@@ -166,7 +220,7 @@ class AssistTest {
     @Test fun moneyIsOnlySaidWhenAllowed() {
         val st = sample.copy(renewals = listOf(com.lifora.app.model.Renewal("r", "Car insurance", expires = "2027-01-01", number = "POL-998877")))
         val no = Allowed(tasks = true)
-        for (tool in AssistTools.ALL.filter { !it.changes && it.need.ok(no) }) run(st, tool.name, may = no).text.let { a -> for (w in listOf("amount", "balance", "\"cost", "saved\":", "\"kind\":\"subscription", "\"kind\":\"renewal")) assertFalse("${tool.name} says $w", w in a) }
+        for (tool in AssistTools.ALL.filter { !it.changes && it.need.ok(no) }) run(st, tool.name, may = no).text.let { a -> for (w in listOf("amount", "balance", "\"cost", "rough_cost", "saved\":", "\"kind\":\"subscription", "\"kind\":\"renewal")) assertFalse("${tool.name} says $w", w in a) }
         assertEquals(setOf("get_money", "list_money_entries", "list_renewals", "add_money_entries", "delete_items"), AssistTools.ALL.filter { !it.need.ok(no) }.map { it.name }.toSet())
         for (tool in AssistTools.ALL.filter { !it.changes }) assertFalse("the number of a policy is never said", "998877" in run(st, tool.name).text)
         val acc = st.accounts.first().name
@@ -211,7 +265,8 @@ class AssistTest {
         val mine = DayTypes.set(usual, on, st.dayTypes.first { it.name == "Free" }.id)
         Assistants.without(mine, parts).let { (s, kept) -> assertTrue(kept > 0); assertEquals(mine.days, s.days) }
     }
-    private fun State.json() = com.lifora.app.core.LiforaJson.encodeToJsonElement(State.serializer(), this) as JsonObject
+    /** As [Assistants] writes it. */
+    private fun State.json() = toJson()
 
     /* ---------- the whole way ---------- */
 

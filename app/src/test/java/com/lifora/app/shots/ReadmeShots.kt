@@ -135,6 +135,7 @@ class ReadmeShots {
 
     @Test fun habits() = place("habits", "Habits")
     @Test fun goals() = place("goals", "Goals")
+    @Test fun goalScore() { place("goals", "Goals"); tap(hasText("96% in 4 weeks", substring = true) and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); saveScreen("goal-score") }
     @Test fun bucket() = place("bucket", "Goals", "Bucket list")
     @Test fun focus() = place("focus", "Focus")
     @Test fun focusRunning() {

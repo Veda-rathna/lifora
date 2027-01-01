@@ -12,7 +12,7 @@ plugins {
     alias(libs.plugins.compose.desktop)
 }
 
-val appVersion = "1.18.0"
+val appVersion = "1.19.0"
 // the date every jar of the program gets: Java takes the ready-made classes only while the jars are as old as they were (platform/QuickStart.kt)
 val jarTime = 1_767_225_600_000L
 

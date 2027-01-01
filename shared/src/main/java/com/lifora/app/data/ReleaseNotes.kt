@@ -42,6 +42,14 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2027-01-01", "3.21.0", "1.19.0", "1.16.0", listOf(
+            NewThing("Day types", "Name your kinds of days, such as College day or Free day, and give them to dates in the calendar. Each brings its own tasks and hours, and leaves out the repeating tasks that do not fit."),
+            NewThing("Numbers on goals", "Measure a goal in kilos, kilometres or pages. Write down how it is now, and see how far you have come."),
+            NewThing("A weekly score for each goal", "How much of what you planned for a goal you did that week, over the last 4, 8 or 12 weeks."),
+            NewThing("Assistants can delete, if you allow it", "A new switch, off at first. Lifora asks before more than three things go, and you can put back everything an assistant deleted.", C),
+            NewThing("Your lists, with an assistant", "AI assistants can fill and change your bucket list and top lists, and make a goal of something on the bucket list.", C),
+            NewThing("Bring back what an assistant deleted", "If you let an AI assistant on your computer delete, Backup and export shows what it deleted, and puts it back.", A + I),
+        )),
         ReleaseNote("2027-01-01", "3.20.0", "1.18.0", "1.15.0", listOf(
             NewThing("Bucket list", "Goals has a new tab for what you want to do one day, this year or someday. Tick it off, or make it a goal when you are ready to start."),
             NewThing("Top lists", "Your own top 3, 5 or 10 of anything, in your order: books, places, or what matters most this year. Also a tab of Goals."),
