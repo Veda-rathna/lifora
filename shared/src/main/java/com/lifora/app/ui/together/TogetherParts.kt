@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.InputsParse
+import com.lifora.app.domain.SampleLink
 import com.lifora.app.domain.SocialLink
 import com.lifora.app.domain.Together
 import com.lifora.app.model.PersonRef
@@ -71,9 +72,10 @@ import java.net.URLEncoder
  * All of it is silent: only Social Link reminds of them. Without a connection none of this is drawn.
  */
 
+private val SocialLink.sample get() = pair == SampleLink.PAIR
 private val NOTHING = MutableStateFlow<SocialLink?>(null)
 
-/** What Social Link shares now, with the reminders ticked here; null without a connection. */
+/** What Social Link shares now, with the reminders ticked here; with the sample data what it would share. Null without both. */
 @Composable
 internal fun socialLink(): SocialLink? {
     if (!Together.on) return null
@@ -81,7 +83,7 @@ internal fun socialLink(): SocialLink? {
     val sync = app.session.together
     val state by app.store.state.collectAsState()
     val file by (sync?.file ?: NOTHING).collectAsState()
-    return remember(file, state.together, state.togetherAsks) { file?.takeIf { it.pair == Together.link(state)?.id }?.let { Together.shown(it, state) } }
+    return remember(file, state.together, state.togetherAsks, state.settings.sampleIds, state.settings.sampleDay) { (file?.takeIf { it.pair == Together.link(state)?.id } ?: SampleLink.of(state))?.let { Together.shown(it, state) } }
 }
 
 /** Says what the other app answered, and opens the connection for who asked for it at the first start. Draws nothing. */
@@ -117,11 +119,12 @@ internal fun AppController.tickReminder(r: SocialLink.Plan, done: Boolean) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PeopleField(value: List<PersonRef>, onChange: (List<PersonRef>) -> Unit) {
-    val people = socialLink()?.people ?: return
+    val from = socialLink() ?: return
+    val people = from.people ?: return
     val state by LocalApp.current.store.state.collectAsState()
     var q by remember { mutableStateOf("") }
     val chosen = value.mapTo(HashSet()) { it.id }
-    Field("People", hint = if (Together.link(state)?.tasks == true) "From Social Link. It shows this task too, unless it is hidden." else "From Social Link, which does not get this task.") {
+    Field("People", hint = if (from.sample) "Sample people. Connect Social Link in Settings to find your own." else if (Together.link(state)?.tasks == true) "From Social Link. It shows this task too, unless it is hidden." else "From Social Link, which does not get this task.") {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             for (p in value) Row(Modifier.fillMaxWidth().clip(Corners.Box).clickable(role = Role.Button) { onChange(value - p) }.semantics(mergeDescendants = true) { contentDescription = "Remove ${p.name}" }.heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -152,10 +155,11 @@ private const val MOST = 6
 /** The one person of Social Link that somebody in Money owed is. [suggest]: a name to look for, offered but never taken by itself. */
 @Composable
 internal fun PersonField(value: String?, suggest: String, onChange: (SocialLink.Person?) -> Unit) {
-    val people = socialLink()?.people ?: return
+    val from = socialLink() ?: return
+    val people = from.people ?: return
     val now = people.find { it.id == value }
     var q by remember { mutableStateOf("") }
-    Field("In Social Link", hint = if (now != null) "${now.name} sees nothing of this. It only shows in your own Social Link." else null) {
+    Field("In Social Link", hint = if (from.sample) "Sample people. Connect Social Link in Settings to find your own." else if (now != null) "${now.name} sees nothing of this. It only shows in your own Social Link." else null) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             if (now != null) Row(Modifier.fillMaxWidth().heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically) {
                 Text(now.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -195,7 +199,7 @@ internal fun SocialHome(f: SocialLink, items: List<FromSocial>, ref: String) {
     val app = LocalApp.current
     var open by remember { mutableStateOf<FromSocial?>(null) }
     var all by rememberSaveable { mutableStateOf(false) }
-    SectionHeader("From Social Link")
+    SectionHeader(if (f.sample) "From Social Link (sample)" else "From Social Link")
     for (i in if (all) items else items.take(MOST)) androidx.compose.runtime.key(i.key) {
         when (i) {
             is FromSocial.Reminder -> ListRow(
@@ -248,7 +252,7 @@ internal fun SocialSheet(f: SocialLink, i: FromSocial, ref: String, onClose: () 
     val date = when (i) { is FromSocial.Birthday -> i.b.date; is FromSocial.Reminder -> i.r.date; is FromSocial.Event -> i.e.date }
     val time = when (i) { is FromSocial.Birthday -> null; is FromSocial.Reminder -> i.r.time; is FromSocial.Event -> i.e.time }
     GlassForm(title, onClose, asks = false, footer = {
-        GhostButton("Open in Social Link", { onClose(); app.openSocialLink("person/" + enc(who.first()), web::openUri) })
+        if (!f.sample) GhostButton("Open in Social Link", { onClose(); app.openSocialLink("person/" + enc(who.first()), web::openUri) })
         Spacer(Modifier.weight(1f))
         when (i) {
             is FromSocial.Reminder -> if (i.r.done) SecondaryButton("Reopen", { app.tickReminder(i.r, false); onClose() }) else PrimaryButton("Done", { app.tickReminder(i.r, true); onClose() }, icon = Icons.Outlined.Check)
@@ -260,7 +264,7 @@ internal fun SocialSheet(f: SocialLink, i: FromSocial, ref: String, onClose: () 
             Text(listOfNotNull(day(date, ref), time?.let(InputsParse::formatTime), (i as? FromSocial.Birthday)?.let { turns(it.b) }).joinToString(" \u00B7 "), style = MaterialTheme.typography.bodyLarge)
             if (i !is FromSocial.Birthday) f.names(who).ifEmpty { null }?.let { Text("With $it", style = MaterialTheme.typography.bodyMedium) }
             (i as? FromSocial.Event)?.e?.place?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            Text(if ((i as? FromSocial.Reminder)?.r?.asked == true) "From Social Link, which will hear of your tick soon." else "From Social Link, which also reminds you of it.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            Text(if (f.sample) "Sample: this is how things from the app Social Link show here. Connect the two in Settings, Social Link." else if ((i as? FromSocial.Reminder)?.r?.asked == true) "From Social Link, which will hear of your tick soon." else "From Social Link, which also reminds you of it.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
         }
     }
 }

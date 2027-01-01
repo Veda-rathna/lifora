@@ -22,6 +22,7 @@ The format is written down in the other repository and holds for both apps: `doc
 - A file that cannot be read, is newer than this version, or has too much in it changes nothing: what was known stays.
 - Nobody is tied to a person without a yes. Equal names are only offered.
 - A link from Social Link only opens a page.
+- **Sample data stays out of the real files.** "Try with sample data" shows what the connection brings (`domain/SampleLink.kt`): the same made-up people, birthdays and plans as in Social Link's own sample, so change them in both. Neither app writes its sample into the files or offers to match it, and a real connection takes its place.
 
 ## Where it is
 | File | What |
