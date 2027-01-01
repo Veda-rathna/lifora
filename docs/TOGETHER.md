@@ -43,8 +43,8 @@ Settings > Social Link > **Use a pretend Social Link**. Made-up people appear, a
 Make a **new project named "Lifora Test"**. Never use Lifora's real one.
 1. Switch on the Google Drive API (and the Google Picker API if Google asks for it).
 2. Audience: External, in testing, with the testers' Google accounts as test users. Data access: `.../auth/drive.appdata` and `.../auth/drive.file`.
-3. Clients: an Android client with the package `com.lifora.app.lab` and the SHA-1 of the key that signed the file you install (`apksigner verify --print-certs app-lab.apk`).
-4. For Android nothing goes into the code: Google knows the app by its package and key. For the others make a client of the type "Desktop app" and one of the type "iOS" (bundle ID `com.lifora.app.lab`) and give them to the build as `LIFORA_LAB_GOOGLE_CLIENT_ID`, `LIFORA_LAB_GOOGLE_CLIENT_SECRET` and `LIFORA_LAB_GOOGLE_IOS_CLIENT_ID`; the workflow does not pass them on yet.
+3. Clients: an Android client with the package `com.lifora.app.lab` and the SHA-1 of the key that signed the file you install (`apksigner verify --print-certs app-lab.apk`). What the workflow publishes is signed with the real Lifora's key: `CA:12:84:01:DE:13:DE:8C:5B:68:C2:01:44:5F:40:AD:1A:6D:94:AB`.
+4. For Android nothing goes into the code: Google knows the app by its package and key. For the others make a client of the type "Desktop app" and one of the type "iOS" (bundle ID `com.lifora.app.lab`) and give them to the build as `LIFORA_LAB_GOOGLE_CLIENT_ID`, `LIFORA_LAB_GOOGLE_CLIENT_SECRET` and `LIFORA_LAB_GOOGLE_IOS_CLIENT_ID`. On GitHub: repository Settings, Secrets and variables, Actions, as secrets with these names; the workflow "Lifora Test" puts them in.
 
 Lifora asks for `drive.file` in a request of its own, apart from the one for its data, and only when somebody connects. Joining files that Social Link made shows Google's own file picker; only the picked files can be opened.
 

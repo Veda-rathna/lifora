@@ -16,6 +16,10 @@ permissions:
   contents: read
 env:
   LIFORA_LAB: 1
+  # Google's clients of the project "Lifora Test", never the real app's (docs/TOGETHER.md). Without them the computer and iPhone versions only have the pretend Social Link
+  LIFORA_LAB_GOOGLE_CLIENT_ID: ${{ vars.LIFORA_LAB_GOOGLE_CLIENT_ID || secrets.LIFORA_LAB_GOOGLE_CLIENT_ID }}
+  LIFORA_LAB_GOOGLE_CLIENT_SECRET: ${{ secrets.LIFORA_LAB_GOOGLE_CLIENT_SECRET }}
+  LIFORA_LAB_GOOGLE_IOS_CLIENT_ID: ${{ vars.LIFORA_LAB_GOOGLE_IOS_CLIENT_ID || secrets.LIFORA_LAB_GOOGLE_IOS_CLIENT_ID }}
 concurrency:
   group: lab-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

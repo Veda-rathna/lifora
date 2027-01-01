@@ -441,6 +441,7 @@ object Sample {
             goals = s.goals.filter { it.id !in gone }.map { it.copy(savingsGoalId = it.savingsGoalId.left()) },
             bucket = s.bucket.filter { it.id !in gone }.map { it.copy(goalId = it.goalId.left()) }, topLists = s.topLists.filter { it.id !in gone }, templates = s.templates.filter { it.id !in gone },
             notifications = s.notifications.filter { it.ref.id !in gone },
+            bin = Bin.without(s.bin, gone),
             settings = s.settings.copy(sampleIds = null),
         )
     }

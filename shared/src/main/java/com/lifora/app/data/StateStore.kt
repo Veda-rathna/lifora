@@ -1,8 +1,8 @@
 package com.lifora.app.data
 
-import com.lifora.app.core.JsonOverlay
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.core.StateMerge
+import com.lifora.app.core.over
 import com.lifora.app.core.toJson
 import com.lifora.app.core.toState
 import com.lifora.app.model.State
@@ -87,7 +87,7 @@ class StateStore(
      * which after an edit is beside the main thread ([writeNow]).
      */
     private class Doc(private val over: JsonObject, private val state: State? = null) {
-        private val made = lazy { if (state == null) over else JsonOverlay.overlay(over, state.toJson(), State.serializer().descriptor) as JsonObject }
+        private val made = lazy { if (state == null) over else state.over(over) }
         val json: JsonObject by made
         /** Not waiting for one that is being made: an older one below has the same unknown fields. */
         fun edited(next: State) = Doc(if (made.isInitialized()) made.value else over, next)

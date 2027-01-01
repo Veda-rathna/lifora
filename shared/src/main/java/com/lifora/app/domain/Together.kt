@@ -356,7 +356,7 @@ object Together {
     fun take(was: State, file: SocialLink, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Taken {
         val link = link(was)?.takeIf { it.id == file.pair } ?: return Taken(was, emptyList())
         val lines = mutableListOf<String>()
-        var st = people(was, file)
+        var st = Bin.along(was) { people(it, file) } // what an assistant deleted may come back
 
         val answers = file.answers.associateBy { it.id }
         for (a in st.togetherAsks) if (a.pair == link.id) answers[a.id]?.let { r -> if (!r.ok) lines += refused(a, r.why) }
@@ -478,11 +478,11 @@ object Together {
     fun end(st: State): State = st.copy(together = st.together.map { it.copy(ending = true) }, togetherAsks = emptyList())
 
     /** "Remove what came from Social Link": its people at tasks, in Money owed and on trips. The entries themselves stay. */
-    fun forget(st: State): State = st.copy(
+    fun forget(all: State): State = Bin.along(all) { st -> st.copy(
         tasks = st.tasks.map { if (it.people == null) it else it.copy(people = null) },
         people = st.people.map { if (it.person == null) it else it.copy(person = null) },
         groups = st.groups.map { g -> if (g.members.all { it.person == null }) g else g.copy(members = g.members.map { it.copy(person = null) }) },
-    )
+    ) }
 
     /** The connection belongs to this data in this Drive, so it is not part of a backup file. */
     fun withoutLink(raw: JsonObject): JsonObject = JsonObject(raw - setOf("together", "togetherAsks", "togetherDone"))

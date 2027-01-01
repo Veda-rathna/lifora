@@ -209,6 +209,14 @@ class TogetherTest {
         assertEquals("a circle ends", true, take(s, file(joined = mapOf("old" to "mid", "mid" to "old"))).state.tasks[0].people!![0].gone)
     }
 
+    @Test fun `what an assistant deleted stays out of the file and comes back with the people of now`() {
+        val s = Bin.delete(state(Task("t", "A", people = listOf(PersonRef("old", "A. Kumar")))), setOf("t"), "b", "2027-01-01T12:00:00Z", "Claude")
+        assertEquals("[]", build(s)["tasks"].toString())
+        val r = take(s, file(joined = mapOf("old" to "c_arun"))).state
+        assertTrue(r.tasks.isEmpty()); assertEquals(listOf(PersonRef("c_arun", "Arun Kumar")), Bin.restore(r, "b").tasks.single().people)
+        assertNull(Bin.restore(Together.forget(r), "b").tasks.single().people)
+    }
+
     // ---- what Lifora asks ----
 
     @Test fun `a tick in Lifora waits for its answer and is taken back when it is refused`() {
