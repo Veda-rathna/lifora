@@ -19,7 +19,7 @@ extension Color {
 }
 
 /// Opens Lifora where [link] says ("tab=tasks").
-func place(_ link: String?) -> URL { URL(string: "lifora://open?" + (link ?? "tab=home")) ?? URL(string: "lifora://open?tab=home")! }
+func place(_ link: String?) -> URL { URL(string: Links.start + (link ?? "tab=home")) ?? URL(string: Links.start + "tab=home")! }
 
 extension View {
     /// The ground of a widget. iOS 17 wants to draw it itself, so it can leave it out on the lock screen.

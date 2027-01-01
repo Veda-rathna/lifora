@@ -39,6 +39,10 @@ val DEVICE: String get() = if (runCatching { Resources.getSystem().configuration
 /** Always false: Android itself ends every movement at once when "Remove animations" is on. The iPhone's app has to do it. */
 fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BuildConfig.VERSION_NAME
+/** Whether this is a build that can be connected with the app Social Link: only "Lifora Test" (docs/TOGETHER.md). */
+const val TOGETHER_BUILD: Boolean = BuildConfig.TOGETHER
+/** What links into this app begin with. */
+const val LINK_SCHEME: String = BuildConfig.LINK_SCHEME
 
 /** Smallest size of something a finger touches, and the usual height of a row. */
 val TOUCH: Dp = 48.dp

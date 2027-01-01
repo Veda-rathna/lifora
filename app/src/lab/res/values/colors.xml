@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- another colour behind the mark, so the test version is told from the real app on the home screen -->
+    <color name="lifora_icon_bg">#7A3E12</color>
+</resources>

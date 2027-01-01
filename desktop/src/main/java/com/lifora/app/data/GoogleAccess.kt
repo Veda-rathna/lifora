@@ -1,6 +1,7 @@
 package com.lifora.app.data
 
 import com.lifora.app.core.LiforaJson
+import com.lifora.app.domain.Together
 import com.lifora.app.platform.BUILD
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.openOutside
@@ -44,6 +45,15 @@ interface GoogleAccess {
     suspend fun token(email: String): String
     /** As [token], and it may be used for Lifora's calendar. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
     suspend fun calendarToken(email: String): String
+    /**
+     * Google's page for the two files shared with Social Link (docs/TOGETHER.md): the permission alone, or with the ids of the files to pick. That permission is asked for alone, as
+     * Google takes no other one together with its file page. Returns a token, to see whose account it is before [keepShared], and the ids that were picked.
+     */
+    suspend fun allowShared(email: String, files: List<String>): Pair<String, List<String>> = throw ApiError.signIn()
+    /** The account of the last [allowShared] is the right one. */
+    fun keepShared() {}
+    /** A token for these two files. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
+    suspend fun sharedToken(email: String): String = throw ApiError.signIn()
     /** Google refused [token]: the next one must be new. */
     suspend fun forget(token: String)
 }
@@ -73,6 +83,16 @@ class DesktopGoogle(
     private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
 
     override suspend fun signIn(email: String?, calendar: Boolean): String {
+        val (_, o) = ask(email, if (calendar) "$SCOPE $CALENDAR" else SCOPE)
+        // Google's page has a tick box for the folder; without it nothing can be saved
+        if (SCOPE !in o.text("scope").split(' ')) throw ApiError(403, "Lifora was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
+        return tokens(o, refreshOf(o)).also { fresh = it }.access
+    }
+
+    private fun refreshOf(o: JsonObject) = o.text("refresh_token").ifEmpty { throw ApiError(500, "Google did not answer as expected. Please try again.") }
+
+    /** Google's page for [scopes]: what its address said at the end, and the answer with the tokens. */
+    private suspend fun ask(email: String?, scopes: String, more: Map<String, String> = emptyMap()): Pair<Map<String, String>, JsonObject> {
         if (clientId.isBlank()) throw ApiError(501, "Google sign-in is not set up for this version of Lifora yet. You can use Lifora on this computer meanwhile.")
         val verifier = random(); val state = random()
         val answer = CompletableDeferred<Map<String, String>>()
@@ -94,18 +114,15 @@ class DesktopGoogle(
             server.start()
             val back = "http://127.0.0.1:${server.address.port}"
             val url = authUrl.toHttpUrl().newBuilder()
-                .addQueryParameter("client_id", clientId).addQueryParameter("redirect_uri", back).addQueryParameter("response_type", "code").addQueryParameter("scope", if (calendar) "$SCOPE $CALENDAR" else SCOPE)
+                .addQueryParameter("client_id", clientId).addQueryParameter("redirect_uri", back).addQueryParameter("response_type", "code").addQueryParameter("scope", scopes)
                 .addQueryParameter("code_challenge", challenge(verifier)).addQueryParameter("code_challenge_method", "S256").addQueryParameter("state", state)
                 .addQueryParameter("access_type", "offline").addQueryParameter("prompt", if (email == null) "select_account consent" else "consent")
-                .apply { if (email != null) addQueryParameter("login_hint", email) }.build().toString()
+                .apply { if (email != null) addQueryParameter("login_hint", email); for ((k, v) in more) addQueryParameter(k, v) }.build().toString()
             if (!withContext(Dispatchers.IO) { browse(url) }) throw ApiError(500, "Could not open your browser. Open it once and try again.")
             val q = try { withTimeout(SIGN_IN_MS) { answer.await() } }
             catch (_: TimeoutCancellationException) { throw ApiError(ApiError.CANCELLED, "Google Drive was not connected.") }
             val code = q["code"] ?: throw ApiError(ApiError.CANCELLED, "Google Drive was not connected.")
-            val o = post(tokenUrl, mapOf("client_id" to clientId, "client_secret" to clientSecret, "code" to code, "code_verifier" to verifier, "grant_type" to "authorization_code", "redirect_uri" to back))
-            // Google's page has a tick box for the folder; without it nothing can be saved
-            if (SCOPE !in o.text("scope").split(' ')) throw ApiError(403, "Lifora was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
-            return tokens(o, o.text("refresh_token").ifEmpty { throw ApiError(500, "Google did not answer as expected. Please try again.") }).also { fresh = it }.access
+            return q to post(tokenUrl, mapOf("client_id" to clientId, "client_secret" to clientSecret, "code" to code, "code_verifier" to verifier, "grant_type" to "authorization_code", "redirect_uri" to back))
         } catch (e: CancellationException) {
             // cancel() here, or the whole app closing
             if (answer.isCancelled) throw ApiError(ApiError.CANCELLED, "Google Drive was not connected.") else throw e
@@ -120,21 +137,49 @@ class DesktopGoogle(
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "google-key") }
     private fun store(key: String?) = writer.submit { runCatching { secrets.write(key) } }
 
+    // The key for the files shared with Social Link stands behind the main one in the same protected place; Google's keys have no spaces in them
+    @Volatile private var shared: Tokens? = null
+    @Volatile private var freshShared: Tokens? = null
+    private fun storeBoth(main: String?) = store(if (main == null) null else listOfNotNull(main, shared?.refresh).joinToString(" "))
+    /** Both keys, as they were kept. */
+    private suspend fun kept(): List<String> = withContext(Dispatchers.IO) { secrets.read() }.orEmpty().split(' ').filter { it.isNotEmpty() }
+    private suspend fun sharedKey(): Tokens? = if (!Together.on) null else shared ?: kept().getOrNull(1)?.let { Tokens("", 0, it, false) }?.also { shared = it }
+
+    override suspend fun allowShared(email: String, files: List<String>): Pair<String, List<String>> {
+        val (q, o) = ask(email, SHARED, if (files.isEmpty()) emptyMap() else mapOf("trigger_onepick" to "true", "allow_multiple" to "true", "file_ids" to files.joinToString(",")))
+        if (SHARED !in o.text("scope").split(' ')) throw ApiError(403, "Lifora was not allowed to use the shared files. Try again and leave that box ticked.")
+        val t = tokens(o, refreshOf(o)).also { freshShared = it }
+        return t.access to q["picked_file_ids"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    override fun keepShared() {
+        val new = freshShared ?: return
+        shared = new; freshShared = null
+        val main = now?.refresh
+        writer.submit { runCatching { (main ?: secrets.read()?.substringBefore(' '))?.let { secrets.write("$it ${new.refresh}") } } }
+    }
+    override suspend fun sharedToken(email: String): String {
+        val t = sharedKey() ?: throw ApiError.signIn()
+        if (t.until > System.currentTimeMillis()) return t.access
+        val o = post(tokenUrl, mapOf("client_id" to clientId, "client_secret" to clientSecret, "refresh_token" to t.refresh, "grant_type" to "refresh_token"))
+        return tokens(o, t.refresh).also { shared = it }.access
+    }
+
     override fun cancel() { waiting?.cancel() }
-    override fun keep() { fresh?.let { now = it; store(it.refresh) }; fresh = null }
+    override fun keep() { fresh?.let { now = it; storeBoth(it.refresh) }; fresh = null }
     override fun drop() { fresh = null }
 
     override suspend fun leave() {
-        now = null; fresh = null
+        now = null; fresh = null; shared = null; freshShared = null
         withContext(Dispatchers.IO) { store(null).get() }
     }
 
     override suspend fun token(email: String): String {
         val t = fresh ?: now
         if (t != null && t.until > System.currentTimeMillis()) return t.access
-        val key = t?.refresh ?: withContext(Dispatchers.IO) { secrets.read() } ?: throw ApiError.signIn()
+        val key = t?.refresh ?: kept().firstOrNull() ?: throw ApiError.signIn()
+        sharedKey() // or a new main key would be written without it
         val o = post(tokenUrl, mapOf("client_id" to clientId, "client_secret" to clientSecret, "refresh_token" to key, "grant_type" to "refresh_token"))
-        return tokens(o, o.text("refresh_token").ifEmpty { key }).also { if (fresh != null) fresh = it else { now = it; if (it.refresh != key) store(it.refresh) } }.access
+        return tokens(o, o.text("refresh_token").ifEmpty { key }).also { if (fresh != null) fresh = it else { now = it; if (it.refresh != key) storeBoth(it.refresh) } }.access
     }
 
     override suspend fun calendarToken(email: String): String {
@@ -144,6 +189,7 @@ class DesktopGoogle(
     }
 
     override suspend fun forget(token: String) {
+        shared?.let { if (it.access == token) shared = Tokens("", 0, it.refresh, it.calendar) }
         now?.let { if (it.access == token) now = Tokens("", 0, it.refresh, it.calendar) }
         fresh?.let { if (it.access == token) fresh = Tokens("", 0, it.refresh, it.calendar) }
     }
@@ -169,6 +215,8 @@ class DesktopGoogle(
     companion object {
         /** Only Lifora's own hidden folder, none of the person's files. */
         const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        /** Only files Lifora makes, or the person picks for it on Google's own page. For the two files shared with Social Link. */
+        const val SHARED = "https://www.googleapis.com/auth/drive.file"
         /** Making calendars of its own and filling them. It does not open any other calendar of the person, not even for reading. */
         const val CALENDAR = "https://www.googleapis.com/auth/calendar.app.created"
         private const val SIGN_IN_MS = 10 * 60_000L

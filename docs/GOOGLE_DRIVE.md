@@ -39,6 +39,7 @@ Google says itself that the "secret" of a desktop program is not secret, since i
 Also a client of its own in the same project: type **iOS**, bundle ID `com.lifora.app`. Where its client ID goes: [IPHONE.md](IPHONE.md).
 
 ### Notes
+- The test version "Lifora Test" gets a Google project of its own, never this one: [TOGETHER.md](TOGETHER.md).
 
 - **Testing or published:** while the project is in "Testing", only the test users can connect, and Google asks them to sign in again every 7 days. "Publish app" on
   the Audience page ends that. `drive.appdata` is not a sensitive scope, but Google may ask for a home page and a privacy policy first.

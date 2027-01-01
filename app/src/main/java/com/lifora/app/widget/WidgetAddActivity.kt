@@ -1,5 +1,6 @@
 package com.lifora.app.widget
 
+import com.lifora.app.platform.LINK_SCHEME
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -87,6 +88,6 @@ class WidgetAddActivity : ComponentActivity() {
     companion object {
         /** [link] in the form the app's own links use ("action=expense"). */
         fun open(ctx: Context, link: String): Intent =
-            Intent(Intent.ACTION_VIEW, Uri.parse("lifora://open?$link")).setClass(ctx, WidgetAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(Intent.ACTION_VIEW, Uri.parse("$LINK_SCHEME://open?$link")).setClass(ctx, WidgetAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

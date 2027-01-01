@@ -34,6 +34,11 @@ internal val BUILD = Properties().apply { Prefs::class.java.getResourceAsStream(
 /** Always false: only the iPhone tells its apps to move less. */
 fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BUILD.getProperty("version", "")
+/** "Lifora Test" (LIFORA_LAB=1): a program of its own beside the real one, with its own folder, key and autostart. Only it can be connected with the app Social Link (docs/TOGETHER.md). */
+val TOGETHER_BUILD: Boolean = BUILD.getProperty("lab") == "true"
+val APP_NAME: String = if (TOGETHER_BUILD) "Lifora Test" else "Lifora"
+/** What links into this app begin with. */
+const val LINK_SCHEME: String = "lifora"
 
 /** A mouse is exact, so rows are lower than on a phone and more fits in the window. */
 val TOUCH: Dp = 36.dp
@@ -52,12 +57,13 @@ class PlatformContext(val filesDir: File, val cacheDir: File = File(filesDir, "c
 
     companion object {
         /** The usual place for an app's data on this system. */
-        fun ofSystem(): PlatformContext {
+        fun ofSystem(lab: Boolean = TOGETHER_BUILD): PlatformContext {
+            val name = if (lab) "Lifora Test" else "Lifora"; val low = if (lab) "lifora-test" else "lifora"
             val home = System.getProperty("user.home")
             fun env(k: String) = System.getenv(k)?.takeIf { it.isNotBlank() }
-            return if (IS_WINDOWS) File(env("LOCALAPPDATA") ?: "$home\\AppData\\Local", "LiforaData").let { PlatformContext(it) }
-            else if (IS_MAC) PlatformContext(File("$home/Library/Application Support/Lifora"), File("$home/Library/Caches/Lifora"))
-            else PlatformContext(File(env("XDG_DATA_HOME") ?: "$home/.local/share", "lifora"), File(env("XDG_CACHE_HOME") ?: "$home/.cache", "lifora"))
+            return if (IS_WINDOWS) File(env("LOCALAPPDATA") ?: "$home\\AppData\\Local", if (lab) "LiforaTestData" else "LiforaData").let { PlatformContext(it) }
+            else if (IS_MAC) PlatformContext(File("$home/Library/Application Support/$name"), File("$home/Library/Caches/$name"))
+            else PlatformContext(File(env("XDG_DATA_HOME") ?: "$home/.local/share", low), File(env("XDG_CACHE_HOME") ?: "$home/.cache", low))
         }
     }
 }
@@ -137,7 +143,7 @@ fun BackHandler(enabled: Boolean = true, onBack: () -> Unit) {
     if (enabled) androidx.compose.runtime.DisposableEffect(stack) { val off = stack.add { now.value() }; onDispose(off) }
 }
 
-fun systemToast(ctx: PlatformContext?, msg: String) = SystemNotes.show("Lifora", msg)
+fun systemToast(ctx: PlatformContext?, msg: String) = SystemNotes.show(APP_NAME, msg)
 
 fun googleAccess(ctx: PlatformContext): GoogleAccess = DesktopGoogle(ctx)
 

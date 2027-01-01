@@ -3,6 +3,7 @@ package com.lifora.app.data
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.core.StateMerge
+import com.lifora.app.domain.Together
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -24,8 +25,11 @@ import java.util.zip.GZIPOutputStream
  * Copies that are far behind are deleted.
  *
  * [device] is a random name for this phone, so it can recognise a save of its own whose answer never arrived.
+ *
+ * [test]: this is the version that tries out the connection with Social Link. It marks its copies and refuses to go on beside one without that mark: it was then
+ * built with the Google project of the normal Lifora, and would change the person's real data (docs/TOGETHER.md).
  */
-class DriveCopy(private val drive: Drive, private val device: String) : Remote {
+class DriveCopy(private val drive: Drive, private val device: String, private val test: Boolean = Together.on) : Remote {
     /** One saved copy. [key] is its name in the history: random for a save, made from the parents for a merge (two phones that merge the same pair get the same key). */
     private data class Node(val file: String, val created: String, val key: String, val gen: Int, val parents: List<String>, val device: String, val origin: String?)
 
@@ -74,7 +78,7 @@ class DriveCopy(private val drive: Drive, private val device: String) : Remote {
     /** This phone made [head] from the copy it knows, but the answer was lost. */
     private fun mine(head: Node, k: Rev?) = head.device == device && head.parents == listOfNotNull(k?.key)
 
-    private suspend fun nodes(): List<Node> = drive.list(Drive.STATE).mapNotNull { f ->
+    private suspend fun nodes(): List<Node> = drive.list(Drive.STATE).onEach { if (test && it.props[TEST] == null) throw ApiError(403, "This Google Drive holds the data of the normal Lifora. Lifora Test leaves it alone; it needs a Google project of its own.") }.mapNotNull { f ->
         Node(
             f.id, f.createdTime, f.props["k"] ?: return@mapNotNull null, f.props["g"]?.toIntOrNull() ?: return@mapNotNull null,
             f.props["p"].orEmpty().split(',').filter { it.isNotEmpty() }, f.props["d"].orEmpty(), f.props["o"]?.ifEmpty { null },
@@ -132,12 +136,15 @@ class DriveCopy(private val drive: Drive, private val device: String) : Remote {
         val props = buildMap {
             put(Drive.KIND, Drive.STATE); put("k", key); put("g", gen.toString()); put("p", parents.joinToString(",")); put("d", device)
             origin?.let { put("o", it) }
+            if (test) put(TEST, "1")
         }
         val id = drive.create(Drive.STATE_NAME, "application/gzip", withContext(Dispatchers.IO) { pack(data) }, props)
         return Node(id, Instant.now().toString(), key, gen, parents, device, origin)
     }
 
     companion object {
+        /** The label of a copy the test version made. */
+        private const val TEST = "test"
         /** At least this many copies stay, for merging and as a safety net. */
         const val KEEP = 20
         /** Older ones go once they are ten minutes behind, or in any case beyond this many. */

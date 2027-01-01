@@ -83,7 +83,7 @@ class EveryPageTest {
         val places = everyPlace().filter { (name, _) -> only.isEmpty() || only.any { name.contains(it, ignoreCase = true) } }
         assertTrue("no page is called $only", places.isNotEmpty())
         if (only.isEmpty() || only.any { "first start".contains(it, ignoreCase = true) }) for ((name, step) in listOf<Pair<String, (Shot) -> Unit>>(
-            "first start" to {}, *SetupStep.entries.map { step -> "first start, ${step.name.lowercase()}" to { s: Shot -> s.onUi { Setup.keep(UiPrefs(s.ctx), step, Use.entries.toSet()); Setup.ask(); s.session.startOnPhone() } } }.toTypedArray(), "first start, an empty account" to { s -> s.onUi { Setup.asked(); s.session.startOnPhone() } },
+            "first start" to {}, *SetupStep.shown.map { step -> "first start, ${step.name.lowercase()}" to { s: Shot -> s.onUi { Setup.keep(UiPrefs(s.ctx), step, Use.entries.toSet()); Setup.ask(); s.session.startOnPhone() } } }.toTypedArray(), "first start, an empty account" to { s -> s.onUi { Setup.asked(); s.session.startOnPhone() } },
         )) Shot(w, h, state = null).use { s ->
             try {
                 s.onUi { if (size == "light") Appearance.set(UiPrefs(s.ctx), Shade.LIGHT) }; step(s); s.quick(16)

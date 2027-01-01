@@ -50,3 +50,31 @@ fun rememberGoogleConnect(session: Session, onDone: (ApiError?) -> Unit): Google
     if (c.browser) GlassAsk("Continue in your browser", "Google's page is open there. Lifora goes on by itself once you agree.", ok = "Cancel", cancel = null, danger = false, onOk = { session.google.cancel() }, onCancel = { session.google.cancel() })
     return c
 }
+
+/**
+ * Google's page for the two files shared with Social Link, in the person's browser: the permission alone, or with the ids of the files to pick. [onDone] gets the picked ids (none when
+ * Lifora makes the files itself), or an [ApiError].
+ */
+@Composable
+fun rememberSharedAccess(session: Session, onDone: (Result<List<String>>) -> Unit): (List<String>) -> Unit {
+    val scope = rememberCoroutineScope()
+    val done by rememberUpdatedState(onDone)
+    var browser by remember { mutableStateOf(false) }
+    if (browser) GlassAsk("Continue in your browser", "Google's page is open there. Lifora goes on by itself once you agree.", ok = "Cancel", cancel = null, danger = false, onOk = { session.google.cancel() }, onCancel = { session.google.cancel() })
+    return remember(session) {
+        { files ->
+            browser = true
+            scope.launch {
+                val answer = try {
+                    val (token, picked) = session.google.allowShared((session.auth.value as? Session.Auth.SignedIn)?.user?.email.orEmpty(), files)
+                    browser = false
+                    com.lifora.app.showWindow()
+                    session.sameAccount(token)
+                    session.google.keepShared()
+                    Result.success(picked)
+                } catch (e: ApiError) { Result.failure(e) } finally { browser = false }
+                done(answer)
+            }
+        }
+    }
+}

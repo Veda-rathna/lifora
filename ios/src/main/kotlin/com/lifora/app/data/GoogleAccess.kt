@@ -4,6 +4,7 @@ package com.lifora.app.data
 
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
+import com.lifora.app.domain.Together
 import com.lifora.app.platform.SwiftParts
 import com.lifora.app.platform.info
 import com.lifora.app.platform.window
@@ -50,6 +51,15 @@ interface GoogleAccess {
     suspend fun token(email: String): String
     /** As [token], and it may be used for Lifora's calendar. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
     suspend fun calendarToken(email: String): String
+    /**
+     * Google's page for the two files shared with Social Link (docs/TOGETHER.md): the permission alone, or with the ids of the files to pick. That permission is asked for alone, as
+     * Google takes no other one together with its file page. Returns a token, to see whose account it is before [keepShared], and the ids that were picked.
+     */
+    suspend fun allowShared(email: String, files: List<String>): Pair<String, List<String>> = throw ApiError.signIn()
+    /** The account of the last [allowShared] is the right one. */
+    fun keepShared() {}
+    /** A token for these two files. Throws [ApiError.SIGN_IN] when the person has not allowed that on this device. */
+    suspend fun sharedToken(email: String): String = throw ApiError.signIn()
     /** Google refused [token]: the next one must be new. */
     suspend fun forget(token: String)
 }
@@ -78,14 +88,24 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     private val anchor = Anchor()
 
     override suspend fun signIn(email: String?, calendar: Boolean): String {
+        val (_, o) = ask(email, if (calendar) "$SCOPE $CALENDAR" else SCOPE)
+        // Google's page has a tick box for the folder; without it nothing can be saved
+        if (SCOPE !in o.text("scope").split(' ')) throw ApiError(403, "Lifora was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
+        return tokens(o, refreshOf(o)).also { fresh = it }.access
+    }
+
+    private fun refreshOf(o: JsonObject) = o.text("refresh_token").ifEmpty { throw ApiError(500, "Google did not answer as expected. Please try again.") }
+
+    /** Google's page for [scopes]: what its address said at the end, and the answer with the tokens. */
+    private suspend fun ask(email: String?, scopes: String, more: Map<String, String> = emptyMap()): Pair<Map<String, String>, JsonObject> {
         if (!clientId.endsWith(CLIENT_END)) throw ApiError(501, "Google sign-in is not set up for this version of Lifora yet. You can use Lifora on this $DEVICE meanwhile.")
         val scheme = "com.googleusercontent.apps." + clientId.removeSuffix(CLIENT_END)
         val back = "$scheme:/signin"
         val verifier = random(); val state = random()
         val url = "https://accounts.google.com/o/oauth2/v2/auth".toHttpUrl().newBuilder()
-            .addQueryParameter("client_id", clientId).addQueryParameter("redirect_uri", back).addQueryParameter("response_type", "code").addQueryParameter("scope", if (calendar) "$SCOPE $CALENDAR" else SCOPE)
+            .addQueryParameter("client_id", clientId).addQueryParameter("redirect_uri", back).addQueryParameter("response_type", "code").addQueryParameter("scope", scopes)
             .addQueryParameter("state", state).addQueryParameter("code_challenge", challenge(verifier)).addQueryParameter("code_challenge_method", "S256")
-            .apply { if (email != null) addQueryParameter("login_hint", email) else addQueryParameter("prompt", "select_account") }.build().toString()
+            .apply { if (email != null) addQueryParameter("login_hint", email) else addQueryParameter("prompt", "select_account"); for ((k, v) in more) addQueryParameter(k, v) }.build().toString()
         val answer = CompletableDeferred<String?>()
         val s = ASWebAuthenticationSession(NSURL.URLWithString(url)!!, scheme) { to, _ -> answer.complete(to?.absoluteString) }
         s.presentationContextProvider = anchor
@@ -95,26 +115,49 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
             val q = params(answer.await().orEmpty().substringAfter('?', "").substringBefore('#'))
             val code = q["code"]
             if (code == null || q["state"] != state) throw ApiError(ApiError.CANCELLED, "Google Drive was not connected.")
-            val o = post(mapOf("client_id" to clientId, "code" to code, "code_verifier" to verifier, "grant_type" to "authorization_code", "redirect_uri" to back))
-            // Google's page has a tick box for the folder; without it nothing can be saved
-            if (SCOPE !in o.text("scope").split(' ')) throw ApiError(403, "Lifora was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
-            return tokens(o, o.text("refresh_token").ifEmpty { throw ApiError(500, "Google did not answer as expected. Please try again.") }).also { fresh = it }.access
+            return q to post(mapOf("client_id" to clientId, "code" to code, "code_verifier" to verifier, "grant_type" to "authorization_code", "redirect_uri" to back))
         } finally {
             if (!answer.isCompleted) s.cancel()
             page = null
         }
     }
 
-    override fun keep() { fresh?.let { now = it; swift?.saveKey(it.refresh) }; fresh = null }
+    override fun keep() { fresh?.let { now = it; save(it.refresh) }; fresh = null }
     override fun drop() { fresh = null }
-    override suspend fun leave() { now = null; fresh = null; swift?.saveKey(null) }
+    override suspend fun leave() { now = null; fresh = null; shared = null; freshShared = null; swift?.saveKey(null) }
+
+    // The key for the files shared with Social Link stands behind the main one in the Keychain; Google's keys have no spaces in them
+    private var shared: Tokens? = null
+    private var freshShared: Tokens? = null
+    private fun kept(): List<String> = swift?.readKey().orEmpty().split(' ').filter { it.isNotEmpty() }
+    private fun sharedKey(): Tokens? = if (!Together.on) null else shared ?: kept().getOrNull(1)?.let { Tokens("", 0, it, false) }?.also { shared = it }
+    private fun save(main: String) { swift?.saveKey(listOfNotNull(main, shared?.refresh).joinToString(" ")) }
+
+    override suspend fun allowShared(email: String, files: List<String>): Pair<String, List<String>> {
+        val (q, o) = ask(email, SHARED, mapOf("prompt" to "consent") + if (files.isEmpty()) emptyMap() else mapOf("trigger_onepick" to "true", "allow_multiple" to "true", "file_ids" to files.joinToString(",")))
+        if (SHARED !in o.text("scope").split(' ')) throw ApiError(403, "Lifora was not allowed to use the shared files. Try again and leave that box ticked.")
+        val t = tokens(o, refreshOf(o)).also { freshShared = it }
+        return t.access to q["picked_file_ids"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    override fun keepShared() {
+        shared = freshShared ?: return
+        freshShared = null
+        (now?.refresh ?: kept().firstOrNull())?.let(::save)
+    }
+    override suspend fun sharedToken(email: String): String {
+        val t = sharedKey() ?: throw ApiError.signIn()
+        if (t.until > System.currentTimeMillis()) return t.access
+        val o = post(mapOf("client_id" to clientId, "refresh_token" to t.refresh, "grant_type" to "refresh_token"))
+        return tokens(o, t.refresh).also { shared = it }.access
+    }
 
     override suspend fun token(email: String): String {
         val t = fresh ?: now
         if (t != null && t.until > System.currentTimeMillis()) return t.access
-        val key = t?.refresh ?: swift?.readKey() ?: throw ApiError.signIn()
+        val key = t?.refresh ?: kept().firstOrNull() ?: throw ApiError.signIn()
+        sharedKey() // or a new main key would be written without it
         val o = post(mapOf("client_id" to clientId, "refresh_token" to key, "grant_type" to "refresh_token"))
-        return tokens(o, o.text("refresh_token").ifEmpty { key }).also { if (fresh != null) fresh = it else { now = it; if (it.refresh != key) swift?.saveKey(it.refresh) } }.access
+        return tokens(o, o.text("refresh_token").ifEmpty { key }).also { if (fresh != null) fresh = it else { now = it; if (it.refresh != key) save(it.refresh) } }.access
     }
 
     override suspend fun calendarToken(email: String): String {
@@ -124,6 +167,7 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     }
 
     override suspend fun forget(token: String) {
+        shared?.let { if (it.access == token) shared = Tokens("", 0, it.refresh, it.calendar) }
         now?.let { if (it.access == token) now = Tokens("", 0, it.refresh, it.calendar) }
         fresh?.let { if (it.access == token) fresh = Tokens("", 0, it.refresh, it.calendar) }
     }
@@ -149,6 +193,8 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     companion object {
         /** Only Lifora's own hidden folder, none of the person's files. */
         const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        /** Only files Lifora makes, or the person picks for it on Google's own page. For the two files shared with Social Link. */
+        const val SHARED = "https://www.googleapis.com/auth/drive.file"
         /** Making calendars of its own and filling them. It does not open any other calendar of the person, not even for reading. */
         const val CALENDAR = "https://www.googleapis.com/auth/calendar.app.created"
         private const val CLIENT_END = ".apps.googleusercontent.com"

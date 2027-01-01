@@ -156,7 +156,7 @@ internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit,
     val usedCats = state.categories.filter { c -> state.tasks.any { it.categoryId == c.id } || state.subscriptions.any { it.categoryId == c.id } }
     val usedAreas = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } || state.habits.any { it.areaId == a.id } }
     fun toggle(keys: List<String>) = setHidden(if (keys.all { it in hidden }) hidden - keys.toSet() else hidden + (keys - hidden.toSet()))
-    val kinds = FILTER_KINDS.map { (k, l) -> CalFilter(listOf("kind:$k"), l, CalendarRules.KIND_COLOR.getValue(k)) }
+    val kinds = (FILTER_KINDS + listOfNotNull(if (com.lifora.app.ui.together.socialLink() != null) com.lifora.app.ui.together.SOCIAL_KIND to "Social Link" else null)).map { (k, l) -> CalFilter(listOf("kind:$k"), l, CalendarRules.KIND_COLOR.getValue(k)) }
     // an area and a category of the same name are one thing to a person: one box for both
     val folders = (usedAreas.map { CalFilter(listOf("area:${it.id}"), it.name, it.color) } + usedCats.map { CalFilter(listOf("cat:${it.id}"), it.name, it.color) })
         .groupBy { it.label.trim().lowercase() }.values.map { same -> CalFilter(same.flatMap { it.keys }, same[0].label, same[0].color) }

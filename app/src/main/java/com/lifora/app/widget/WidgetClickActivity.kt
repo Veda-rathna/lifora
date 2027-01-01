@@ -1,5 +1,6 @@
 package com.lifora.app.widget
 
+import com.lifora.app.platform.LINK_SCHEME
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -27,6 +28,6 @@ class WidgetClickActivity : Activity() {
 
         /** Opens the app on [link], in the form launcher shortcuts use ("tab=money&focus=bills"). */
         fun open(ctx: Context, link: String): Intent =
-            Intent(Intent.ACTION_VIEW, Uri.parse("lifora://open?$link")).setClass(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(Intent.ACTION_VIEW, Uri.parse("$LINK_SCHEME://open?$link")).setClass(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

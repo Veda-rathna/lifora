@@ -196,6 +196,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                 for (d in left) RemovableChip(Dates.nice(d, true), "Bring back ${Dates.nice(d, true)}") { t = OneDate.back(t, d) }
             }
         }
+        com.lifora.app.ui.together.PeopleField(t.people.orEmpty()) { v -> t = t.copy(people = v.ifEmpty { null }) }
         // a new one is often one that was made before
         if (task == null && prefill == null && presetAssetId == null && t.title.isEmpty()) GhostButton("From template", { app.add = AddKind.TEMPLATE })
         val sorted = listOfNotNull(

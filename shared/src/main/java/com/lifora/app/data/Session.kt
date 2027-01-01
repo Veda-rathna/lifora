@@ -14,6 +14,7 @@ import com.lifora.app.domain.Currency
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.StateRules
+import com.lifora.app.domain.Together
 import com.lifora.app.model.Attachment
 import com.lifora.app.model.State
 import com.lifora.app.model.User
@@ -38,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.time.Instant
@@ -57,6 +59,7 @@ class Session(
     val google: GoogleAccess = googleAccess(context),
     private val old: OldAccount = OldAccount(context),
     private val openCalendar: (token: suspend () -> String, expired: suspend (String) -> Unit) -> GoogleCalendarApi = { t, e -> GoogleCalendarApi(t, e) },
+    private val openShared: (token: suspend () -> String, expired: suspend (String) -> Unit) -> SharedFiles = { t, e -> SharedDrive(t, e) },
     private val openDrive: (token: suspend () -> String, expired: suspend (String) -> Unit) -> Drive = { t, e -> Drive(t, e) },
 ) {
     sealed interface Auth {
@@ -87,6 +90,38 @@ class Session(
 
     /** Which reminders come from Google Calendar on this device. */
     val rings = GoogleRings(context)
+
+    /** What Lifora shares with the app Social Link; null in every build but the test version ([Together.on]). */
+    var together: TogetherSync? = null
+        private set
+    private var togetherWatch: Job? = null
+
+    /** Changes reach the shared file a few seconds after the last edit. */
+    @OptIn(FlowPreview::class)
+    private fun watchTogether(s: StateStore) {
+        togetherWatch?.cancel()
+        if (!Together.on) return
+        val t = TogetherSync(s, File(context.deviceOnlyDir, "together")) { user?.email?.ifEmpty { null }?.let { mail -> openShared({ google.sharedToken(mail) }, { google.forget(it) }) } }
+        together = t
+        togetherWatch = scope.launch {
+            t.open()
+            s.state.drop(1).debounce(TOGETHER_DELAY_MS).collect { if (it.together.isNotEmpty()) { s.flush(); t.run() } }
+        }
+    }
+
+    /** The permission for the shared files must come from the account the data is in. Throws [ApiError]. */
+    suspend fun sameAccount(token: String) {
+        val mail = user?.email.orEmpty()
+        if (!openDrive({ token }, {}).about().second.equals(mail, ignoreCase = true)) throw ApiError(403, "Your data is in the Google Drive of $mail. Pick that account for Social Link too.")
+    }
+
+    /** Before Social Link is opened: what was just changed here should be there. Waits a moment at most. */
+    suspend fun hurry() {
+        val t = together ?: return
+        val store = (_auth.value as? Auth.SignedIn)?.store ?: return
+        val job = scope.launch { store.flush(); t.run() }
+        withTimeoutOrNull(HURRY_MS) { job.join() }
+    }
 
     /** Lifora has a calendar in Google: signing in again must ask for that permission as well. */
     val usesCalendar: Boolean get() = (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
@@ -136,6 +171,7 @@ class Session(
 
     private fun opened(u: User, s: StateStore) {
         _auth.value = Auth.SignedIn(u, s)
+        if (together == null) watchTogether(s)
         // a new currency, or a payment whose day still needs its rate
         rateWatch?.cancel()
         rateWatch = scope.launch { s.state.map(RateBook::wants).distinctUntilChanged().collect { rates.look(s) } }
@@ -180,7 +216,7 @@ class Session(
         val a = _auth.value as? Auth.SignedIn ?: return@withContext true
         moveRest()
         scope.launch { rates.look(a.store, again = true) }
-        val d = drive ?: return@withContext true
+        val d = drive ?: run { together?.run(); return@withContext true }
         openLabels(d)
         a.store.load()
         val saved = a.store.pending.value == 0
@@ -188,13 +224,14 @@ class Session(
         val done = saved && a.store.readable && files.sync(d, a.store.state.value)
         // the calendar follows the data that is in Drive, never the other way round; it has its own messages (Settings, Google Calendar)
         calendar?.run()
+        together?.run()
         done
     }
 
     /** The drive whose older files were made readable for every device; once per start is enough. */
     private var opened: Drive? = null
     private suspend fun openLabels(d: Drive) {
-        if (opened === d) return
+        if (opened === d || Together.on) return // the test version has no files of old versions, and must not touch any it finds ([DriveCopy])
         try { d.openLabels(); opened = d } catch (_: ApiError) { /* offline, or not ours to read: the next sync tries again */ }
     }
 
@@ -206,6 +243,7 @@ class Session(
         val s = _auth.value as? Auth.SignedIn ?: return true
         if (!force && (s.user.email.isEmpty() || !sync())) return false
         calendarWatch?.cancel(); rateWatch?.cancel(); calendar = null; rings.clear()
+        togetherWatch?.cancel(); together?.clearAll(); together = null
         s.store.clearCache()
         files.clear()
         drive = null
@@ -224,9 +262,11 @@ class Session(
         finishMove(s.user) // the old account must not bring anything back
         files.clear()
         s.store.update(CalendarSync::removeAll)
+        s.store.update(Together::end)
         s.store.erase(fresh())
         onGone(false)
         calendar?.let { c -> scope.launch { c.run() } }
+        together?.let { t -> t.clear(); scope.launch { s.store.flush(); t.run() } }
     }
 
     // ---- the one-time move from the old Lifora account (OldAccount) ----
@@ -294,5 +334,5 @@ class Session(
     /** Keeps a picked file with the data. */
     fun attach(name: String, type: String, bytes: ByteArray): Attachment = files.add(name, type, bytes, Dates.today())
 
-    private companion object { const val CALENDAR_DELAY_MS = 6_000L }
+    private companion object { const val CALENDAR_DELAY_MS = 6_000L; const val TOGETHER_DELAY_MS = 3_000L; const val HURRY_MS = 1_500L }
 }

@@ -22,6 +22,9 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import com.lifora.app.core.StateMerge
 import com.lifora.app.data.ApiError
+import com.lifora.app.domain.UrlActions
+import com.lifora.app.ui.together.SOCIAL_LINK
+import com.lifora.app.ui.together.newTaskWith
 import com.lifora.app.data.CalendarSync
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
@@ -139,6 +142,31 @@ class AppController(
         return try { what(c) } catch (e: ApiError) { throw if (e.status == ApiError.SIGN_IN) ApiError(403, "Lifora was not allowed to make its calendar. Try again and leave that box ticked.") else e }
     }
 
+    /** Social Link made these two shared files and sent the person here to connect them (Settings, Social Link). */
+    var sharedFiles by mutableStateOf<List<String>>(emptyList())
+
+    /** Opens Google's page for the two files shared with Social Link, with the ids to pick or none when Lifora makes them; set by ShellHooks, which then calls [shared]. */
+    var askShared: (files: List<String>) -> Unit = { shared(Result.failure(ApiError(501, "This Lifora cannot be connected with Social Link."))) }
+    private var waitingForShared: CompletableDeferred<Result<List<String>>>? = null
+    fun shared(answer: Result<List<String>>) { waitingForShared?.complete(answer); waitingForShared = null }
+
+    /** Asks for the permission for the shared files and returns the picked ones. Throws [ApiError]. */
+    suspend fun allowShared(files: List<String>): List<String> {
+        if (waitingForShared != null) throw ApiError(ApiError.CANCELLED, "Google's page is open already.")
+        val answer = CompletableDeferred<Result<List<String>>>().also { waitingForShared = it }
+        askShared(files)
+        return answer.await().getOrThrow()
+    }
+
+    /** Connects Google Drive first when the data is only on this device. Throws [ApiError]. */
+    suspend fun needDrive() {
+        if (session.drive != null) return
+        if (connecting) throw ApiError(ApiError.CANCELLED, "Google's page is open already.")
+        val answer = CompletableDeferred<ApiError?>().also { waitingForGoogle = it }
+        connectDrive()
+        answer.await()?.let { throw it }
+    }
+
     /** True while [connectGoogle] runs. */
     var connecting by mutableStateOf(false)
 
@@ -147,7 +175,12 @@ class AppController(
         r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
         when (r.action) {
             "quick" -> if (r.voice) modal = ShellModal.Voice() else add = AddKind.MENU
-            "task" -> add = AddKind.TASK
+            "task" -> {
+                // only a person Social Link really shares; anybody can write a link
+                val p = session.together?.file?.value?.people?.find { it.id == r.person }
+                if (p != null) newTaskWith(listOf(com.lifora.app.model.PersonRef(p.id, p.name))) else add = AddKind.TASK
+            }
+            UrlActions.CONNECT -> if (com.lifora.app.domain.Together.on) { sharedFiles = r.files; go(Tab.SETTINGS, SOCIAL_LINK) }
             "expense" -> add = AddKind.EXPENSE
             "income" -> add = AddKind.INCOME
             "asset" -> add = AddKind.ASSET

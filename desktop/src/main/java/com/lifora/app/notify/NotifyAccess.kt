@@ -26,7 +26,7 @@ class NotifyAccess internal constructor(context: PlatformContext, private val to
         toast(if (state == AlertState.DENIED) "This computer has no way to show notifications from Lifora." else "Notifications are on for this device")
     }
     fun turnOff() { log.enabled = false; state = look(); toast("Notifications off for this device") }
-    fun sendTest() { toast(if (SystemNotes.show("Lifora", "Notifications are working on this device.")) "Test sent" else "Could not send") }
+    fun sendTest() { toast(if (SystemNotes.show(com.lifora.app.platform.APP_NAME, "Notifications are working on this device.")) "Test sent" else "Could not send") }
 
     @Composable
     fun Host() = Unit

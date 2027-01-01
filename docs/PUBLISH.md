@@ -34,4 +34,4 @@ A pull request that changes the pages or the workflow tries the pages, the Andro
 - Whoever gets into the owner's GitHub account can approve too: two-step login must be on.
 - `KEY` in `publish.py` is the fingerprint of the key; a file signed with another one is refused.
 
-Test versions (`test-...`) are not made this way yet.
+Test versions (`test-...`) are not made this way yet. "Lifora Test", the app of its own that tries out Social Link, is: workflow "Lifora Test", with the same approval ([TOGETHER.md](TOGETHER.md)).
