@@ -36,6 +36,7 @@ import com.lifora.app.ui.login.SetupPages
 import com.lifora.app.ui.login.SetupStep
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.theme.LiforaTheme
+import com.lifora.app.platform.LAB
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,8 +65,8 @@ class SocialLinkTest {
     }
     private var page by mutableStateOf("settings")
 
-    @Before fun on() { com.lifora.app.ui.shell.WhatsNew.shows = false; Together.on = true }
-    @After fun off() { Together.on = false; drive.server.shutdown() }
+    @Before fun on() { com.lifora.app.ui.shell.WhatsNew.shows = false; Together.test = true }
+    @After fun off() { Together.on = true; Together.test = LAB; drive.server.shutdown() }
 
     private fun nodes(t: String) = rule.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes()
     private fun shown(t: String) = nodes(t).isNotEmpty()
@@ -111,7 +112,10 @@ class SocialLinkTest {
         assertTrue(shown("Meena Lakshmi's birthday")); assertTrue(shown("Arun Kumar's birthday")); picture("3-home")
         rule.onNode(hasContentDescription("Mark Call about the trip done")).performScrollTo().performClick()
         wait("the tick") { a.store.state.value.togetherAsks.any { it.of == "e_call" } }
+        // the answer takes seconds of real time, and on a fast machine the test's clock would run past the end of "Undo" in them
+        rule.mainClock.autoAdvance = false
         wait("its answer") { a.store.state.value.togetherAsks.isEmpty() }
+        rule.mainClock.autoAdvance = true
         press("Undo"); wait("the opposite") { a.store.state.value.togetherAsks.any { it.what == "untick" } || shown("Call about the trip") }
         press("Arun Kumar's birthday"); assertTrue(shown("turns")); picture("4-birthday")
         press("Add a task")
@@ -139,6 +143,12 @@ class SocialLinkTest {
         start(State(tasks = listOf(Task("t", "Buy a gift", dueDate = Dates.today()))))
         assertFalse(shown("Social Link"))
         open("home"); assertFalse(shown("Social Link"))
+    }
+
+    @Test fun `the normal Lifora has no pretend Social Link`() {
+        Together.test = false
+        start(State()); press("Social Link")
+        assertTrue(shown("Use Lifora with Social Link")); assertFalse(shown("pretend")); assertTrue(shown("Never shared: hidden tasks"))
     }
 
     @Test fun `asked at the first start`() {

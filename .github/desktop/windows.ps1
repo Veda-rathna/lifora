@@ -98,10 +98,10 @@ $mid = [int](($r.L + $r.Right) / 2); $bar = $r.T + 16
 Check 'the top can be dragged' ((Hit $mid $bar) -eq 2)
 Check 'the top edge can be pulled' ((Hit $mid ($r.T + 2)) -eq 12)
 Check 'the maximise button is one to Windows 11 (window layouts)' ((Hit ($r.Right - 76) $bar) -eq 9)
-# through the first screens to a long page. Without Google (the page starts at the top), then the features, those of Money and the look, each with "Continue" at the bottom, and on the last page the sample data, above that button
+# through the first screens to a long page. Without Google (the page starts at the top), then the features, those of Money, the look and Social Link, each with "Continue" at the bottom, and on the last page the sample data, above that button
 $q = New-Object W+R; [W]::GetClientRect($h, [ref]$q) | Out-Null; $cx = $c.X + [int]($q.Right / 2); $cy = $c.Y + [int]($q.B / 2)
 Click $cx ($c.Y + 384); Start-Sleep 3; Picture 'features'
-foreach ($page in 'features-of-money', 'look', 'ready') { Click $cx ($c.Y + $q.B - 30); Start-Sleep 3; Picture $page }
+foreach ($page in 'features-of-money', 'look', 'social-link', 'ready') { Click $cx ($c.Y + $q.B - 30); Start-Sleep 3; Picture $page }
 Click $cx ($c.Y + $q.B - 74); Start-Sleep 4
 [W]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x33, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x33, 0, 2, [UIntPtr]::Zero); [W]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero); Start-Sleep 2
 [W]::SetCursorPos($cx, $cy + 60) | Out-Null; Start-Sleep 1; Picture 'tasks'

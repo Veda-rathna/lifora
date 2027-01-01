@@ -1,7 +1,17 @@
-# Lifora and Social Link together (test version only)
+# Lifora and Social Link together
 
 Somebody who has both apps, and says yes in both, shares people, birthdays, tasks and money owed between them through two small files in their **own** Google Drive.
-There is no server. Each app works alone as before. Only "Lifora Test" has any of this, an app of its own for Android, iPhone and computers: `TOGETHER_BUILD` is false everywhere else, and then nothing of it is drawn, sent or read.
+There is no server. Each app works alone as before. Until somebody connects, Lifora only offers it (Settings > Social Link, and a question at the first start): nothing is sent or read.
+
+"Lifora Test" is an app of its own for Android, iPhone and computers (`LAB` in `platform/Platform.kt`, `Together.test`). It works with the test version of Social Link only, and the normal apps only with each other:
+
+| | Normal | Lifora Test |
+| --- | --- | --- |
+| Folder in Drive | `Social Link and Lifora` | `Social Link and Lifora (test)` |
+| `"test": true` in the files | left out; a file that has it is refused | there; a file without it is refused |
+| Opens the other app with | `sociallink://` | `sociallink-test://` |
+| Opened by | `lifora://` | `lifora-test://` |
+| Pretend Social Link | no | yes |
 
 The format is written down in the other repository and holds for both apps: `docs/together/FORMAT.md` of `Veda-rathna/social-link`. **Never change it on one side only.**
 
@@ -43,10 +53,12 @@ Settings > Social Link > **Use a pretend Social Link**. Made-up people appear, a
 Make a **new project named "Lifora Test"**. Never use Lifora's real one.
 1. Switch on the Google Drive API (and the Google Picker API if Google asks for it).
 2. Audience: External, in testing, with the testers' Google accounts as test users. Data access: `.../auth/drive.appdata` and `.../auth/drive.file`.
-3. Clients: an Android client with the package `com.lifora.app.lab` and the SHA-1 of the key that signed the file you install (`apksigner verify --print-certs app-lab.apk`).
-4. For Android nothing goes into the code: Google knows the app by its package and key. For the others make a client of the type "Desktop app" and one of the type "iOS" (bundle ID `com.lifora.app.lab`) and give them to the build as `LIFORA_LAB_GOOGLE_CLIENT_ID`, `LIFORA_LAB_GOOGLE_CLIENT_SECRET` and `LIFORA_LAB_GOOGLE_IOS_CLIENT_ID`; the workflow does not pass them on yet.
+3. Clients: an Android client with the package `com.lifora.app.lab` and the SHA-1 of the key that signed the file you install (`apksigner verify --print-certs app-lab.apk`). What the workflow publishes is signed with the real Lifora's key: `CA:12:84:01:DE:13:DE:8C:5B:68:C2:01:44:5F:40:AD:1A:6D:94:AB`.
+4. For Android nothing goes into the code: Google knows the app by its package and key. For the others make a client of the type "Desktop app" and one of the type "iOS" (bundle ID `com.lifora.app.lab`) and give them to the build as `LIFORA_LAB_GOOGLE_CLIENT_ID`, `LIFORA_LAB_GOOGLE_CLIENT_SECRET` and `LIFORA_LAB_GOOGLE_IOS_CLIENT_ID`. On GitHub: repository Settings, Secrets and variables, Actions, as secrets with these names; the workflow "Lifora Test" puts them in.
 
 Lifora asks for `drive.file` in a request of its own, apart from the one for its data, and only when somebody connects. Joining files that Social Link made shows Google's own file picker; only the picked files can be opened.
+
+The normal Lifora needs the same in its real project: the Picker API on and `drive.file` under Data access. Its clients stay as they are, and `drive.file` is not a sensitive permission.
 
 **Not tried yet:** any of this with a real Google account or a real phone. What that test shows may still change the format a little.
 

@@ -106,6 +106,7 @@ async function main() {
   if (only.includes('new-in-3.19')) html['new-in-3.19'] = talk('#5a5a66', 'Only you<br>and the timer', 'Leave the running timer alone,<br>and the time, your task and<br>what is left stay on the screen.', ['focus-running', 'focus-alone'])
   if (only.includes('new-in-3.20')) html['new-in-3.20'] = talk('#7c4dff', 'One day,<br>and every day', 'A bucket list for what you<br>dream of, and habits that<br>follow each other.', ['bucket', 'habits'])
   if (only.includes('new-in-3.21')) html['new-in-3.21'] = talk('#c2559c', 'See how far<br>you have come', 'Numbers and a weekly<br>score for each goal.', ['goals', 'goal-score'])
+  if (only.includes('new-in-3.22')) html['new-in-3.22'] = talk('#4a7bd0', 'Your people,<br>in both apps', 'Connect Social Link, and<br>birthdays show in Lifora.<br>You choose what is shared.', ['social-home', 'social-settings'])
   const browser = await chromium.launch()
   const tab = await browser.newPage({ viewport: { width: 1800, height: 1100 } })
   for (const [name, body] of Object.entries(html)) {

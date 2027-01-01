@@ -1,4 +1,5 @@
-# Publishes Lifora without anybody's computer (docs/PUBLISH.md). A merged change of release/ starts it; the last job waits until the owner approves it, on the phone if they like.
+# Publishes Lifora without anybody's computer (docs/PUBLISH.md). A merged change of release/ starts it; it waits until the owner approves it, on the phone if they like.
+# Android, Windows and Linux go out first. The files for Macs and the iPhone are added by the same run, each as soon as its own tests have passed.
 # Lifora's Android key is in the environment "release": only that job sees it, only on main and only after the approval. So it runs nothing but .github/publish.py and the
 # tools of the machine: no Gradle, no actions of others.
 name: Publish
@@ -14,7 +15,7 @@ on:
         default: true
   # the pages, the Android build and the signing (with a key made for the moment) are tried before the merge
   pull_request:
-    paths: ['release/**', '.github/publish.py', '.github/workflows/publish.yml']
+    paths: ['release/**', '.github/publish.py', '.github/publish_test.py', '.github/workflows/publish.yml']
 permissions:
   contents: read
   actions: read
@@ -22,7 +23,9 @@ env:
   GH_TOKEN: ${{ github.token }}
   TRIAL: ${{ github.event_name == 'pull_request' || inputs.trial == true }}
 concurrency:
-  group: publish-${{ github.ref }}
+  # on main every run is its own: a new version does not wait for the iPhone of the one before
+  group: publish-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     name: What is published
@@ -31,16 +34,32 @@ jobs:
     outputs:
       go: ${{ steps.plan.outputs.go }}
       android: ${{ steps.plan.outputs.android }}
+      first: ${{ steps.plan.outputs.first }}
+      later: ${{ steps.plan.outputs.later }}
+      release: ${{ steps.plan.outputs.release }}
     steps:
       - uses: actions/checkout@v7
+      - if: ${{ github.event_name == 'pull_request' }}
+        run: python3 .github/publish_test.py
       - id: plan
         run: python3 .github/publish.py plan >> "$GITHUB_OUTPUT"
       # a pull request is still being tested
-      - if: ${{ github.event_name != 'pull_request' && steps.plan.outputs.go == 'true' }}
-        run: python3 .github/publish.py collect files
+      - if: ${{ github.event_name != 'pull_request' && steps.plan.outputs.first == 'true' }}
+        run: python3 .github/publish.py collect first files
       - uses: actions/upload-artifact@v7
-        if: ${{ github.event_name != 'pull_request' && steps.plan.outputs.go == 'true' }}
+        if: ${{ github.event_name != 'pull_request' && steps.plan.outputs.first == 'true' }}
         with: { name: publish-installers, path: files, if-no-files-found: ignore, compression-level: 0, retention-days: 35 }
+
+  # the answer to wait for before merging a release: not that of the Mac and the iPhone, whose tests go on after the merge
+  ready:
+    name: "Ready to merge: Android, Windows and Linux have passed"
+    needs: check
+    if: ${{ github.event_name == 'pull_request' && needs.check.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/publish.py ready
 
   android:
     name: Android, not signed yet
@@ -68,7 +87,7 @@ jobs:
           if EXPECT_KEY= python3 .github/publish.py sign unsigned wrong; then echo "::error::a wrong key was taken"; exit 1; fi
 
   publish:
-    name: Publish
+    name: Publish Android, Windows and Linux
     needs: [check, android]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.check.result == 'success' && needs.check.outputs.go == 'true' && needs.android.result != 'failure' }}
     runs-on: ubuntu-latest
@@ -79,9 +98,12 @@ jobs:
       contents: write
       actions: read
     steps:
-      - name: The code of this commit
+      - &code
+        name: The code of this commit
+        run: git init -q . && git fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA" && git checkout -q FETCH_HEAD
+      - name: What was made for it
+        if: ${{ needs.check.outputs.first == 'true' }}
         run: |
-          git init -q . && git fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA" && git checkout -q FETCH_HEAD
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'publish-*' --dir made
           mkdir -p files && if [ -d made/publish-installers ]; then mv made/publish-installers/* files/; fi
       - name: Sign Android
@@ -89,4 +111,24 @@ jobs:
         env:
           SIGNING_KEY: ${{ secrets.LIFORA_SIGNING_KEY }}
         run: python3 .github/publish.py sign made/publish-android files
-      - run: python3 .github/publish.py release files
+      - run: python3 .github/publish.py release first files
+
+  # Each waits for its own tests, so a slow or failed iPhone test holds up only the iPhone. There is no second question: the owner's approval was for the whole release, and this
+  # starts only after it. It does not see the key
+  later:
+    name: Add ${{ matrix.half == 'mac' && 'the Mac' || 'the iPhone' }}
+    needs: [check, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.check.outputs.later != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        half: ${{ fromJSON(needs.check.outputs.later) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - *code
+      - run: python3 .github/publish.py collect ${{ matrix.half }} files
+      - run: python3 .github/publish.py release ${{ matrix.half }} files

@@ -129,8 +129,11 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     // The key for the files shared with Social Link stands behind the main one in the Keychain; Google's keys have no spaces in them
     private var shared: Tokens? = null
     private var freshShared: Tokens? = null
+    /** Both keys, looked up once. */
     private fun kept(): List<String> = swift?.readKey().orEmpty().split(' ').filter { it.isNotEmpty() }
-    private fun sharedKey(): Tokens? = if (!Together.on) null else shared ?: kept().getOrNull(1)?.let { Tokens("", 0, it, false) }?.also { shared = it }
+        .also { l -> if (l.isNotEmpty()) { read = true; if (shared == null) shared = l.getOrNull(1)?.let { Tokens("", 0, it, false) } } }
+    private var read = false
+    private fun sharedKey(): Tokens? = shared ?: if (read || !Together.on) null else { kept(); shared }
     private fun save(main: String) { swift?.saveKey(listOfNotNull(main, shared?.refresh).joinToString(" ")) }
 
     override suspend fun allowShared(email: String, files: List<String>): Pair<String, List<String>> {

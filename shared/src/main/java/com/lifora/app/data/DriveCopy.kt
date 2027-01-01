@@ -29,7 +29,7 @@ import java.util.zip.GZIPOutputStream
  * [test]: this is the version that tries out the connection with Social Link. It marks its copies and refuses to go on beside one without that mark: it was then
  * built with the Google project of the normal Lifora, and would change the person's real data (docs/TOGETHER.md).
  */
-class DriveCopy(private val drive: Drive, private val device: String, private val test: Boolean = Together.on) : Remote {
+class DriveCopy(private val drive: Drive, private val device: String, private val test: Boolean = Together.test) : Remote {
     /** One saved copy. [key] is its name in the history: random for a save, made from the parents for a merge (two phones that merge the same pair get the same key). */
     private data class Node(val file: String, val created: String, val key: String, val gen: Int, val parents: List<String>, val device: String, val origin: String?)
 

@@ -2,7 +2,7 @@ package com.lifora.app.data
 
 import com.lifora.app.platform.APP_NAME
 import com.lifora.app.platform.IS_MAC
-import com.lifora.app.platform.TOGETHER_BUILD
+import com.lifora.app.platform.LAB
 import com.lifora.app.platform.IS_WINDOWS
 import com.lifora.app.platform.PlatformContext
 import com.sun.jna.Library
@@ -66,7 +66,7 @@ internal class KeyringStore(private val other: SecretStore) : SecretStore {
     }
     private val lib: LibSecret? by lazy { runCatching { Native.load("libsecret-1.so.0", LibSecret::class.java) }.getOrNull() }
     private val schema: Pointer? by lazy { runCatching { lib?.secret_schema_new("com.lifora.app", 0, "use", 0, null) }.getOrNull() }
-    private val which = arrayOf<Any?>("use", if (TOGETHER_BUILD) "google-test" else "google", null)
+    private val which = arrayOf<Any?>("use", if (LAB) "google-test" else "google", null)
 
     override fun read(): String? = other.read() ?: runCatching {
         val s = schema ?: return null

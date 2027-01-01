@@ -91,7 +91,7 @@ class Session(
     /** Which reminders come from Google Calendar on this device. */
     val rings = GoogleRings(context)
 
-    /** What Lifora shares with the app Social Link; null in every build but the test version ([Together.on]). */
+    /** What Lifora shares with the app Social Link. */
     var together: TogetherSync? = null
         private set
     private var togetherWatch: Job? = null
@@ -231,7 +231,7 @@ class Session(
     /** The drive whose older files were made readable for every device; once per start is enough. */
     private var opened: Drive? = null
     private suspend fun openLabels(d: Drive) {
-        if (opened === d || Together.on) return // the test version has no files of old versions, and must not touch any it finds ([DriveCopy])
+        if (opened === d || Together.test) return // the test version has no files of old versions, and must not touch any it finds ([DriveCopy])
         try { d.openLabels(); opened = d } catch (_: ApiError) { /* offline, or not ours to read: the next sync tries again */ }
     }
 

@@ -25,7 +25,7 @@ object Updater {
     val feed: String = System.getenv("LIFORA_UPDATE_FEED")?.takeIf { it.startsWith("http://127.0.0.1:") } ?: Releases.HOME
     /** Only an installed Lifora; not one that runs from its source code or in a test. */
     /** Nor the test version: the official one must never take its place. */
-    val on: Boolean get() = shown ?: (!TOGETHER_BUILD && System.getProperty("jpackage.app-path") != null)
+    val on: Boolean get() = shown ?: (!LAB && System.getProperty("jpackage.app-path") != null)
     /** Tests set it. */
     var shown: Boolean? = null
 

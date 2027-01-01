@@ -20,7 +20,8 @@ New things: the middle number. Only repairs: the last number. Release only the a
 Several finished pull requests: keep each a draft (a draft uses no Mac), join them on one branch and make only that one ready, so the few Macs of GitHub build once.
 
 ## 2. Checks before building
-1. In all three workflows ("Phone app", "Computer app", "iPhone app") the job "Everything this change needs has passed" is green on the commit that will be released.
+1. The job "Ready to merge: Android, Windows and Linux have passed" of the workflow "Publish" is green: merge then, and do not wait for the Mac and the iPhone. "Publish" adds their files when their tests have passed (docs/PUBLISH.md).
+   Without that workflow: in "Phone app", "Computer app" and "iPhone app" the job "Everything this change needs has passed" is green on the commit that will be released.
    A new version number in the pull request makes its app's workflow need everything (docs/BUILD.md, "Tests on GitHub"): look in that job's log that Windows, Linux, both Macs, both iPhone walks, the rules
    and the file to install are listed. A part may have passed in an earlier run for the same files; the log links it. An app that is released without a new number: start its workflow by hand.
    Fix a fault and push at once: only what the fix changes runs again.
@@ -41,18 +42,18 @@ Several finished pull requests: keep each a draft (a draft uses no Mac), join th
 - Add the version to docs/CHANGELOG.md, and change the download links in README.md (the buttons at the top and the table). Plain words, no code names, no emojis. Say what was not tried on a real device.
 
 ## 5. Publish
-- **The workflow "Publish" does it, without the owner's computer: docs/PUBLISH.md.** Put the pages in `release/`, merge, and give the owner the link of the run: they approve it on their phone. Never approve for them. Copy the newest kit's
+- **The workflow "Publish" does it, without the owner's computer: docs/PUBLISH.md.** Put the pages in `release/`, merge, and give the owner the link of the run: they approve it on their phone, once for everything. Never approve for them. The run ends only when the Mac and the iPhone are out too; when one of these jobs is red, docs/PUBLISH.md, "When it stops". Copy the newest kit's
   `make.py` from the project's files to write the pages, with `APK_SHA256` instead of the checksum.
 - If the workflow cannot be used: a script on the owner's computer does the same with `gh`, because cloud sessions cannot create releases (GitHub answers 403) or download workflow files. It checks each SHA-256, skips a release that is
   there, and deletes nothing. The newest kit in the project's files has it. Test versions still go this way.
-- Order: Android, iPhone, computer last, then the older pages.
+- Order: Android, computer with Windows and Linux, the older pages; then the files for Macs and the iPhone.
 - A test version is one pre-release with the tag `test-<number of Android>` and leaves the other pages, README.md and "latest" alone. Only apps whose switch "Test versions" is on are offered it, by the names of its files (docs/UPDATES.md, "When publishing").
 
-The apps find new versions by the tag and by the ends of the file names, and install them by themselves (docs/UPDATES.md): keep both as they are, and publish a release only with all of its files.
+The apps find new versions by the tag and by the ends of the file names, and install them by themselves (docs/UPDATES.md): keep both as they are, and publish a release only with all of its files (only the two for Macs may follow, and only through the workflow).
 
 ## 6. Afterwards
 - **Every official release, always**: point README.md and the website to it, without asking again (the owner's standing wish, 28 December 2026). A release is not finished before that.
-  - README.md: the buttons at the top and the table under them, and a row for each app in docs/CHANGELOG.md. Merge this only once the release is out, or its links lead nowhere.
+  - README.md: the buttons at the top and the table under them, and a row for each app in docs/CHANGELOG.md. Merge this only once the release is out, the Mac and the iPhone too, or its links lead nowhere.
   - Website: the branch `gh-pages` is the website itself, plain HTML. Change the links in the section Download of `index.html`, open each one (it must answer 200), and push to `gh-pages`; it is online about a minute later.
   - A test version changes neither.
 - `gh release list`: names, tags, number of files, which one is latest. Open each page once.

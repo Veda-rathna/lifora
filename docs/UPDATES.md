@@ -32,7 +32,7 @@ again until it is closed, and says nothing where Lifora is new. Settings > About
 ## When publishing
 - A new version number needs its notes at the top of `data/ReleaseNotes.kt`, or WhatsNewTest fails.
 - The tag must be the app's letters and the version (`computer-1.9.0`), and the names of the files must end as they do now: `.apk`, `-Windows.exe`, `-Linux.deb`, `-Linux.rpm`, `-Mac-Apple-chip.dmg`, `-Mac-Intel.dmg`.
-  Publish with all files at once: everybody is offered it within 6 hours.
+  Everybody is offered it within 6 hours. The files for Macs come a little later than the others ([PUBLISH.md](PUBLISH.md)): until then a Mac that looks opens the page, which says so. An iPhone is offered nothing before its own release is out.
 - The first version with this has to be installed by hand once. From then on it goes by itself.
 - A **test version** goes out as a pre-release with a tag that begins with none of the three (`test-3.14.1`), all files on one page. Lifora offers it only where "Test versions" in Settings, About and updates is
   on; versions before 3.15.0 do not have that switch and never offer it. The page must be a pre-release and the files must be named as on test-3.14.1 (`Lifora-<number>-test.apk`, `-test-Windows.exe`, `-test-iPhone.ipa` ...),

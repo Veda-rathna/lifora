@@ -7,8 +7,8 @@
 **Your day, your money and your habits, in one calm app.**<br>
 Native on Android, iPhone, Windows, Mac and Linux. No account, no ads, and your data stays yours.
 
-<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.20.0/Lifora-3.20.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
-<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.18.0/Lifora-1.18.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/v3.22.0/Lifora-3.22.0.apk"><img src="https://img.shields.io/badge/Android-1e1e22?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+<a href="https://github.com/Veda-rathna/lifora/releases/download/computer-1.20.0/Lifora-1.20.0-Windows.exe"><img src="https://img.shields.io/badge/Windows-1e1e22?style=for-the-badge" alt="Download for Windows"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Mac-1e1e22?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
 <a href="#download"><img src="https://img.shields.io/badge/Linux-1e1e22?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
 <a href="#iphone"><img src="https://img.shields.io/badge/iPhone-1e1e22?style=for-the-badge&logo=ios&logoColor=white" alt="Download for iPhone"></a>
@@ -50,6 +50,7 @@ Home shows what matters today: what is due, what is late, and how full the week 
 
 - **Tasks** with steps, repeats, an inbox for later sorting, and templates you can make yourself
 - **Calendar** by day, three days, week, month or year. Drag over an empty time to plan something there
+- **Day types** such as College day or Free day, each with its own tasks and hours
 - **Reminders** in time, on the days before that you pick, and a short brief in the morning. You choose the quiet hours
 - **Undo** for everything you tick or delete, and forms that ask before they close
 
@@ -81,7 +82,7 @@ You enter your own numbers. Lifora never connects to your bank.
 
 - **Habits** with streaks and a map of every year. One can follow another, so a routine stays together
 - **Focus timer** as a plain timer, Pomodoro or one that counts up, set to the minute. It stays in sight while you use other apps, and alone on a black screen when you leave it running
-- **Goals** that add up their steps, habits and savings by themselves, with a **bucket list** and your own **top lists** beside them
+- **Goals** that add up their steps, habits, savings and **your own numbers**, such as kilos or kilometres, with a **weekly score**, and a **bucket list** and your own **top lists** beside them
 - **Insights** and a guided review of your week
 
 <img src="docs/screenshots/timer.webp" alt="The running focus timer above the calendar on a computer and above the tasks on a phone" width="100%">
@@ -118,9 +119,22 @@ On a computer you can let Claude, the ChatGPT app, Gemini through Google Antigra
 This is new and has been tested with a stand-in, not yet with the real assistants.
 
 - **Off until you turn it on**, in Settings, AI assistants
-- **You decide what it may use.** Tasks, habits and goals come first; adding money entries and reading money are two more switches
-- **It can never delete** anything, or see hidden items, files and document numbers. While Lifora is locked it sees nothing
-- **A list of what it did** in the last 30 days, with Undo
+- **You decide what it may use.** Tasks, habits, goals, your bucket list and top lists come first; adding money entries, reading money and deleting are three more switches
+- **It cannot delete by accident.** Deleting is off at first. When it is on, Lifora asks you before more than three things go, and you can put back everything an assistant deleted
+- **It never sees** hidden items, files and document numbers. While Lifora is locked it sees nothing
+- **A list of what it did** in the last 30 days, with Undo, and Rewind to just before a large delete
+
+### Together with Social Link
+
+<img src="docs/screenshots/new-in-3.22.webp" alt="Home with birthdays from Social Link, and the page where the two apps are connected" width="100%">
+
+[Social Link](https://github.com/Veda-rathna/social-link) is an app of its own for your people and their birthdays. If you use both, connect them in Settings, Social Link.
+This is new: the two apps have not been tried together on real devices yet.
+
+- **Birthdays, reminders and events** from Social Link show on Home and in the calendar. Only Social Link reminds you of them
+- **People on a task**: Social Link shows the task with them, and you can tick it in either app
+- **Money owed** shows in Social Link too, and is changed only in Lifora
+- **You choose what is shared.** Hidden tasks never are
 
 ## Made for each device
 
@@ -157,6 +171,7 @@ Center (iOS 18): hold an empty place there, tap Add a Control and search for Lif
 | **Your device** | Everything you enter. Lifora works fully without Google |
 | **Your own Google Drive**, if you connect it | A copy in a hidden folder that only Lifora can open. Lifora cannot see your other files |
 | **Your own Google Calendar**, if you switch it on | Your plans, in a calendar named Lifora. Lifora reads the events in it, so that it can offer new ones as tasks. It cannot see or change your other calendars, and never sends amounts |
+| **A folder in your Google Drive**, if you connect Social Link | Two files the apps share, in the folder "Social Link and Lifora", which you can see |
 | **An AI assistant**, if you connect one on your computer | What you allow it to read goes to the company that makes it, through your own account there |
 | **A Lifora server** | There is none |
 
@@ -167,13 +182,13 @@ You can back up, restore, export or erase everything in Settings at any time. Re
 
 | Your device | File | Works on |
 | :-- | :-- | :-- |
-| **Android** | [`Lifora-3.20.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.20.0/Lifora-3.20.0.apk) | Android 8 or newer, phones and tablets |
-| **Windows** | [`Lifora-1.18.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.18.0/Lifora-1.18.0-Windows.exe) | Windows 10 or 11, 64-bit |
-| **Mac, Apple chip** | [`Lifora-1.18.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.18.0/Lifora-1.18.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
-| **Mac, Intel** | [`Lifora-1.18.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.18.0/Lifora-1.18.0-Mac-Intel.dmg) | macOS 12 or newer |
-| **Ubuntu, Mint** | [`Lifora-1.18.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.18.0/Lifora-1.18.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
-| **Fedora** | [`Lifora-1.18.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.18.0/Lifora-1.18.0-Linux.rpm) | 64-bit |
-| **iPhone** | [`Lifora-1.15.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.15.0/Lifora-1.15.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
+| **Android** | [`Lifora-3.22.0.apk`](https://github.com/Veda-rathna/lifora/releases/download/v3.22.0/Lifora-3.22.0.apk) | Android 8 or newer, phones and tablets |
+| **Windows** | [`Lifora-1.20.0-Windows.exe`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.20.0/Lifora-1.20.0-Windows.exe) | Windows 10 or 11, 64-bit |
+| **Mac, Apple chip** | [`Lifora-1.20.0-Mac-Apple-chip.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.20.0/Lifora-1.20.0-Mac-Apple-chip.dmg) | M1 or newer, macOS 12 or newer |
+| **Mac, Intel** | [`Lifora-1.20.0-Mac-Intel.dmg`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.20.0/Lifora-1.20.0-Mac-Intel.dmg) | macOS 12 or newer |
+| **Ubuntu, Mint** | [`Lifora-1.20.0-Linux.deb`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.20.0/Lifora-1.20.0-Linux.deb) | Ubuntu 22.04, Mint 21 or newer, 64-bit |
+| **Fedora** | [`Lifora-1.20.0-Linux.rpm`](https://github.com/Veda-rathna/lifora/releases/download/computer-1.20.0/Lifora-1.20.0-Linux.rpm) | 64-bit |
+| **iPhone** | [`Lifora-1.17.0-iPhone.ipa`](https://github.com/Veda-rathna/lifora/releases/download/iphone-1.17.0/Lifora-1.17.0-iPhone.ipa) | iOS 16 or newer, [see below](#iphone) |
 
 Everything else, with older versions, is on the [releases page](https://github.com/Veda-rathna/lifora/releases).
 

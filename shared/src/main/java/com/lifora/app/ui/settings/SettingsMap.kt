@@ -57,7 +57,7 @@ internal enum class SPage(val key: String, val label: String, val about: String,
 
     companion object {
         /** Those this device has. */
-        val shown get() = entries.filter { (IS_COMPUTER || !it.computer) && (it != SOCIAL_LINK || Together.on) && (it != ASSISTANTS || !Together.on) /* it would put the test version in the place of the real one there */ }
+        val shown get() = entries.filter { (IS_COMPUTER || !it.computer) && (it != SOCIAL_LINK || Together.on) && (it != ASSISTANTS || !Together.test) /* it would put the test version in the place of the real one there */ }
         /** A notification names a backup as "backup:2026-12"; a found option is "backup:Erase all data". */
         fun of(focus: String?) = shown.find { it.key == focus?.substringBefore(':') }
     }

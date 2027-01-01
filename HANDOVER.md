@@ -28,11 +28,11 @@ Lifora is a life management app (tasks, calendar, money, habits, goals, focus ti
 
 | App | Newest official version | Internal number | Next one |
 | --- | --- | --- | --- |
-| Android | [3.20.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.20.0) | `versionCode` 42 | higher in both |
-| Computer | [1.18.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.18.0), the "latest" on GitHub | | higher |
-| iPhone | [1.15.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.15.0) | build 20 | higher in both |
+| Android | [3.22.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.22.0) | `versionCode` 44 | higher in both |
+| Computer | [1.20.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.20.0), the "latest" on GitHub | | higher |
+| iPhone | [1.17.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.17.0) | build 22 | higher in both |
 
-- Everything finished is in `main` and published. The last app change is [PR 130](https://github.com/Veda-rathna/lifora/pull/130), which joined PRs 126 to 129; after it only README links and documents changed.
+- Everything finished is in `main` and published. The last published app change is [PR 136](https://github.com/Veda-rathna/lifora/pull/136), Lifora together with Social Link ([docs/TOGETHER.md](docs/TOGETHER.md)). The two real apps have not been tried connected with each other yet.
 - The newest test version is `test-3.17.2`. It is older than the official ones, so nobody is offered it.
 - The README and the [website](https://veda-rathna.github.io/lifora/) point to the versions above.
 
@@ -79,7 +79,7 @@ These are decisions made in earlier conversations. They still hold until the own
 What those documents do not say:
 
 - **The "newest kit in the project's files"** that the skill mentions was in the earlier account's storage and is not here. Use the folder [release/](release) as the model instead: `v3.20.0.md`, `computer-1.18.0.md` and `iphone-1.15.0.md` show the newest layout, the other three the short layout of a replaced page. Move the list of versions to the new page and add its row.
-- **The "Publish" workflow has done two real releases**, 3.19.0 and 3.20.0, and all files were right.
+- **The "Publish" workflow has done three real releases**, 3.19.0, 3.20.0 and 3.21.0, and all files were right.
 - **Cloud sessions of Claude could not** create releases, download workflow files or change GitHub's About box (403). The workflow solves the first two for official versions.
 - **Test versions** still need a computer where `gh` is signed in as the owner: download the installers of the green runs, rename them to `Lifora-<number>-test...`, and create one pre-release with the tag `test-<Android number>` and `--latest=false`. [docs/UPDATES.md](docs/UPDATES.md), "When publishing", has the rules for the names.
 - **A green "Everything this change needs has passed" can mean "replaced by a newer run".** Its log must list every part.
@@ -124,6 +124,7 @@ What those documents do not say:
 - "Tests (linux, rest)" stood still once for 45 minutes, and `LockTest` failed once on Windows. Neither cause is known.
 
 ### iPhone
+- Android, Windows and Linux are published first; the Mac and the iPhone follow in the same run ([docs/PUBLISH.md](docs/PUBLISH.md)). Common code walks through the iPhone app only before a release.
 - A draft pull request only **compiles** the iPhone's code. Faults while running show once the pull request is ready and GitHub's Mac walks through the app.
 - The iPhone has its own small `java.time` and other classes in `ios/src/java`. A date pattern they do not know (`EEEE` was one) ends the app. So does `\p{N}` in a regular expression.
 - No commas in the names of tests: they do not compile for the iPhone.
@@ -156,7 +157,6 @@ Automatic tests pass on every system, but these were never confirmed on real dev
 
 ## Open points
 
-- **When deleting by AI assistants is released**, three texts are no longer true: "It can never delete anything" in `README.md`, the picture beside it, and "It cannot delete anything" in `privacy.html` on `gh-pages`. The new texts are ready in `docs/NEXT_RELEASE.md`. The privacy page has to change **before** the release.
 
 - **iLoader:** the owner says that it refreshes Lifora by itself. Its code (version 2.4.8) shows no refresh, so our pages still say to install again within 7 days. Ask what happened on day 8 before changing them.
 - **Google sign-in for everybody:** it is not known here whether the Google Cloud project is set to "In production". While it is in "Testing", only listed test users can sign in, and they must do it again every 7 days.

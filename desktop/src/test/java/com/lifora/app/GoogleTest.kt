@@ -28,7 +28,7 @@ import java.nio.file.attribute.PosixFilePermissions
 
 /** Signing in with Google on a computer, against a pretend Google on this machine. */
 class GoogleTest {
-    private class Memory : SecretStore { @Volatile var key: String? = null; override fun read() = key; override fun write(secret: String?) { key = secret } }
+    private class Memory : SecretStore { @Volatile var key: String? = null; @Volatile var reads = 0; override fun read() = key.also { reads++ }; override fun write(secret: String?) { key = secret } }
 
     private val store = Memory()
     private val asked = mutableListOf<Map<String, String>>()
@@ -108,7 +108,7 @@ class GoogleTest {
         eventually { store.key == "r2" }; assertEquals("c", google().calendarToken("x"))
     }
 
-    @Test fun theFilesSharedWithSocialLinkHaveAKeyOfTheirOwn() = try { com.lifora.app.domain.Together.on = true; runBlocking {
+    @Test fun theFilesSharedWithSocialLinkHaveAKeyOfTheirOwn() = runBlocking {
         fun says(scope: String, key: String) { answer = { f -> 200 to """{"access_token":"a${asked.size}","expires_in":3600,${if (f["grant_type"] == "refresh_token") "" else "\"refresh_token\":\"$key\","}"scope":"$scope"}""" } }
         val g = google({ p -> assertEquals(200, back(p, "state=${p.queryParameter("state")}&code=c1" + if (p.queryParameter("trigger_onepick") == null) "" else "&picked_file_ids=f1,f2")) })
         says(DesktopGoogle.SCOPE, "main"); g.signIn(null); g.keep(); eventually { store.key == "main" }
@@ -125,10 +125,16 @@ class GoogleTest {
         later.token("a@b.c"); assertEquals("main", asked.last()["refresh_token"])
         says(DesktopGoogle.SCOPE, "main2"); later.signIn("a@b.c"); later.keep(); eventually { store.key == "main2 shared" }
         later.leave(); assertNull(store.key); assertEquals(ApiError.SIGN_IN, error { later.sharedToken("a@b.c") })
-    } } finally { com.lifora.app.domain.Together.on = false }
+    }
+
+    @Test fun withoutSocialLinkTheKeyIsReadOnceAStart() = runBlocking {
+        store.key = "main"; answer = { 200 to """{"access_token":"a${asked.size}","expires_in":1}""" }
+        val g = google(); repeat(3) { g.token("a@b.c") }
+        assertEquals(3, asked.size); assertEquals("some systems ask the person each time", 1, store.reads); assertEquals(ApiError.SIGN_IN, error { g.sharedToken("a@b.c") }); assertEquals(1, store.reads)
+    }
 
     @Test fun theTestVersionHasItsOwnPlace() {
-        assertEquals("only Lifora Test can be connected with Social Link", false, com.lifora.app.platform.TOGETHER_BUILD)
+        assertEquals("this is not Lifora Test", false, com.lifora.app.platform.LAB)
         assertTrue(com.lifora.app.platform.PlatformContext.ofSystem(true).filesDir != com.lifora.app.platform.PlatformContext.ofSystem(false).filesDir)
     }
 

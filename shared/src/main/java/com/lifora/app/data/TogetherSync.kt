@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -43,8 +44,8 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
     val lines: StateFlow<List<String>> = _lines.asStateFlow()
     fun told() { _lines.value = emptyList() }
 
-    /** [mark], [myMark]: the files as they were last. [text]: the last good one of Social Link. [said]: what Lifora's file says. */
-    @Serializable private data class Kept(val pair: String, val mark: String = "", val text: String? = null, val myMark: String = "", val said: String = "")
+    /** [mark], [myMark]: the files as they were last. [text]: the last good one of Social Link. [said]: what Lifora's file says. [mine]: its id, for [lost]. */
+    @Serializable private data class Kept(val pair: String, val mine: String = "", val mark: String = "", val text: String? = null, val myMark: String = "", val said: String = "")
     private var kept = Kept("")
     private val keptFile = File(dir, "kept.json")
     private val pretend = PretendDrive(File(dir, "pretend"))
@@ -63,8 +64,8 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         if (opened) return
         opened = true
         val k = withContext(Dispatchers.IO) { runCatching { LiforaJson.decodeFromString(Kept.serializer(), keptFile.readText()) }.getOrNull() } ?: return
-        if (k.pair != link()?.id) return
         kept = k
+        if (k.pair != link()?.id) return
         _file.value = withContext(Dispatchers.IO) { k.text?.let { Together.read(it.encodeToByteArray(), k.pair) as? Together.Read.Ok }?.file }
     }
     private suspend fun keep(k: Kept) {
@@ -81,14 +82,24 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
 
     /** Reads, carries out and writes. Does nothing while another run is busy or edits are not saved in Drive yet. */
     suspend fun run() {
-        if (!Together.on || store.state.value.together.isEmpty() && kept.pair.isEmpty()) return
+        if (!Together.on || store.state.value.together.isEmpty() && opened && kept.pair.isEmpty()) return
         missed = true
         // what changes while a run is busy is looked at right after it: a task may just have been hidden
         while (missed && mutex.tryLock()) try { missed = false; attempt { load(); step() } } finally { mutex.unlock() }
     }
 
     /** As [run], for a person who waits: throws [ApiError]. */
-    suspend fun retry() = mutex.withLock { attempt(tell = true) { load(); if (link()?.let { !PretendDrive.owns(it.mine) } == true) store.load(); step() } }
+    suspend fun retry() = mutex.withLock {
+        attempt(tell = true) {
+            load()
+            val real = store.state.value.together.any { !PretendDrive.owns(it.mine) }
+            if (real) { store.load(); store.flush() }
+            step()
+            // both wait quietly for a better moment in a normal run, but the person was promised an answer
+            if (real && !settled(false)) throw ApiError(0, store.problem.value ?: "Your data is not in Google Drive yet. Please try again in a moment.")
+            if (store.state.value.together.any { it.ending == true }) throw ApiError(0, "The shared file could not be emptied yet. Please try again in a moment.")
+        }
+    }
 
     private suspend fun <T> attempt(tell: Boolean = false, f: suspend () -> T): T? =
         try { f() } catch (e: ApiError) {
@@ -98,6 +109,7 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         }
 
     private suspend fun step() {
+        if (kept.mine.isNotEmpty() && store.state.value.together.none { it.id == kept.pair } && !lost(kept)) return
         val use = link()
         if (store.state.value.together.any { it.ending != true && it.id != use?.id })
             store.update { s -> s.copy(together = s.together.map { if (it.id == use?.id) it else it.copy(ending = true) }) } // two devices that both connected: the first stays
@@ -105,11 +117,29 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         var late: ApiError? = null
         for (l in store.state.value.together.filter { it.ending == true }) try { sayOff(l) } catch (e: ApiError) { late = e }
         val l = link() ?: run { drop(); late?.let { throw it }; return }
-        if (kept.pair != l.id) { drop(); keep(Kept(l.id)) }
+        if (kept.pair != l.id || kept.mine != l.mine) { drop(); keep(Kept(l.id, l.mine)) }
         exchange(l)
         // the pretend Social Link is as quick as its files: what it answers is there at once
         if (PretendDrive.owns(l.mine) && PretendSocialLink(pretend, l.mine, l.theirs).turn()) link()?.let { exchange(it) }
     }
+
+    /**
+     * The connection is gone from the data and nobody said that it ended: a Lifora older than it erased everything or brought back a backup. Nothing else knows the file any more,
+     * so this device empties it. False: not now, it stays [kept] and is tried again.
+     */
+    private suspend fun lost(k: Kept): Boolean {
+        _file.value = null
+        val own = PretendDrive.owns(k.mine)
+        val d = (if (own) pretend else drive()) ?: return false
+        if (!settled(own)) { store.flush(); if (!settled(own)) return false }
+        try {
+            val there = runCatching { LiforaJson.parseToJsonElement(d.read(k.mine).decodeToString()) as? JsonObject }.getOrElse { if (it is ApiError) throw it else null }
+            if (there?.text("state") != "off") d.write(k.mine, Together.bytes(Together.envelope(k.pair, Together.MINE, "off", store.number)))
+        } catch (e: ApiError) { if (e.status != 404 && e.status != 403) throw e } // no longer there, or no longer ours to write
+        drop()
+        return true
+    }
+    private fun JsonObject.text(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
 
     private suspend fun sayOff(l: TogetherLink) {
         val own = PretendDrive.owns(l.mine)
@@ -165,16 +195,19 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         val say = DriveCopy.hash((want - "basis" - "written").toString())
         if (say != kept.said || mine.mark != kept.myMark || mine.mark.isEmpty()) {
             val is_ = if (mine.size > Together.MAX_BYTES) null else runCatching { LiforaJson.parseToJsonElement(d.read(now.mine).decodeToString()) as? JsonObject }.getOrElse { if (it is ApiError) throw it else null }
-            val basis = (is_?.get("basis") as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: 0
+            if ((is_?.text("version")?.toLongOrNull() ?: 0) > Together.VERSION) { _status.value = _status.value.copy(step = Step.UPDATE, problem = "A newer Lifora shares this already. Update Lifora on this device too."); return }
+            val basis = is_?.text("basis")?.toLongOrNull() ?: 0
             if (!own && again && basis > store.number) {
                 // another device knows more than this one
                 store.load()
                 link()?.let { if (it.id == now.id) exchange(it, again = false) }
                 return
             }
-            val bytes = Together.bytes(want)
+            // without Social Link's file of now this device does not know what was asked: the answers of another one stay
+            val full = if (!sound && is_?.get("answers") is JsonArray) JsonObject(want + ("answers" to is_.getValue("answers"))) else want
+            val bytes = Together.bytes(full)
             if (bytes.size > Together.MAX_BYTES || Together.tooMuch(want)) throw ApiError(413, "There is too much to share for one file. Switch something off below.")
-            val mark = if (is_ != null && Together.same(is_, want)) mine.mark else { _status.value = _status.value.copy(step = Step.WORKING); d.write(now.mine, bytes) }
+            val mark = if (is_ != null && Together.same(is_, full)) mine.mark else { _status.value = _status.value.copy(step = Step.WORKING); d.write(now.mine, bytes) }
             keep(kept.copy(myMark = mark, said = say))
         }
         if (there == null) throw LOST()

@@ -3,6 +3,7 @@ package com.lifora.app.shots
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -15,6 +16,9 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -35,6 +39,9 @@ import java.time.ZoneOffset
 import java.util.TimeZone
 import kotlin.math.abs
 import org.json.JSONObject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -136,6 +143,36 @@ class ReadmeShots {
     @Test fun habits() = place("habits", "Habits")
     @Test fun goals() = place("goals", "Goals")
     @Test fun goalScore() { place("goals", "Goals"); tap(hasText("96% in 4 weeks", substring = true) and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); saveScreen("goal-score") }
+    /** With the pretend Social Link, whose people look like real ones. */
+    private fun withSocialLink(route: String) {
+        val google = object : com.lifora.app.data.GoogleAccess {
+            override suspend fun begin(email: String?, calendar: Boolean) = throw com.lifora.app.data.ApiError.signIn()
+            override fun finish(answer: android.content.Intent?) = ""
+            override suspend fun token(email: String) = throw com.lifora.app.data.ApiError.signIn()
+            override suspend fun calendarToken(email: String) = throw com.lifora.app.data.ApiError.signIn()
+            override suspend fun forget(token: String) {}
+        }
+        val s = com.lifora.app.data.Session(rule.activity.applicationContext, google, com.lifora.app.data.OldAccount(rule.activity.applicationContext, "http://127.0.0.1:9/"))
+        s.startOnPhone()
+        val a = s.auth.value as com.lifora.app.data.Session.Auth.SignedIn
+        a.store.update { sample }
+        if (route == "home") {
+            val job = CoroutineScope(Dispatchers.Main).launch { s.together!!.start(com.lifora.app.data.TogetherSync.Share(), pretending = true) }
+            val end = System.currentTimeMillis() + 10_000
+            while (!job.isCompleted) { check(System.currentTimeMillis() < end); org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(5) }
+        }
+        Harness.online()
+        rule.setContent { LiforaTheme { AppShell(s, Harness.user, a.store, startRoute = route) } }
+        rule.mainClock.advanceTimeBy(3000); rule.waitForIdle()
+    }
+    @Test fun socialHome() {
+        withSocialLink("home")
+        rule.onAllNodes(hasText("From Social Link")).onFirst().performScrollTo(); rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipe(center, center.copy(y = center.y - 1100f), 1500) }; rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("social-home")
+    }
+    @Test fun socialSettings() {
+        withSocialLink("settings")
+        rule.onAllNodes(hasText("Social Link") and hasClickAction()).onFirst().performScrollTo().performClick(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("social-settings")
+    }
     @Test fun bucket() = place("bucket", "Goals", "Bucket list")
     @Test fun focus() = place("focus", "Focus")
     @Test fun focusRunning() {
@@ -164,12 +201,17 @@ class ReadmeShots {
     @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun tasksLargeText() = page("tasks-large-text", "tasks")
     @Test fun progress() = place("progress", "Progress")
     @Test fun settings() = place("settings", "Settings")
-    @Test fun look() { place("settings", "Settings"); tap(hasText("Themes and colours") and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }
+    private fun themes() {
+        place("settings", "Settings")
+        // it lies behind the bar at the bottom, where a tap would press the bar
+        rule.onAllNodes(hasText("Themes and colours") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
+    }
+    @Test fun look() { themes(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("look") }
     /** Colours of one's own under the ready ones above the looks, and the colour wheel. */
     @Test fun colours() {
         val prefs = UiPrefs(rule.activity)
         for (c in listOf(0xFF2A7BFF, 0xFFE4572E, 0xFF12A594)) Appearance.keep(prefs, Color(c))
-        place("settings", "Settings"); tap(hasText("Themes and colours") and hasClickAction())
+        themes()
         val add = hasContentDescription("Add a colour of your own")
         rule.onNode(add).performScrollTo(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("colours")
         tap(add); rule.mainClock.advanceTimeBy(3000); saveScreen("colour-wheel")
