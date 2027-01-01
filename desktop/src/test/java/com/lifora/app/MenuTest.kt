@@ -1,5 +1,6 @@
 package com.lifora.app
 
+import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.WindowFrame
@@ -11,17 +12,23 @@ import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.theme.Accent
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.Look as Theme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.file.Files
+import java.time.LocalDate
 import javax.imageio.ImageIO
 
 /** The menu at the left behind Lifora's sign, and the scroll bar that fades away. */
 class MenuTest {
+    // in the middle of a month: on the 1st the sample data has no expenses yet
+    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
+    @After fun unpin() { Dates.clock = { LocalDate.now() } }
     private fun Look.button(name: String) = buttons().first { it.name == name }
     private fun Shot.press(name: String) = Look(this).button(name).box.center.let { click(it.x.toInt(), it.y.toInt()) }
 
