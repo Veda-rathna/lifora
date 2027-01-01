@@ -118,6 +118,35 @@ class AssistTest {
         wrong(st.copy(tasks = st.tasks.map { it.copy(recurrence = null) }), "change_one_date", """{"id":"w","date":"$t","skip":true}""")
     }
 
+    @Test fun weeklyScoreOfAGoal() {
+        val t = Dates.today(); val h = com.lifora.app.model.Habit("h", "Run", "#000000", goalId = "g", createdAt = t, log = mapOf(t to 1))
+        val st = State(goals = listOf(com.lifora.app.model.Goal("g", "Fit", "#000000")), habits = listOf(h))
+        assertTrue("\"percent\":100" in run(st, "list_goals").text); assertEquals(12, run(st, "save_goal", """{"id":"g","score_weeks":12}""").state.goals[0].scoreWeeks)
+        wrong(st, "save_goal", """{"id":"g","score_weeks":0}""")
+    }
+
+    @Test fun numbersOfAGoal() {
+        val t = Dates.today(); val st = State(goals = listOf(com.lifora.app.model.Goal("g", "Run", "#000000")))
+        val a = run(st, "save_goal_number", """{"goal_id":"g","name":"Longest run","unit":"km","target":5,"value":3}""").state
+        val b = run(a, "save_goal_number", """{"goal_id":"g","name":"longest RUN","value":3.5,"date":"${Dates.addDays(t, -1)}"}""").state
+        assertEquals(mapOf(t to 3.0, Dates.addDays(t, -1) to 3.5), b.goals[0].numbers!!.single().log); assertTrue("\"now\":3" in run(b, "list_goals").text)
+        for (x in listOf(""""name":"Weight","value":3""", """"name":"Longest run"""", """"name":"Longest run","value":"much"""", """"name":"Longest run","value":4,"date":"${Dates.addDays(t, 1)}"""", """"name":"Longest run","target":0""")) wrong(a, "save_goal_number", """{"goal_id":"g",$x}""")
+    }
+
+    @Test fun dayTypes() {
+        val t = Dates.today(); val on = Dates.addDays(t, 2)
+        val st = State(tasks = listOf(com.lifora.app.model.Task("g", "Gym", dueDate = t, recurrence = com.lifora.app.model.Recurrence(1, "day"))))
+        val made = run(st, "save_day_type", """{"name":"College day","busy_from":"06:00","busy_to":"17:00","tasks":[{"title":"Pack my bag","time":"05:30"}],"leave_out":["g"]}""").state
+        val set = run(made, "set_day_types", """{"days":[{"date":"$on","type":"college day"}]}""").state
+        assertEquals(on to "05:30", set.tasks.first { it.title == "Pack my bag" }.let { it.dueDate to it.dueTime }); assertEquals(setOf(on), set.tasks.first { it.id == "g" }.skips!!.keys)
+        assertTrue("College day" in run(set, "get_overview").text); assertTrue("\"day_types\"" in run(set, "get_calendar").text)
+        val id = made.dayTypes.single().id
+        assertEquals("the same title stays the same task", made.dayTypes.single().tasks[0].id, run(set, "save_day_type", """{"id":"$id","tasks":[{"title":"Pack my bag","time":"05:45"}]}""").state.dayTypes.single().tasks[0].id)
+        assertEquals(made.tasks.size, run(set, "set_day_types", """{"days":[{"date":"$on","type":""}]}""").state.tasks.size)
+        for (a in listOf("""{"date":"$on","type":"Nothing"}""", """{"date":"${Dates.addDays(t, -1)}","type":"College day"}""", """{"date":"$on"}""")) wrong(made, "set_day_types", """{"days":[$a]}""")
+        for (a in listOf(""""name":"college DAY"""", """"name":"x","busy_from":"09:00"""", """"name":"x","busy_from":"09:00","busy_to":"08:00"""", """"name":"x","leave_out":["nobody"]""")) wrong(made, "save_day_type", "{$a}")
+    }
+
     @Test fun hiddenThingsDoNotExist() {
         val t = sample.tasks.first { it.status == TaskStatus.ACTIVE }; val h = sample.habits.first { it.archived != true }
         val c = com.lifora.app.model.Completion("c1", Dates.today(), Dates.today(), cost = 4711.0)

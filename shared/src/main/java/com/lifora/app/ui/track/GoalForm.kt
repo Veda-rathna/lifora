@@ -3,6 +3,7 @@ package com.lifora.app.ui.track
 import com.lifora.app.ui.add.MoreDetails
 import com.lifora.app.ui.components.CardTitle
 import com.lifora.app.domain.money
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.GoalNumbers
 import com.lifora.app.domain.Ids
 import com.lifora.app.domain.Wishes
 import com.lifora.app.model.Goal
@@ -62,6 +65,8 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
     var newTarget by remember { mutableStateOf(from?.cost) }
     var more by remember { mutableStateOf(!g.areaId.isNullOrEmpty() || saving.isNotEmpty() || !g.note.isNullOrEmpty()) }
     var pick by remember { mutableStateOf<String?>(null) }
+    // the number that is open: its id, or NEW
+    var number by remember { mutableStateOf<String?>(null) }
     val live = if (goal != null) state.goals.find { it.id == goal.id } ?: goal else null
     val tasks = state.tasks.filter { it.goalId == g.id && it.status != TaskStatus.ARCHIVED }
     val habits = state.habits.filter { it.goalId == g.id && it.archived != true }
@@ -147,6 +152,13 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
                 }
             })
         }
+        CardTitle("Numbers")
+        if (g.numbers.isNullOrEmpty()) Text("Something you can measure, such as km, kg or pages.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+        else for (n in g.numbers.orEmpty()) Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Edit ${n.name}") { number = n.id }.heightIn(min = Space.tap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text(n.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Cap("${GoalNumbers.text(n.start)} to ${GoalNumbers.text(n.target, n)}")
+        }
+        SecondaryButton("Add a number", { number = NEW })
         MoreDetails(more, { more = it }, sub = "Area, savings goal, note") {
             AreaSelectField(state, g.areaId, { g = g.copy(areaId = it) })
             SelectField(
@@ -166,6 +178,10 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
             else for (h in habits) LinkRow(h.name) { unlink("habits", h.id) }
             SecondaryButton("Link habits", { pick = "habits" })
         }
+    }
+    number?.let { id ->
+        val all = g.numbers.orEmpty()
+        GoalNumberForm(all.find { it.id == id }, { n -> g = g.copy(numbers = if (all.any { it.id == n.id }) all.map { if (it.id == n.id) n else it } else all + n) }, { g = g.copy(numbers = all.filter { it.id != id }.ifEmpty { null }) }) { number = null }
     }
     if (pick == "tasks") LinkPicker("Link tasks", state.tasks.filter { (it.status == TaskStatus.ACTIVE || it.goalId == g.id) && it.status != TaskStatus.ARCHIVED }.map { it.id to it.title }, tasks.map { it.id }, { link("tasks", it) }) { pick = null }
     if (pick == "habits") LinkPicker("Link habits", state.habits.filter { it.archived != true }.map { it.id to it.name }, habits.map { it.id }, { link("habits", it) }) { pick = null }

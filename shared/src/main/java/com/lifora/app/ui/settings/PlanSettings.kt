@@ -9,6 +9,7 @@ import com.lifora.app.domain.Estimates
 import com.lifora.app.ui.components.TimeField
 import com.lifora.app.ui.components.WeekdaysField
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.ShellModal
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
@@ -38,5 +39,6 @@ fun PlanSettings() {
         }
         SwitchRow("Use my real task lengths", s.estimatePad == true, { on -> set { it.copy(estimatePad = on) } },
             desc = ratio ?: "Stretches Auto-plan estimates")
+        ActionRow("Day types", { app.modal = ShellModal.DayTypes() }, desc = "College day, free day and others, each with its own hours and tasks")
     }
 }
