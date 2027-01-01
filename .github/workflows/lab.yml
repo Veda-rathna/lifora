@@ -93,6 +93,9 @@ jobs:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: macos-latest
     timeout-minutes: 90
+    env:
+      # the last step of the Kotlin compiler needs more memory than the other builds (iphone.yml)
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
