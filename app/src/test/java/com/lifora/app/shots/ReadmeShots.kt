@@ -173,6 +173,12 @@ class ReadmeShots {
         withSocialLink("settings")
         rule.onAllNodes(hasText("Social Link") and hasClickAction()).onFirst().performScrollTo().performClick(); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("social-settings")
     }
+    /** What the sample data shows of Social Link, and one event opened. */
+    @Test fun socialSample() {
+        open("home")
+        rule.onAllNodes(hasText("From Social Link (sample)")).onFirst().performScrollTo(); rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipe(center, center.copy(y = center.y - 1100f), 1500) }; rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); save("social-sample")
+        tap(hasText("Dinner with friends") and hasClickAction()); rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); saveScreen("social-sample-event")
+    }
     @Test fun bucket() = place("bucket", "Goals", "Bucket list")
     @Test fun focus() = place("focus", "Focus")
     @Test fun focusRunning() {
