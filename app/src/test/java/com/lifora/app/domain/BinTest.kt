@@ -64,7 +64,7 @@ class BinTest {
         assertEquals("other", back.tasks.first { it.id == "a" }.goalId); assertEquals("Mine", back.tasks.first { it.id == "a" }.title); assertTrue(back.tasks.any { it.id == "new" }); assertEquals("g", back.habits.first().goalId)
     }
 
-    @Test fun `a wish keeps the goal it became, unless that is gone for good`() {
+    @Test fun `a wish keeps the goal it became unless that is gone for good`() {
         val gone = st.gone("g"); val ticked = st.copy(bucket = st.bucket.map { if (it.id == "w") it.copy(note = "Mine") else it })
         val met = merge(st, ticked, gone)
         assertEquals(null to "Mine", met.bucket.first().let { it.goalId to it.note }); assertEquals(ticked.bucket, Bin.restore(met, "e").bucket)
@@ -73,7 +73,7 @@ class BinTest {
         assertEquals(null, Bin.empty(st.copy(goals = emptyList(), bin = gone.bin), setOf("e")).bucket.first().goalId)
     }
 
-    @Test fun `a stack of habits is whole again, and a date that was moved stands by itself`() {
+    @Test fun `a stack of habits is whole again and a date that was moved stands by itself`() {
         val stack = st.copy(habits = st.habits.map { if (it.id == "h2") it.copy(after = "h1") else it })
         val without = stack.gone("h1")
         assertEquals(null, Habits.before(without.habits.single(), without.habits)); assertEquals(stack, Bin.restore(without, "e"))
