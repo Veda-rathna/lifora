@@ -6,7 +6,7 @@ import com.lifora.app.model.State
 
 /**
  * Keeps the phone's alarms in step with the data: works out the coming reminders ([ReminderActions.coming]) and sets one
- * alarm for each, cancelling those that no longer apply. Safe to call as often as needed.
+ * alarm for each, cancelling those that no longer apply, and takes reminders of deleted items off the screen. Safe to call as often as needed.
  */
 class ReminderScheduler(context: Context, private val now: () -> Long = System::currentTimeMillis) {
     private val ctx = context.applicationContext
@@ -26,6 +26,7 @@ class ReminderScheduler(context: Context, private val now: () -> Long = System::
             Alarms.set(am, r.atMs, pi)
         }
         log.scheduled = keys
+        if (st != null) runCatching { Notifier.dropGone(ctx, st) }
         return wanted
     }
 

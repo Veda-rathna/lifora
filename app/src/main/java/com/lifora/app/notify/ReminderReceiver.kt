@@ -17,7 +17,7 @@ class ReminderReceiver : BroadcastReceiver() {
         if (!log.enabled || !log.claim(r.key)) return
         log.markFired(r.alsoMark)
         val shown = fresh(context, r, log) ?: return
-        Notifier.show(context, Notifier.channelFor(shown.kind), shown.tag, shown.title, shown.body, shown.url, ReminderActionReceiver.buttons(context, shown))
+        Notifier.show(context, Notifier.channelFor(shown.kind), shown.tag, shown.title, shown.body, shown.url, ReminderActionReceiver.buttons(context, shown), item = shown.item)
     }
 
     /**
