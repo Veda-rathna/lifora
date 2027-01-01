@@ -57,6 +57,7 @@ import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -81,6 +82,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -118,6 +120,7 @@ import com.lifora.app.platform.uses24Hours
 import com.lifora.app.ui.components.BarChart
 import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassForm
+import com.lifora.app.ui.components.GlassIconButton
 import com.lifora.app.ui.components.GlassTabs
 import com.lifora.app.ui.components.LCard
 import com.lifora.app.ui.components.LengthDialog
@@ -271,6 +274,9 @@ private fun FocusCard(state: State, app: AppController) {
                     if (f.active) SecondaryButton("Reset", { f.reset() })
                 }
             }
+            if (t.running) GlassIconButton(Icons.Outlined.Fullscreen, "Show only the timer", { app.calm.show() },
+                // a click would give it the keyboard, and Space belongs to Pause
+                Modifier.align(Alignment.TopEnd).focusProperties { canFocus = !IS_COMPUTER })
         }
     }
     if (picking) LengthDialog(if (mode == Focus.FOCUS) "Focus length" else "Break length", length, { picking = false }, { m -> if (m > 0) "Ends at ${clockIn(System.currentTimeMillis() + m * 60_000L, h24)}" else null }) { f.setLength(it) }

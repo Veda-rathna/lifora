@@ -13,3 +13,4 @@ desktop/build/
 google-desktop.properties
 ios/build/
 ios/kit/build/
+__pycache__/

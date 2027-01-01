@@ -15,10 +15,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.lifora.app.platform.fadingDialog
 import com.lifora.app.platform.lessMotion
 
 /** How long one page takes to fade into the next. The same everywhere: tabs, sections inside a page, and pages opened from a page. */
@@ -50,6 +58,36 @@ fun <V> kept(current: Boolean, value: V): V {
     if (current) last[0] = value
     @Suppress("UNCHECKED_CAST")
     return last[0] as V
+}
+
+/** A box over the page that is opened every day comes a little quicker than a page, and goes quicker still. */
+const val BOX_IN_MS = 300
+const val BOX_OUT_MS = 200
+
+/**
+ * A box over the page that comes in as [rise] does and fades out again. It is told that it is not [open] any more instead of being left out, so it can still be drawn while it goes;
+ * then it takes no more taps or keys. [content] fills the window.
+ */
+@Composable
+fun FadingDialog(open: Boolean, onClose: () -> Unit, content: @Composable () -> Unit) {
+    val t = remember { Animatable(0f) }
+    var there by remember { mutableStateOf(open) }
+    LaunchedEffect(open) {
+        if (open) there = true
+        t.animateTo(if (open) 1f else 0f, tween(if (open) BOX_IN_MS else BOX_OUT_MS, easing = FastOutSlowInEasing))
+        if (!open) there = false
+    }
+    if (!open && !there) return
+    val still = lessMotion()
+    Dialog(onDismissRequest = { if (open) onClose() }, properties = fadingDialog(t.value)) {
+        com.lifora.app.ui.shell.OverPage()
+        BlurBehind(shown = t.value, leaving = !open)
+        Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = t.value; if (!still) translationY = (1f - t.value) * 18.dp.toPx() }
+                .onPreviewKeyEvent { !open }
+                .then(if (open) Modifier else Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }),
+        ) { content() }
+    }
 }
 
 /** For pictures taken of the very first frame: what comes in with [rise] is there at once. */

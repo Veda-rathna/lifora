@@ -14,6 +14,8 @@ $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Check 'the old version installs' ((Run 'msiexec.exe' "/i `"$old`" /qn /norestart") -eq 0)
 $was = Get-ChildItem $env:LOCALAPPDATA, "$env:LOCALAPPDATA\Programs" -Filter Lifora -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'Lifora.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
 Write-Host "it is $was, version $((Listed).DisplayVersion)"
+# a new Windows has no such list until the first program writes into it
+if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
 Set-ItemProperty $run Lifora "`"$was`" --quiet"
 Start-Process $was; Start-Sleep 15
 Set-Content "$data\keep.txt" 'mine'

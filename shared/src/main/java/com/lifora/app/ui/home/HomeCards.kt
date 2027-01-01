@@ -252,7 +252,7 @@ fun SidePanel(modifier: Modifier = Modifier) {
     val view = if (timer) chosen else "today"
     // ends on the line where every page ends
     val end = if (IS_COMPUTER) Space.pageX else Space.lg
-    Row(modifier.fillMaxSize().then(if (IS_COMPUTER) Modifier else Modifier.background(Lc.bg))) {
+    Row(modifier.fillMaxSize()) {
         Box(Modifier.width(1.dp).fillMaxSize().background(Lc.line))
         Column(Modifier.weight(1f).fillMaxSize()) {
         if (timer) Segmented(listOf("today" to "Today", "focus" to "Focus"), view, { chosen = it }, Modifier.padding(start = Space.lg, end = end, top = Space.sm, bottom = Space.sm))

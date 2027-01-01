@@ -3,6 +3,7 @@ package java.time.format
 import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.Month
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.two
@@ -11,7 +12,7 @@ import java.util.Locale
 class DateTimeParseException(message: String) : DateTimeException(message)
 enum class TextStyle { FULL, SHORT }
 
-/** Writes times by a pattern of the letters y M d H h m s S a and text between quotes. */
+/** Writes times by a pattern of the letters y M d E H h m s S a and text between quotes. */
 class DateTimeFormatter private constructor(private val parts: List<Pair<String, Boolean>>, private val zone: ZoneId?) {
     fun withZone(z: ZoneId) = DateTimeFormatter(parts, z)
     fun format(i: Instant): String = write(LocalDateTime.ofInstant(i, zone ?: throw DateTimeException("a zone is needed")))
@@ -21,6 +22,10 @@ class DateTimeFormatter private constructor(private val parts: List<Pair<String,
     private fun write(t: LocalDateTime) = parts.joinToString("") { (p, plain) ->
         if (plain) p else when (p) {
             "yyyy" -> t.year.toString().padStart(4, '0')
+            "EEEE" -> t.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+            "EEE" -> t.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+            "MMMM" -> Month.entries[t.monthValue - 1].getDisplayName(TextStyle.FULL, Locale.getDefault())
+            "MMM" -> Month.entries[t.monthValue - 1].getDisplayName(TextStyle.SHORT, Locale.getDefault())
             "MM" -> two(t.monthValue)
             "dd" -> two(t.dayOfMonth)
             "d" -> t.dayOfMonth.toString()

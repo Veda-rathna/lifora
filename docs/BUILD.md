@@ -89,7 +89,7 @@ storePassword=...
 keyAlias=lifora
 keyPassword=...
 ```
-Keep the key file and passwords safe: every Play Store update must be signed with the same key.
+Keep the key file and passwords safe: every Play Store update must be signed with the same key. Releases are signed on GitHub, after the owner's approval: [PUBLISH.md](PUBLISH.md).
 
 ## Google Drive
 The signed app needs a one-time setup in Google Cloud before "Continue with Google" works: [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md).

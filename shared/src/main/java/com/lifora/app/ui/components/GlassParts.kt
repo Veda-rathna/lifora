@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import kotlin.math.hypot
 import com.lifora.app.ui.theme.Corners
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.LiforaColors
@@ -56,11 +57,23 @@ val LocalBottomBar = compositionLocalOf { 0.dp }
 /** Room at the top of a page for the focus timer that stands there (phones only). */
 val LocalTopRoom = compositionLocalOf { 0.dp }
 
-/** The page colour with two very soft lights near the top, so clear glass has something to catch. */
-fun Modifier.ambient(c: LiforaColors): Modifier = drawBehind {
+/**
+ * The page colour with two soft lights, so clear glass has something to catch. On a light page both stand near the top. On a dark one they stand in opposite corners and
+ * reach the middle, so the gradient is seen on the whole page. [window]: the size of what the lights belong to, for a part at its top left that covers only some of it.
+ */
+fun Modifier.ambient(c: LiforaColors, window: Size? = null): Modifier = drawBehind {
     drawRect(c.bg)
-    drawRect(Brush.radialGradient(listOf(c.glowA, c.glowA.copy(alpha = 0f)), center = Offset(size.width * .08f, 0f), radius = size.minDimension * .95f))
-    drawRect(Brush.radialGradient(listOf(c.glowB, c.glowB.copy(alpha = 0f)), center = Offset(size.width * .98f, size.minDimension * .18f), radius = size.minDimension * .8f))
+    val all = window ?: size
+    fun light(color: Color, at: Offset, reach: Float) = drawRect(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = at, radius = reach.coerceAtLeast(1f)))
+    if (c.light) {
+        light(c.glowA, Offset(all.width * .08f, 0f), all.minDimension * .95f)
+        light(c.glowB, Offset(all.width * .98f, all.minDimension * .18f), all.minDimension * .8f)
+    } else {
+        // together no longer than from one corner to the other: where they meet the page is never lighter than in the middle of one of them (LooksTest measures there)
+        val across = hypot(all.width, all.height)
+        light(c.glowA, Offset(all.width * .08f, 0f), across * .62f)
+        light(c.glowB, Offset(all.width * .98f, all.height * .92f), across * .5f)
+    }
 }
 
 /** False where the shell already lights the whole window (side rail beside the page), so there is no seam between the two. */

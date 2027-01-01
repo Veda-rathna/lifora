@@ -191,3 +191,6 @@ fun openOutside(target: String): Boolean = try {
 
 /** A pop-up that lays itself out over the whole window. */
 val FULL_DIALOG = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+/** The same for a box that is [shown] only partly (0 to 1) because it is coming or going: the page behind it gets dark with it. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+fun fadingDialog(shown: Float) = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, scrimColor = FULL_DIALOG.scrimColor.let { it.copy(alpha = it.alpha * shown) })

@@ -103,6 +103,11 @@ fun Modifier.onRightClick(on: ((Offset) -> Unit)?): Modifier = if (on == null) t
 fun Modifier.resizeCursor(): Modifier = pointerHoverIcon(UP_DOWN)
 private val UP_DOWN = PointerIcon(java.awt.Cursor(java.awt.Cursor.N_RESIZE_CURSOR))
 
+/** No mouse pointer over this element. */
+fun Modifier.hiddenMouse(): Modifier = NO_MOUSE?.let { pointerHoverIcon(it) } ?: this
+/** An empty picture; null where there is no screen to make a pointer for. */
+private val NO_MOUSE by lazy { runCatching { PointerIcon(java.awt.Toolkit.getDefaultToolkit().createCustomCursor(java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB), java.awt.Point(), "none")) }.getOrNull() }
+
 /**
  * Turns of the wheel over this element, down counting as more: whole notches, and [fine] while Shift is held. The page does not scroll then. While the page is
  * already gliding and this only passes under the mouse, the page goes on.

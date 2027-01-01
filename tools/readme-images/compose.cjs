@@ -103,6 +103,7 @@ async function main() {
   if (only.includes('new-in-3.17')) html['new-in-3.17'] = talk('#3b6fdb', 'The same on<br>every phone', 'Smaller phones show every<br>page as it is meant to look.<br>And a ticked step of a goal<br>can be taken back.', ['tasks', 'goals'])
   // DriveShots draws these
   if (only.includes('new-in-3.18')) html['new-in-3.18'] = talk('#7c4dff', 'Start with<br>what you need', 'Choose your features one page<br>at a time, then your theme<br>and colour.', ['../galaxy_360/first_features', '../galaxy_360/first_look'])
+  if (only.includes('new-in-3.19')) html['new-in-3.19'] = talk('#5a5a66', 'Only you<br>and the timer', 'Leave the running timer alone,<br>and the time, your task and<br>what is left stay on the screen.', ['focus-running', 'focus-alone'])
   const browser = await chromium.launch()
   const tab = await browser.newPage({ viewport: { width: 1800, height: 1100 } })
   for (const [name, body] of Object.entries(html)) {
