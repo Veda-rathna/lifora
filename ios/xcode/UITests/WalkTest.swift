@@ -78,7 +78,8 @@ final class WalkTest: XCTestCase {
         let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
         for n in 1...3 {
             guard tap("Use without Google", file: file, line: line) else { return }
-            if next.waitForExistence(timeout: 15) { return setUp(file: file, line: line) }
+            // a minute, as in trySample: pressing it again while it goes away ends the test
+            if next.waitForExistence(timeout: 60) { return setUp(file: file, line: line) }
             print("Test note: press \(n) on Use without Google did nothing")
         }
     }
@@ -105,15 +106,18 @@ final class WalkTest: XCTestCase {
         XCTFail("the sample data did not come", file: file, line: line)
     }
 
-    /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this.
+    /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this. If the test before ended
+    /// during the first start, Lifora opens at its features, and this goes on from there: one slow moment must not make all the tests after it fail.
     private func start() {
         app.launch()
         let home = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Home")).firstMatch
         let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
+        let begun = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
         let from = Date()
-        while !home.exists, !empty.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
-        if empty.exists { useWithoutGoogle(); trySample() }
-        see("Home", wait: 40)
+        while !home.exists, !empty.exists, !begun.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
+        if empty.exists { useWithoutGoogle(); trySample() } else if begun.exists { setUp(); trySample() }
+        // the whole name: "Home, Calendar and Tasks" stands on the first start too
+        XCTAssertTrue(home.waitForExistence(timeout: 40), "no Home; there is: \(names())")
     }
 
     func testPages() {
