@@ -28,11 +28,11 @@ Lifora is a life management app (tasks, calendar, money, habits, goals, focus ti
 
 | App | Newest official version | Internal number | Next one |
 | --- | --- | --- | --- |
-| Android | [3.20.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.20.0) | `versionCode` 42 | higher in both |
-| Computer | [1.18.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.18.0), the "latest" on GitHub | | higher |
-| iPhone | [1.15.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.15.0) | build 20 | higher in both |
+| Android | [3.21.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.21.0) | `versionCode` 43 | higher in both |
+| Computer | [1.19.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.19.0), the "latest" on GitHub | | higher |
+| iPhone | [1.16.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.16.0) | build 21 | higher in both |
 
-- Everything finished is in `main` and published. The last app change is [PR 130](https://github.com/Veda-rathna/lifora/pull/130), which joined PRs 126 to 129; after it only README links and documents changed.
+- Everything finished is in `main` and published. The last published app change is [PR 138](https://github.com/Veda-rathna/lifora/pull/138). [PR 136](https://github.com/Veda-rathna/lifora/pull/136) makes 3.22.0, computer 1.20.0 and iPhone 1.17.0 (Lifora together with Social Link); these numbers are taken.
 - The newest test version is `test-3.17.2`. It is older than the official ones, so nobody is offered it.
 - The README and the [website](https://veda-rathna.github.io/lifora/) point to the versions above.
 
