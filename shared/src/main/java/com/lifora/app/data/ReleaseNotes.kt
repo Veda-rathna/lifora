@@ -42,6 +42,11 @@ object ReleaseNotes {
     private val I = setOf(Edition.IPHONE)
 
     private val ALL = listOf(
+        ReleaseNote("2027-01-01", "3.22.0", "1.20.0", "1.17.0", listOf(
+            NewThing("Lifora with Social Link", "If you also use the app Social Link, the two can share people, tasks and money owed. Connect them in Settings > Social Link. There is no server: they use a folder in your own Google Drive."),
+            NewThing("Birthdays on Home and in the calendar", "Birthdays, reminders and events from Social Link show in Lifora. Only Social Link reminds you of them."),
+            NewThing("People on a task", "Give a task one of your people, and Social Link shows it with them. Hidden tasks are never shared."),
+        )),
         ReleaseNote("2027-01-01", "3.21.0", "1.19.0", "1.16.0", listOf(
             NewThing("Day types", "Name your kinds of days, such as College day or Free day, and give them to dates in the calendar. Each brings its own tasks and hours, and leaves out the repeating tasks that do not fit."),
             NewThing("Numbers on goals", "Measure a goal in kilos, kilometres or pages. Write down how it is now, and see how far you have come."),
