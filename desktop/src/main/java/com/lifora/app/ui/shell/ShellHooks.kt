@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import com.lifora.app.data.SyncStatus
 import com.lifora.app.ui.login.rememberGoogleConnect
+import com.lifora.app.ui.login.rememberSharedAccess
 import kotlinx.coroutines.delay
 
 /**
@@ -20,6 +21,9 @@ fun ShellHooks() {
     val google = rememberGoogleConnect(app.session) { e -> app.connected(e) }
     app.connectGoogle = { calendar -> google.start(app.user.email.ifEmpty { null }, calendar) }
     LaunchedEffect(google.busy) { app.connecting = google.busy }
+
+    app.askShared = rememberSharedAccess(app.session, app::shared)
+    com.lifora.app.ui.together.TogetherHooks()
 
     LaunchedEffect(app) { app.net.backOnline.collect { app.session.sync() } }
     LaunchedEffect(app) {

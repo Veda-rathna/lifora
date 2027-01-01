@@ -25,7 +25,7 @@ class LaunchTest {
         assertEquals(UrlActions.URL_ACTIONS.map { LaunchRequest(action = it) }, UrlActions.URL_ACTIONS.map { Launch.fromQuery("action=$it") })
     }
 
-    @Test fun `links from Social Link only open a page, and only in the version that can be connected`() {
+    @Test fun `links from Social Link only open a page and only in the version that can be connected`() {
         val ids = "1AbC_def-123,2XyZ_ghi-456"
         assertNull(Launch.fromQuery("action=connect&files=$ids"))
         assertEquals(LaunchRequest(action = "task"), Launch.fromQuery("action=task&person=c_arun"))

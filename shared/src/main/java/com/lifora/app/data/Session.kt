@@ -109,6 +109,12 @@ class Session(
         }
     }
 
+    /** The permission for the shared files must come from the account the data is in. Throws [ApiError]. */
+    suspend fun sameAccount(token: String) {
+        val mail = user?.email.orEmpty()
+        if (!openDrive({ token }, {}).about().second.equals(mail, ignoreCase = true)) throw ApiError(403, "Your data is in the Google Drive of $mail. Pick that account for Social Link too.")
+    }
+
     /** Before Social Link is opened: what was just changed here should be there. Waits a moment at most. */
     suspend fun hurry() {
         val t = together ?: return

@@ -13,8 +13,8 @@ import platform.UIKit.UIApplication
 object Updater {
     const val TAGS = "iphone-"
     const val feed = Releases.HOME
-    /** Not on the simulator, where the tests run. */
-    val on: Boolean = NSProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] == null
+    /** Not on the simulator, where the tests run, and not in the test version: the official one must never take its place. */
+    val on: Boolean = !TOGETHER_BUILD && NSProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] == null
 
     fun file(names: List<String>): String? = null
     fun canInstall(ctx: PlatformContext, v: NewVersion): Boolean = false

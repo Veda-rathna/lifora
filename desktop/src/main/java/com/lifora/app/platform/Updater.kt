@@ -23,7 +23,8 @@ object Updater {
     /** The tests on GitHub's machines give an address on the same computer; no other is taken. */
     val feed: String = System.getenv("LIFORA_UPDATE_FEED")?.takeIf { it.startsWith("http://127.0.0.1:") } ?: Releases.HOME
     /** Only an installed Lifora; not one that runs from its source code or in a test. */
-    val on: Boolean get() = shown ?: (System.getProperty("jpackage.app-path") != null)
+    /** Nor the test version: the official one must never take its place. */
+    val on: Boolean get() = shown ?: (!TOGETHER_BUILD && System.getProperty("jpackage.app-path") != null)
     /** Tests set it. */
     var shown: Boolean? = null
 

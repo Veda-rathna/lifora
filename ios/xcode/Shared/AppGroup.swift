@@ -12,7 +12,7 @@ enum AppGroup {
         let here = Bundle.main.bundleURL
         let places = [here, here.deletingLastPathComponent().deletingLastPathComponent()]
         let given = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
-        return places.flatMap { groups(profile: $0.appendingPathComponent("embedded.mobileprovision")) } + given + ["group.com.lifora.app"]
+        return places.flatMap { groups(profile: $0.appendingPathComponent("embedded.mobileprovision")) } + given + [Bundle.main.object(forInfoDictionaryKey: "LiforaGroup") as? String ?? "group.com.lifora.app"]
     }
 
     /// A profile is a signed envelope around a property list.

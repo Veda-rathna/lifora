@@ -1,4 +1,10 @@
 import AppIntents
+import Foundation
+
+/// What links into this app begin with; the test version has its own.
+enum Links {
+    static let start = (Bundle.main.object(forInfoDictionaryKey: "LiforaScheme") as? String ?? "lifora") + "://open?"
+}
 
 /// What a button of the Control Center opens; the app sets it at its start.
 enum OpenPage {
@@ -20,7 +26,7 @@ struct OpenLiforaIntent: AppIntent {
     init(_ link: String) { self.link = link }
 
     @MainActor func perform() async throws -> some IntentResult {
-        OpenPage.run?("lifora://open?" + link)
+        OpenPage.run?(Links.start + link)
         return .result()
     }
 }

@@ -16,6 +16,11 @@ settings:
     CODE_SIGN_IDENTITY: "-"
     # the Google client of type "iOS": no secret, but nobody's business either; the build machine gives it (LIFORA_GOOGLE_IOS_CLIENT_ID=... xcodebuild)
     LIFORA_GOOGLE_IOS_CLIENT_ID: ""
+    # other values make "Lifora Test", an app of its own (.github/iphone/ipa.sh)
+    LIFORA_LAB: ""
+    LIFORA_ID: com.lifora.app
+    LIFORA_NAME: Lifora
+    LIFORA_SCHEME: lifora
 targets:
   Lifora:
     type: application
@@ -33,7 +38,7 @@ targets:
           ./gradlew :ios:kit:embedAndSignAppleFrameworkForXcode
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.lifora.app
+        PRODUCT_BUNDLE_IDENTIFIER: "$(LIFORA_ID)"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../kit/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: "$(inherited) -framework LiforaKit -lz"
@@ -44,9 +49,12 @@ targets:
     info:
       path: Lifora/Info.plist
       properties:
-        CFBundleDisplayName: Lifora
+        CFBundleDisplayName: "$(LIFORA_NAME)"
+        LiforaScheme: "$(LIFORA_SCHEME)"
+        LiforaGroup: "group.$(LIFORA_ID)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LiforaLab: "$(LIFORA_LAB)"
         LiforaGoogleClientID: "$(LIFORA_GOOGLE_IOS_CLIENT_ID)"
         # Compose draws at 120 pictures a second where the iPhone can
         CADisableMinimumFrameDurationOnPhone: true
@@ -54,8 +62,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes:
-          - CFBundleURLName: com.lifora.app
-            CFBundleURLSchemes: [lifora]
+          - CFBundleURLName: "$(LIFORA_ID)"
+            CFBundleURLSchemes: ["$(LIFORA_SCHEME)"]
         # to see whether Google Calendar is there and reminds
         LSApplicationQueriesSchemes: [googlecalendar]
         # the focus timer in the Dynamic Island and on the lock screen; it needs no right from Apple, so a free account can sign it
@@ -72,7 +80,7 @@ targets:
     sources: [Widgets, Shared]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.lifora.app.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: "$(LIFORA_ID).widgets"
         # the iPhone gives them little time to draw, also in the build the tests use
         SWIFT_OPTIMIZATION_LEVEL: "-O"
         SKIP_INSTALL: "YES"
@@ -83,7 +91,9 @@ targets:
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: Lifora
+        CFBundleDisplayName: "$(LIFORA_NAME)"
+        LiforaScheme: "$(LIFORA_SCHEME)"
+        LiforaGroup: "group.$(LIFORA_ID)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }

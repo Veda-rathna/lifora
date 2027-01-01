@@ -26,7 +26,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 
@@ -53,7 +52,7 @@ class TogetherTest {
 
     // ---- hidden tasks ----
 
-    @Test fun `a hidden task never reaches the file, whatever else is true of it`() {
+    @Test fun `a hidden task never reaches the file whatever else is true of it`() {
         val secret = Task("h", "Secret gift", notes = "x", dueDate = today, people = listOf(arun), hidden = true)
         val s = state(
             secret, secret.copy(id = "h2", title = "Secret done", status = "done", history = listOf(Completion("c", today, today))), secret.copy(id = "h3", title = "Secret weekly", recurrence = Recurrence()),
@@ -95,7 +94,7 @@ class TogetherTest {
         assertEquals("true", f.say("test")); assertEquals("7", f.say("basis")); assertEquals("2027-01-01T12:00:00Z", f.say("written"))
     }
 
-    @Test fun `a switch that is off leaves the whole list out, an empty list stays`() {
+    @Test fun `a switch that is off leaves the whole list out an empty list stays`() {
         val none = build(state(), l = link.copy(tasks = false, money = false, people = false))
         assertTrue(listOf("tasks", "owed", "names").none { it in none }); assertEquals("[]", build(state())["tasks"].toString())
     }
@@ -104,7 +103,7 @@ class TogetherTest {
         assertEquals(listOf("500", "-12.50", "0", "0.001", "1234567.89", "0"), listOf(500.0, -12.5, 0.0, 0.001, 1234567.89, -0.0001).map(Together::amount)); assertNull(Together.amount(Double.NaN))
     }
 
-    @Test fun `long titles are cut between signs, and years of data fit`() {
+    @Test fun `long titles are cut between signs and years of data fit`() {
         val t = build(state(Task("t", "\uD83D\uDE00".repeat(300), people = listOf(arun)))).rows("tasks").single().say("title")!!
         assertEquals(400, t.length); assertEquals(t, t.encodeToByteArray().decodeToString())
         val s = state { it.copy(people = List(2500) { n -> MoneyPerson("m$n", "Name $n", entries = List(9) { e -> PersonEntry("$e", today, "lent", 1.0, "\u0B95".repeat(199)) }) }) }
@@ -119,7 +118,7 @@ class TogetherTest {
 
     // ---- requests ----
 
-    @Test fun `a tick is carried out once, however often it is read`() {
+    @Test fun `a tick is carried out once however often it is read`() {
         val t = Task("t", "Water", people = listOf(arun), dueDate = today, recurrence = Recurrence(every = 1, unit = "week"))
         val r = tick("t", today)
         val one = take(state(t), file(r)).state
@@ -141,7 +140,7 @@ class TogetherTest {
         assertEquals(both, take(both, f).state)
     }
 
-    @Test fun `a request is remembered for 90 days, and as long as it is still asked`() {
+    @Test fun `a request is remembered for 90 days and as long as it is still asked`() {
         val done = take(state(Task("t", "A", people = listOf(arun))), file(tick("t"))).state
         fun later(days: Long, f: SocialLink) = Together.take(done, f, now.plusSeconds(days * 86_400), utc).state.togetherDone.size
         assertEquals(1, later(89, file())); assertEquals(0, later(91, file())); assertEquals(1, later(91, file(tick("t"))))
@@ -168,13 +167,13 @@ class TogetherTest {
         assertEquals("nothing was ticked", "ok" to listOf(t), take(state(t), file(tick("t", today, "r6", "untick"))).state.let { (if (it.togetherDone[0].ok) "ok" else "") to it.tasks })
     }
 
-    @Test fun `requests in their order, by time and then by id`() {
+    @Test fun `requests in their order by time and then by id`() {
         val s = state(Task("t", "A", people = listOf(arun)))
         val r = take(s, file(tick("t", id = "b", what = "untick", at = "2027-01-01T11:00:01Z"), tick("t", id = "a"))).state
         assertEquals(listOf("a", "b"), r.togetherDone.map { it.id }); assertEquals("active", r.tasks[0].status)
     }
 
-    @Test fun `the day of a tick is the day it was made, never one to come`() {
+    @Test fun `the day of a tick is the day it was made never one to come`() {
         fun day(at: String) = take(state(Task("t", "A", people = listOf(arun))), file(tick("t", at = at))).state.tasks[0].history[0].let { it.doneDate to it.id }
         assertEquals("2026-12-30" to "sl-r1", day("2026-12-30T10:00:00Z")); assertEquals(today to "sl-r1", day("2030-01-01T10:00:00Z"))
     }
@@ -183,7 +182,7 @@ class TogetherTest {
 
     private fun match(of: String, person: String, id: String = "r1", what: String = "match") = SocialLink.Request(id, "2027-01-01T11:00:00Z", what, of, "", person)
 
-    @Test fun `matching a name, on every trip at once`() {
+    @Test fun `matching a name on every trip at once`() {
         val s = state { it.copy(people = listOf(MoneyPerson("m", "Ravi")), groups = listOf("g1", "g2").map { g -> ExpenseGroup(g, g, listOf(GroupMember("me", "Me"), GroupMember("x", "Meena"), GroupMember("y", "ravi "))) }) }
         assertEquals("the same name is one entry", listOf("m", "trip:g1:x"), Together.names(s).map { it.key })
         val a = take(s, file(match("m", "c_arun"), match("trip:g1:x", "c_meena", "r2"))).state
@@ -202,7 +201,7 @@ class TogetherTest {
         assertNull("signs of a script are not accents", exact("\u0B95\u0BBF", listOf("\u0B95\u0BC1")))
     }
 
-    @Test fun `people who were joined, renamed or are gone`() {
+    @Test fun `people who were joined renamed or are gone`() {
         val s = state(Task("t", "A", people = listOf(PersonRef("old", "A. Kumar"), PersonRef("x", "Xavier")))) { it.copy(people = listOf(MoneyPerson("m", "Arun", person = "old"), MoneyPerson("n", "Xavier", person = "x"))) }
         val r = take(s, file(joined = mapOf("old" to "mid", "mid" to "c_arun"))).state
         assertEquals(listOf(PersonRef("c_arun", "Arun Kumar"), PersonRef("x", "Xavier", gone = true)), r.tasks[0].people); assertEquals(listOf("c_arun", null), r.people.map { it.person })
@@ -212,7 +211,7 @@ class TogetherTest {
 
     // ---- what Lifora asks ----
 
-    @Test fun `a tick in Lifora waits for its answer, and is taken back when it is refused`() {
+    @Test fun `a tick in Lifora waits for its answer and is taken back when it is refused`() {
         val r = SocialLink.Plan("e", "Call", listOf("c_arun"), today); val f = file().copy(reminders = listOf(r))
         val s = Together.ask(state(), r, true, now, "q")
         assertEquals(true, Together.shown(f, s).reminders!![0].done); assertEquals("""[{"id":"q","at":"2027-01-01T12:00:00Z","do":"tick","of":"e","date":"2027-01-01"}]""", build(s)["requests"].toString())
@@ -230,8 +229,7 @@ class TogetherTest {
 
     // ---- reading ----
 
-    private fun example(name: String) = javaClass.getResource("/together/$name")!!.readText()
-    private val good = example("from-social-link.json").replaceFirst("\"state\"", "\"test\": true, \"state\"")
+    private val good = TogetherExamples.SOCIAL_LINK.replaceFirst("\"state\"", "\"test\": true, \"state\"")
     private fun read(s: String, pair: String? = "p-7f3a") = Together.read(s.encodeToByteArray(), pair)
     private fun ok(s: String) = (read(s) as Together.Read.Ok).file
 
@@ -239,12 +237,12 @@ class TogetherTest {
         val f = ok(good)
         assertEquals(2, f.people!!.size); assertEquals("--01-02", f.people!![1].birthday); assertEquals(mapOf("c_arun_old" to "c_arun"), f.joined); assertEquals("18:30", f.reminders!![0].time)
         assertEquals("Besant Nagar", f.events!![0].place); assertEquals(listOf("tick", "match"), f.requests.map { it.what }); assertEquals("Arun Kumar and Meena Lakshmi", f.names(f.events!![0].people))
-        assertEquals(Together.Read.Own("p-7f3a", "on"), read(example("from-lifora.json").replaceFirst("\"state\"", "\"test\": true, \"state\"")))
+        assertEquals(Together.Read.Own("p-7f3a", "on"), read(TogetherExamples.LIFORA.replaceFirst("\"state\"", "\"test\": true, \"state\"")))
     }
 
     @Test fun `a file that is not right is refused as a whole`() {
         for (bad in listOf(
-            "", "{", "[]", "null", "[".repeat(100_000), example("from-social-link.json"), good.replace("social-link-lifora", "other"), good.replaceFirst("\"social-link\"", "\"third\""), good.replace("\"on\"", "\"maybe\""),
+            "", "{", "[]", "null", "[".repeat(100_000), TogetherExamples.SOCIAL_LINK, good.replace("social-link-lifora", "other"), good.replaceFirst("\"social-link\"", "\"third\""), good.replace("\"on\"", "\"maybe\""),
             good.replace("41", "-1"), good.replaceFirst("\"version\": 1", "\"version\": \"1\""), good.replaceFirst("\"people\": [", "\"people\": \"x\", \"rest\": ["), " ".repeat(Together.MAX_BYTES) + good,
             good.replaceFirst("\"joined\": [", "\"joined\": [" + "{},".repeat(2000)),
         )) assertTrue(bad.take(80), read(bad) is Together.Read.Bad)
@@ -252,7 +250,7 @@ class TogetherTest {
         assertEquals(Together.Read.Newer, read(good.replaceFirst("\"version\": 1", "\"version\": 2")))
     }
 
-    @Test fun `a bad entry is left out, the others stay, and unknown things do not matter`() {
+    @Test fun `a bad entry is left out the others stay and unknown things do not matter`() {
         assertEquals("--01-02", ok(good.replace("1991-02-10", "1991-02-30")).people!!.single().birthday)
         assertEquals("its person is still there", setOf("c_arun", "c_meena"), ok(good.replace("1991-02-10", "1991-02-30")).known)
         assertTrue(ok(good.replace("\"18:30\"", "\"25:00\"")).reminders!!.isEmpty()); assertTrue(ok(good.replace("Ask about the lunch", "x".repeat(201))).reminders!!.isEmpty())
@@ -263,17 +261,10 @@ class TogetherTest {
 
     // ---- other ----
 
-    @Test fun `off means that nothing of it exists, and a backup holds no connection`() {
+    @Test fun `off means that nothing of it exists and a backup holds no connection`() {
         val s = state(Task("t", "A", people = listOf(arun)))
         assertTrue(listOf("together", "togetherAsks", "togetherDone").none { it in Together.withoutLink(s.toJson()) })
         assertEquals(null, Together.forget(s).tasks[0].people); assertNull(Together.link(Together.end(s)))
         Together.on = false; assertNull(Together.link(s)); assertEquals(s, take(s, file(tick("t"))).state)
-    }
-
-    /** For checking against schema.json of the format: python3 -m jsonschema. */
-    @Test fun `written out for the schema`() {
-        val s = Together.ask(take(state(Task("t", "A", people = listOf(arun), dueDate = today)) { it.copy(people = listOf(MoneyPerson("m", "Ravi", entries = listOf(PersonEntry("e", today, "borrowed", 12.5, "Tea")))), groups = listOf(ExpenseGroup("g", "G", listOf(GroupMember("x", "Meena"))))) }, file(tick("t"), tick("z", id = "r2"))).state, SocialLink.Plan("e", "Call", listOf("c"), today), true, now)
-        File("build/together").apply { mkdirs() }.resolve("from-lifora.json").writeBytes(Together.bytes(build(s, listOf(tick("t"), tick("z", id = "r2")))))
-        assertEquals(build(s), LiforaJson.parseToJsonElement(build(s).toString()))
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.window.rememberTrayState
 import com.lifora.app.assist.Bridge
 import com.lifora.app.data.Session
 import com.lifora.app.notify.SystemNotes
+import com.lifora.app.platform.APP_NAME
 import com.lifora.app.platform.BackStack
 import com.lifora.app.platform.IS_WINDOWS
 import com.lifora.app.platform.LinuxFrame
@@ -149,7 +150,7 @@ fun main(args: Array<String>) {
         var front by remember { mutableStateOf(false) }
         // when Windows does not let go of its title bar, the app starts below it
         var fused by remember { mutableStateOf(true) }
-        Window(onCloseRequest = ::close, state = window, visible = visible, title = "Lifora", icon = icon, undecorated = frame.kind == WindowFrame.Kind.LINUX, onKeyEvent = { e -> handle.open?.let { handleShortcut(e, it, back) } == true }) {
+        Window(onCloseRequest = ::close, state = window, visible = visible, title = APP_NAME, icon = icon, undecorated = frame.kind == WindowFrame.Kind.LINUX, onKeyEvent = { e -> handle.open?.let { handleShortcut(e, it, back) } == true }) {
             DisposableEffect(Unit) {
                 mainFrame = this@Window.window
                 this@Window.window.minimumSize = WindowMemory.least()
@@ -215,7 +216,7 @@ private val java.awt.Frame.full get() = extendedState and java.awt.Frame.MAXIMIZ
 
 /** Linux finds a window's icon by the name of its menu entry (lifora-Lifora.desktop); Java would use the name of this class. */
 private fun nameWindows() {
-    runCatching { java.awt.Toolkit.getDefaultToolkit().let { t -> t.javaClass.getDeclaredField("awtAppClassName").apply { isAccessible = true }.set(t, "lifora-Lifora") } }
+    runCatching { java.awt.Toolkit.getDefaultToolkit().let { t -> t.javaClass.getDeclaredField("awtAppClassName").apply { isAccessible = true }.set(t, if (APP_NAME == "Lifora") "lifora-Lifora" else "lifora-test-Lifora-Test") } }
 }
 
 private const val TOLD = "desktop.toldAboutTray"
@@ -223,7 +224,7 @@ private const val TOLD = "desktop.toldAboutTray"
 /** The time left in the window's title, which the task bar shows while the window is behind others. */
 @Composable
 private fun FocusTitle(handle: ShellHandle, window: java.awt.Frame) = LaunchedEffect(window) {
-    androidx.compose.runtime.snapshotFlow { handle.app?.focus?.takeIf { it.timer.running }?.let { "${it.clock} \u00b7 Lifora" } ?: "Lifora" }.collect { window.title = it }
+    androidx.compose.runtime.snapshotFlow { handle.app?.focus?.takeIf { it.timer.running }?.let { "${it.clock} \u00b7 $APP_NAME" } ?: APP_NAME }.collect { window.title = it }
 }
 
 /** The content of the window: the first screen, or the app. */
@@ -256,7 +257,7 @@ private fun androidx.compose.ui.window.ApplicationScope.LiforaTray(icon: Painter
         onDispose { SystemNotes.fromTray = null }
     }
     // a click on a Windows notification counts as a click on the icon, so it opens the window too
-    Tray(icon, tray, "Lifora", onAction = onOpen) {
+    Tray(icon, tray, APP_NAME, onAction = onOpen) {
         Item("Open Lifora", onClick = onOpen)
         Item("Add something", onClick = onAdd)
         focus()?.let { f -> Item(if (f.timer.running) "Pause focus timer" else if (f.active) "Resume focus timer" else "Start focus timer", onClick = { if (f.timer.running) f.pause() else f.start() }) }
