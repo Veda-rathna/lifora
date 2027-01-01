@@ -63,7 +63,7 @@ class FakeCalendar {
                     val all = cal.events.values.toList()
                     json("""{${if (from + 7 < all.size) "\"nextPageToken\":\"${from + 7}\"," else ""}"items":[${all.drop(from).take(7).joinToString(",")}]}""")
                 }
-                "DELETE" -> if (cal.events.remove(ev!!) != null) { cal.deleted += ev; MockResponse().setResponseCode(204) } else error(410, "deleted")
+                "DELETE" -> if (r.getHeader("If-Match").let { it != null && it != cal.events[ev!!]?.get("etag")?.jsonPrimitive?.content }) error(412, "conditionNotMet") else if (cal.events.remove(ev!!) != null) { cal.deleted += ev; MockResponse().setResponseCode(204) } else error(410, "deleted")
                 "POST", "PUT" -> {
                     val o = sent(); val eid = ev ?: o["id"]!!.jsonPrimitive.content
                     check(Regex("[a-v0-9]{5,1024}").matches(eid)) { "Google refuses the id $eid" }

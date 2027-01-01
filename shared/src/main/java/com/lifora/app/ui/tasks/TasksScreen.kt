@@ -166,6 +166,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
         if (tab == Inbox.TAB_ACTIVE) Inbox.todo(sorted, ref).map { (h, tasks) -> TaskGroup(h.title, h.list, tasks) }
         else listOf(TaskGroup(null, Inbox.TAB_DONE, Inbox.listFor(Inbox.TAB_DONE, sorted)), TaskGroup(ARCHIVED, Inbox.TAB_ARCHIVED, Inbox.listFor(Inbox.TAB_ARCHIVED, sorted))).filter { it.tasks.isNotEmpty() }
     }
+    val offers = calendarOffers()
     val nFilters = listOf(cat != null, plan.isNotEmpty(), area != null, tag != null).count { it }
     val narrowed = nFilters > 0 || q.isNotEmpty()
     val hideTools = groups.isEmpty() && !narrowed
@@ -235,6 +236,7 @@ fun TasksScreen(focus: String?, initialTab: String? = null, openArea: String? = 
                         }
                     }
                 }
+                if (at == Inbox.TAB_ACTIVE && !narrowed) offerItems(offers, app, OFFERS !in folded) { folded = if (OFFERS in folded) folded - OFFERS else folded + OFFERS }
                 if (at == Inbox.TAB_PLANS) plansItems(state, { app.add = AddKind.IMPORT })
                 else if (groups.isEmpty()) item("empty") {
                     if (narrowed) EmptyState("Nothing matches", "Try another word or fewer filters.", actionLabel = "Clear", onAction = { q = ""; cat = null; plan = ""; area = null; tag = null }, icon = Icons.Outlined.Search)

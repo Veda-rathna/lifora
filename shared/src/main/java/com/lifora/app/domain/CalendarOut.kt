@@ -21,7 +21,7 @@ import java.security.MessageDigest
 /** What Lifora shows in Google Calendar: the same things as its own calendar, in Google's words. No network here ([com.lifora.app.data.CalendarSync]). */
 object CalendarOut {
     const val NAME = "Lifora"
-    const val ABOUT = "Made by the Lifora app. Changes made here are not taken over by Lifora. To remove it: Lifora, Settings, Google Calendar."
+    const val ABOUT = "Made by the Lifora app. A new event made here is offered in Lifora as a task. Changes to the events Lifora made are not taken over. To remove it: Lifora, Settings, Google Calendar."
 
     /** Lifora's marks on an event: what it stands for, and a fingerprint of what was written. */
     const val KEY = "lifora"
@@ -101,10 +101,13 @@ object CalendarOut {
             }
         }
         val marks = buildJsonObject { putJsonObject("private") { put(KEY, key.take(500)); put(VERSION, hash(plain.toString()).take(16)) } }
-        return Event(key, "lifora" + hash(key).take(32), title, date, time, JsonObject(plain + ("extendedProperties" to marks)))
+        return Event(key, idOf(key), title, date, time, JsonObject(plain + ("extendedProperties" to marks)))
     }
 
-    private fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+    /** The id in Google of the event that stands for [key]. */
+    fun idOf(key: String) = "lifora" + hash(key).take(32)
+
+    internal fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
     private val DAYS = listOf("SU", "MO", "TU", "WE", "TH", "FR", "SA")
 

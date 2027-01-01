@@ -526,6 +526,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val remind: Boolean = true,
     /** the time zone of the times in it. Fixed, so that two devices in different zones do not keep moving everything. */
     val zone: String,
+    /** events somebody else put there that the person does not want as tasks ([com.lifora.app.domain.CalendarIn]): their ids in Google, each with a 1. A number map, because those merge key by key */
+    val left: Map<String, JInt>? = null,
 ) {
     val running: Boolean get() = live ?: on
     fun keep(yes: Boolean) = copy(on = false, live = yes)

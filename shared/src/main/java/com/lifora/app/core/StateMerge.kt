@@ -1,5 +1,6 @@
 package com.lifora.app.core
 
+import com.lifora.app.domain.CalendarIn
 import com.lifora.app.model.State
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
@@ -119,6 +120,8 @@ object StateMerge {
             val was = b[id(x)]
             when {
                 mine == null || same(mine, was) -> x
+                // both took the same event over from Google Calendar: what one of them did with the task since wins over the other's untouched copy
+                was == null && id(x).startsWith(CalendarIn.TASK) && CalendarIn.untouched(mine) && !CalendarIn.untouched(x) -> x
                 // both devices changed it: combine field by field instead of losing one side
                 was != null && !same(was, x) && was is JsonObject && mine is JsonObject && x is JsonObject -> mergeItem(was, mine, x)
                 else -> mine
