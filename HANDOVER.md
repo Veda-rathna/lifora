@@ -41,8 +41,6 @@ Lifora is a life management app (tasks, calendar, money, habits, goals, focus ti
 | PR | What it is | Suggestion |
 | --- | --- | --- |
 | [118](https://github.com/Veda-rathna/lifora/pull/118) | A test that draws the computer's six theme pictures for the website. No app change | Merge when the owner agrees |
-| [105](https://github.com/Veda-rathna/lifora/pull/105) | Adds "point README and website to each release" to the release skill. The rule already applies, see below | Merge when the owner agrees |
-| [40](https://github.com/Veda-rathna/lifora/pull/40) | Version lists in the README. They went to docs/CHANGELOG.md instead | Close |
 
 The many `claude/project-thread-...` branches belong to earlier work that went out long ago. Git calls some of them "not merged", because several were joined into one pull request first. Start new work from `main`, never from one of them.
 
@@ -120,6 +118,7 @@ What those documents do not say:
 ## Lessons
 
 ### Tests
+- A test that reads dates pins `Dates.clock`. On 1 January 2027 several failed without it: the sample data has no expenses on the 1st, the month review comes that day, and a date of another year shows its year.
 - `testDebugUnitTest` does not draw pixels. To check drawing or movement use `recordRoborazziDebug`; movement needs frame-by-frame pictures, as in `MessageShots`.
 - Robolectric's compiler for Android 13 and 14 shaders is too old for our glass. A failure there proves nothing about a phone.
 - Run a release build and the full tests one after the other, not together: memory runs out.
@@ -166,4 +165,4 @@ Automatic tests pass on every system, but these were never confirmed on real dev
 - **iLoader:** the owner says that it refreshes Lifora by itself. Its code (version 2.4.8) shows no refresh, so our pages still say to install again within 7 days. Ask what happened on day 8 before changing them.
 - **Google sign-in for everybody:** it is not known here whether the Google Cloud project is set to "In production". While it is in "Testing", only listed test users can sign in, and they must do it again every 7 days.
 - **No licence file:** the code is public, but nothing says how others may use it. That is for the owner to decide.
-- **Small things left out on purpose or for later:** deleting one item leaves a reminder that is already on the phone's screen; other boxes of the computer app open without the fade that search has; Owed, budgets, savings, trading, renewals, voice and quick add use only the main currency.
+- **Small things left out on purpose or for later:** other boxes of the computer app open without the fade that search has; Owed, budgets, savings, trading, renewals, voice and quick add use only the main currency.

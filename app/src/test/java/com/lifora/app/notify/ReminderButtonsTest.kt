@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.lifora.app.data.Session
 import com.lifora.app.data.StateStore
 import com.lifora.app.domain.Dates
+import com.lifora.app.model.ItemRef
 import com.lifora.app.model.Settings
 import com.lifora.app.model.Task
 import com.lifora.app.session
@@ -52,7 +53,7 @@ class ReminderButtonsTest {
         shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         ctx.session.startOnPhone()
         store = (ctx.session.auth.value as Session.Auth.SignedIn).store
-        store.update { it.copy(tasks = listOf(Task(id = "t", title = "Pay rent", dueDate = today, reminders = listOf(0), createdAt = today)), settings = Settings(briefMorning = "", briefEvening = "", quietFrom = "")) }
+        store.update { it.copy(tasks = listOf(Task(id = "t", title = "Pay rent", dueDate = today, reminders = listOf(0), createdAt = today)), settings = Settings(briefMorning = "", briefEvening = "", quietFrom = "", monthReport = false)) }
         val midnight = Reminders.momentOf(LocalDate.now(), 0, Reminders.zoneOf(store.state.value))
         val r = Reminders.compute(store.seen.value, midnight, emptySet(), days = 1).single()
         ReminderReceiver().onReceive(ctx, ReminderReceiver.intent(ctx, r))
@@ -79,6 +80,29 @@ class ReminderButtonsTest {
             while (shown.size > 1 && System.currentTimeMillis() < end) Thread.sleep(20)
             assertEquals("Lifora was updated", title)
         } finally { NotifyRuntime.stop() }
+    }
+
+    /** As it happens in the app: the data changes, and a moment later what is on the screen follows. */
+    @Test fun aDeletedTaskTakesItsReminderAlongAndNothingElse() {
+        NotifyRuntime.stop(); NotifyRuntime.start(ctx, ctx.session, debounceMs = 50)
+        try {
+            val other = Task(id = "u", title = "Call home", dueDate = today, createdAt = today)
+            store.update { it.copy(tasks = it.tasks + other) }
+            Notifier.showTest(ctx)
+            Notifier.show(ctx, Notifier.CH_REMINDERS, "start:u", "Call home", "", "/", item = ItemRef("task", "u"))
+            Thread.sleep(500)
+            assertEquals(3, shown.size)
+            store.update { s -> s.copy(tasks = s.tasks.filter { it.id != "t" }) }
+            val end = System.currentTimeMillis() + 5_000
+            while (shown.size > 2 && System.currentTimeMillis() < end) Thread.sleep(20)
+            assertEquals(setOf("Lifora", "Call home"), shown.map { it.extras.getString(Notification.EXTRA_TITLE) }.toSet())
+        } finally { NotifyRuntime.stop() }
+    }
+
+    @Test fun aDoneTaskKeepsItsMessageWithUndo() {
+        press("Done")
+        NotifyRuntime.rescheduleNow(ctx)
+        assertEquals("Pay rent done", title)
     }
 
     @Test fun doneTicksTheTaskAndUndoBringsItBack() {

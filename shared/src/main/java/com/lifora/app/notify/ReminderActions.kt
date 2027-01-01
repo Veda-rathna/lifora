@@ -7,6 +7,7 @@ import com.lifora.app.domain.Engine
 import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.ScheduleRules
+import com.lifora.app.model.ItemRef
 import com.lifora.app.model.State
 import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Task
@@ -52,6 +53,19 @@ object ReminderActions {
         if (r.day.isEmpty()) return false
         if (r.kind != Kind.START) return Engine.generateNotifications(st.copy(notifications = emptyList()), r.day).any { "n:${it.key}" == (r.first ?: r.key) }
         return CalendarRules.buildEvents(st, r.day, r.day, r.day).any { it.kind == item.kind && it.refId == item.id && !it.done && (!sameTime || it.start == startOf(r)) }
+    }
+
+    /** Whether what a reminder was about is no longer there: deleted here or on another device, or hidden ([st] is what may be seen). Done or moved is not gone. */
+    fun gone(st: State, item: ItemRef): Boolean = when (item.kind) {
+        "task" -> st.tasks.none { it.id == item.id }
+        "habit" -> st.habits.none { it.id == item.id }
+        "subscription" -> st.subscriptions.none { it.id == item.id }
+        "income" -> st.incomes.none { it.id == item.id }
+        "maintenance" -> st.schedules.none { it.id == item.id }
+        "renewal" -> st.renewals.none { it.id == item.id }
+        "warranty" -> st.assets.none { it.id == item.id }
+        "budget" -> st.budgets.none { it.id == item.id }
+        else -> false
     }
 
     /** [st] after the first button of [r] on [ref], and what to say; null when [r] no longer holds. */

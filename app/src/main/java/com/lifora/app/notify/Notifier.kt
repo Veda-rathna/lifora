@@ -8,11 +8,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.lifora.app.MainActivity
 import com.lifora.app.R
+import com.lifora.app.model.ItemRef
+import com.lifora.app.model.State
 
 /** Notification channels and the one place notifications are built. */
 object Notifier {
@@ -24,6 +27,10 @@ object Notifier {
 
     /** Intent extra holding the web-style link (`/?tab=tasks&focus=ID`) a tapped notification opens. */
     const val EXTRA_OPEN = "lifora.open"
+
+    /** What a shown reminder is about, so it can go together with it ([dropGone]). */
+    private const val EXTRA_KIND = "lifora.item.kind"
+    private const val EXTRA_ID = "lifora.item.id"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -67,8 +74,8 @@ object Notifier {
     fun openIntent(context: Context, url: String): Intent =
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_OPEN, url)
 
-    /** [silent]: takes the place of the one with the same [tag] without a sound; [forMs]: goes away by itself after that time. */
-    fun show(context: Context, channel: String, tag: String, title: String, body: String, url: String, buttons: List<NotificationCompat.Action> = emptyList(), silent: Boolean = false, forMs: Long = 0) {
+    /** [silent]: takes the place of the one with the same [tag] without a sound; [forMs]: goes away by itself after that time; [item]: goes when that is deleted. */
+    fun show(context: Context, channel: String, tag: String, title: String, body: String, url: String, buttons: List<NotificationCompat.Action> = emptyList(), silent: Boolean = false, forMs: Long = 0, item: ItemRef? = null) {
         if (!allowed(context)) return
         createChannels(context)
         val pi = PendingIntent.getActivity(
@@ -85,7 +92,8 @@ object Notifier {
             .setPriority(if (channel == CH_BRIEF) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setSilent(silent)
-            .apply { buttons.forEach(::addAction); if (forMs > 0) setTimeoutAfter(forMs) }
+            .apply { buttons.forEach(::addAction); if (forMs > 0) setTimeoutAfter(forMs)
+                if (item != null) addExtras(Bundle().apply { putString(EXTRA_KIND, item.kind); putString(EXTRA_ID, item.id) }) }
             .build()
         try { NotificationManagerCompat.from(context).notify(tag, 1, n) } catch (_: SecurityException) { /* permission taken away meanwhile */ }
     }
@@ -96,6 +104,16 @@ object Notifier {
     fun clear(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         for (n in nm.activeNotifications) if (n.tag != UPDATED && n.tag != FocusLive.TAG) nm.cancel(n.tag, n.id)
+    }
+
+    /** Takes away the reminders on the screen whose task, bill or other item is not in [st] any more. */
+    fun dropGone(context: Context, st: State) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        for (n in nm.activeNotifications) {
+            val x = n.notification.extras
+            val item = ItemRef(x.getString(EXTRA_KIND) ?: continue, x.getString(EXTRA_ID) ?: continue)
+            if (ReminderActions.gone(st, item)) nm.cancel(n.tag, n.id)
+        }
     }
 
     /** "Send test" in Settings: the test is shown on this phone, like every reminder. */

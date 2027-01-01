@@ -1,9 +1,11 @@
 package com.lifora.app.notify
 
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Sample
 import com.lifora.app.domain.StateRules
 import com.lifora.app.model.Habit
 import com.lifora.app.model.IncomeSource
+import com.lifora.app.model.ItemRef
 import com.lifora.app.model.Recurrence
 import com.lifora.app.model.Settings
 import com.lifora.app.model.State
@@ -12,7 +14,9 @@ import com.lifora.app.model.Task
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -72,6 +76,17 @@ class ReminderActionsTest {
         assertEquals("Water: 1 of 2", did.text)
         val two = ReminderActions.done(one, r)!!.first
         assertNull(ReminderActions.done(two, r))
+    }
+
+    /** Every kind a reminder can be about: with the sample data there, without any data gone. */
+    @Test fun goneMeansDeletedForEveryKind() {
+        val st = Sample.sampleState()
+        val items = listOf(ItemRef("task", st.tasks[0].id), ItemRef("habit", st.habits[0].id), ItemRef("subscription", st.subscriptions[0].id), ItemRef("income", st.incomes[0].id),
+            ItemRef("maintenance", st.schedules[0].id), ItemRef("renewal", st.renewals[0].id), ItemRef("warranty", st.assets[0].id), ItemRef("budget", st.budgets[0].id))
+        for (i in items) { assertFalse(i.kind, ReminderActions.gone(st, i)); assertTrue(i.kind, ReminderActions.gone(base, i)) }
+        assertFalse("a backup is no item", ReminderActions.gone(base, ItemRef("backup", "settings")))
+        val t = task("10:00")
+        assertFalse("done is not gone", ReminderActions.gone(base.copy(tasks = listOf(t.copy(status = "done"))), ItemRef("task", "t")))
     }
 
     @Test fun billsArePaidAndIncomeIsReceived() {

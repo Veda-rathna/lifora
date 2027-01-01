@@ -81,7 +81,7 @@ object PhoneNotes {
             val info = didReceiveNotificationResponse.notification.request.content.userInfo
             val button = didReceiveNotificationResponse.actionIdentifier
             if (button == DONE || button == SNOOZE) {
-                val r = (info["reminder"] as? String)?.let { runCatching { LiforaJson.decodeFromString(Reminders.Reminder.serializer(), it) }.getOrNull() }
+                val r = read(info)
                 scope.launch { try { if (r != null) pressed(button, r) } finally { withCompletionHandler() } }
                 return
             }
@@ -92,6 +92,9 @@ object PhoneNotes {
     }
 
     private val listener = Listener()
+
+    private fun read(info: Map<Any?, *>): Reminders.Reminder? =
+        (info["reminder"] as? String)?.let { runCatching { LiforaJson.decodeFromString(Reminders.Reminder.serializer(), it) }.getOrNull() }
 
     private const val DONE = "done"
     private const val SNOOZE = "snooze"
@@ -183,6 +186,14 @@ object PhoneNotes {
         center.removePendingNotificationRequestsWithIdentifiers((ahead + past).map { "r|" + it.substringAfter('|') })
         for (r in list) add("r|" + (listOf(r.key) + r.alsoMark).joinToString("|"), r.title, r.body, r.url, r.atMs - now, r)
         log.scheduled = list.map { r -> "${r.atMs}|" + (listOf(r.key) + r.alsoMark).joinToString("|") }.toSet()
+        if (st != null) dropGone(st)
+    }
+
+    /** Takes away the reminders the iPhone still shows whose task, bill or other item is not in [st] any more. */
+    private fun dropGone(st: State) = center.getDeliveredNotificationsWithCompletionHandler { shown ->
+        val ids = shown.orEmpty().filterIsInstance<UNNotification>().map { it.request }
+            .filter { q -> read(q.content.userInfo)?.item?.let { ReminderActions.gone(st, it) } == true }.map { it.identifier }
+        if (ids.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(ids)
     }
 
     private fun add(id: String, title: String, body: String, url: String, inMs: Long, r: Reminders.Reminder? = null) {
