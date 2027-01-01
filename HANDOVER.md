@@ -28,19 +28,13 @@ Lifora is a life management app (tasks, calendar, money, habits, goals, focus ti
 
 | App | Newest official version | Internal number | Next one |
 | --- | --- | --- | --- |
-| Android | [3.19.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.19.0) | `versionCode` 41 | higher in both |
-| Computer | [1.17.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.17.0), the "latest" on GitHub | | higher |
-| iPhone | [1.14.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.14.0) | build 19 | higher in both |
+| Android | [3.20.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.20.0) | `versionCode` 42 | higher in both |
+| Computer | [1.18.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.18.0), the "latest" on GitHub | | higher |
+| iPhone | [1.15.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.15.0) | build 20 | higher in both |
 
-- Everything finished is in `main` and published. The last app change is [PR 120](https://github.com/Veda-rathna/lifora/pull/120); after it only release pages and README links changed.
+- Everything finished is in `main` and published. The last app change is [PR 130](https://github.com/Veda-rathna/lifora/pull/130), which joined PRs 126 to 129; after it only README links and documents changed.
 - The newest test version is `test-3.17.2`. It is older than the official ones, so nobody is offered it.
 - The README and the [website](https://veda-rathna.github.io/lifora/) point to the versions above.
-
-### Open pull requests
-
-| PR | What it is | Suggestion |
-| --- | --- | --- |
-| [118](https://github.com/Veda-rathna/lifora/pull/118) | A test that draws the computer's six theme pictures for the website. No app change | Merge when the owner agrees |
 
 The many `claude/project-thread-...` branches belong to earlier work that went out long ago. Git calls some of them "not merged", because several were joined into one pull request first. Start new work from `main`, never from one of them.
 
@@ -84,8 +78,8 @@ These are decisions made in earlier conversations. They still hold until the own
 
 What those documents do not say:
 
-- **The "newest kit in the project's files"** that the skill mentions was in the earlier account's storage and is not here. Use the folder [release/](release) as the model instead: `v3.19.0.md`, `computer-1.17.0.md` and `iphone-1.14.0.md` show the newest layout, the other three the short layout of a replaced page. Move the list of versions to the new page and add its row.
-- **The "Publish" workflow has done one real release**, 3.19.0, and all files were right.
+- **The "newest kit in the project's files"** that the skill mentions was in the earlier account's storage and is not here. Use the folder [release/](release) as the model instead: `v3.20.0.md`, `computer-1.18.0.md` and `iphone-1.15.0.md` show the newest layout, the other three the short layout of a replaced page. Move the list of versions to the new page and add its row.
+- **The "Publish" workflow has done two real releases**, 3.19.0 and 3.20.0, and all files were right.
 - **Cloud sessions of Claude could not** create releases, download workflow files or change GitHub's About box (403). The workflow solves the first two for official versions.
 - **Test versions** still need a computer where `gh` is signed in as the owner: download the installers of the green runs, rename them to `Lifora-<number>-test...`, and create one pre-release with the tag `test-<Android number>` and `--latest=false`. [docs/UPDATES.md](docs/UPDATES.md), "When publishing", has the rules for the names.
 - **A green "Everything this change needs has passed" can mean "replaced by a newer run".** Its log must list every part.
@@ -157,7 +151,7 @@ Automatic tests pass on every system, but these were never confirmed on real dev
 - The always-on timer, the timer over other apps, Done and Snooze on reminders, Quick Settings and Control Center buttons.
 - The lock with Windows Hello and Touch ID.
 - The Update button on a real Android phone.
-- Google Calendar and Drive sync on several devices with a real account.
+- Google Calendar and Drive sync on several devices with a real account. The events offered as tasks (Claude Duet) were only tried with a simulated Google Calendar.
 - ChatGPT, Antigravity and Grok Bot as assistants. Claude's own app does show Lifora's tools, so the sentence "not yet with the real assistants" in the README and on the website can be made more exact once the owner has tried it.
 
 ## Open points
