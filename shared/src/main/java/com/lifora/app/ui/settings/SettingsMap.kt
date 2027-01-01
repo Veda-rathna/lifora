@@ -86,6 +86,7 @@ internal val OPTIONS: List<Option> get() = listOf(
     Option(SPage.PLANNING, "Planning days", "weekend holiday sunday"),
     Option(SPage.PLANNING, "Finish early", "deadline buffer"),
     Option(SPage.PLANNING, "Use my real task lengths", "estimate duration"),
+    Option(SPage.PLANNING, "Day types", "college free holiday busy hours kind of day"),
     Option(SPage.LOOK, "Background", "plain gradient page wallpaper"),
     Option(SPage.LOOK, "Your own colours", "pick custom color wheel accent"),
     Option(SPage.LOOK, "Light or dark", "night mode shade automatic"),

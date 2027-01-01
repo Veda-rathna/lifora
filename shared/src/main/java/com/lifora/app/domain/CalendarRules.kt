@@ -39,7 +39,7 @@ object CalendarRules {
 
     val KIND_COLOR: Map<String, String> = mapOf(
         "task" to "#6fd6ff", "habit" to "#8c9bff", "maintenance" to "#ffc15e", "subscription" to "#b69cff", "income" to "#6be3b0",
-        "warranty" to "#9aa8b4", "budget" to "#ff6b6b", "renewal" to "#9aa8b4", "goal" to "#8c9bff", "account" to "#6be3b0", "backup" to "#9aa8b4", "social-link" to "#ff9ecb",
+        "warranty" to "#9aa8b4", "budget" to "#ff6b6b", "renewal" to "#9aa8b4", "goal" to "#8c9bff", "account" to "#6be3b0", "backup" to "#9aa8b4", "day" to "#8fbcff", "social-link" to "#ff9ecb",
     )
 
     fun isTimed(e: CalEvent): Boolean = e.start != null

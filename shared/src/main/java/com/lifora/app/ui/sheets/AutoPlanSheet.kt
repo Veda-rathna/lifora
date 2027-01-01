@@ -29,9 +29,11 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.AutoSchedule
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.DayTypes
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.ui.components.EmptyState
 import com.lifora.app.ui.components.FormFooter
+import com.lifora.app.ui.add.Note
 import com.lifora.app.ui.components.ListRow
 import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.TimeField
@@ -77,6 +79,8 @@ fun AutoPlanSheet(taskIds: List<String>?, startDays: Int?, onClose: () -> Unit) 
             TimeField(ws, { if (it != null) ws = it }, Modifier.widthIn(min = 140.dp, max = 200.dp).weight(1f), label = "From")
             TimeField(we, { if (it != null) we = it }, Modifier.widthIn(min = 140.dp, max = 200.dp).weight(1f), label = "Until")
         }
+        val own = (0 until days).mapNotNull { DayTypes.on(state, Dates.addDays(base.from, it)) }.filter { it.noPlan == true || it.planFrom != null }.distinctBy { it.id }
+        if (own.isNotEmpty()) Note("Own hours from your day types: ${own.joinToString { it.name }}.")
         if (r.placed.isEmpty() && r.unplaced.isEmpty()) EmptyState("Nothing to place", "Tasks without a time show up here.", icon = Icons.Outlined.EventAvailable)
         else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             var last = ""

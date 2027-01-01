@@ -17,6 +17,7 @@ fun ModalHost() {
         is ShellModal.Voice -> VoiceSheet(m.money, close)
         is ShellModal.Quick -> QuickSheet(m.text, close)
         is ShellModal.AutoPlan -> AutoPlanSheet(m.taskIds, m.days, close)
+        is ShellModal.DayTypes -> DayTypesSheet(m.date, close)
     }
     com.lifora.app.ui.tasks.TaskAskHost()
     app.pushOffer?.let { PushOfferSheet(it) { app.pushOffer = null } }
