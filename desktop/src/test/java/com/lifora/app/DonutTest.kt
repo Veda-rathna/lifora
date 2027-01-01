@@ -2,15 +2,22 @@ package com.lifora.app
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Sample
 import com.lifora.app.ui.shell.Tab
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /** The donut charts of the Money pages, in a wide and in a small window. Pictures: build/shots/donut-*. */
 class DonutTest {
+    // a day late in a month: on the 1st the sample has no expense in "this month", and there is nothing to draw
+    init { Dates.clock = { LocalDate.of(2026, 12, 18) } }
+    @After fun back() { Dates.clock = { LocalDate.now() } }
+
     private val sample = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
     private val charts = mapOf(
         "expenses" to "By category", "report" to "By type", "bills" to "What costs most", "income" to "Where it came from",
