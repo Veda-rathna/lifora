@@ -23,7 +23,7 @@ for e in Widgets Lifora; do sed "s/group\.com\.lifora\.app/group.$id/" "$e/$e.en
 codesign --force --sign - --entitlements "$work/Widgets.entitlements" --generate-entitlement-der "$app/PlugIns/LiforaWidgets.appex"
 codesign --force --sign - --entitlements "$work/Lifora.entitlements" --generate-entitlement-der "$app"
 codesign --verify --deep --strict "$app"
-codesign -d --entitlements - "$app" 2>/dev/null | grep -q "group.$id<"
+codesign -d --entitlements - "$app" 2>/dev/null | grep -Eq "group\.$id([^.a-zA-Z0-9]|\$)"
 ls -la "$app" "$app/PlugIns/LiforaWidgets.appex"
 cd "$work" && zip -qry "$out" Payload
 ls -la "$out"

@@ -4,6 +4,7 @@ package com.lifora.app.data
 
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
+import com.lifora.app.domain.Together
 import com.lifora.app.platform.SwiftParts
 import com.lifora.app.platform.info
 import com.lifora.app.platform.window
@@ -129,7 +130,7 @@ class PhoneGoogle(private val swift: SwiftParts?, private val clientId: String =
     private var shared: Tokens? = null
     private var freshShared: Tokens? = null
     private fun kept(): List<String> = swift?.readKey().orEmpty().split(' ').filter { it.isNotEmpty() }
-    private fun sharedKey(): Tokens? = shared ?: kept().getOrNull(1)?.let { Tokens("", 0, it, false) }?.also { shared = it }
+    private fun sharedKey(): Tokens? = if (!Together.on) null else shared ?: kept().getOrNull(1)?.let { Tokens("", 0, it, false) }?.also { shared = it }
     private fun save(main: String) { swift?.saveKey(listOfNotNull(main, shared?.refresh).joinToString(" ")) }
 
     override suspend fun allowShared(email: String, files: List<String>): Pair<String, List<String>> {

@@ -40,11 +40,14 @@ class TogetherSyncTest {
         var offline = false
         var writes = 0
         var trashed = false
+        var lost = ""
+        var own = true
+        var onWrite: () -> Unit = {}
         private fun there(id: String): ByteArray { if (offline) throw ApiError.offline(); return files[id] ?: throw ApiError(404, "gone") }
         override suspend fun make(mine: ByteArray, theirs: ByteArray): SharedFiles.Made { if (offline) throw ApiError.offline(); files["f1"] = mine; files["f2"] = theirs; return SharedFiles.Made("f1", "f2") }
-        override suspend fun look(id: String) = there(id).let { SharedFiles.Look(it.size.toLong(), it.contentHashCode().toString(), trashed) }
+        override suspend fun look(id: String) = there(id).let { SharedFiles.Look(it.size.toLong(), it.contentHashCode().toString(), trashed || id == lost, own) }
         override suspend fun read(id: String) = there(id)
-        override suspend fun write(id: String, bytes: ByteArray): String { there(id); files[id] = bytes; if (id == "f1") writes++; return bytes.contentHashCode().toString() }
+        override suspend fun write(id: String, bytes: ByteArray): String { there(id); files[id] = bytes; if (id == "f1") writes++; onWrite(); return bytes.contentHashCode().toString() }
         fun json(id: String): JsonObject = LiforaJson.parseToJsonElement(files[id]!!.decodeToString()).jsonObject
     }
 
@@ -147,6 +150,46 @@ class TogetherSyncTest {
         shared.offline = false; a.step(); assertEquals("off", say("f1", "state")); assertTrue(a.state.together.isEmpty())
     }
 
+    @Test fun `a file that cannot be read does not bring an older one back`() = runBlocking {
+        val a = Phone("a"); a.sync.start(TogetherSync.Share()); social.turn(); a.step(); val b = Phone("b"); b.step()
+        // somebody new there, whom only the first device has seen
+        shared.files["f2"] = shared.files["f2"]!!.decodeToString().replace("\"people\":[", "\"people\":[{\"id\":\"c_new\",\"name\":\"New\"},").encodeToByteArray()
+        a.step(); a.edit { it.copy(people = listOf(com.lifora.app.model.MoneyPerson("m", "New", person = "c_new")), tasks = listOf(Task("t", "A", people = listOf(PersonRef("c_new", "New"))))) }; a.step()
+        shared.files["f2"] = shared.files["f2"]!!.decodeToString().replace("\"version\":1", "\"version\":2").encodeToByteArray()
+        b.step(); assertEquals(TogetherSync.Step.UPDATE, b.sync.status.value.step)
+        assertEquals("c_new", b.state.people[0].person); assertNull(b.state.tasks[0].people!![0].gone)
+    }
+
+    @Test fun `without the file of Social Link Lifora still takes back what is hidden`() = runBlocking {
+        val a = Phone("a"); a.edit { it.copy(tasks = listOf(water)) }; a.sync.start(TogetherSync.Share()); social.turn(); a.step(); assertEquals(1, count("f1", "tasks"))
+        shared.lost = "f2"; a.edit { s -> s.copy(tasks = s.tasks.map { it.copy(hidden = true) }) }; a.step()
+        assertEquals(0, count("f1", "tasks")); assertEquals(TogetherSync.Step.LOST, a.sync.status.value.step)
+    }
+
+    @Test fun `what is hidden during a run is taken back right after it`() = runBlocking {
+        val a = Phone("a"); a.sync.start(TogetherSync.Share()); social.turn(); a.step()
+        a.edit { it.copy(tasks = listOf(water)) }; runBlocking { a.store.flush() }
+        shared.onWrite = { shared.onWrite = {}; a.edit { s -> s.copy(tasks = s.tasks.map { it.copy(hidden = true) }) }; runBlocking { a.store.flush(); a.sync.run() } }
+        a.sync.run(); assertEquals(0, count("f1", "tasks"))
+    }
+
+    @Test fun `trying it out never ends a real connection, and an end that did not work is said`() = runBlocking {
+        val a = Phone("a"); a.sync.start(TogetherSync.Share()); social.turn(); a.step()
+        val real = Together.link(a.state)!!
+        a.edit { it.copy(together = it.together + com.lifora.app.model.TogetherLink("0", Together.PRETEND + "1", Together.PRETEND + "2")) }; a.step()
+        assertEquals(listOf(real), a.state.together); assertEquals("on", say("f1", "state"))
+        shared.offline = true; assertFalse(a.sync.disconnect(forget = false)); assertEquals(TogetherSync.Step.PROBLEM, a.sync.status.value.step); assertNull(a.sync.file.value)
+        shared.offline = false; a.step(); assertEquals("off", say("f1", "state")); assertEquals(TogetherSync.Step.IDLE, a.sync.status.value.step)
+    }
+
+    @Test fun `files of somebody else are refused, and nothing is cut off`() = runBlocking {
+        val a = Phone("a"); a.sync.start(TogetherSync.Share()); a.sync.disconnect(false)
+        shared.own = false; assertTrue("somebody else" in refused { a.sync.join(listOf("f1", "f2"), TogetherSync.Share()) }); shared.own = true
+        a.sync.start(TogetherSync.Share()); social.turn(); a.step()
+        a.edit { it.copy(tasks = List(2001) { n -> Task("t$n", "T", people = listOf(PersonRef("c_ravi", "Ravi"))) }) }; a.step()
+        assertEquals(TogetherSync.Step.PROBLEM, a.sync.status.value.step); assertEquals(0, count("f1", "tasks"))
+    }
+
     @Test fun `a restored backup keeps the connection of now`() = runBlocking {
         val a = Phone("a"); a.sync.start(TogetherSync.Share()); val link = a.state.together
         a.store.replaceRaw(LiforaJson.parseToJsonElement("""{"tasks":[],"together":[{"id":"old","mine":"x","theirs":"y"}]}""").jsonObject)
@@ -191,7 +234,8 @@ class TogetherSyncTest {
         assertEquals(SharedFiles.Made("a", "b"), d.make("{}".toByteArray(), "{}".toByteArray()))
         g.takeRequest().let { assertEquals("POST /drive/v3/files?fields=id HTTP/1.1", it.requestLine); assertEquals("""{"name":"Social Link and Lifora (test)","mimeType":"application/vnd.google-apps.folder"}""", it.body.readUtf8()) }
         g.takeRequest().let { assertEquals("/upload/drive/v3/files?uploadType=multipart&fields=id", it.path); assertTrue("""{"name":"from-lifora.json","mimeType":"application/json","parents":["folder"]}""" in it.body.readUtf8()) }; g.takeRequest()
-        g.enqueue(MockResponse().setBody("""{"size":"12","md5Checksum":"m","trashed":true}""")); assertEquals(SharedFiles.Look(12, "m", true), d.look("a")); assertEquals("/drive/v3/files/a?fields=size%2Cmd5Checksum%2Ctrashed", g.takeRequest().path)
+        g.enqueue(MockResponse().setBody("""{"size":"12","md5Checksum":"m","trashed":true,"ownedByMe":true}""")); assertEquals(SharedFiles.Look(12, "m", true), d.look("a")); assertEquals("/drive/v3/files/a?fields=size%2Cmd5Checksum%2Ctrashed%2CownedByMe", g.takeRequest().path)
+        g.enqueue(MockResponse().setBody("""{"size":"1"}""")); assertFalse("not said to be the person's own", d.look("a").own); g.takeRequest()
         g.enqueue(MockResponse().setBody("""{"md5Checksum":"n"}""")); assertEquals("n", d.write("a", "{}".toByteArray())); assertEquals("PATCH /upload/drive/v3/files/a?uploadType=media&fields=md5Checksum HTTP/1.1", g.takeRequest().requestLine)
         // half a folder is taken away again
         g.enqueue(MockResponse().setBody("""{"id":"f"}""")); g.enqueue(MockResponse().setResponseCode(500)); g.enqueue(MockResponse().setResponseCode(204))

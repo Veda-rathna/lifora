@@ -106,8 +106,8 @@ class TogetherTest {
     @Test fun `long titles are cut between signs and years of data fit`() {
         val t = build(state(Task("t", "\uD83D\uDE00".repeat(300), people = listOf(arun)))).rows("tasks").single().say("title")!!
         assertEquals(400, t.length); assertEquals(t, t.encodeToByteArray().decodeToString())
-        val s = state { it.copy(people = List(2500) { n -> MoneyPerson("m$n", "Name $n", entries = List(9) { e -> PersonEntry("$e", today, "lent", 1.0, "\u0B95".repeat(199)) }) }) }
-        assertTrue(Together.bytes(build(s)).size <= Together.MAX_BYTES); assertEquals(2000, build(s).rows("owed").size)
+        val s = state { it.copy(people = List(2000) { n -> MoneyPerson("m$n", "Name $n", entries = List(9) { e -> PersonEntry("$e", today, "lent", 1.0, "\u0B95".repeat(199)) }) }) }
+        assertTrue(Together.bytes(build(s)).size <= Together.MAX_BYTES); assertEquals(2000, build(s).rows("owed").size); assertFalse(Together.tooMuch(build(s)))
     }
 
     @Test fun `who wrote it and when is no difference`() {

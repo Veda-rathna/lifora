@@ -28,8 +28,8 @@ import java.time.Instant
 
 /** Where the two files of Lifora and Social Link are ([TogetherSync]). Every call throws [ApiError]; 404 when a file is not there any more. */
 interface SharedFiles {
-    /** [mark] changes with the content. */
-    data class Look(val size: Long, val mark: String, val trashed: Boolean)
+    /** [mark] changes with the content. [own]: it belongs to the person, and is not one that somebody else shared with them. */
+    data class Look(val size: Long, val mark: String, val trashed: Boolean, val own: Boolean = true)
     data class Made(val mine: String, val theirs: String)
 
     /** Makes the folder with both files. */
@@ -70,8 +70,8 @@ class SharedDrive(token: suspend () -> String, expired: suspend (String) -> Unit
     }
 
     override suspend fun look(id: String): SharedFiles.Look {
-        val o = json(calls.send(http) { url(url(api, id, "fields" to "size,md5Checksum,trashed")) })
-        return SharedFiles.Look((o["size"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: 0, o.text("md5Checksum"), (o["trashed"] as? JsonPrimitive)?.booleanOrNull == true)
+        val o = json(calls.send(http) { url(url(api, id, "fields" to "size,md5Checksum,trashed,ownedByMe")) })
+        return SharedFiles.Look((o["size"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: 0, o.text("md5Checksum"), (o["trashed"] as? JsonPrimitive)?.booleanOrNull == true, (o["ownedByMe"] as? JsonPrimitive)?.booleanOrNull == true)
     }
 
     override suspend fun read(id: String): ByteArray = calls.send(http) { url(url(api, id, "alt" to "media")) }
@@ -95,7 +95,7 @@ class PretendDrive(private val dir: File) : SharedFiles {
     override suspend fun write(id: String, bytes: ByteArray): String { there(id).writeBytes(bytes); return DriveCopy.hash(bytes.decodeToString()) }
 
     companion object {
-        private const val ID = "pretend-"
+        private const val ID = Together.PRETEND
         fun owns(id: String) = id.startsWith(ID)
     }
 }

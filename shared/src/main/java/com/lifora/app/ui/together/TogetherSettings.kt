@@ -60,11 +60,12 @@ internal fun TogetherSettings() {
             if (said != null) app.toast(said)
         }
     }
-    if (link == null) Off(busy, ::go) else On(link, status, state, busy, ::go)
+    val late = state.together.any { it.ending == true }
+    if (link == null) Off(busy, if (late && !busy) status else null, ::go) else On(link, status, state, busy, ::go)
 }
 
 @Composable
-private fun Off(busy: Boolean, go: (suspend () -> String?) -> Unit) {
+private fun Off(busy: Boolean, late: TogetherSync.Status?, go: (suspend () -> String?) -> Unit) {
     val app = LocalApp.current
     val sync = app.session.together ?: return
     var people by rememberSaveable { mutableStateOf(true) }
@@ -72,11 +73,18 @@ private fun Off(busy: Boolean, go: (suspend () -> String?) -> Unit) {
     var money by rememberSaveable { mutableStateOf(true) }
     val share = TogetherSync.Share(people, tasks, money)
     val files = app.sharedFiles
+    if (late != null) SCard {
+        Said("The shared file is not empty yet", "Lifora stopped sharing, but what it shared last is still in its file in your Google Drive. It empties it as soon as it can.", true) {
+            SecondaryButton(if (late.step == TogetherSync.Step.SIGN_IN) "Allow" else "Try again", {
+                go { if (late.step == TogetherSync.Step.SIGN_IN) { app.needDrive(); app.allowShared(emptyList()) }; sync.retry(); "The shared file is empty" }
+            })
+        }
+    }
     SCard {
         Said(
             "Use Lifora with Social Link",
             if (files.isEmpty()) "See birthdays from Social Link here, and your tasks and money with people there. The two apps share two small files in a folder of your own Google Drive, which you can see there. There is no server."
-            else "Social Link has made the two shared files. Google now asks which files Lifora may open: pick both.",
+            else "Go on only if you just started this in Social Link. Google asks which files Lifora may open: pick the two that Social Link made in your own Drive.",
             button = {
             PrimaryButton(if (busy) "Please wait" else if (files.isEmpty()) "Allow" else "Pick the two files", {
                 go {
@@ -110,6 +118,7 @@ private fun On(link: TogetherLink, status: TogetherSync.Status, state: State, bu
     val trouble = status.step != TogetherSync.Step.IDLE && status.step != TogetherSync.Step.WORKING
     val said = when {
         status.step == TogetherSync.Step.SIGN_IN -> "Google needs your permission again on this $DEVICE."
+        status.step == TogetherSync.Step.LOST && pretend -> "The pretend Social Link is on another device. Disconnect it to connect this one."
         status.step == TogetherSync.Step.LOST -> "${status.problem ?: "A shared file is gone."} What came from Social Link stays as it was. Disconnect below, then connect again."
         trouble -> status.problem.orEmpty()
         file == null -> "Lifora is ready. Now say yes in Social Link too."
@@ -143,7 +152,7 @@ private fun On(link: TogetherLink, status: TogetherSync.Status, state: State, bu
     }
     Spacer(Modifier.height(Space.md))
     SCard { ActionRow("Disconnect", { leaving = true }, desc = "Lifora empties its file and stops sharing", danger = true) }
-    if (leaving) Leave({ leaving = false }) { forget -> leaving = false; go { sync.disconnect(forget); "Disconnected from Social Link" } }
+    if (leaving) Leave({ leaving = false }) { forget -> leaving = false; go { if (sync.disconnect(forget)) "Disconnected from Social Link" else null } }
 }
 
 /** Who has the same name here and there. Offered ticked; nothing is tied before the person says so. */

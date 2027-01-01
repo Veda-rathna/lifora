@@ -50,6 +50,7 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
     private val pretend = PretendDrive(File(dir, "pretend"))
     private val mutex = Mutex()
     private var opened = false
+    private var missed = false
 
     private fun filesOf(l: TogetherLink): SharedFiles? = if (PretendDrive.owns(l.mine)) pretend else drive()
     /** Only what is saved in Drive may be told to another app: an old device would otherwise put old data there. */
@@ -80,8 +81,10 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
 
     /** Reads, carries out and writes. Does nothing while another run is busy or edits are not saved in Drive yet. */
     suspend fun run() {
-        if (!Together.on || store.state.value.together.isEmpty() && kept.pair.isEmpty() || !mutex.tryLock()) return
-        try { attempt { load(); step() } } finally { mutex.unlock() }
+        if (!Together.on || store.state.value.together.isEmpty() && kept.pair.isEmpty()) return
+        missed = true
+        // what changes while a run is busy is looked at right after it: a task may just have been hidden
+        while (missed && mutex.tryLock()) try { missed = false; attempt { load(); step() } } finally { mutex.unlock() }
     }
 
     /** As [run], for a person who waits: throws [ApiError]. */
@@ -98,8 +101,10 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         val use = link()
         if (store.state.value.together.any { it.ending != true && it.id != use?.id })
             store.update { s -> s.copy(together = s.together.map { if (it.id == use?.id) it else it.copy(ending = true) }) } // two devices that both connected: the first stays
-        for (l in store.state.value.together.filter { it.ending == true }) sayOff(l)
-        val l = link() ?: return drop()
+        // an old connection whose file cannot be emptied now must not hold up the one in use; it is tried again every time
+        var late: ApiError? = null
+        for (l in store.state.value.together.filter { it.ending == true }) try { sayOff(l) } catch (e: ApiError) { late = e }
+        val l = link() ?: run { drop(); late?.let { throw it }; return }
         if (kept.pair != l.id) { drop(); keep(Kept(l.id)) }
         exchange(l)
         // the pretend Social Link is as quick as its files: what it answers is there at once
@@ -121,9 +126,11 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         if (!settled(own)) return
         var step = Step.IDLE; var problem: String? = null
 
-        val there = d.look(link.theirs)
-        if (there.trashed) throw LOST()
-        if (there.mark != kept.mark || there.mark.isEmpty()) {
+        // without Social Link's file Lifora's own is still kept right: something in it may just have been hidden or switched off
+        val there = try { d.look(link.theirs).takeIf { !it.trashed } } catch (e: ApiError) { if (e.status != 404) throw e; null }
+        // only a file that was read now, or is still the one that was read, may change anything here: an older one knows less than another device has used already
+        var sound = there != null && there.mark == kept.mark && there.mark.isNotEmpty()
+        if (there != null && !sound) {
             val bytes = if (there.size > Together.MAX_BYTES) null else d.read(link.theirs)
             when (val r = if (bytes == null) Together.Read.Bad("too large") else withContext(Dispatchers.IO) { Together.read(bytes, link.id) }) {
                 is Together.Read.Ok -> when (r.file.state) {
@@ -133,7 +140,7 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
                         store.flush(); drop(); sayOff(link)
                         return
                     }
-                    "on" -> { _file.value = r.file; keep(kept.copy(mark = there.mark, text = bytes!!.decodeToString())) }
+                    "on" -> { sound = true; _file.value = r.file; keep(kept.copy(mark = there.mark, text = bytes!!.decodeToString())) }
                     else -> {} // it has not said anything yet
                 }
                 // never taken for an empty file: what was there stays
@@ -142,7 +149,7 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
             }
         }
 
-        _file.value?.let { f ->
+        if (sound) _file.value?.let { f ->
             var lines = emptyList<String>()
             store.update { s -> Together.take(s, f).also { lines = it.lines }.state }
             if (lines.isNotEmpty()) _lines.value += lines
@@ -153,6 +160,7 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         val now = link() ?: return
         val mine = d.look(now.mine)
         if (mine.trashed) throw LOST()
+        if (!settled(own)) return // edited meanwhile: that is saved first, and then this runs again
         val want = Together.build(store.state.value, now, _file.value?.requests.orEmpty(), store.number)
         val say = DriveCopy.hash((want - "basis" - "written").toString())
         if (say != kept.said || mine.mark != kept.myMark || mine.mark.isEmpty()) {
@@ -165,10 +173,11 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
                 return
             }
             val bytes = Together.bytes(want)
-            if (bytes.size > Together.MAX_BYTES) throw ApiError(413, "There is too much to share for one file. Switch something off below.")
+            if (bytes.size > Together.MAX_BYTES || Together.tooMuch(want)) throw ApiError(413, "There is too much to share for one file. Switch something off below.")
             val mark = if (is_ != null && Together.same(is_, want)) mine.mark else { _status.value = _status.value.copy(step = Step.WORKING); d.write(now.mine, bytes) }
             keep(kept.copy(myMark = mark, said = say))
         }
+        if (there == null) throw LOST()
         _status.value = Status(step, problem, Instant.now().toString())
     }
 
@@ -187,7 +196,7 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
     /** The person started in Social Link and picked its two files ([ids], in any order) on Google's page. Throws [ApiError]; then nothing has changed. */
     suspend fun join(ids: List<String>, share: Share) = mutex.withLock {
         val d = ready(false) ?: return@withLock
-        val read = ids.distinct().take(MOST_PICKED).map { id -> id to d.look(id).let { l -> if (l.size > Together.MAX_BYTES) Together.Read.Bad("too large") else d.read(id).let { b -> withContext(Dispatchers.IO) { Together.read(b, null) } } } }
+        val read = ids.distinct().take(MOST_PICKED).map { id -> id to d.look(id).let { l -> if (!l.own) throw ApiError(403, "These files belong to somebody else. Social Link makes its files in your own Google Drive.") else if (l.size > Together.MAX_BYTES) Together.Read.Bad("too large") else d.read(id).let { b -> withContext(Dispatchers.IO) { Together.read(b, null) } } } }
         if (read.any { it.second == Together.Read.Newer }) throw ApiError(400, "Social Link is newer than this Lifora. Update Lifora first.")
         val theirs = read.firstOrNull { it.second is Together.Read.Ok }
         val mine = read.firstOrNull { it.second is Together.Read.Own }
@@ -214,10 +223,11 @@ class TogetherSync(private val store: StateStore, private val dir: File, private
         attempt { opened = true; step() }
     }
 
-    /** Ends the connection; [forget] also unties its people from Lifora's own entries. The permission at Google stays: taking it back would sign Lifora out everywhere. */
-    suspend fun disconnect(forget: Boolean) {
+    /** Ends the connection; [forget] also unties its people from Lifora's own entries. False: Lifora's file could not be emptied yet; every later run tries again. The permission at Google stays: taking it back would sign Lifora out everywhere. */
+    suspend fun disconnect(forget: Boolean): Boolean {
         store.update { Together.end(it).let { s -> if (forget) Together.forget(s) else s } }
-        mutex.withLock { attempt { if (store.state.value.together.any { !PretendDrive.owns(it.mine) }) store.flush(); step() }; drop() }
+        mutex.withLock { attempt { if (store.state.value.together.any { !PretendDrive.owns(it.mine) }) store.flush(); step() } }
+        return store.state.value.together.none { it.ending == true }
     }
 
     /** Plays Social Link, for a pretend connection only. */

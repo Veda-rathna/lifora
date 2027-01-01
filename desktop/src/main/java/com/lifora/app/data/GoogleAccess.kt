@@ -1,6 +1,7 @@
 package com.lifora.app.data
 
 import com.lifora.app.core.LiforaJson
+import com.lifora.app.domain.Together
 import com.lifora.app.platform.BUILD
 import com.lifora.app.platform.PlatformContext
 import com.lifora.app.platform.openOutside
@@ -142,7 +143,7 @@ class DesktopGoogle(
     private fun storeBoth(main: String?) = store(if (main == null) null else listOfNotNull(main, shared?.refresh).joinToString(" "))
     /** Both keys, as they were kept. */
     private suspend fun kept(): List<String> = withContext(Dispatchers.IO) { secrets.read() }.orEmpty().split(' ').filter { it.isNotEmpty() }
-    private suspend fun sharedKey(): Tokens? = shared ?: kept().getOrNull(1)?.let { Tokens("", 0, it, false) }?.also { shared = it }
+    private suspend fun sharedKey(): Tokens? = if (!Together.on) null else shared ?: kept().getOrNull(1)?.let { Tokens("", 0, it, false) }?.also { shared = it }
 
     override suspend fun allowShared(email: String, files: List<String>): Pair<String, List<String>> {
         val (q, o) = ask(email, SHARED, if (files.isEmpty()) emptyMap() else mapOf("trigger_onepick" to "true", "allow_multiple" to "true", "file_ids" to files.joinToString(",")))

@@ -89,8 +89,15 @@ object Together {
     private const val KEEP_DONE_DAYS = 90
     private val KINDS = setOf(PersonEntryKind.LENT, PersonEntryKind.REPAID, PersonEntryKind.BORROWED, PersonEntryKind.PAID)
 
-    /** The connection in use; the same one on every device. */
-    fun link(st: State): TogetherLink? = if (on) st.together.filter { it.ending != true }.minByOrNull { it.id } else null
+    /** The ids of the made-up files of a connection that is only tried out begin with this (data/SharedFiles.kt). */
+    const val PRETEND = "pretend-"
+    fun pretended(l: TogetherLink) = l.mine.startsWith(PRETEND)
+
+    /** The connection in use; the same one on every device. One that is only tried out never wins over a real one. */
+    fun link(st: State): TogetherLink? = if (on) st.together.filter { it.ending != true }.minWithOrNull(compareBy({ pretended(it) }, { it.id })) else null
+
+    /** More than the format allows in one list. Nothing is cut off: what is missing would look deleted in Social Link. */
+    fun tooMuch(file: JsonObject) = file.values.any { it is JsonArray && it.size > MAX_ITEMS }
 
     // ---- reading ----
 
@@ -225,9 +232,9 @@ object Together {
         val sample = if (TEST) emptySet() else st.settings.sampleIds.orEmpty().toSet()
         fun make(notes: Boolean, last: Int) = JsonObject(envelope(link.id, MINE, "on", basis, now) + buildJsonObject {
             if (link.tasks) putJsonArray("tasks") { for (t in tasks(st, today)) if (t.id !in sample) add(task(t, st)) }
-            if (link.money) putJsonArray("owed") { for (p in st.people.filter { it.id !in sample }.take(MAX_ITEMS)) owed(p, st.settings.currency, notes, last)?.let { add(it) } }
+            if (link.money) putJsonArray("owed") { for (p in st.people.filter { it.id !in sample }) owed(p, st.settings.currency, notes, last)?.let { add(it) } }
             if (link.people) putJsonArray("names") {
-                for (n in names(st).filter { n -> sample.none { n.key == it || n.key.startsWith("trip:$it:") } }.take(MAX_ITEMS)) add(buildJsonObject { put("key", n.key); put("name", n.name); put("from", n.from) })
+                for (n in names(st).filter { n -> sample.none { n.key == it || n.key.startsWith("trip:$it:") } }) add(buildJsonObject { put("key", n.key); put("name", n.name); put("from", n.from) })
             }
             putJsonArray("requests") {
                 for (a in st.togetherAsks.filter { it.pair == link.id }.sortedWith(compareBy({ it.at }, { it.id })).take(MAX_ITEMS))
@@ -260,7 +267,7 @@ object Together {
                 TaskStatus.DONE -> (t.history.firstOrNull()?.doneDate ?: "") >= since
                 else -> false
             }
-        }.sortedBy { it.status != TaskStatus.ACTIVE }.take(MAX_ITEMS)
+        }.sortedBy { it.status != TaskStatus.ACTIVE }
     }
 
     private fun task(t: Task, st: State) = buildJsonObject {

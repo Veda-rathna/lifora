@@ -107,9 +107,8 @@ internal fun AppController.openSocialLink(place: String, open: (String) -> Unit)
 private fun enc(id: String) = URLEncoder.encode(id, "UTF-8").replace("+", "%20")
 
 internal fun AppController.tickReminder(r: SocialLink.Plan, done: Boolean) {
-    val before = state.togetherAsks
     update { Together.ask(it, r, done) }
-    toast(if (done) "Done" else "Reopened") { update { it.copy(togetherAsks = before) } }
+    toast(if (done) "Done" else "Reopened") { update { Together.ask(it, r, !done) } } // takes it back when it is not sent yet, else asks for the opposite
 }
 
 // ---- people to choose ----

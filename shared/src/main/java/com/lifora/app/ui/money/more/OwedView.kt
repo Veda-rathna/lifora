@@ -230,7 +230,7 @@ internal fun PersonEdit(person: MoneyPerson, onClose: () -> Unit, onDeleted: () 
     var note by remember { mutableStateOf(person.note ?: "") }
     var social by remember { mutableStateOf(person.person) }
     AddSheet("Edit person", onClose, {
-        app.update { st -> st.copy(people = st.people.map { if (it.id == person.id) it.copy(name = name.trim(), dueDate = due?.ifEmpty { null }, note = note.trim().ifEmpty { null }, person = social) else it }) }
+        app.update { st -> st.copy(people = st.people.map { if (it.id == person.id) it.copy(name = name.trim(), dueDate = due?.ifEmpty { null }, note = note.trim().ifEmpty { null }, person = if (social != person.person) social else it.person) else it }) }
         app.toast("Saved"); onClose()
     }, saveEnabled = name.isNotBlank(), missing = "Add a name", deleteLabel = "Delete", onDelete = {
         scope.launch {
