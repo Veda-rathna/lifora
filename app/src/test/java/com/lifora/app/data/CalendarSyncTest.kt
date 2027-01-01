@@ -129,6 +129,86 @@ class CalendarSyncTest {
         assertEquals(CalendarSync.Removed(2, 1), main { s.calendar!!.remove() }); assertEquals(listOf("Mine"), cal.titles())
     }
 
+    private fun foreign(id: String, title: String, more: String = "") { cal.calendars.values.single().events[id] = LiforaJson.parseToJsonElement(
+        """{"id":"$id","summary":"$title","status":"confirmed","start":{"dateTime":"2026-12-28T11:30:00Z"},"end":{"dateTime":"2026-12-28T12:30:00Z"}$more}""").jsonObject }
+    private fun Session.look() = main { calendar!!.retry() }
+    private fun Session.open() = com.lifora.app.domain.CalendarIn.open(calendar!!.offers.value, store.state.value)
+
+    @Test fun `an event somebody else added is only offered, and as a task Lifora's own takes its place`() {
+        val s = device("a"); s.add("One"); s.on()
+        foreign("duet1", "Call Ravi"); s.look()
+        assertEquals(listOf("Call Ravi"), s.open().map { it.title }); assertEquals(1, s.store.state.value.tasks.size)
+        assertEquals("nothing touched in Google", listOf("Call Ravi", "One"), cal.titles()); assertEquals(1, s.now().events)
+        val o = s.open()
+        s.edit { com.lifora.app.domain.CalendarIn.take(it, o) }
+        assertEquals("once, not twice", listOf("Call Ravi", "One"), cal.titles()); assertFalse("duet1" in cal.calendars.values.single().events)
+        s.store.state.value.tasks.last().let { assertEquals("2026-12-28", it.dueDate); assertEquals("17:00", it.dueTime); assertEquals(60, it.durationMin) }
+        assertTrue(s.open().isEmpty())
+        // another device that took the same one makes the same task
+        assertEquals(s.store.state.value, com.lifora.app.domain.CalendarIn.take(s.store.state.value, o))
+    }
+
+    @Test fun `the other event stays until Lifora's own is there`() {
+        val s = device("a"); s.on(); foreign("duet1", "Call Ravi"); s.look()
+        cal.badTitle = "Call Ravi"
+        val o = s.open(); s.edit { com.lifora.app.domain.CalendarIn.take(it, o) }
+        assertEquals(setOf("duet1"), cal.calendars.values.single().events.keys.toSet())
+    }
+
+    @Test fun `a declined event stays in Google and is not offered again, on any device`() {
+        val s = device("a"); s.on(); foreign("duet1", "Call Ravi"); s.look()
+        s.calendar!!.leave("duet1"); main { s.sync() }
+        assertTrue(s.open().isEmpty()); assertEquals(listOf("Call Ravi"), cal.titles())
+        val b = device("b"); main { b.sync() }; b.look(); assertTrue(b.open().isEmpty())
+        s.calendar!!.leave("duet1", false); assertEquals(1, s.open().size)
+    }
+
+    @Test fun `an event changed after it was taken stays, and is offered as it is now`() {
+        val s = device("a"); s.on(); foreign("duet1", "Call Ravi"); s.look()
+        val o = s.open(); foreign("duet1", "Call Ravi at the new number")
+        s.edit { com.lifora.app.domain.CalendarIn.take(it, o) }
+        assertEquals(listOf("Call Ravi", "Call Ravi at the new number"), cal.titles()); assertEquals(1, s.open().size)
+    }
+
+    @Test fun `a task that is not saved in Drive yet does not take the event's place`() {
+        val s = device("a"); s.add("One"); s.on(); foreign("duet1", "Call Ravi"); s.look()
+        // added while a run is busy
+        val o = s.open(); var once = true
+        cal.before = { if (once && it.startsWith("GET")) { once = false; s.store.update { st -> com.lifora.app.domain.CalendarIn.take(st, o) } } }
+        s.look(); cal.before = null
+        assertTrue("duet1" in cal.calendars.values.single().events)
+        main { s.sync() }; assertEquals(listOf("Call Ravi", "One"), cal.titles()); assertFalse("duet1" in cal.calendars.values.single().events)
+    }
+
+    @Test fun `a repeat with a moved day can only stay in Google`() {
+        val s = device("a"); s.on()
+        foreign("duet1", "Yoga", ""","recurrence":["RRULE:FREQ=WEEKLY"]""")
+        cal.calendars.values.single().events.let { it["duet1"] = LiforaJson.parseToJsonElement(it["duet1"].toString().replace("11:30:00Z\"", "11:30:00Z\",\"timeZone\":\"Asia/Kolkata\"")).jsonObject }
+        s.look(); assertFalse(s.open().single().odd)
+        cal.calendars.values.single().events["duet1_x"] = LiforaJson.parseToJsonElement("""{"id":"duet1_x","status":"cancelled","recurringEventId":"duet1"}""").jsonObject
+        s.look(); assertTrue(s.open().single().odd)
+    }
+
+    @Test fun `two devices decline and take at the same time, and nothing is lost`() = bothTake(editedFirst = true)
+    @Test fun `the same when the untouched copy is saved first`() = bothTake(editedFirst = false)
+    private fun bothTake(editedFirst: Boolean) {
+        val a = device("a"); a.on(); foreign("x", "X"); foreign("y", "Y"); foreign("z", "Z"); a.look()
+        val b = device("b"); main { b.sync() }; b.look()
+        val z = a.open().filter { it.title == "Z" }; assertEquals(z, b.open().filter { it.title == "Z" })
+        a.calendar!!.leave("x"); a.store.update { st -> com.lifora.app.domain.CalendarIn.take(st, z).let { n -> n.copy(tasks = n.tasks.map { it.copy(title = "Z, done", status = "done") }) } }
+        b.calendar!!.leave("y"); b.store.update { com.lifora.app.domain.CalendarIn.take(it, z) }
+        for (d in if (editedFirst) listOf(a, b, a) else listOf(b, a, b)) main { d.sync() }
+        for (d in listOf(a, b)) { assertEquals(setOf("x", "y"), d.store.state.value.googleCalendars.single().left!!.keys); assertEquals("Z, done" to "done", d.store.state.value.tasks.single().let { it.title to it.status }) }
+    }
+
+    @Test fun `an event changed while Lifora works is not deleted`() {
+        val s = device("a"); s.on(); foreign("duet1", "Call Ravi", ""","etag":"1""""); s.look()
+        val o = s.open()
+        cal.before = { if (it.startsWith("POST")) foreign("duet1", "Call Ravi later", ""","etag":"2"""") }
+        s.edit { com.lifora.app.domain.CalendarIn.take(it, o) }; cal.before = null
+        assertEquals(listOf("Call Ravi", "Call Ravi later"), cal.titles()); s.look(); assertEquals("Call Ravi later", s.open().single().title)
+    }
+
     @Test fun `many new events at once wait for a yes`() {
         val s = device("a"); s.add("One"); s.on()
         s.add(*Array(CalendarSync.BULK + 1) { "Import $it" })

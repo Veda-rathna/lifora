@@ -170,6 +170,14 @@ more work. `domain/Bills.kt`, `ui/add/RepeatForm.kt`, `RepeatTest`.
 ## Groups
 Each expense in a group can have its own category (`GroupExpense.categoryId`); without one it counts as the group's. Always ask `ExpenseGroup.categoryOf(x)`.
 
+## Bucket list and top lists
+Two tabs of the page Goals (`GOAL_TABS`; focus `bucket` and `top`). Rules in `domain/Lists.kt`, pages in `ui/track/BucketTab.kt` and `TopListsTab.kt`, `ListsTest`, `BucketTest`.
+
+- `State.bucket` holds wishes: for this year (`Wish.year`) or someday, with a rough cost, a note and photos. One planned for a year that is over still counts as this year's until it is done or moved.
+- "Make it a goal" opens the goal form with its name, note and cost (as a savings goal). From then on `Wish.goalId` names the goal: reaching the goal ticks the wish (`Wishes.withGoal`), deleting the goal leaves it.
+- `State.topLists` are short lists in an order (3, 5 or 10). The order is `TopItem.rank`, not the order in the file: merging two devices does not keep that one. A list made shorter keeps the rest under "Just below".
+- Whatever can have files must be in `DriveFiles.all`, or its files never reach Google Drive.
+
 ## Currency
 
 `domain/Money.kt`. One main currency for the whole app (`Settings.currency`), which every total is in, plus four optional choices about how amounts look. Changing it asks
@@ -366,6 +374,11 @@ Unused pages leave More, the computer's menu, the tabs of Money, its Overview an
 `Use.MONEY` is Money as a whole: without it the tab goes too (`Tab.main`), none of its pages counts as used, and switching one of them on brings Money back.
 Opening one brings it back with an Undo (`AppController.bringBack`), and so does adding something that belongs to it (`Uses.woken`, in `AppController.update`). Settings > What you use has all the switches.
 A new page: give it a `Use` when many people will not need it, with the name of its `Place` or money page (`UsesTest`).
+
+## Habit stacking
+
+A habit can come after another one (`Habit.after`, an id) or after a cue in the person's words (`Habit.cue`), never both. Rules in `domain/Habits.kt`: `before`, `stackText`, `stacked`, `canFollow`, `next`.
+Deleting, hiding or archiving the first habit leaves the link as it is, so Undo brings it back; always ask `Habits.before` with the habits of `appState()`, never show `after` directly. Lists of habits go through `Habits.stacked`.
 
 ## One folder on a task
 

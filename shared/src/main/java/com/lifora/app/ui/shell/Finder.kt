@@ -15,6 +15,7 @@ import com.lifora.app.ui.add.MONEY_ITEMS
 import com.lifora.app.ui.money.MONEY_VIEWS
 import com.lifora.app.ui.settings.FILLER
 import com.lifora.app.ui.settings.wordsOf
+import com.lifora.app.ui.track.GOAL_TABS
 import com.lifora.app.ui.track.PROGRESS
 
 /** A page or an action of the app itself that Search finds by its name or by other [words] for it. */
@@ -35,6 +36,7 @@ internal object Finder {
         Inbox.TAB_PLANS to "schedule study course", Inbox.TAB_DONE to "finished completed history", Inbox.TAB_ARCHIVED to "old",
     )
     private val PROGRESS_WORDS = mapOf("review" to "weekly progress", "insights" to "life areas balance score statistics stats trends analysis progress")
+    private val GOAL_WORDS = mapOf("bucket" to "wish wishes dreams someday life list goals", "top" to "top 3 5 10 five ten favourite favorite best ranking ranked priorities list goals")
     private val PLACE_WORDS = mapOf(
         Place.HABITS to "routine daily streak check", Place.GOALS to "target dream aim", Place.FOCUS to "timer pomodoro concentrate stopwatch", Place.PROGRESS to "review statistics",
         Place.ASSETS to "assets asset vehicle vehicles bike car appliance service maintenance warranty ac", Place.RENEWALS to "insurance licence license passport puc expiry expire documents", Place.SETTINGS to "options preferences",
@@ -55,6 +57,7 @@ internal object Finder {
         money +
         TASK_WORDS.map { (list, words) -> Finding(if (list == Inbox.TAB_INBOX) Todo.SORT.title else list.replaceFirstChar { it.uppercase() }, "Tasks", Tab.TASKS.icon, "$words tasks") { it.go(Tab.TASKS, list) } } +
         PROGRESS.map { (view, name) -> Finding(name, "Progress", Place.PROGRESS.icon, PROGRESS_WORDS[view].orEmpty()) { it.go(Tab.TRACK, view) } } +
+        GOAL_TABS.drop(1).map { (view, name) -> Finding(name, "Goals", Place.GOALS.icon, GOAL_WORDS[view].orEmpty()) { it.go(Tab.TRACK, view) } } +
         Finding("Today's summary", "Open", Icons.Outlined.WbSunny, "brief morning day", page = false) { it.modal = ShellModal.Today } +
         Finding("Auto-plan", "Plan your tasks into free time", Icons.Outlined.AutoAwesome, "autoplan schedule arrange spread organise organize", page = false) { it.modal = ShellModal.AutoPlan() } +
         Finding("Day types", "College day, free day and others", Icons.Outlined.EventNote, "kind of day work holiday busy hours college free routine", page = false) { it.modal = ShellModal.DayTypes() } +
@@ -71,7 +74,7 @@ internal object Finder {
         return all.mapNotNull { f ->
             val name = wordsOf(f.label)
             fun fits(words: List<String>) = terms.all { t -> words.any { it.startsWith(t) } }
-            val rank = if (name == terms) 0 else if (name.first().startsWith(terms.first()) && fits(name)) 1 else if (fits(name)) 2 else if (terms.all { it.length > 2 } && fits(name + wordsOf(f.words))) 3 else return@mapNotNull null
+            val rank = if (name == terms) 0 else if (name.first().startsWith(terms.first()) && fits(name)) 1 else if (fits(name)) 2 else if (terms.all { it.length > 2 || it[0].isDigit() } && fits(name + wordsOf(f.words))) 3 else return@mapNotNull null
             rank to f
         }.sortedBy { it.first }.map { it.second }.take(most)
     }

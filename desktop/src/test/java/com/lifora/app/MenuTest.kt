@@ -54,7 +54,8 @@ class MenuTest {
     }
 
     private val away = 700 to 400
-    private fun Shot.goalsWide() = Look(this).button("Goals").box.width > 150
+    /** The one in the menu: the page Goals has a tab with the same name. */
+    private fun Shot.goalsWide() = Look(this).buttons().filter { it.name == "Goals" }.minBy { it.box.left }.box.width > 150
 
     @Test fun opensUnderTheMouse() = Shot(menu = false).use { s ->
         s.onUi { Appearance.set(s.app.prefs, Theme.GLASS); Appearance.setAccent(s.app.prefs, Accent.PINK) }; s.settle()

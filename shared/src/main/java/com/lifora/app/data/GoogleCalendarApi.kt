@@ -15,8 +15,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** An event in the Lifora calendar. [key] and [version] are Lifora's marks on it ([CalendarOut]); [key] is null for one the person made there themselves. */
-data class GoogleEvent(val id: String, val key: String?, val version: String?)
+/** An event in the Lifora calendar. [key] and [version] are Lifora's marks on it ([CalendarOut]); [key] is null for one somebody else made there, and only then [body] is what it says.
+ * [uneven]: single days of its repeat were moved or deleted in Google. */
+data class GoogleEvent(val id: String, val key: String?, val version: String?, val body: JsonObject? = null, val uneven: Boolean = false)
 
 /**
  * Google Calendar (REST v3), with the permission "calendar.app.created": Google lets Lifora see and change only the calendars that Lifora itself made.
@@ -55,21 +56,24 @@ class GoogleCalendarApi(token: suspend () -> String, expired: suspend (String) -
     /** Every event in the calendar, a repeating one once. Throws [GONE] when there is no such calendar. */
     suspend fun list(cal: String): List<GoogleEvent> {
         val out = mutableListOf<GoogleEvent>()
+        val uneven = HashSet<String>()
         var page: String? = null
         do {
-            val u = event(cal).addQueryParameter("maxResults", "2500").addQueryParameter("fields", "nextPageToken,items(id,status,recurringEventId,extendedProperties/private)")
+            val u = event(cal).addQueryParameter("maxResults", "2500").addQueryParameter("fields", "nextPageToken,items(id,status,recurringEventId,extendedProperties/private,summary,description,start,end,recurrence,attendees/email,location,hangoutLink,etag,attachments/fileUrl,conferenceData/conferenceId)")
                 .apply { page?.let { addQueryParameter("pageToken", it) } }.build()
             val o = json(calls.send(http) { url(u) })
             for (e in o["items"] as? JsonArray ?: JsonArray(emptyList())) {
                 e as JsonObject
                 // one day of a repeating event that was moved or deleted in Google belongs to its series
-                if (e.text("status") == "cancelled" || e.text("recurringEventId").isNotEmpty()) continue
+                if (e.text("recurringEventId").isNotEmpty()) { uneven += e.text("recurringEventId"); continue }
+                if (e.text("status") == "cancelled") continue
                 val marks = (e["extendedProperties"] as? JsonObject)?.get("private") as? JsonObject ?: JsonObject(emptyMap())
-                out += GoogleEvent(e.text("id"), marks.text(CalendarOut.KEY).ifEmpty { null }, marks.text(CalendarOut.VERSION).ifEmpty { null })
+                val key = marks.text(CalendarOut.KEY).ifEmpty { null }
+                out += GoogleEvent(e.text("id"), key, marks.text(CalendarOut.VERSION).ifEmpty { null }, if (key == null) e else null)
             }
             page = o.text("nextPageToken").ifEmpty { null }
         } while (page != null)
-        return out
+        return if (uneven.isEmpty()) out else out.map { if (it.id in uneven) it.copy(uneven = true) else it }
     }
 
     /** Writes an event under its own id, so doing it twice makes one. [there]: it is in the calendar already. */
@@ -81,11 +85,13 @@ class GoogleCalendarApi(token: suspend () -> String, expired: suspend (String) -
         calls.send(http) { url(event(cal, id).build()).put(body(event)) }
     }
 
-    suspend fun remove(cal: String, id: String) { try { calls.send(http) { url(event(cal, id).build()).delete() } } catch (e: ApiError) { if (e.status != GONE) throw e } }
+    /** [etag]: only while the event is still the one with this mark; otherwise Google answers [CHANGED]. */
+    suspend fun remove(cal: String, id: String, etag: String? = null) { try { calls.send(http) { url(event(cal, id).build()).delete().also { if (etag != null) it.header("If-Match", etag) } } } catch (e: ApiError) { if (e.status != GONE) throw e } }
 
     companion object {
         const val GONE = 404
         const val TAKEN = 409
+        const val CHANGED = 412
         const val ADDED = "@group.calendar.google.com"
 
         internal fun error(code: Int, body: String): ApiError {

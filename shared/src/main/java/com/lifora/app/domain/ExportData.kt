@@ -216,6 +216,10 @@ object ExportData {
 
         add("Goals", listOf(col("name", "Goal", "string", 28), col("date", "Target date", "date", 13), col("pct", "Progress (%)", "number", 13)),
             st.goals.map { g -> linkedMapOf("name" to g.name, "date" to g.targetDate, "pct" to JsCompat.round(Goals.goalProgress(st, g, ref).overall * 100).toDouble()) })
+        add("Bucket list", listOf(col("name", "What", "string", 32), col("when", "When", "string", 11), col("cost", "Rough cost", "money", 12), col("done", "Done on", "date", 13), col("note", "Note", "string", 32)),
+            st.bucket.map { w -> linkedMapOf("name" to w.name, "when" to if (Wishes.thisYear(w)) Wishes.THIS_YEAR else Wishes.SOMEDAY, "cost" to w.cost, "done" to w.doneAt, "note" to (w.note ?: "")) })
+        add("Top lists", listOf(col("list", "List", "string", 24), col("rank", "Place", "number", 8), col("name", "What", "string", 32)),
+            st.topLists.flatMap { l -> TopLists.ranked(l).map { x -> linkedMapOf("list" to l.name, "rank" to x.rank.toDouble(), "name" to x.name) } })
 
         val nwRows = NetWorth.monthlySeries(st, ref, 600).map { p ->
             val snap = st.netWorthSnaps.firstOrNull { it.id == p.month }
