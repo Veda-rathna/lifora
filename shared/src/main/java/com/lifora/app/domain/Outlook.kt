@@ -50,7 +50,7 @@ object Outlook {
             val due = t.dueDate
             if (t.status != TaskStatus.ACTIVE || amount == null || amount == 0.0 || due.isNullOrEmpty()) continue
             val r = t.recurrence
-            for (d in dates(due, ref, end, r?.let { rule -> { d: String -> ScheduleRules.stepRecurrence(d, rule) } })) out += Obligation(d, t.title, amount)
+            for (d in dates(due, ref, end, r?.let { rule -> { d: String -> ScheduleRules.stepRecurrence(d, rule, t.skips) } })) out += Obligation(d, t.title, amount)
         }
         return out.sortedBy { it.date }
     }

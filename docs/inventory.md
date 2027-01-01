@@ -381,7 +381,7 @@ Done = status done; Archived = status archived.
 - Pill: "Paused" (plan paused) / "Buffer used" / "Overdue".
 - Tap row → TaskForm (edit).
 - ⋯ "More actions for <title>": `TaskMenu` (ui/tasks/TaskMenu.kt), the same on Tasks, Home, the summary and the hidden ones: "Tomorrow", "Pick date" (`TaskFlow.putOff`), "Edit", "Skip to next", "Delete", then "More actions" for the rest,
-  "Done with details", "Hide", "Delete" (Undo); "Skip to next" (active recurring; `completeTask(..., {skipped:true})`, toast "Skipped to next occurrence");
+  "Done with details", "Hide", "Delete" (Undo); "Skip to next" (active recurring; `OneDate.skip`, toast "Skipped. Next on <date>"); "Move this date" stands in place of "Pick date" when the task repeats (`MoveOneDate`: new date and time; the other dates stay);
   "Waiting for…" (opens WaitingDialog) / "No longer waiting" (clear waiting; toast "Back on your lists" / Undo) — only if `canWait`;
   "Bring back" (Someday tab; `bringBack`: undated → inbox); "Reopen" (done → active); "Archive" (toast "Archived" / Undo); "Restore" (archived → active).
 - Inbox rows show **InboxTools** (src/pages/Inbox.tsx; lib `sortToDate`, `setArea`, `sortToSomeday`, `doneSorting`):
@@ -563,6 +563,7 @@ lib: `buildEvents`, `viewRange`, `stepView`, `layoutDay`, `hourRange`, `isTimed`
   checkbox (complete → toast "<title> done"), title + sub ("<date> · <time> · repeats"), grip; drag onto grid/day to schedule; tap → TaskForm.
   Empty "No open tasks. Add one above."
 ### 4.7 Event detail (modal titled with the event title)
+- In the app, each date still to come of a repeating task has "Move this date" and "Skip this date" (`domain/OneDate.kt`). The task form lists the dates left out under "Not on these dates"; a tap brings one back.
 - Task/other: when line "<date> · <Wkd> · <start> – <end>" or " · All day"; "Repeats every [N] unit(s)[ on weekdays]"; category; detail; notes;
   status pill ("Done" or Pill); "Finish the <date> one first." (when an earlier occurrence is open);
   tips "Tip: drag a block to move it, or drag its bottom edge to change the length." (+ " Moving a repeating task moves the whole series."), "This is in the past and still open."

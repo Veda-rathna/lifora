@@ -76,6 +76,15 @@ object ScheduleRules {
         return next
     }
 
+    /** As [stepRecurrence], without the dates the person took out ([Task.skips]). */
+    fun stepRecurrence(date: String, r: Recurrence, skips: Map<String, Int>?): String {
+        var next = stepRecurrence(date, r)
+        if (skips.isNullOrEmpty()) return next
+        var guard = 0
+        while (next in skips && guard++ < skips.size) next = stepRecurrence(next, r)
+        return next
+    }
+
     fun repeatToRecurrence(k: String?): Recurrence? = when (k) {
         RepeatKind.DAILY -> Recurrence(1, TimeUnit.DAY, Anchor.SCHEDULE)
         RepeatKind.WEEKLY -> Recurrence(1, TimeUnit.WEEK, Anchor.SCHEDULE)
@@ -120,7 +129,7 @@ object ScheduleRules {
     fun pausedPlanIds(st: State): Set<String> = st.plans.filter { it.paused }.map { it.id }.toSet()
 
     /** Dates on which a task happens between from and to (inclusive). */
-    fun occurrences(dueDate: String?, recurrence: Recurrence?, from: String, to: String, max: Int = 400): List<String> {
+    fun occurrences(dueDate: String?, recurrence: Recurrence?, from: String, to: String, max: Int = 400, skips: Map<String, Int>? = null): List<String> {
         if (dueDate.isNullOrEmpty()) return emptyList()
         if (recurrence == null) return if (dueDate >= from && dueDate <= to) listOf(dueDate) else emptyList()
         val out = mutableListOf<String>()
@@ -128,11 +137,11 @@ object ScheduleRules {
         var guard = 0
         while (d <= to && guard++ < max) {
             if (d >= from) out += d
-            d = stepRecurrence(d, recurrence)
+            d = stepRecurrence(d, recurrence, skips)
         }
         return out
     }
-    fun occurrences(t: Task, from: String, to: String, max: Int = 400): List<String> = occurrences(t.dueDate, t.recurrence, from, to, max)
+    fun occurrences(t: Task, from: String, to: String, max: Int = 400): List<String> = occurrences(t.dueDate, t.recurrence, from, to, max, t.skips)
 
     fun taskBlocks(t: Task, from: String, to: String, dflt: Int = DEFAULT_DURATION): List<Block> {
         if (t.dueTime.isNullOrEmpty()) return emptyList()

@@ -106,6 +106,18 @@ class AssistTest {
         assertTrue("done already" in wrong(done, "finish_tasks", """{"ids":["${t.id}"]}"""))
     }
 
+    @Test fun oneDateOfARepeatingTask() {
+        val t = Dates.today(); val next = Dates.addDays(t, 7); val to = Dates.addDays(t, 9)
+        val st = State(tasks = listOf(com.lifora.app.model.Task("w", "Class", dueDate = t, dueTime = "09:00", recurrence = com.lifora.app.model.Recurrence(1, "week"))))
+        val skipped = run(st, "change_one_date", """{"id":"w","date":"$next","skip":true}""")
+        assertEquals(setOf(next), skipped.state.tasks.single().skips!!.keys); assertEquals(t, skipped.state.tasks.single().dueDate); assertTrue("left_out_dates" in skipped.text)
+        val moved = run(st, "change_one_date", """{"id":"w","date":"$next","move_to":"$to","time":"11:00"}""").state
+        assertEquals(to to "11:00", moved.tasks.first { it.id != "w" }.let { it.dueDate to it.dueTime }); assertEquals(t, moved.tasks.first { it.id == "w" }.dueDate)
+        assertEquals("only the time", next to "10:00", run(st, "change_one_date", """{"id":"w","date":"$next","time":"10:00"}""").state.tasks.first { it.id != "w" }.let { it.dueDate to it.dueTime })
+        for (a in listOf(""""date":"$next"""", """"date":"$next","skip":true,"move_to":"$to"""", """"date":"$to","skip":true""", """"skip":true""")) wrong(st, "change_one_date", """{"id":"w",$a}""")
+        wrong(st.copy(tasks = st.tasks.map { it.copy(recurrence = null) }), "change_one_date", """{"id":"w","date":"$t","skip":true}""")
+    }
+
     @Test fun hiddenThingsDoNotExist() {
         val t = sample.tasks.first { it.status == TaskStatus.ACTIVE }; val h = sample.habits.first { it.archived != true }
         val c = com.lifora.app.model.Completion("c1", Dates.today(), Dates.today(), cost = 4711.0)

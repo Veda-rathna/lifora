@@ -661,8 +661,8 @@ Reply with only the CSV inside one code block, no other text."""
             val old = x.dueDate!!
             var d = old
             var guard = 0
-            while (d < ref && guard++ < 1000) d = ScheduleRules.stepRecurrence(d, recurrence)
-            if (d == old) d = ScheduleRules.stepRecurrence(d, recurrence)
+            while (d < ref && guard++ < 1000) d = ScheduleRules.stepRecurrence(d, recurrence, t.skips)
+            if (d == old) d = ScheduleRules.stepRecurrence(d, recurrence, t.skips)
             x = x.copy(
                 deadline = if (!x.deadline.isNullOrEmpty()) Engine.shiftStamp(x.deadline!!, Dates.diffDays(old, d)) else null,
                 dueDate = d, status = "active",
@@ -673,7 +673,8 @@ Reply with only the CSV inside one code block, no other text."""
 
     fun shiftPlan(planId: String, tasks: List<Task>, days: Int): List<Task> = tasks.map { t ->
         if (t.planId == planId && t.status == "active" && !t.dueDate.isNullOrEmpty())
-            t.copy(dueDate = Dates.addDays(t.dueDate, days), deadline = if (!t.deadline.isNullOrEmpty()) Engine.shiftStamp(t.deadline, days) else null)
+            t.copy(dueDate = Dates.addDays(t.dueDate, days), deadline = if (!t.deadline.isNullOrEmpty()) Engine.shiftStamp(t.deadline, days) else null,
+                skips = t.skips?.mapKeys { Dates.addDays(it.key, days) })
         else t
     }
 
