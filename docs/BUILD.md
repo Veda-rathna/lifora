@@ -59,9 +59,10 @@ GitHub lends at most 20 machines at a time, and only five of them Macs, for all 
 | Pull request | Linux | Macs and Windows |
 | --- | --- | --- |
 | Draft | Android's tests, the iPhone's code (compiled only), the computer app's tests and Linux installer | none |
-| Ready, common code (`shared/`, `phone/`) | the same | the iPhone's rules and pages |
+| Ready, common code (`shared/`, `phone/`) | the same | the iPhone's rules, a quick check of about six minutes |
+| Ready, the iPhone's own code (`ios/`, `.github/iphone/`) or the libraries | the same | the iPhone's rules and pages |
 | Ready, the computer app's own code or its build | the same | also its tests on Windows and a Mac, and the installers for Windows and both Macs |
-| Ready, the iPhone's Swift or its build | the same | the iPhone's rules and pages, and the file to install |
+| Ready, the iPhone's Swift or its build | the same | the iPhone's pages, and the file to install |
 | New version number of an app, also in a draft; or the workflow started by hand | the same | **everything of that app** |
 
 Text only (`docs/`, `README.md`) starts none of them.
@@ -70,7 +71,8 @@ Text only (`docs/`, `README.md`) starts none of them.
   a fix at once, without waiting and without `[skip ci]`. The job **"Everything this change needs has passed"** is the one answer: it counts earlier runs too, and its log names the run that holds
   each installer. When main has moved, a part runs again only if one of its files changed there too. Started by hand, a workflow runs everything again: do that after a change that is in no file, such as a new secret.
 - **Several changes at once:** leave each pull request a draft, join them on one branch, and make only the joined pull request ready. So the Macs run once and not once for each change.
-- **Before a release** every page and rule is tested on every system: raise the version numbers in the joined pull request, or start the workflows by hand.
+- **The walks through the iPhone app** are the slowest tests, so common code does without them until a release. A fault that shows only on an iPhone can come up that late: then mend it there.
+- **Before a release** every page and rule is tested on every system: raise the version numbers in the joined pull request, or start the workflows by hand. Android, Windows and Linux do not wait for the Macs: [PUBLISH.md](PUBLISH.md).
 - **A new or changed test** first runs up to ten times on Linux ("Changed tests, several times"), because one that fails now and then costs a whole round on the Macs.
 - **The computer app's tests** run on two machines on Linux and Windows, on one Mac: `LIFORA_HALF=pages` runs the five slowest files, `LIFORA_HALF=rest` everything else.
 - **The iPhone walk** runs a test once more only when GitHub's Mac did not answer Xcode (`.github/iphone/lost.sh` knows the messages). A crash or a missing button is never tried again.

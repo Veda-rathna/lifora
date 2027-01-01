@@ -13,6 +13,8 @@ import fnmatch, hashlib, io, json, os, subprocess, sys, time, zipfile
 ALL = ["gradle/", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "shared/"]
 IPHONE = ALL + ["!shared/src/jvm/", "phone/", "ios/"]
 COMPUTER = ALL + ["desktop/"]
+# the code only the iPhone has
+IPHONE_CODE = ["ios/", "!ios/src/test/", ".github/iphone/"]
 SYSTEMS = {
     "linux": {"os": "ubuntu-22.04", "tasks": "packageDeb packageRpm"},
     "windows": {"os": "windows-latest", "tasks": "packageMsi packageSetup"},
@@ -26,14 +28,15 @@ def part(workflow, job, files, when, **more):
     return dict(workflow=workflow, job=job, files=files + [f".github/workflows/{workflow}.yml"], when=when, **more)
 
 
-# when: "always", also for a draft | "ready", once the pull request is ready | "own", ready and the app's own code or build changed. A new version number means a
-# release: then all parts of that app run. Files: a folder ends with /, ! leaves out. The names of the jobs are the names in the workflows.
+# when: "always", also for a draft | "ready", once the pull request is ready | "own", ready and the app's own code or build changed (the part's "own", or OWN below). A new
+# version number means a release: then all parts of that app run. Files: a folder ends with /, ! leaves out. The names of the jobs are the names in the workflows.
 PARTS = {
     "phone-tests": part("phone", "Android", ALL + ["phone/", "app/"], "always"),
     "iphone-code": part("phone", "The iPhone's code", IPHONE + ["!ios/xcode/", "app/src/test/"], "always"),
     "rules": part("iphone", "Rules on an iPhone", IPHONE + ["!ios/xcode/", "app/src/test/"], "ready"),
-    "walk-pages": part("iphone", "Pages on an iPhone (pages)", IPHONE + ["!ios/src/test/", "app/src/main/res/font/", ".github/iphone/", "!.github/iphone/ipa.sh"], "ready"),
-    "walk-rest": part("iphone", "Pages on an iPhone (rest)", IPHONE + ["!ios/src/test/", "app/src/main/res/font/", ".github/iphone/", "!.github/iphone/ipa.sh"], "ready"),
+    # the walks are the slowest: for common code the iPhone's compiler and its rules are enough until a release
+    "walk-pages": part("iphone", "Pages on an iPhone (pages)", IPHONE + ["!ios/src/test/", "app/src/main/res/font/", ".github/iphone/", "!.github/iphone/ipa.sh"], "own", own=IPHONE_CODE),
+    "walk-rest": part("iphone", "Pages on an iPhone (rest)", IPHONE + ["!ios/src/test/", "app/src/main/res/font/", ".github/iphone/", "!.github/iphone/ipa.sh"], "own", own=IPHONE_CODE),
     "file": part("iphone", "File to install", IPHONE + ["!ios/src/test/", "!ios/xcode/UITests/", "app/src/main/res/font/", ".github/iphone/ipa.sh"], "own"),
 }
 for s in SYSTEMS:
@@ -49,7 +52,7 @@ for s in SYSTEMS:
 # what "own" means, and where the version stands
 OWN = {"iphone": ["ios/xcode/", "!ios/xcode/UITests/", "ios/build.gradle.kts", "ios/kit/", ".github/iphone/ipa.sh"], "desktop": ["desktop/", ".github/desktop/"], "phone": []}
 OWN_ALWAYS = ["gradle/", "build.gradle.kts", "settings.gradle.kts", "gradle.properties"]
-VERSION = {"iphone": ("ios/xcode/project.yml", ("MARKETING_VERSION", "CURRENT_PROJECT_VERSION")), "desktop": ("desktop/build.gradle.kts", ("val appVersion",))}
+VERSION = {"phone": ("app/build.gradle.kts", ("versionName",)), "iphone": ("ios/xcode/project.yml", ("MARKETING_VERSION", "CURRENT_PROJECT_VERSION")), "desktop": ("desktop/build.gradle.kts", ("val appVersion",))}
 
 
 def git(*a):
@@ -92,12 +95,13 @@ def needed(workflow, event, draft, base, head):
     if workflow in VERSION:
         file, words = VERSION[workflow]
         release = any(l.startswith("+") and any(w in l for w in words) for l in git("diff", base, head, "--", file).splitlines())
-    own = any(of(OWN[workflow] + OWN_ALWAYS + [f".github/workflows/{workflow}.yml"], p) for p in changed)
+    own = lambda n: any(of(PARTS[n].get("own", OWN[workflow]) + OWN_ALWAYS + [f".github/workflows/{workflow}.yml"], p) for p in changed)
     out = []
     for n in names:
         when = PARTS[n]["when"]
-        allowed = release or when == "always" or (not draft and (when == "ready" or own))
-        if allowed and any(of(PARTS[n]["files"], p) for p in changed):
+        allowed = when == "always" or (not draft and (when == "ready" or own(n)))
+        # a release needs every part, also one whose files an earlier change touched; what has passed for them is not run again
+        if release or allowed and any(of(PARTS[n]["files"], p) for p in changed):
             out.append(n)
     return out
 
@@ -117,12 +121,12 @@ def passed(name, c, only=None):
 
 
 def planned(run):
-    """part -> code, as the plan of that run said; it keeps it in the artifact "plan"."""
+    """part -> code, as the plan of that run said; it keeps it in the artifact "plan". None when there is none yet."""
     for a in api(f"actions/runs/{run}/artifacts?name=plan", ".artifacts[].id"):
         r = subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{a}/zip"], capture_output=True)
         if r.returncode == 0:
             return json.loads(zipfile.ZipFile(io.BytesIO(r.stdout)).read("plan.json"))
-    return {}
+    return None
 
 
 def running(workflow, names, codes):
