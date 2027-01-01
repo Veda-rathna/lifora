@@ -16,7 +16,7 @@ Settings, About and updates. One press downloads, checks and installs it. Data a
 
 ## How it works
 - `shared/.../data/Releases.kt` asks GitHub for the tags of this app (`v`, `computer-`, `iphone-`) and, only when one is newer, for that release: 4 seconds after the start, then every 6 hours. Nothing
-  about the person is sent; GitHub sees the internet address, like every website. The switch "Look for updates by itself" ends it. Drafts and pre-releases are not offered.
+  about the person is sent; GitHub sees the internet address, like every website. The switch "Look for updates by itself" ends it. Drafts and pre-releases are not offered. A Mac is offered a release only when the file for it is there: it can come a little later than the others.
 - "Test versions", off at first and kept per device, also looks at the tags `test-`: the number of each app is in the names of the files there, because the tag has only Android's. The higher number is offered,
   and with equal numbers the official one. A box says what a test version is, and to make a backup, before one is installed. Switched off, an offer goes away at once; an installed test version stays until a
   higher official number is out, because Android installs nothing older over it.
