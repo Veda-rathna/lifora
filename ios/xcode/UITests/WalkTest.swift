@@ -91,13 +91,14 @@ final class WalkTest: XCTestCase {
         }
     }
 
-    /// The last page, answered with the sample. On a busy Mac this press can get lost like the first one.
+    /// The last page, answered with the sample. On a busy Mac this press can get lost like the first one. Such a Mac can also need half a minute to leave the page, so the
+    /// second press waits long enough: pressing a button that goes away at that moment ends the test.
     private func trySample(file: StaticString = #filePath, line: UInt = #line) {
         let button = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Try with sample data")).firstMatch
         for n in 1...3 {
             guard tap("Try with sample data", wait: 30, file: file, line: line) else { return }
             let from = Date()
-            while button.exists, Date().timeIntervalSince(from) < 15 { Thread.sleep(forTimeInterval: 0.5) }
+            while button.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
             if !button.exists { return }
             print("Test note: press \(n) on Try with sample data did nothing")
         }
