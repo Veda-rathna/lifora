@@ -124,6 +124,7 @@ What those documents do not say:
 - "Tests (linux, rest)" stood still once for 45 minutes, and `LockTest` failed once on Windows. Neither cause is known.
 
 ### iPhone
+- Android, Windows and Linux are published first; the Mac and the iPhone follow in the same run ([docs/PUBLISH.md](docs/PUBLISH.md)). Common code walks through the iPhone app only before a release.
 - A draft pull request only **compiles** the iPhone's code. Faults while running show once the pull request is ready and GitHub's Mac walks through the app.
 - The iPhone has its own small `java.time` and other classes in `ios/src/java`. A date pattern they do not know (`EEEE` was one) ends the app. So does `\p{N}` in a regular expression.
 - No commas in the names of tests: they do not compile for the iPhone.
