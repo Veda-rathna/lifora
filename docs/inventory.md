@@ -843,6 +843,13 @@ Header add "New goal". lib: `goalProgress` (goals.ts), `completeTask` (engine.ts
   body "N linked habit(s) will move to Archived. Their streaks are kept.", ok "Archive habits", cancel "Keep habits"; sets done/doneAt; toast "Goal done. Well done."), "Reopen" (done goals), "Cancel", "Save"
   (toast "Goal added"/"Goal saved").
 
+### 6.4b Bucket list and Top lists (new in the app, not in the web app)
+Tabs on Goals: `Goals`, `Bucket list`, `Top lists`. Header add: "New goal", "Add to bucket list", "New list".
+- **Bucket list**: "This year N", "Someday N" (no headings while all are for someday), "Done N" folded. Row: tick (Undo), name, goal percent, "About <cost>", first line of the note. Menu: "Make it a goal" / "Open the goal", "Plan for this year" / "Move to Someday", "Delete" (Undo).
+- **WishForm** ("Add to bucket list" / "Edit bucket list item"): one wish on each line; "When" This year or Someday; More details: "Rough cost", "Note", attachments; "Done on" for a done one.
+- **Top lists**: a card for each list with its items in order; cards can be moved. **TopListForm** ("New list" / "Edit list"): "Name" with ideas, "How many" Top 3, 5 or 10, one line for each place with up and down; "Delete".
+- Both are in the search, the Excel export, the backup and the sample data.
+
 ### 6.5 Balance (src/pages/Balance.tsx; lib `areaBalance` (balance.ts))
 > In the app now under the heading "Life balance" on Insights, not a page of its own.
 

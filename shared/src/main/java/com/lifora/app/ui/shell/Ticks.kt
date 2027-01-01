@@ -9,12 +9,14 @@ import com.lifora.app.domain.Goals
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Steps
 import com.lifora.app.domain.TaskFlow
+import com.lifora.app.domain.Wishes
 import com.lifora.app.model.Completion
 import com.lifora.app.model.Habit
 import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Subscription
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
+import com.lifora.app.model.Wish
 import kotlinx.coroutines.launch
 
 /*
@@ -99,6 +101,26 @@ internal fun AppController.deleteTask(id: String) {
     val old = state.tasks.find { it.id == id } ?: return
     delete("Task deleted", old.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != id }, id)) }
 }
+
+/** Ticks a wish of the bucket list, or takes the tick off. The goal it became, if any, is left as it is. */
+internal fun AppController.tickWish(id: String) {
+    val old = state.bucket.find { it.id == id } ?: return
+    fun put(w: Wish) = update { st -> st.copy(bucket = st.bucket.map { if (it.id == id) w else it }) }
+    if (!old.doneAt.isNullOrEmpty()) { put(Wishes.tick(old, false)); toast("Back on your bucket list") { put(old) } }
+    else finish(id) {
+        val cur = state.bucket.find { it.id == id } ?: return@finish
+        put(Wishes.tick(cur, true)); toast("Done. One off your bucket list.") { put(cur) }
+    }
+}
+
+/** Plans a wish for this year, or puts it back to someday. */
+internal fun AppController.planWish(id: String, now: Boolean) {
+    val old = state.bucket.find { it.id == id } ?: return
+    fun put(w: Wish) = update { st -> st.copy(bucket = st.bucket.map { if (it.id == id) w else it }) }
+    put(Wishes.plan(old, now)); toast(if (now) "Planned for this year" else "Moved to Someday") { put(old) }
+}
+
+internal fun AppController.deleteWish(id: String) = delete("Deleted from your bucket list", state.bucket.find { it.id == id }?.attachments) { st -> st.copy(bucket = st.bucket.filter { it.id != id }) }
 
 /** Puts a habit away, or takes it out again. */
 internal fun AppController.archiveHabit(h: Habit) {

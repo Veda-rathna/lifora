@@ -139,6 +139,14 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             ),
         ),
         Lesson(
+            "Keep a bucket list and your top 5", "What you want to do one day, and your favourites in order.",
+            listOf(
+                "Open **Goals**, $more, then **Bucket list**. " + (if (computer) "Click **Add to bucket list** at the top" else "Tap + at the top") + " and write one on each line.",
+                "$press the circle when you have done it. Ready to start on one? Its three dots have **Make it a goal**.",
+                "**Top lists** holds short lists in your own order, such as books, places or what matters most this year.",
+            ),
+        ),
+        Lesson(
             "Look after your things and papers", "The bike's next service, the insurance, the licence.",
             listOf(
                 "${add("Assets", "New asset").removeSuffix(".")}, for a bike, a car or an AC. A template adds the usual services for you.",

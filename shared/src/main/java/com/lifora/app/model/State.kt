@@ -506,6 +506,15 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
 @Serializable data class NetWorthSnap(val id: String, val date: String, val total: Double, val assets: Double, val liabilities: Double, val parts: Map<String, Double> = emptyMap(), val manual: Boolean? = null)
 @Serializable data class Goal(val id: String, val name: String, val color: String, val targetDate: String? = null, val savingsGoalId: String? = null, val note: String? = null, val done: Boolean? = null, val doneAt: String? = null, val areaId: String? = null, val createdAt: String = "")
 
+/** Something the person wants to do one day (the bucket list, domain/Lists.kt). [goalId]: the goal it became. [year]: meant for that year, null = someday. [cost]: about how much, in the main currency. */
+@Serializable data class Wish(
+    val id: String, val name: String, val note: String? = null, val year: JInt? = null, val cost: Double? = null, val attachments: List<Attachment>? = null,
+    val goalId: String? = null, val doneAt: String? = null, val createdAt: String = "",
+)
+/** A short list in an order, such as the top 5 books. */
+@Serializable data class TopList(val id: String, val name: String, val size: JInt = 5, val items: List<TopItem> = emptyList(), val createdAt: String = "")
+@Serializable data class TopItem(val id: String, val name: String, val rank: JInt = 0)
+
 /**
  * A calendar Lifora made in the person's Google Calendar ([com.lifora.app.data.CalendarSync]). It is a list with ids, not a setting, so that two devices never lose sight of one:
  * without its id Lifora could not take it away again.
@@ -556,6 +565,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val transfers: List<Transfer> = emptyList(),
     val netWorthSnaps: List<NetWorthSnap> = emptyList(),
     val goals: List<Goal> = emptyList(),
+    val bucket: List<Wish> = emptyList(),
+    val topLists: List<TopList> = emptyList(),
     val lifeAreas: List<LifeArea> = emptyList(),
     val templates: List<TaskTemplate> = emptyList(),
     val googleCalendars: List<GoogleCalendar> = emptyList(),

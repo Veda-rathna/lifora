@@ -165,6 +165,14 @@ more work. `domain/Bills.kt`, `ui/add/RepeatForm.kt`, `RepeatTest`.
 ## Groups
 Each expense in a group can have its own category (`GroupExpense.categoryId`); without one it counts as the group's. Always ask `ExpenseGroup.categoryOf(x)`.
 
+## Bucket list and top lists
+Two tabs of the page Goals (`GOAL_TABS`; focus `bucket` and `top`). Rules in `domain/Lists.kt`, pages in `ui/track/BucketTab.kt` and `TopListsTab.kt`, `ListsTest`, `BucketTest`.
+
+- `State.bucket` holds wishes: for this year (`Wish.year`) or someday, with a rough cost, a note and photos. One planned for a year that is over still counts as this year's until it is done or moved.
+- "Make it a goal" opens the goal form with its name, note and cost (as a savings goal). From then on `Wish.goalId` names the goal: reaching the goal ticks the wish (`Wishes.withGoal`), deleting the goal leaves it.
+- `State.topLists` are short lists in an order (3, 5 or 10). The order is `TopItem.rank`, not the order in the file: merging two devices does not keep that one. A list made shorter keeps the rest under "Just below".
+- Whatever can have files must be in `DriveFiles.all`, or its files never reach Google Drive.
+
 ## Currency
 
 `domain/Money.kt`. One main currency for the whole app (`Settings.currency`), which every total is in, plus four optional choices about how amounts look. Changing it asks
