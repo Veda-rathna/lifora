@@ -102,7 +102,7 @@ object Brief {
             .map { BriefItem(it.id, it.title, date = it.dueDate) }
             .sortedWith { a, b -> JsCompat.localeCompare(a.date ?: "", b.date ?: "") }
         val bills = billsBetween(st, ref, Dates.addDays(ref, 7))
-        val live = st.habits.filter { it.archived != true && Habits.plannedOn(it, ref) }
+        val live = Habits.stacked(st.habits).filter { it.archived != true && Habits.plannedOn(it, ref) }
         val doneToday = st.tasks.fold(0) { n, t -> n + t.history.count { it.skipped != true && it.doneDate == ref } }
         val focusMin = st.focusSessions.filter { LocalDay.of(it.start) == ref }.fold(0) { n, s -> n + s.minutes }
         return DailyBrief(

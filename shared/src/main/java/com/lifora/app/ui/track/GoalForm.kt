@@ -25,9 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Ids
+import com.lifora.app.domain.Wishes
 import com.lifora.app.model.Goal
 import com.lifora.app.model.SavingsGoal
 import com.lifora.app.model.TaskStatus
+import com.lifora.app.model.Wish
 import com.lifora.app.ui.add.Grid2
 import com.lifora.app.ui.components.AmountField
 import com.lifora.app.ui.components.CheckRow
@@ -49,15 +51,15 @@ import kotlinx.coroutines.launch
 
 private const val NEW_SAVING = "__new"
 
-/** "New goal" / "Edit goal" (Goals.tsx GoalForm). [goal] is the goal to edit (null = new). */
+/** "New goal" / "Edit goal" (Goals.tsx GoalForm). [goal] is the goal to edit (null = new). [from]: the wish of the bucket list that becomes this new goal. */
 @Composable
-fun GoalForm(goal: Goal?, onClose: () -> Unit) {
+fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
     val app = LocalApp.current
     val state = appState()
     val cur = state.settings.money
-    var g by remember { mutableStateOf(goal ?: Goal(id = Ids.uid(), name = "", color = TRACK_COLORS[state.goals.size % TRACK_COLORS.size], createdAt = Dates.today())) }
-    var saving by remember { mutableStateOf(goal?.savingsGoalId ?: "") }
-    var newTarget by remember { mutableStateOf<Double?>(null) }
+    var g by remember { mutableStateOf(goal ?: Goal(id = Ids.uid(), name = from?.name.orEmpty(), note = from?.note, color = TRACK_COLORS[state.goals.size % TRACK_COLORS.size], createdAt = Dates.today())) }
+    var saving by remember { mutableStateOf(goal?.savingsGoalId ?: if ((from?.cost ?: 0.0) > 0) NEW_SAVING else "") }
+    var newTarget by remember { mutableStateOf(from?.cost) }
     var more by remember { mutableStateOf(!g.areaId.isNullOrEmpty() || saving.isNotEmpty() || !g.note.isNullOrEmpty()) }
     var pick by remember { mutableStateOf<String?>(null) }
     val live = if (goal != null) state.goals.find { it.id == goal.id } ?: goal else null
@@ -76,6 +78,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
                 s = s.copy(savingsGoals = s.savingsGoals + sg)
                 out = out.copy(savingsGoalId = sg.id)
             }
+            if (from != null) s = s.copy(bucket = s.bucket.map { if (it.id == from.id) it.copy(goalId = out.id) else it })
             val i = s.goals.indexOfFirst { it.id == out.id }
             s.copy(goals = if (i >= 0) s.goals.toMutableList().also { it[i] = com.lifora.app.ui.add.formEdit(goal, out, it[i]) } else s.goals + out)
         }
@@ -97,7 +100,8 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
             val archive = habits.isNotEmpty() && app.ask(
                 "Archive its habits too?", "${habits.size} linked habit${if (habits.size == 1) "" else "s"} will move to Archived. Their streaks are kept.", ok = "Archive habits", cancel = "Keep habits",
             )
-            app.update { st ->
+            app.update { was ->
+                val st = Wishes.withGoal(was, g.id, true)
                 st.copy(
                     goals = st.goals.map { if (it.id == g.id) it.copy(done = true, doneAt = Dates.today()) else it },
                     habits = if (archive) st.habits.map { if (it.goalId == g.id) it.copy(archived = true) else it } else st.habits,
@@ -110,7 +114,8 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
     fun remove() {
         app.scope.launch {
             if (!app.ask("Delete this goal?", "Its tasks, habits and savings goal are kept, just no longer linked.", ok = "Delete", danger = true)) return@launch
-            app.delete("Goal deleted") { st ->
+            app.delete("Goal deleted") { was ->
+                val st = Wishes.withoutGoal(was, g.id)
                 st.copy(
                     goals = st.goals.filter { it.id != g.id },
                     tasks = st.tasks.map { if (it.goalId == g.id) it.copy(goalId = null) else it },
@@ -137,7 +142,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit) {
             for (line in progressLines(state, live ?: goal)) Cap(line)
             ToggleRow("Done", live?.done == true, { on ->
                 if (on) markDone() else {
-                    app.update { st -> st.copy(goals = st.goals.map { if (it.id == g.id) it.copy(done = false, doneAt = null) else it }) }
+                    app.update { st -> Wishes.withGoal(st, g.id, false).copy(goals = st.goals.map { if (it.id == g.id) it.copy(done = false, doneAt = null) else it }) }
                     onClose()
                 }
             })

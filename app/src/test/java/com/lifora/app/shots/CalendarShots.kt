@@ -75,6 +75,13 @@ class CalendarShots {
     @Test fun newEventText() = sheet("cal_new_event_text", sample) { NewEventSheet("Gym tomorrow 7pm 1h every week", {}, {}, {}) }
     @Test fun tasksDrawer() = sheet("cal_tasks_drawer", sample) { ShowOrHideSheet(emptyList(), {}, false, {}, {}, {}) }
     @Test fun detailTask() { val ev = events().first { it.kind == "task" && it.start != null && it.recurring }; sheet("cal_detail_task", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }
+    private fun weekly() = sample.tasks.first { com.lifora.app.domain.OneDate.can(it, it.dueDate.orEmpty()) && it.recurrence?.anchor == "schedule" }
+    @Test fun detailOneDate() { val ev = events().first { it.kind == "task" && !it.done && it.date > "2026-12-20" && sample.tasks.any { t -> t.id == it.refId && com.lifora.app.domain.OneDate.can(t, it.date) } }; sheet("cal_detail_one", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }
+    @Test fun moveOneDate() { val t = weekly(); sheet("cal_move_one", sample) { com.lifora.app.ui.tasks.MoveOneDate(t, t.dueDate!!) {} } }
+    @Test fun leftOutDates() {
+        val t = com.lifora.app.domain.ScheduleRules.occurrences(weekly(), "2026-12-18", "2027-12-31").drop(1).take(3).fold(weekly()) { x, d -> com.lifora.app.domain.OneDate.skip(x, d) }
+        sheet("task_left_out", sample.copy(tasks = sample.tasks.map { if (it.id == t.id) t else it })) { com.lifora.app.ui.add.TaskForm(t, {}) }
+    }
     @Test fun detailOverdue() { val ev = events().first { it.kind == "task" && it.status == "overdue" }; sheet("cal_detail_overdue", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }
     @Test fun detailOther() { val ev = events().first { it.kind != "task" && it.kind != "habit" }; sheet("cal_detail_other", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }
     @Test fun detailHabit() { val ev = events().firstOrNull { it.kind == "habit" }; if (ev != null) sheet("cal_detail_habit", sample) { EventDetail(ev, "2026-12-18", {}, {}, {}, {}, {}) } }

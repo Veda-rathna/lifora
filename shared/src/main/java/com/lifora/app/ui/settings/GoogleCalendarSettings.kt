@@ -19,6 +19,7 @@ import com.lifora.app.data.ApiError
 import com.lifora.app.data.CalendarSync
 import com.lifora.app.domain.CalendarOut
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Inbox
 import com.lifora.app.domain.Offline
 import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.model.GoogleCalendar
@@ -31,6 +32,7 @@ import com.lifora.app.ui.components.SecondaryButton
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.Tab
 import com.lifora.app.ui.shell.appState
+import com.lifora.app.ui.tasks.calendarOffers
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -131,7 +133,23 @@ private fun On(cal: GoogleCalendar, status: CalendarSync.Status, busy: Boolean, 
         val here = ZoneId.systemDefault().id
         if (here != cal.zone) ActionRow("Use the time zone of this $DEVICE", { set { it.copy(zone = here) } }, desc = "Times are for ${cal.zone.replace('_', ' ')} now")
     }
-    SNote("Changes go one way, from Lifora to Google. What is done or deleted in Lifora leaves Google Calendar too.")
+    SNote("What is done or deleted in Lifora leaves Google Calendar too. Changing one of Lifora's events in Google does not change the task.")
+    SHead("Add from Google Calendar")
+    val offers = calendarOffers()
+    SCard {
+        if (offers.isNotEmpty()) ActionRow("${count(offers.size, "new event")} to look at", { app.go(Tab.TASKS, Inbox.TAB_ACTIVE) }, desc = "Choose in Tasks which ones become tasks")
+        else SBlock { Text("A new event in the calendar named Lifora is offered in Tasks. It becomes a task only when you add it.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
+        if (cal.running && !trouble) ActionRow("Look for new events now", { go { app.withCalendar { it.retry() }; "Google Calendar is up to date" } })
+    }
+    Spacer(Modifier.height(Space.sm))
+    SFold(DUET, "Claude's assistant can read this calendar and add to it") {
+        SBlock {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                for ((i, step) in DUET_STEPS.withIndex()) Text("${i + 1}. $step", style = MaterialTheme.typography.bodyMedium)
+                Text("Duet reads what is in this calendar, and Anthropic handles it. Hidden tasks and amounts are never there.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+            }
+        }
+    }
     Remind(cal, ::set)
     Spacer(Modifier.height(Space.md))
     SCard {
@@ -185,3 +203,11 @@ private fun removed(r: CalendarSync.Removed) =
     if (r.own > 0) "Lifora's events are removed. The calendar stays, with ${count(r.own)} of your own." else if (r.events > 0) "${count(r.events)} removed from Google Calendar" else "Everything is removed from Google Calendar"
 
 private const val FEW = 5
+
+private const val DUET = "Use Claude Duet"
+private val DUET_STEPS = listOf(
+    "In Claude, open the settings for connectors and connect Google Calendar with the same Google account as here.",
+    "In Claude Duet, ask: What is in my Lifora calendar this week?",
+    "To add something, say: Add a call with Ravi to my Lifora calendar tomorrow at 5 pm.",
+    "Open Tasks in Lifora a few minutes later and add it from there.",
+)

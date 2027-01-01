@@ -51,6 +51,25 @@ class AssistTest {
 
     private fun args(s: String) = Json.parseToJsonElement(s) as JsonObject
     private fun run(st: State, tool: String, s: String = "{}", may: Allowed = all) = AssistTools.find(tool)!!.run(AssistTools.Call(st, args(s), may))
+    @Test fun habitsCanBeStacked() {
+        val (a, b) = sample.habits.filter { it.archived != true && it.cue == null }
+        var st = run(sample, "save_habit", """{"id":"${b.id}","after_habit":"${a.name}","note":"One page is enough"}""").state
+        fun now() = st.habits.first { it.id == b.id }
+        assertEquals(a.id, now().after); assertEquals("One page is enough", now().note)
+        assertTrue(a.name in run(st, "list_habits").text.substringAfter("after_habit"))
+        assertTrue("already comes after" in wrong(st, "save_habit", """{"id":"${a.id}","after_habit":"${b.name}"}"""))
+        wrong(st, "save_habit", """{"id":"${a.id}","after_habit":"${a.id}"}"""); wrong(st, "save_habit", """{"id":"${a.id}","after_habit":"No such habit"}""")
+        wrong(st, "save_habit", """{"name":"x","after_habit":"${a.name}","cue":"After lunch"}""")
+        // the name of a hidden habit is not said
+        val secret = st.copy(habits = st.habits.map { if (it.id == a.id) it.copy(name = "Secret habit", hidden = true) else it })
+        assertFalse("Secret" in run(secret, "list_habits").text)
+        wrong(secret, "save_habit", """{"id":"${b.id}","after_habit":"Secret habit"}""")
+        st = run(st, "save_habit", """{"id":"${b.id}","cue":"After lunch"}""").state
+        assertEquals("After lunch", now().cue); assertNull("a cue takes the place of the habit", now().after)
+        st = run(st, "save_habit", """{"id":"${b.id}","cue":"","note":""}""").state
+        assertNull(now().cue); assertNull(now().note); assertEquals(b, now())
+    }
+
     private fun wrong(st: State, tool: String, s: String, may: Allowed = all): String = try { run(st, tool, s, may); fail("$tool $s should not work"); "" } catch (e: AssistError) { e.message!! }
 
     /* ---------- the tools ---------- */
@@ -85,6 +104,18 @@ class AssistTest {
         val done = run(sample, "finish_tasks", """{"ids":["${t.id}"]}""").state
         assertEquals(TaskStatus.DONE, done.tasks.first { it.id == t.id }.status)
         assertTrue("done already" in wrong(done, "finish_tasks", """{"ids":["${t.id}"]}"""))
+    }
+
+    @Test fun oneDateOfARepeatingTask() {
+        val t = Dates.today(); val next = Dates.addDays(t, 7); val to = Dates.addDays(t, 9)
+        val st = State(tasks = listOf(com.lifora.app.model.Task("w", "Class", dueDate = t, dueTime = "09:00", recurrence = com.lifora.app.model.Recurrence(1, "week"))))
+        val skipped = run(st, "change_one_date", """{"id":"w","date":"$next","skip":true}""")
+        assertEquals(setOf(next), skipped.state.tasks.single().skips!!.keys); assertEquals(t, skipped.state.tasks.single().dueDate); assertTrue("left_out_dates" in skipped.text)
+        val moved = run(st, "change_one_date", """{"id":"w","date":"$next","move_to":"$to","time":"11:00"}""").state
+        assertEquals(to to "11:00", moved.tasks.first { it.id != "w" }.let { it.dueDate to it.dueTime }); assertEquals(t, moved.tasks.first { it.id == "w" }.dueDate)
+        assertEquals("only the time", next to "10:00", run(st, "change_one_date", """{"id":"w","date":"$next","time":"10:00"}""").state.tasks.first { it.id != "w" }.let { it.dueDate to it.dueTime })
+        for (a in listOf(""""date":"$next"""", """"date":"$next","skip":true,"move_to":"$to"""", """"date":"$to","skip":true""", """"skip":true""")) wrong(st, "change_one_date", """{"id":"w",$a}""")
+        wrong(st.copy(tasks = st.tasks.map { it.copy(recurrence = null) }), "change_one_date", """{"id":"w","date":"$t","skip":true}""")
     }
 
     @Test fun hiddenThingsDoNotExist() {

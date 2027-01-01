@@ -190,7 +190,7 @@ object WidgetData {
 
     /** The same for habits: how many of today's are checked in, and the next one to do. */
     fun habitDay(st: State, ref: String = Dates.today()): DayModel {
-        val live = st.habits.filter { it.archived != true && Habits.plannedOn(it, ref) }
+        val live = Habits.stacked(st.habits).filter { it.archived != true && Habits.plannedOn(it, ref) }
         val left = live.filter { !Habits.doneOn(it, ref) }
         return DayModel(live.size - left.size, live.size, 0, left.firstOrNull()?.name, left.firstOrNull()?.let { if (left.size == 1) "Last one today" else "${left.size} to go" })
     }
@@ -214,7 +214,7 @@ object WidgetData {
     }
 
     fun habits(st: State, ref: String = Dates.today(), hideDone: Boolean = false): ListModel {
-        val live = st.habits.filter { it.archived != true && Habits.plannedOn(it, ref) }
+        val live = Habits.stacked(st.habits).filter { it.archived != true && Habits.plannedOn(it, ref) }
         val done = live.count { Habits.doneOn(it, ref) }
         val rows = live.filter { !hideDone || !Habits.doneOn(it, ref) }.take(MAX_ROWS).map { h ->
             val c = Habits.countOn(h, ref)

@@ -79,6 +79,8 @@ flowchart LR
   Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that. For Google Calendar a screen uses `app.withCalendar { }`, which asks for the permission when it is missing.
 - `update` is immediate on screen. The file on the device follows within a moment, written beside the main thread (`StateStore.writeNow`): with years of data that takes longer than a frame. Whoever leaves
   the app, or notes down something that relies on the file, calls `finishWriting()` first. Google Drive follows a moment later. Offline edits are kept and sent later.
+- One date of a repeating task is skipped or moved with `domain/OneDate`. A date left out stands in `Task.skips`; a moved one becomes a task of its own that does not repeat. Step a task's dates with
+  `ScheduleRules.occurrences(task, ...)` or `stepRecurrence(date, rule, task.skips)`, never without the skips. Versions before this one show those dates still.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).
 - A form saves with `formEdit(opened, edited, live)` (`ui/add/AddParts.kt`), never the whole object it opened: only the fields changed in the
@@ -164,6 +166,14 @@ more work. `domain/Bills.kt`, `ui/add/RepeatForm.kt`, `RepeatTest`.
 
 ## Groups
 Each expense in a group can have its own category (`GroupExpense.categoryId`); without one it counts as the group's. Always ask `ExpenseGroup.categoryOf(x)`.
+
+## Bucket list and top lists
+Two tabs of the page Goals (`GOAL_TABS`; focus `bucket` and `top`). Rules in `domain/Lists.kt`, pages in `ui/track/BucketTab.kt` and `TopListsTab.kt`, `ListsTest`, `BucketTest`.
+
+- `State.bucket` holds wishes: for this year (`Wish.year`) or someday, with a rough cost, a note and photos. One planned for a year that is over still counts as this year's until it is done or moved.
+- "Make it a goal" opens the goal form with its name, note and cost (as a savings goal). From then on `Wish.goalId` names the goal: reaching the goal ticks the wish (`Wishes.withGoal`), deleting the goal leaves it.
+- `State.topLists` are short lists in an order (3, 5 or 10). The order is `TopItem.rank`, not the order in the file: merging two devices does not keep that one. A list made shorter keeps the rest under "Just below".
+- Whatever can have files must be in `DriveFiles.all`, or its files never reach Google Drive.
 
 ## Currency
 
@@ -361,6 +371,11 @@ Unused pages leave More, the computer's menu, the tabs of Money, its Overview an
 `Use.MONEY` is Money as a whole: without it the tab goes too (`Tab.main`), none of its pages counts as used, and switching one of them on brings Money back.
 Opening one brings it back with an Undo (`AppController.bringBack`), and so does adding something that belongs to it (`Uses.woken`, in `AppController.update`). Settings > What you use has all the switches.
 A new page: give it a `Use` when many people will not need it, with the name of its `Place` or money page (`UsesTest`).
+
+## Habit stacking
+
+A habit can come after another one (`Habit.after`, an id) or after a cue in the person's words (`Habit.cue`), never both. Rules in `domain/Habits.kt`: `before`, `stackText`, `stacked`, `canFollow`, `next`.
+Deleting, hiding or archiving the first habit leaves the link as it is, so Undo brings it back; always ask `Habits.before` with the habits of `appState()`, never show `after` directly. Lists of habits go through `Habits.stacked`.
 
 ## One folder on a task
 

@@ -1,5 +1,6 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.CalendarIn
 import com.lifora.app.domain.CalendarOut
 import com.lifora.app.domain.Dates
 import com.lifora.app.model.GoogleCalendar
@@ -9,10 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 
 /**
- * Writes the person's plans into a calendar of their own, "Lifora", in their Google Calendar. One way only: Lifora is right, Google shows it.
+ * Writes the person's plans into a calendar of their own, "Lifora", in their Google Calendar. For those Lifora is right and Google shows it.
+ * What somebody else puts into that calendar is only offered ([offers]); when the person takes it over as a task, Lifora's own event takes its place.
  *
  * What keeps an accident small and easy to undo (docs/GOOGLE_CALENDAR.md):
  *  - everything goes into calendars that Lifora made; Google does not let it touch any other;
@@ -37,6 +40,9 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
 
     private val _status = MutableStateFlow(Status())
     val status: StateFlow<Status> = _status.asStateFlow()
+    private val _offers = MutableStateFlow<List<CalendarIn.Offer>>(emptyList())
+    /** Events of somebody else, as Google had them last. Show only [CalendarIn.open] of them. */
+    val offers: StateFlow<List<CalendarIn.Offer>> = _offers.asStateFlow()
     private val mutex = Mutex()
 
     /** What was written last and when: nothing is asked of Google while nothing changed. */
@@ -69,14 +75,17 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
     /** "Add them": yes to the events that wait. Throws [ApiError]. */
     suspend fun allow() = mutex.withLock { attempt(tell = true) { allowed = true; store.flush(); write() } }
 
-    /** Tries again after trouble, without saying yes to anything new. Throws [ApiError]. */
-    suspend fun retry() = mutex.withLock { attempt(tell = true) { store.load(); clean(); if (store.pending.value == 0) write() } }
+    /** Tries again after trouble, or looks for new events now, without saying yes to anything new. Throws [ApiError]. */
+    suspend fun retry() = mutex.withLock { attempt(tell = true) { written = null; store.load(); clean(); if (store.pending.value == 0) write() } }
 
     /** Changes the choices for the calendar in use; the next [run] carries them out. */
     fun set(f: (GoogleCalendar) -> GoogleCalendar) {
         val id = active(store.state.value)?.id ?: return
         store.update { s -> s.copy(googleCalendars = s.googleCalendars.map { if (it.id == id) f(it) else it }) }
     }
+
+    /** The person does not want this event as a task, or takes that back. It stays in Google. */
+    fun leave(event: String, yes: Boolean = true) = set { it.copy(left = it.left.orEmpty().let { l -> if (yes) l + (event to 1) else l - event }) }
 
     /** Takes everything Lifora put there out of Google Calendar. Nothing in Lifora changes. Throws [ApiError]; it is then tried again with every [run]. */
     suspend fun remove(): Removed {
@@ -123,10 +132,14 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
         if (!c.running) { _status.value = _status.value.copy(step = Step.IDLE, waiting = 0, problem = null); return }
         // without hidden tasks: what is hidden in Lifora is not shown in Google either
         val want = CalendarOut.events(store.seen.value, c, Dates.today())
+        // only what is safe in Drive may take the place of somebody else's event. Taken together with [want]: what is added while this runs waits for the next one
+        val saved = if (store.status.value == SyncStatus.SAVED && store.pending.value == 0) store.state.value.tasks.mapTo(HashSet()) { it.id } else emptySet()
         val stamp = c to want.map { it.id to it.version }
         if (!allowed && written.let { it != null && it.first == stamp && System.currentTimeMillis() - it.second < LOOK_AGAIN_MS }) return
         try {
-            val there = api.list(c.id).filter { it.key != null }.associateBy { it.id }
+            val (mine, theirs) = api.list(c.id).partition { it.key != null }
+            val there = mine.associateBy { it.id }
+            _offers.value = theirs.mapNotNull { e -> e.body?.let { CalendarIn.read(it, c.zone) }?.let { if (e.uneven) it.copy(odd = true) else it } }.sortedWith(compareBy({ it.date }, { it.time.orEmpty() }, { it.title }))
             // this device can look after the calendar, so versions that do not know its reminders stop; with both at work they would undo each other for ever
             if (c.on || c.live == null) { set { it.keep(it.running) }; c = c.keep(true) }
             // what Google holds, exactly as it should be: only for these may Lifora stay quiet
@@ -151,8 +164,18 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
                 try { api.put(c.id, e.id, e.body, known); right += e.id; if (!known) count++ } catch (x: ApiError) { if (x.status != 400) { tell(); throw x }; refused++ }
                 done++; show(Step.WORKING)
             }
-            allowed = false
+            // taken over as a task: the other event goes, but never before Lifora's own one is there
             tell()
+            allowed = false
+            for (e in theirs) {
+                // the id also says what was in the event: one that was changed since is not the one that was taken over
+                val task = e.body?.let(CalendarIn::taskId) ?: continue
+                if (e.uneven || task !in saved || store.state.value.tasks.none { it.id == task } || CalendarOut.idOf("task:$task").let { it in ids && it !in right }) continue
+                if (stopped()) return
+                // one that Google keeps, or that was changed this moment, must not hold up the rest
+                try { api.remove(c.id, e.id, (e.body["etag"] as? JsonPrimitive)?.content) } catch (x: ApiError) { if (x.status !in KEPT) throw x; continue }
+                _offers.value = _offers.value.filter { it.id != e.id }
+            }
             written = (c to stamp.second) to System.currentTimeMillis()
             show(Step.IDLE)
         } catch (e: ApiError) {
@@ -168,7 +191,8 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
         /** More new events than this at once wait for a yes: a plan was imported or a backup restored, perhaps by mistake. */
         const val BULK = 20
         /** How long Google is believed to be unchanged. */
-        private const val LOOK_AGAIN_MS = 30 * 60_000L
+        private val KEPT = setOf(400, 403, GoogleCalendarApi.CHANGED)
+        private const val LOOK_AGAIN_MS = 5 * 60_000L
 
         /** The calendar in use; the same one on every device. */
         fun active(s: State): GoogleCalendar? = s.googleCalendars.filter { it.remove != true }.minByOrNull { it.id }

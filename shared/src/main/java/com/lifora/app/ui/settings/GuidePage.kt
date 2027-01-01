@@ -116,6 +116,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             listOf(
                 "${add("Habits", "New habit").removeSuffix(".")}. You find Habits $more.",
                 "Name it, and choose the days. Start with one small habit.",
+                "Choose what it **Comes after**: something you already do, like waking up, or another habit. Habits tied together stand one after the other.",
                 "$press its circle each day you do it. The streak counts the days in a row.",
             ),
             "Forgot to tick yesterday? $press the letter of that day under the habit.",
@@ -136,6 +137,14 @@ internal fun lessons(computer: Boolean): List<Lesson> {
                 "Name it and choose the day you want to be there. If it costs money, open **More details** and choose a savings goal.",
                 "Use **Link tasks** and **Link habits** to add what leads there.",
                 "Tick those off as usual. The ring of the goal fills by itself. Ticked one by mistake? Open **Steps done** on the goal and tap its tick.",
+            ),
+        ),
+        Lesson(
+            "Keep a bucket list and your top 5", "What you want to do one day, and your favourites in order.",
+            listOf(
+                "Open **Goals**, $more, then **Bucket list**. " + (if (computer) "Click **Add to bucket list** at the top" else "Tap + at the top") + " and write one on each line.",
+                "$press the circle when you have done it. Ready to start on one? Its three dots have **Make it a goal**.",
+                "**Top lists** holds short lists in your own order, such as books, places or what matters most this year.",
             ),
         ),
         Lesson(
