@@ -189,6 +189,7 @@ object Foreigns {
             schedules = s.schedules.map { x -> x.copy(records = x.records.map { it.copy(cost = it.cost.m()) }) },
             budgets = s.budgets.map { it.copy(amount = m(it.amount)) },
             savingsGoals = s.savingsGoals.map { g -> g.copy(target = m(g.target), deposits = g.deposits.map { it.copy(amount = m(it.amount)) }) },
+            bucket = s.bucket.map { it.copy(cost = it.cost.m()) },
             people = s.people.map { p -> p.copy(entries = p.entries.map { it.copy(amount = m(it.amount)) }) },
             // a price of one piece can be far below one cent
             trades = s.trades.map { t -> t.copy(entryPrice = roundMoney(t.entryPrice * rate), exitPrice = t.exitPrice?.let { roundMoney(it * rate) }, lastPrice = t.lastPrice?.let { roundMoney(it * rate) }, fees = t.fees.m()) },

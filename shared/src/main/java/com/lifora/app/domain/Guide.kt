@@ -9,7 +9,7 @@ object Guide {
 
     /** How many things the person has added, of every kind the guide can lead to. Nothing here is filled by Lifora itself. */
     fun entries(s: State): Int = s.tasks.size + s.habits.size + s.assets.size + s.renewals.size + s.subscriptions.size + s.incomes.size + s.received.size + s.manualExpenses.size +
-        s.budgets.size + s.accounts.size + s.transfers.size + s.savingsGoals.size + s.goals.size + s.people.size + s.groups.size + s.trades.size + s.plans.size
+        s.budgets.size + s.accounts.size + s.transfers.size + s.savingsGoals.size + s.goals.size + s.bucket.size + s.topLists.size + s.people.size + s.groups.size + s.trades.size + s.plans.size
 
     /** Ask what the person uses: once, in an account with nothing in it. */
     fun shouldShowGuide(s: State): Boolean = s.settings.guideDone != true && !s.settings.onboarded && isEmptyAccount(s)

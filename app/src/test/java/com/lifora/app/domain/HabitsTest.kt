@@ -66,6 +66,42 @@ class HabitsTest {
         assertEquals(emptyMap<String, Int>(), Habits.checkIn(on, REF).log)
     }
 
+    private fun named(name: String, after: String? = null, o: (Habit) -> Habit = { it }) = o(Habit(id = name, name = name, color = "#0ff", createdAt = "2026-11-01", after = after))
+
+    @Test fun aStackStandsTogetherAndNobodyIsLost() {
+        val all = listOf(named("Read", "Meditate"), named("Water"), named("Stretch", "Wake"), named("Meditate", "Wake"), named("Wake"), named("Lost", "deleted"))
+        assertEquals(listOf("Water", "Wake", "Stretch", "Meditate", "Read", "Lost"), Habits.stacked(all).map { it.name })
+        // two devices can tie a circle
+        val circle = listOf(named("A", "B"), named("B", "A"), named("C"), named("Self", "Self"))
+        assertEquals(setOf("A", "B", "C", "Self"), Habits.stacked(circle).map { it.name }.toSet())
+        assertEquals(4, Habits.stacked(circle).size)
+        assertEquals("B", Habits.next("A", circle, REF)?.name)
+    }
+
+    @Test fun saysWhatAHabitComesAfter() {
+        val wake = named("Wake")
+        val read = named("Read", "Wake")
+        assertEquals("After Wake", Habits.stackText(read, listOf(wake, read)))
+        assertEquals("the first one is gone or hidden", null, Habits.stackText(read, listOf(read)))
+        assertEquals(null, Habits.stackText(read, listOf(wake.copy(archived = true), read)))
+        assertEquals("After lunch", Habits.stackText(named("Walk") { it.copy(cue = "After lunch") }, emptyList()))
+    }
+
+    @Test fun aHabitCannotComeAfterItselfOrWhatFollowsIt() {
+        val all = listOf(named("Wake"), named("Meditate", "Wake"), named("Read", "Meditate"), named("Water"), named("Old") { it.copy(archived = true) })
+        assertEquals(listOf("Water"), Habits.canFollow("Wake", all).map { it.name })
+        assertEquals(listOf("Wake", "Meditate", "Water"), Habits.canFollow("Read", all).map { it.name })
+        assertEquals("a new one", listOf("Wake", "Meditate", "Read", "Water"), Habits.canFollow("new", all).map { it.name })
+    }
+
+    @Test fun nextIsTheFirstOfTheStackThatIsPlannedAndOpen() {
+        val all = listOf(named("Wake"), named("Meditate", "Wake"), named("Read", "Meditate"), named("Water"))
+        assertEquals("Meditate", Habits.next("Wake", all, REF)?.name)
+        assertEquals("a rest day is passed over", "Read", Habits.next("Wake", all.map { if (it.name == "Meditate") it.copy(days = listOf(2)) else it }, REF)?.name)
+        assertEquals("Read", Habits.next("Wake", all.map { if (it.name == "Meditate") Habits.checkIn(it, REF) else it }, REF)?.name)
+        assertEquals(null, Habits.next("Read", all, REF))
+    }
+
     @Test fun habitRateCountsPlannedAndDoneUpToToday() {
         val h = habit { it.copy(days = listOf(1, 3), log = mapOf("2026-12-07" to 1, "2026-12-09" to 1)) }
         // Mon 7, Wed 9, Mon 14 planned (Wed 16 is after ref); two done

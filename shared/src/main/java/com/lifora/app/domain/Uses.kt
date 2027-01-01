@@ -44,7 +44,7 @@ object Uses {
 
     private fun count(s: State, u: Use): Int = when (u) {
         Use.HABITS -> s.habits.size
-        Use.GOALS -> s.goals.size
+        Use.GOALS -> s.goals.size + s.bucket.size + s.topLists.size
         Use.FOCUS -> s.focusSessions.size
         Use.ASSETS -> s.assets.size
         Use.RENEWALS -> s.renewals.size

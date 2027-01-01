@@ -9,8 +9,10 @@ import com.lifora.app.model.Attachment
 import com.lifora.app.model.Goal
 import com.lifora.app.model.Habit
 import com.lifora.app.model.Plan
+import com.lifora.app.model.Recurrence
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
+import com.lifora.app.model.Wish
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,6 +29,7 @@ class BinTest {
         goals = listOf(Goal("g", "Fit", "#111111")), plans = listOf(Plan("p", "Trip", "2026-12-01")),
         habits = listOf(Habit("h1", "Run", "#111111", goalId = "g", log = mapOf("2026-12-01" to 1)), Habit("h2", "Read", "#111111")),
         tasks = listOf(Task("a", "A", goalId = "g"), Task("b", "B", planId = "p", blockedBy = listOf("a")), Task("c", "C", planId = "p"), Task("d", "D", attachments = listOf(Attachment("f", "x.pdf", "application/pdf", 1, "2026-12-01")))),
+        bucket = listOf(Wish("w", "Run a marathon", goalId = "g"), Wish("w2", "See Japan")),
     )
     private fun State.gone(vararg ids: String, entry: String = "e") = Bin.delete(this, ids.toSet(), entry, "2026-12-01T00:00:00Z", "Claude")
     private fun merge(base: State, local: State, server: State) = StateMerge.copies(base.toJson(), local.toJson(), server.toJson()).toState()
@@ -34,7 +37,7 @@ class BinTest {
     @Test fun `everything comes back to its place with its links`() {
         for (ids in listOf(arrayOf("g"), arrayOf("a"), arrayOf("p", "b", "c"), arrayOf("h1", "g", "a", "d"), arrayOf("p"))) {
             val without = st.gone(*ids)
-            assertTrue(without.tasks.none { it.id in ids || it.goalId in ids || it.planId in ids || it.blockedBy.orEmpty().any { b -> b in ids } } && without.habits.none { it.goalId in ids })
+            assertTrue(without.tasks.none { it.id in ids || it.goalId in ids || it.planId in ids || it.blockedBy.orEmpty().any { b -> b in ids } } && without.habits.none { it.goalId in ids } && without.bucket.none { it.goalId in ids })
             assertEquals(st, Bin.restore(without, "e"))
         }
         assertEquals("a saved copy keeps it", st.gone("g", "a"), st.gone("g", "a").toJson().toState())
@@ -56,6 +59,26 @@ class BinTest {
         val now = st.gone("g").let { s -> s.copy(tasks = s.tasks.map { if (it.id == "a") it.copy(goalId = "other", title = "Mine") else it } + Task("new", "New")) }
         val back = Bin.restore(now, "e")
         assertEquals("other", back.tasks.first { it.id == "a" }.goalId); assertEquals("Mine", back.tasks.first { it.id == "a" }.title); assertTrue(back.tasks.any { it.id == "new" }); assertEquals("g", back.habits.first().goalId)
+    }
+
+    @Test fun `a wish keeps the goal it became, unless that is gone for good`() {
+        val gone = st.gone("g"); val ticked = st.copy(bucket = st.bucket.map { if (it.id == "w") it.copy(note = "Mine") else it })
+        val met = merge(st, ticked, gone)
+        assertEquals(null to "Mine", met.bucket.first().let { it.goalId to it.note }); assertEquals(ticked.bucket, Bin.restore(met, "e").bucket)
+        val other = gone.copy(bucket = gone.bucket.map { if (it.id == "w") it.copy(goalId = "other") else it })
+        assertEquals("other", Bin.restore(other, "e").bucket.first().goalId)
+        assertEquals(null, Bin.empty(st.copy(goals = emptyList(), bin = gone.bin), setOf("e")).bucket.first().goalId)
+    }
+
+    @Test fun `a stack of habits is whole again, and a date that was moved stands by itself`() {
+        val stack = st.copy(habits = st.habits.map { if (it.id == "h2") it.copy(after = "h1") else it })
+        val without = stack.gone("h1")
+        assertEquals(null, Habits.before(without.habits.single(), without.habits)); assertEquals(stack, Bin.restore(without, "e"))
+        val week = Task("r", "Class", dueDate = "2026-12-07", recurrence = Recurrence(1, "week"))
+        val (series, single) = OneDate.move(week, "2026-12-14", "2026-12-16", ref = "2026-12-07")
+        val moved = st.copy(tasks = st.tasks + series + single!!)
+        val left = moved.gone("r")
+        assertTrue(left.tasks.any { it.id == single.id }); assertEquals(moved, Bin.restore(left, "e")); assertEquals(setOf("2026-12-14"), Bin.restore(left, "e").tasks.first { it.id == "r" }.skips!!.keys)
     }
 
     @Test fun `files stay as long as they can come back`() = assertEquals(setOf("f"), DriveFiles.ids(st.gone("d")))
@@ -169,6 +192,7 @@ class BinTest {
             assertEquals(first, second)
             val all = first.habits.map { it.id } + first.tasks.map { it.id } + first.goals.map { it.id } + first.bin.flatMap { Bin.ids(it) }
             assertEquals("round $round: nothing twice and nothing gone", setOf("h1", "h2", "a", "b", "c", "d", "g").sorted(), all.sorted())
+            assertTrue("round $round: no wish names a goal that is not there", first.bucket.all { w -> w.goalId == null || first.goals.any { it.id == w.goalId } })
             for (id in listOf("h1", "h2")) assertEquals("round $round $id", ticks(a).getValue(id) + ticks(b).getValue(id), ticks(first).getValue(id))
         }
     }

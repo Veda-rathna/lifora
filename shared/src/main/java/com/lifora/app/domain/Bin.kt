@@ -6,6 +6,7 @@ import com.lifora.app.model.Binned
 import com.lifora.app.model.Habit
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
+import com.lifora.app.model.Wish
 
 /**
  * What AI assistants deleted ([State.bin]). It is part of the data, so it reaches every device. Only the person puts things back or deletes them for good.
@@ -40,8 +41,9 @@ object Bin {
             x
         }
         val habits = st.habits.filter { it.id !in ids }.map { if (link(it.id, GOAL, it.goalId)) it.copy(goalId = null) else it }
+        val bucket = st.bucket.map { if (link(it.id, GOAL, it.goalId)) it.copy(goalId = null) else it }
         return st.copy(
-            tasks = tasks, habits = habits, goals = st.goals.filter { it.id !in ids }, plans = st.plans.filter { it.id !in ids },
+            tasks = tasks, habits = habits, bucket = bucket, goals = st.goals.filter { it.id !in ids }, plans = st.plans.filter { it.id !in ids },
             // an older copy of the same thing is out of date now
             bin = without(st.bin, ids) + gone.copy(places = places, links = links),
         )
@@ -100,7 +102,8 @@ object Bin {
             else -> t
         }
         fun habit(h: Habit) = if (h.id == l.from && l.field == GOAL && h.goalId == null) h.copy(goalId = l.to) else h
-        s.copy(tasks = s.tasks.map(::task), habits = s.habits.map(::habit), bin = s.bin.map { e -> e.copy(tasks = e.tasks.map(::task), habits = e.habits.map(::habit)) })
+        fun wish(w: Wish) = if (w.id == l.from && l.field == GOAL && w.goalId == null) w.copy(goalId = l.to) else w
+        s.copy(tasks = s.tasks.map(::task), habits = s.habits.map(::habit), bucket = s.bucket.map(::wish), bin = s.bin.map { e -> e.copy(tasks = e.tasks.map(::task), habits = e.habits.map(::habit)) })
     }
 
     /** After a merge: what another device brought back is out of the bin, and what pointed to it does so again. */
@@ -115,7 +118,7 @@ object Bin {
         val (out, left) = st.bin.partition { it.id in entries }
         val gone = out.flatMap { ids(it) }.toSet() - living(st)
         fun String?.left() = this?.takeIf { it !in gone }
-        return st.copy(bin = left, habits = st.habits.map { if (it.goalId in gone) it.copy(goalId = null) else it },
+        return st.copy(bin = left, habits = st.habits.map { if (it.goalId in gone) it.copy(goalId = null) else it }, bucket = st.bucket.map { if (it.goalId in gone) it.copy(goalId = null) else it },
             tasks = st.tasks.map { t -> if (t.goalId in gone || t.planId in gone || t.blockedBy.orEmpty().any { it in gone }) t.copy(goalId = t.goalId.left(), planId = t.planId.left(), blockedBy = t.blockedBy?.filter { it !in gone }?.ifEmpty { null }) else t })
     }
 

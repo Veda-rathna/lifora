@@ -118,7 +118,7 @@ class DriveFiles(private val dir: File) {
         const val ID = "a"
 
         /** Also those of deleted tasks that can still be put back. */
-        fun all(s: State): List<Attachment> = (s.tasks + s.bin.flatMap { it.tasks }).flatMap { it.attachments.orEmpty() } + s.renewals.flatMap { it.attachments.orEmpty() }
+        fun all(s: State): List<Attachment> = (s.tasks + s.bin.flatMap { it.tasks }).flatMap { it.attachments.orEmpty() } + s.renewals.flatMap { it.attachments.orEmpty() } + s.bucket.flatMap { it.attachments.orEmpty() }
         fun ids(s: State): Set<String> = all(s).mapTo(HashSet()) { it.id }
     }
 }
