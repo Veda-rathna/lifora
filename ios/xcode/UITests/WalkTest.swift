@@ -107,10 +107,13 @@ final class WalkTest: XCTestCase {
     }
 
     private func firstPages(file: StaticString = #filePath, line: UInt = #line) {
-        for (n, after) in ["What do you need in Money?", "Make Lifora yours", "Do you use Social Link too?", "Your Lifora is ready"].enumerated() {
+        let pages = ["Choose your features", "What do you need in Money?", "Make Lifora yours", "Do you use Social Link too?", "Your Lifora is ready"]
+        // Lifora goes on at the page where a test before was cut off
+        let at = pages.firstIndex { title in app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch.exists } ?? 0
+        for n in at..<(pages.count - 1) {
             picture("01-setup-\(n + 1)")
             tap("Continue", file: file, line: line)
-            see(after, wait: 15, file: file, line: line)
+            see(pages[n + 1], file: file, line: line)
         }
     }
 
@@ -129,12 +132,12 @@ final class WalkTest: XCTestCase {
     }
 
     /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this. If the test before ended
-    /// during the first start, Lifora opens at its features, and this goes on from there: one slow moment must not make all the tests after it fail.
+    /// during the first start, Lifora opens at the page where that was, and this goes on from there: one slow moment must not make all the tests after it fail.
     private func start() {
         app.launch()
         let home = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Home")).firstMatch
         let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
-        let begun = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
+        let begun = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Step ")).firstMatch
         let from = Date()
         while !home.exists, !empty.exists, !begun.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
         if empty.exists { useWithoutGoogle(); trySample() } else if begun.exists { firstPages(); trySample() }
