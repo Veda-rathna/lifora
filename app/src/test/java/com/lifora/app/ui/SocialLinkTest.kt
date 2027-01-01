@@ -36,6 +36,7 @@ import com.lifora.app.ui.login.SetupPages
 import com.lifora.app.ui.login.SetupStep
 import com.lifora.app.ui.shell.AppShell
 import com.lifora.app.ui.theme.LiforaTheme
+import com.lifora.app.platform.LAB
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,8 +65,8 @@ class SocialLinkTest {
     }
     private var page by mutableStateOf("settings")
 
-    @Before fun on() { com.lifora.app.ui.shell.WhatsNew.shows = false; Together.on = true }
-    @After fun off() { Together.on = false; drive.server.shutdown() }
+    @Before fun on() { com.lifora.app.ui.shell.WhatsNew.shows = false; Together.test = true }
+    @After fun off() { Together.on = true; Together.test = LAB; drive.server.shutdown() }
 
     private fun nodes(t: String) = rule.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes()
     private fun shown(t: String) = nodes(t).isNotEmpty()
@@ -142,6 +143,12 @@ class SocialLinkTest {
         start(State(tasks = listOf(Task("t", "Buy a gift", dueDate = Dates.today()))))
         assertFalse(shown("Social Link"))
         open("home"); assertFalse(shown("Social Link"))
+    }
+
+    @Test fun `the normal Lifora has no pretend Social Link`() {
+        Together.test = false
+        start(State()); press("Social Link")
+        assertTrue(shown("Use Lifora with Social Link")); assertFalse(shown("pretend")); assertTrue(shown("Never shared: hidden tasks"))
     }
 
     @Test fun `asked at the first start`() {

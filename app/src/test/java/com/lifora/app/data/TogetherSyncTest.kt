@@ -6,6 +6,7 @@ import com.lifora.app.model.PersonRef
 import com.lifora.app.model.Recurrence
 import com.lifora.app.model.State
 import com.lifora.app.model.Task
+import com.lifora.app.platform.LAB
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -31,8 +32,8 @@ import java.nio.file.Files
 class TogetherSyncTest {
     private val hidden = FakeDrive()
     private val shared = Shared()
-    @Before fun on() { Together.on = true }
-    @After fun off() { Together.on = false; hidden.server.shutdown() }
+    @Before fun on() { Together.test = true }
+    @After fun off() { Together.on = true; Together.test = LAB; hidden.server.shutdown() }
 
     /** The visible folder in Drive. */
     private class Shared : SharedFiles {

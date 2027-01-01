@@ -10,7 +10,7 @@ import com.lifora.app.model.TaskStatus
 import com.lifora.app.model.TogetherAsk
 import com.lifora.app.model.TogetherDone
 import com.lifora.app.model.TogetherLink
-import com.lifora.app.platform.TOGETHER_BUILD
+import com.lifora.app.platform.LAB
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -59,23 +59,23 @@ data class SocialLink(
  * Lifora and Social Link together: the rules of the two shared files. The format is a contract with the other app, docs/together/FORMAT.md in the repository
  * Veda-rathna/social-link; never change something here alone. Nothing in this file talks to Google (data/TogetherSync.kt does) or shows anything.
  *
- * Only the test version has this ([on]); any other Lifora neither shows it nor does anything with it.
+ * Until somebody connects, Lifora only shows where it can be done. "Lifora Test" ([test]) connects with the test version of Social Link only.
  */
 object Together {
-    /** Whether this Lifora can be connected with Social Link at all. */
-    var on: Boolean = TOGETHER_BUILD
+    /** Whether this Lifora can be connected with Social Link at all. False only in tests, which see what Lifora is without it. */
+    var on: Boolean = true
+    /** "Lifora Test": its files carry a mark, so that a test and a real connection never mix. */
+    var test: Boolean = LAB
 
     const val FORMAT = "social-link-lifora"
     const val VERSION = 1
     const val MINE = "lifora"
     const val THEIRS = "social-link"
-    /** Everything that exists so far is a test: a file without that mark is not read, and a normal Social Link refuses ours. */
-    const val TEST = true
-    const val FOLDER = "Social Link and Lifora (test)"
+    val FOLDER get() = if (test) "Social Link and Lifora (test)" else "Social Link and Lifora"
     const val MY_FILE = "from-lifora.json"
     const val THEIR_FILE = "from-social-link.json"
     /** What links that open Social Link begin with. */
-    const val SCHEME = "sociallink-test"
+    val SCHEME get() = if (test) "sociallink-test" else "sociallink"
 
     const val MAX_BYTES = 2 * 1024 * 1024
     private const val MAX_PEOPLE = 5000
@@ -116,7 +116,7 @@ object Together {
         if (!shallow(bytes)) return Read.Bad("not readable")
         val o = runCatching { LiforaJson.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF")) as? JsonObject }.getOrNull() ?: return Read.Bad("not readable")
         if (o.text("format") != FORMAT) return Read.Bad("format")
-        if (((o["test"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true) != TEST) return Read.Bad("test")
+        if (((o["test"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true) != test) return Read.Bad("test")
         val version = o.number("version") ?: return Read.Bad("version")
         if (version > VERSION) return Read.Newer
         if (version < 1) return Read.Bad("version")
@@ -219,7 +219,7 @@ object Together {
     /** A file before its app wrote it, or after the connection ended. */
     fun envelope(pair: String, app: String, state: String, basis: Long, now: Instant = Instant.now()): JsonObject = buildJsonObject {
         put("format", FORMAT); put("version", VERSION); put("app", app); put("pair", pair); put("state", state); put("basis", basis); put("written", stamp(now))
-        if (TEST) put("test", true)
+        if (test) put("test", true)
         putJsonArray("requests") {}; putJsonArray("answers") {}
     }
 
@@ -229,7 +229,7 @@ object Together {
      */
     fun build(all: State, link: TogetherLink, requests: List<SocialLink.Request>, basis: Long, now: Instant = Instant.now(), today: String = Dates.today()): JsonObject {
         val st = Hidden.without(all)
-        val sample = if (TEST) emptySet() else st.settings.sampleIds.orEmpty().toSet()
+        val sample = if (test) emptySet() else st.settings.sampleIds.orEmpty().toSet()
         fun make(notes: Boolean, last: Int) = JsonObject(envelope(link.id, MINE, "on", basis, now) + buildJsonObject {
             if (link.tasks) putJsonArray("tasks") { for (t in tasks(st, today)) if (t.id !in sample) add(task(t, st)) }
             if (link.money) putJsonArray("owed") { for (p in st.people.filter { it.id !in sample }) owed(p, st.settings.currency, notes, last)?.let { add(it) } }

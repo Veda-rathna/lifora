@@ -34,9 +34,9 @@ internal val BUILD = Properties().apply { Prefs::class.java.getResourceAsStream(
 /** Always false: only the iPhone tells its apps to move less. */
 fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BUILD.getProperty("version", "")
-/** "Lifora Test" (LIFORA_LAB=1): a program of its own beside the real one, with its own folder, key and autostart. Only it can be connected with the app Social Link (docs/TOGETHER.md). */
-val TOGETHER_BUILD: Boolean = BUILD.getProperty("lab") == "true"
-val APP_NAME: String = if (TOGETHER_BUILD) "Lifora Test" else "Lifora"
+/** "Lifora Test" (LIFORA_LAB=1): a program of its own beside the real one, with its own folder, key and autostart. It tries out the connection with Social Link (docs/TOGETHER.md). */
+val LAB: Boolean = BUILD.getProperty("lab") == "true"
+val APP_NAME: String = if (LAB) "Lifora Test" else "Lifora"
 /** What links into this app begin with. */
 const val LINK_SCHEME: String = "lifora"
 
@@ -57,7 +57,7 @@ class PlatformContext(val filesDir: File, val cacheDir: File = File(filesDir, "c
 
     companion object {
         /** The usual place for an app's data on this system. */
-        fun ofSystem(lab: Boolean = TOGETHER_BUILD): PlatformContext {
+        fun ofSystem(lab: Boolean = LAB): PlatformContext {
             val name = if (lab) "Lifora Test" else "Lifora"; val low = if (lab) "lifora-test" else "lifora"
             val home = System.getProperty("user.home")
             fun env(k: String) = System.getenv(k)?.takeIf { it.isNotBlank() }
