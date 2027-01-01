@@ -493,7 +493,7 @@ object Engine {
         val hasData = st.tasks.isNotEmpty() || st.assets.isNotEmpty() || st.subscriptions.isNotEmpty() || st.incomes.isNotEmpty() ||
             st.manualExpenses.isNotEmpty() || st.budgets.isNotEmpty() || st.savingsGoals.isNotEmpty() || st.people.isNotEmpty() ||
             st.groups.isNotEmpty() || st.trades.isNotEmpty() || st.renewals.isNotEmpty() || st.accounts.isNotEmpty() ||
-            st.habits.isNotEmpty() || st.goals.isNotEmpty()
+            st.habits.isNotEmpty() || st.goals.isNotEmpty() || st.bucket.isNotEmpty() || st.topLists.isNotEmpty()
         if (!hasData) return null
         // only people who have saved a copy before are reminded; the date is the newest of backup and export
         val since = listOfNotNull(st.settings.lastBackup, st.settings.lastExport).filter { it.isNotEmpty() }.sorted().lastOrNull() ?: return null

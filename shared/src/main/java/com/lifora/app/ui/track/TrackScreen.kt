@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lifora.app.domain.CalendarRules
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Wishes
 import com.lifora.app.platform.ScrollBar
 import com.lifora.app.platform.pageWidth
 import com.lifora.app.ui.components.GlassPage
@@ -47,9 +48,12 @@ import com.lifora.app.ui.theme.Space
 /** The page "Progress": what to do about last week, and how it went. Habits, Goals and Focus are pages of their own (see Place). */
 internal val PROGRESS = listOf("review" to "Week review", "insights" to "Insights")
 
+/** The page "Goals": what the person works towards, what they want to do one day, and their short lists in an order. */
+internal val GOAL_TABS = listOf("goals" to "Goals", "bucket" to "Bucket list", "top" to "Top lists")
+
 /**
  * What the web has in its Track tab (Track.tsx), as four pages: Habits, Goals, Focus and Progress.
- * [focus] as the web: "habits", "insights", "timer", "review", "goals", a goal id (opens Goals on that goal) or a habit id (Habits, heatmap on it).
+ * [focus] "bucket" and "top", or the id of something on them, open the other two tabs of Goals. The rest as the web: "habits", "insights", "timer", "review", "goals", a goal id (opens Goals on that goal) or a habit id (Habits, heatmap on it).
  */
 @Composable
 fun TrackScreen(focus: String?, initialView: String? = null) {
@@ -61,12 +65,19 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
         f == "review" -> "review"
         f == "balance" -> "insights"
         f == "goals" || (f != null && state.goals.any { it.id == f }) -> "goals"
+        f == "bucket" || (f != null && state.bucket.any { it.id == f }) -> "bucket"
+        f == "top" || (f != null && state.topLists.any { it.id == f }) -> "top"
         else -> "habits"
     }
     var view by rememberSaveable { mutableStateOf(initialView ?: viewFor(focus)) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var pick by rememberSaveable { mutableStateOf<String?>(focus?.takeIf { f -> f !in setOf("timer", "review", "goals") && state.habits.any { it.id == f } }) }
     var showDone by rememberSaveable { mutableStateOf(state.goals.find { it.id == focus }?.done == true) }
+    var showDoneWishes by rememberSaveable { mutableStateOf(!state.bucket.find { it.id == focus }?.doneAt.isNullOrEmpty()) }
+    var editWish by rememberSaveable { mutableStateOf<String?>(null) }
+    var editList by rememberSaveable { mutableStateOf<String?>(null) }
+    // the wish that becomes a goal
+    var wishGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var editHabit by rememberSaveable { mutableStateOf<String?>(null) }
     var editGoal by rememberSaveable { mutableStateOf<String?>(null) }
     var from by rememberSaveable { mutableStateOf(CalendarRules.weekStart(Dates.today())) }
@@ -78,10 +89,11 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
         view = viewFor(f)
         if (state.habits.any { it.id == f }) pick = f
         state.goals.find { it.id == f }?.let { g -> if (g.done == true) showDone = true }
+        if (!state.bucket.find { it.id == f }?.doneAt.isNullOrEmpty()) showDoneWishes = true
     }
-    val place = when (view) { "habits" -> Place.HABITS; "goals" -> Place.GOALS; "focus" -> Place.FOCUS; else -> Place.PROGRESS }
+    val place = when (view) { "habits" -> Place.HABITS; "goals", "bucket", "top" -> Place.GOALS; "focus" -> Place.FOCUS; else -> Place.PROGRESS }
     val hidden = view == "habits" && AppLock.hiddenAt == HiddenAt.HABITS
-    Showing(place.takeIf { if (view == "habits") !showArchived && !hidden else view != "insights" })
+    Showing(place.takeIf { if (view == "habits") !showArchived && !hidden else view !in setOf("insights", "bucket", "top") })
 
     PageFade(place.takeIf { !hidden }) { onPlace ->
     if (onPlace == null) { HiddenPage(HiddenAt.HABITS, TrackMaxWidth); return@PageFade }
@@ -89,18 +101,28 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     GlassPage(shownView, header = {
         when {
             onPlace == Place.HABITS && !showArchived -> PageHeader("Habits", "New habit", { editHabit = NEW }, width = TrackMaxWidth, extra = { HiddenButton(HiddenAt.HABITS) })
-            onPlace == Place.GOALS -> PageHeader("Goals", "New goal", { editGoal = NEW }, width = TrackMaxWidth)
+            onPlace == Place.GOALS -> when (shownView) {
+                "bucket" -> PageHeader("Goals", "Add to bucket list", { editWish = NEW }, width = TrackMaxWidth)
+                "top" -> PageHeader("Goals", "New list", { editList = NEW }, width = TrackMaxWidth)
+                else -> PageHeader("Goals", "New goal", { editGoal = NEW }, width = TrackMaxWidth)
+            }
             onPlace == Place.HABITS -> PageHeader("Habits", width = TrackMaxWidth)
             onPlace == Place.FOCUS -> PageHeader("Focus", width = TrackMaxWidth)
             else -> PageHeader("Progress", width = TrackMaxWidth)
         }
-        if (onPlace == Place.PROGRESS) Box(Modifier.widthIn(max = TrackMaxWidth).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(PROGRESS, shownView, { view = it }) }
+        val tabs = when (onPlace) { Place.PROGRESS -> PROGRESS; Place.GOALS -> GOAL_TABS; else -> null }
+        if (tabs != null) Box(Modifier.widthIn(max = TrackMaxWidth).fillMaxWidth().padding(start = Space.pageX, end = Space.pageX, bottom = Space.xs)) { com.lifora.app.ui.money.MoneySubNav(tabs, shownView, { view = it }) }
     }) { at, pad ->
         val list = rememberLazyListState()
         val columns = pageColumns()
         if (at == "goals") OnFocus(focus) { f ->
             val i = goalListIndex(state.goals, f, showDone || state.goals.find { it.id == f }?.done == true)
             if (i >= 0) list.goTo(i)
+        }
+        if (at == "bucket") OnFocus(focus) { f ->
+            // a line of cards is found by its first one
+            val line = (Wishes.groups(state).map { it.second } + listOf(Wishes.done(state))).flatMap { it.chunked(columns) }.find { l -> l.any { it.id == f } }
+            if (line != null) list.scrollToKey(line[0].id)
         }
         LaunchedEffect(toBalance) { if (toBalance && at == "insights") { list.scrollToKey("balance"); toBalance = false } }
         ScrollBar(list)
@@ -113,6 +135,8 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
             when (at) {
                 "habits" -> habitsItems(columns, state, showArchived, { showArchived = it }, pick, { pick = it }, { editHabit = it })
                 "goals" -> goalsItems(columns, state, focus, showDone, { showDone = it }, { editGoal = it })
+                "bucket" -> bucketItems(columns, state, app, focus, showDoneWishes, { showDoneWishes = it }, { editWish = it }, { w -> if (state.goals.any { it.id == w.goalId }) editGoal = w.goalId else wishGoal = w.id })
+                "top" -> topListItems(columns, state) { editList = it }
                 "focus" -> focusItems(columns, state, app)
                 "review" -> reviewItems(state, app, from, { from = it }, { picking = it })
                 else -> { item("insights") { InsightsView(state, app) }; balanceItems(columns, state, app) }
@@ -124,4 +148,7 @@ fun TrackScreen(focus: String?, initialView: String? = null) {
     picking?.let { p -> PickNewDate(app, p) { picking = null } }
     editHabit?.let { id -> HabitForm(state.habits.find { it.id == id }, { editHabit = null }) }
     editGoal?.let { id -> GoalForm(state.goals.find { it.id == id }, { editGoal = null }) }
+    wishGoal?.let { id -> GoalForm(null, { wishGoal = null }, from = state.bucket.find { it.id == id }) }
+    editWish?.let { id -> WishForm(state.bucket.find { it.id == id }, { editWish = null }) }
+    editList?.let { id -> TopListForm(state.topLists.find { it.id == id }, { editList = null }) }
 }

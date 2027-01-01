@@ -3,6 +3,7 @@ package com.lifora.app.ui.add
 import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ShoppingCart
 import com.lifora.app.platform.IS_COMPUTER
@@ -100,10 +101,12 @@ internal val MONEY_ITEMS = listOf(
     AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance, Use.ACCOUNTS),
 )
 
-/** Not in the menu, but found by the search: they stand inside Bill, Income, New task and Tasks. */
+/** Not in the menu, but found by the search: they stand inside Bill, Income, New task, Tasks and Goals. */
 internal val INSIDE = listOf(
     RECEIVED, SUB, AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
     AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
+    AddItem(AddKind.WISH, "Bucket list item", "What you want to do one day", Icons.Outlined.Flag, Use.GOALS),
+    AddItem(AddKind.TOP_LIST, "Top list", "Top 5 books, places, priorities", Icons.Outlined.FormatListNumbered, Use.GOALS),
 )
 
 /**

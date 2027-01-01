@@ -22,6 +22,7 @@ import com.lifora.app.domain.ScheduleRules
 import com.lifora.app.domain.TalkKind
 import com.lifora.app.domain.TaskFlow
 import com.lifora.app.domain.WaitingRules
+import com.lifora.app.domain.Wishes
 import com.lifora.app.model.Anchor
 import com.lifora.app.model.Goal
 import com.lifora.app.model.Habit
@@ -362,7 +363,7 @@ object AssistTools {
         args.text("target_date")?.let { v -> g = g.copy(targetDate = v.ifEmpty { null }?.let { day("target_date", it) }) }
         args.text("note", 5000)?.let { g = g.copy(note = it.ifEmpty { null }) }
         args.flag("done")?.let { g = g.copy(done = it.takeIf { d -> d }, doneAt = if (it) g.doneAt ?: ref else null) }
-        val next = if (old == null) all.copy(goals = all.goals + g) else all.copy(goals = all.goals.map { if (it.id == g.id) g else it })
+        val next = if (old == null) all.copy(goals = all.goals + g) else (if (args.flag("done") == null) all else Wishes.withGoal(all, g.id, g.done == true, ref)).copy(goals = all.goals.map { if (it.id == g.id) g else it })
         return Outcome(next, say("goal" to goal(g)), if (old == null) "Added a goal" else "Changed a goal", listOf(g.name), 1)
     }
 

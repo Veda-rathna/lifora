@@ -28,6 +28,8 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.track.FocusHistory
 import com.lifora.app.ui.track.FocusStats
 import com.lifora.app.ui.track.GoalForm
+import com.lifora.app.ui.track.TopListForm
+import com.lifora.app.ui.track.WishForm
 import com.lifora.app.ui.track.HabitForm
 import com.lifora.app.ui.track.TrackScreen
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +74,11 @@ class TrackShots {
     /** The habit map of this year, high enough to be in the picture. */
     @Test fun habitMap() = shoot("track_habits_map", sample.copy(habits = sample.habits.take(1))) { TrackScreen(null, initialView = "habits") }
     @Test fun goals() = view("goals")
+    @Test fun bucket() = view("bucket")
+    @Test fun topLists() = view("top")
+    @Test fun wishFormNew() = shoot("track_wishform_new", sample) { WishForm(null, {}) }
+    @Test fun topListFormNew() = shoot("track_toplistform_new", sample) { TopListForm(null, {}) }
+    @Test fun topListFormEdit() = shoot("track_toplistform_edit", sample) { TopListForm(sample.topLists.last(), {}) }
     @Test fun focus() = view("focus")
     @Test fun focusStates() {
         fun one(name: String, setup: (AppController) -> Unit) { for (d in TRACK_DEVICES) Harness.shoot(d, "track_focus_$name") { Host(sample, setup) { TrackScreen(null, initialView = "focus") } } }
