@@ -112,7 +112,13 @@ final class WalkTest: XCTestCase {
         let at = pages.firstIndex { title in app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch.exists } ?? 0
         for n in at..<(pages.count - 1) {
             picture("01-setup-\(n + 1)")
-            tap("Continue", file: file, line: line)
+            // this press can get lost too on a busy Mac. Here the button stays, so pressing it again is safe as long as the page before is still shown
+            let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", pages[n + 1])).firstMatch
+            for press in 1...3 {
+                guard tap("Continue", file: file, line: line) else { return }
+                if next.waitForExistence(timeout: 60) { break }
+                print("Test note: press \(press) on Continue at \(pages[n]) did nothing")
+            }
             see(pages[n + 1], file: file, line: line)
         }
     }

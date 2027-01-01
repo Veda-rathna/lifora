@@ -16,7 +16,7 @@ walk() { # [result] [which tests...]
   xcodebuild test-without-building -xctestrun "$(ls "$app"/*.xctestrun)" -destination "id=$ID" -resultBundlePath "$to" \
     -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 "$@" > "$log"
   code=$?
-  grep -E "error:|Test |failed|passed|crash|^WALK " "$log"
+  grep -E "error:|Test |failed|passed|crash|^WALK |^Test note" "$log"
   # a name that fits no test would otherwise look like a success
   if [ $code = 0 ] && ! grep -qE "^Test Case .* passed" "$log"; then echo "::error::no test ran"; code=1; fi
   [ $code = 0 ] || tail -80 "$log"
