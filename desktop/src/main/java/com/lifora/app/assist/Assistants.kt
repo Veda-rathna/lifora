@@ -322,8 +322,8 @@ object Assistants {
     internal fun without(st: State, parts: List<Part>): Pair<State, Int> {
         var now = st.toJson(); var kept = 0
         val away = st.bin.flatMapTo(HashSet()) { Bin.ids(it) }
-        // a plan or goal goes after the tasks that name it, and those after the day they were made for
-        for (p in parts.sortedBy { when (it.list) { "days" -> 0; "tasks", "habits" -> 1; else -> 2 } }) {
+        // a plan or goal goes after what names it, a savings goal after its goal, and tasks after the day they were made for
+        for (p in parts.sortedBy { when (it.list) { "days" -> 0; "tasks", "habits", "bucket" -> 1; "savingsGoals" -> 3; else -> 2 } }) {
             val all = items(now, p.list); val x = all.find { it.id == p.id }
             if (p.after == null) {
                 // it was taken away; one that is there again is newer
