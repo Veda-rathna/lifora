@@ -46,13 +46,13 @@ class ReminderButtonsTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** A due task whose reminder is on the screen. */
+    /** A due task whose reminder is on the screen, and no other: on the 1st of a month the month review would come too. */
     @Before fun remind() {
         Dates.clock = { LocalDate.now() }
         shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         ctx.session.startOnPhone()
         store = (ctx.session.auth.value as Session.Auth.SignedIn).store
-        store.update { it.copy(tasks = listOf(Task(id = "t", title = "Pay rent", dueDate = today, reminders = listOf(0), createdAt = today)), settings = Settings(briefMorning = "", briefEvening = "", quietFrom = "")) }
+        store.update { it.copy(tasks = listOf(Task(id = "t", title = "Pay rent", dueDate = today, reminders = listOf(0), createdAt = today)), settings = Settings(briefMorning = "", briefEvening = "", quietFrom = "", monthReport = false)) }
         val midnight = Reminders.momentOf(LocalDate.now(), 0, Reminders.zoneOf(store.state.value))
         val r = Reminders.compute(store.seen.value, midnight, emptySet(), days = 1).single()
         ReminderReceiver().onReceive(ctx, ReminderReceiver.intent(ctx, r))
