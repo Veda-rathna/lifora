@@ -107,6 +107,7 @@ LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*ReadmeShots*' --tests '*S
 LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*FocusWindowTest.pictures' --tests '*UpdateTest*' --tests '*AssistTest*'   # the floating timer, the Update button, AI assistants
 for l in glass-dark-teal-gradient flat-light-pink-plain lines-dark-green-plain glass-light-purple-gradient flat-dark-orange-plain lines-dark-blue-gradient; do   # Home in the three themes
   LIFORA_LOOK=$l LIFORA_CLEAN_SHOTS=1 ./gradlew recordRoborazziDebug --no-build-cache --tests '*ReadmeShots.home'; done
+LIFORA_CLEAN_SHOTS=1 ./gradlew :desktop:test --tests '*ReadmeShots.looks'     # Home of the computer app in the same six looks, for the website (desktop/build/shots/look-*.png, there 1600 wide as img/computer-look-*.webp)
 node tools/readme-images/compose.cjs                                          # frames them, writes docs/screenshots/*.webp
 ```
 With `LIFORA_CLEAN_SHOTS=1` everything is drawn flat and dark, as a new installation starts (`Harness.NEW`, `Shot`). `ReadmeShots` opens the running app with the sample data, as if just synced (no "Loading" chip, no offline note; the test

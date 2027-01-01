@@ -112,10 +112,10 @@ class MoneyTest {
     }
 
     @Test fun `stored reminder texts get the currency`() {
-        // a date of another year is said with its year
-        val clock = Dates.clock
+        // the year is only written when it is not this year
+        val saved = Dates.clock
         Dates.clock = { java.time.LocalDate.of(2026, 12, 18) }
-        try { assertEquals("$499 due on 22 Dec", style("USD").inSentence("499 due on 2026-12-22")) } finally { Dates.clock = clock }
+        try { assertEquals("$499 due on 22 Dec", style("USD").inSentence("499 due on 2026-12-22")) } finally { Dates.clock = saved }
         assertEquals("Spent €120 of €100", style("EUR").inSentence("Spent 120 of 100"))
         assertEquals("Cement needs service", style("EUR").inSentence("Cement needs service"))
     }

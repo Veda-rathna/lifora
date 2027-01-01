@@ -26,9 +26,10 @@ import javax.imageio.ImageIO
 
 /** The menu at the left behind Lifora's sign, and the scroll bar that fades away. */
 class MenuTest {
-    // in the middle of a month: on the 1st the sample data has no expenses yet
+    // a day late in a month: on the 1st the sample has no expense in "this month", and the page is too short to scroll
     @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun unpin() { Dates.clock = { LocalDate.now() } }
+    @After fun back() { Dates.clock = { LocalDate.now() } }
+
     private fun Look.button(name: String) = buttons().first { it.name == name }
     private fun Shot.press(name: String) = Look(this).button(name).box.center.let { click(it.x.toInt(), it.y.toInt()) }
 

@@ -3,6 +3,11 @@ package com.lifora.app
 import com.lifora.app.domain.Dates
 import com.lifora.app.ui.calendar.nowMinOverride
 import com.lifora.app.ui.shell.SHORTCUT_PAGES
+import com.lifora.app.ui.shell.UiPrefs
+import com.lifora.app.ui.theme.Accent
+import com.lifora.app.ui.theme.Appearance
+import com.lifora.app.ui.theme.Look
+import com.lifora.app.ui.theme.Shade
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -30,5 +35,20 @@ class ReadmeShots {
 
     @Test fun pages() = Shot(1440, 900, 2f).use { s ->
         for ((name, go) in SHORTCUT_PAGES) { s.onUi { go(s.app) }; s.settle(); s.save("readme-${name.lowercase()}") }
+    }
+
+    /** Home in the six looks of the phone pictures (docs/BUILD.md): the website changes the computer and the phone together. */
+    @Test fun looks() = Shot(1440, 900, 2f).use { s ->
+        for (name in listOf("glass-dark-teal-gradient", "flat-light-pink-plain", "lines-dark-green-plain", "glass-light-purple-gradient", "flat-dark-orange-plain", "lines-dark-blue-gradient")) {
+            val (look, shade, accent, page) = name.split("-")
+            s.onUi {
+                val prefs = UiPrefs(s.ctx)
+                Appearance.set(prefs, Look.entries.first { it.id == look })
+                Appearance.set(prefs, Shade.entries.first { it.id == shade })
+                Appearance.setAccent(prefs, Accent.entries.first { it.id == accent })
+                Appearance.setGradient(prefs, page == "gradient")
+            }
+            s.settle(); s.save("look-$name")
+        }
     }
 }

@@ -47,7 +47,7 @@ class ReminderButtonsTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** A due task whose reminder is on the screen. */
+    /** A due task whose reminder is on the screen, and no other: on the 1st of a month the month review would come too. */
     @Before fun remind() {
         Dates.clock = { LocalDate.now() }
         shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)

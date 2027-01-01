@@ -9,16 +9,16 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
 /** The donut charts of the Money pages, in a wide and in a small window. Pictures: build/shots/donut-*. */
 class DonutTest {
-    // in the middle of a month: on the 1st the sample data has no expenses yet
-    @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 18) } }
-    @After fun unpin() { Dates.clock = { LocalDate.now() } }
-    private val sample get() = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
+    // a day late in a month: on the 1st the sample has no expense in "this month", and there is nothing to draw
+    init { Dates.clock = { LocalDate.of(2026, 12, 18) } }
+    @After fun back() { Dates.clock = { LocalDate.now() } }
+
+    private val sample = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
     private val charts = mapOf(
         "expenses" to "By category", "report" to "By type", "bills" to "What costs most", "income" to "Where it came from",
         "received" to "By kind", "accounts" to "Where your money is", "networth" to "What you own", "goals" to "Saved by goal", "trading" to "What you hold",
