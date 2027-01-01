@@ -8,6 +8,7 @@ import com.lifora.app.domain.Finance
 import com.lifora.app.domain.Goals
 import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Steps
+import com.lifora.app.domain.OneDate
 import com.lifora.app.domain.TaskFlow
 import com.lifora.app.model.Completion
 import com.lifora.app.model.Habit
@@ -69,12 +70,24 @@ internal fun AppController.untickGoalStep(id: String) {
     toast(if (day != null && Goals.stepDone(new)) "${Dates.nice(day)} is no longer ticked" else "Reopened") { putTask(old) }
 }
 
-/** Skips one date of a repeating task. */
-internal fun AppController.skipTask(id: String) {
+/** Skips one date of a repeating task, the next one when none is named. */
+internal fun AppController.skipTask(id: String, date: String? = null) {
     val old = state.tasks.find { it.id == id } ?: return
-    val new = Engine.completeTask(old, Dates.today()) { it.copy(skipped = true) }
+    val on = date ?: old.dueDate ?: return
+    val new = OneDate.skip(old, on)
     putTask(new)
-    toast("Skipped${nextOn(new.dueDate)}") { putTask(old) }
+    toast(if (on == old.dueDate) "Skipped${nextOn(new.dueDate)}" else "Skipped ${Dates.nice(on)}") { putTask(old) }
+}
+
+/** Puts one date of a repeating task on another day or time; its other dates stay. */
+internal fun AppController.moveOneDate(id: String, date: String, to: String, time: String?) {
+    val old = state.tasks.find { it.id == id } ?: return
+    if (!OneDate.can(old, date)) return
+    val (series, single) = OneDate.move(old, date, to, time)
+    update { st -> st.copy(tasks = listOfNotNull(single) + st.tasks.map { if (it.id == id) series else it }) }
+    toast("Moved to ${Dates.nice(to)}" + if (single != null) nextOn(series.dueDate) else "") {
+        update { st -> st.copy(tasks = st.tasks.filter { it.id != single?.id }.map { if (it.id == id) old else it }) }
+    }
 }
 
 /** Ticks or unticks a step. The last one may finish the whole task: then the task's row is struck out too. */

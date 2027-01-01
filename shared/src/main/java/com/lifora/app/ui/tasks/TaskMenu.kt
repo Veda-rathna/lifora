@@ -18,15 +18,26 @@ import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.lifora.app.domain.Areas
 import com.lifora.app.domain.Dates
 import com.lifora.app.domain.Inbox
+import com.lifora.app.domain.OneDate
 import com.lifora.app.domain.Steps
 import com.lifora.app.domain.TaskFlow
+import com.lifora.app.model.Anchor
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
 import com.lifora.app.ui.add.CompleteModal
 import com.lifora.app.ui.add.TaskForm
+import com.lifora.app.ui.add.Grid2
+import com.lifora.app.ui.add.Note
+import com.lifora.app.ui.components.DateField
+import com.lifora.app.ui.components.FormFooter
+import com.lifora.app.ui.components.TimeField
 import com.lifora.app.ui.components.MoreItem
 import com.lifora.app.ui.components.MoreMenu
 import com.lifora.app.ui.components.OptionSheet
@@ -36,12 +47,13 @@ import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.deleteTask
 import com.lifora.app.ui.shell.hideTask
+import com.lifora.app.ui.shell.moveOneDate
 import com.lifora.app.ui.shell.skipTask
 import com.lifora.app.ui.shell.whenFree
 import kotlinx.coroutines.launch
 
 /** What the menu of a task opens over the page. Shown by [TaskAskHost], so that it stays when the row leaves the list. */
-class TaskAsk(val task: Task, val what: What) { enum class What { EDIT, DETAILS, WAIT, DATE, AREA } }
+class TaskAsk(val task: Task, val what: What) { enum class What { EDIT, DETAILS, WAIT, DATE, ONE_DATE, AREA } }
 
 /**
  * The "..." of a task, the same on every page: Tasks, Home, the summary and the hidden ones. [steps] opens and closes the steps of the row, null where a
@@ -52,6 +64,7 @@ internal fun TaskMenu(t: Task, tab: String = Inbox.TAB_ACTIVE, stepsOpen: Boolea
     val app = LocalApp.current
     val active = t.status == TaskStatus.ACTIVE
     val inbox = tab == Inbox.TAB_INBOX
+    val oneDate = t.waiting == null && OneDate.can(t, t.dueDate.orEmpty())
     val tomorrow = Dates.addDays(Dates.today(), 1)
     val due = (if (t.waiting != null) t.waiting.followUp else t.dueDate)
     fun ask(what: TaskAsk.What) { app.taskAsk = TaskAsk(t, what) }
@@ -59,7 +72,8 @@ internal fun TaskMenu(t: Task, tab: String = Inbox.TAB_ACTIVE, stepsOpen: Boolea
     MoreMenu("More actions for ${t.title}", listOf(
         MoreItem("Today", Icons.Outlined.Today, { putOff(app, t.id, Dates.today()) }, hidden = !inbox),
         MoreItem("Tomorrow", Icons.Outlined.Event, { putOff(app, t.id, tomorrow) }, hidden = !active || due == tomorrow),
-        MoreItem("Pick date", Icons.Outlined.CalendarMonth, { ask(TaskAsk.What.DATE) }, hidden = !active),
+        MoreItem("Pick date", Icons.Outlined.CalendarMonth, { ask(TaskAsk.What.DATE) }, hidden = !active || oneDate),
+        MoreItem("Move this date", Icons.Outlined.CalendarMonth, { ask(TaskAsk.What.ONE_DATE) }, hidden = !oneDate),
         MoreItem("Someday", Icons.Outlined.Bedtime, { change("Moved to Someday") { Inbox.sortToSomeday(it) } }, hidden = !inbox, rest = true),
         MoreItem("Set area", Icons.Outlined.Category, { ask(TaskAsk.What.AREA) }, hidden = !inbox, rest = true),
         MoreItem("Done sorting", Icons.Outlined.Check, { change("Sorted") { Inbox.doneSorting(it) } }, hidden = !inbox || t.areaId.isNullOrEmpty(), rest = true),
@@ -114,11 +128,30 @@ internal fun TaskAskHost() {
         TaskAsk.What.DETAILS -> CompleteModal(t, close)
         TaskAsk.What.WAIT -> WaitingDialog(t, close)
         TaskAsk.What.DATE -> PickDateDialog(close) { close(); putOff(app, t.id, it) }
+        TaskAsk.What.ONE_DATE -> MoveOneDate(t, t.dueDate.orEmpty(), close)
         TaskAsk.What.AREA -> {
             val areas = Areas.visibleAreas(appState())
             OptionSheet("Area", listOf("" to "No area") + areas.map { it.id to it.name }, t.areaId ?: "", close, areas.associate { it.id to parseHexColor(it.color) }) { v ->
                 close(); patchTask(app, t.id) { Inbox.setArea(it, v.ifEmpty { null }) }
             }
         }
+    }
+}
+
+/** Asks for the new day and time of one [date] of a repeating task. */
+@Composable
+internal fun MoveOneDate(task: Task, date: String, onClose: () -> Unit) {
+    val app = LocalApp.current
+    var to by remember { mutableStateOf<String?>(date) }
+    var time by remember { mutableStateOf(task.dueTime?.ifEmpty { null }) }
+    val changed = to != null && (to != date || time != task.dueTime?.ifEmpty { null })
+    TSheet("Move this date", onClose, footer = {
+        FormFooter(onClose, "Move", { to?.let { app.moveOneDate(task.id, date, it, time); onClose() } }, changed, null, null, false, "Cancel", "Pick another day or time")
+    }) {
+        Note("${task.title}, ${Dates.nice(date, true)}. ${if (task.recurrence?.anchor == Anchor.COMPLETION) "The dates after it follow from the day you finish it." else "All other dates stay as they are."}")
+        Grid2(
+            { DateField(to, { to = it }, label = "New date") },
+            { TimeField(time, { time = it }, label = "Time (optional)", optional = true) },
+        )
     }
 }

@@ -30,7 +30,7 @@ An early version of the web app once wrote test tasks into its user's main calen
 - It writes only when the data is saved in Google Drive, so a device with old data does not undo what another one did.
 - `State.googleCalendars` is a list with ids and part of the data: every device knows the calendar and can remove it. Lifora's permission does not allow it to look for a calendar whose id is lost,
   so replacing the data (restore, sample data, erase) keeps these entries (`StateStore.replaceRaw`).
-- Repeating tasks are one repeating event. The 31st means the last day in shorter months, as in Lifora. A repeat that counts from the day it was done shows only its next date.
+- Repeating tasks are one repeating event. The 31st means the last day in shorter months, as in Lifora. A repeat that counts from the day it was done shows only its next date. Dates left out of a repeat (`Task.skips`) are left out there too (EXDATE).
 - Done tasks leave Google Calendar. Overdue ones stay for 30 days.
 - The time zone is fixed when it is turned on; the page offers the device's own when they differ.
 

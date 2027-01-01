@@ -123,10 +123,10 @@ object Engine {
         if (r.anchor == "completion") {
             next = ScheduleRules.stepRecurrence(doneDate, r.copy(anchorDay = null))
         } else {
-            next = ScheduleRules.stepRecurrence(due, r)
+            next = ScheduleRules.stepRecurrence(due, r, t.skips)
             while (next < doneDate) {
                 missed++
-                next = ScheduleRules.stepRecurrence(next, r)
+                next = ScheduleRules.stepRecurrence(next, r, t.skips)
             }
         }
         if (missed != 0) c = c.copy(missed = missed)

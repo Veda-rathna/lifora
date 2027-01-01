@@ -132,6 +132,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val dueDate: String? = null,
     val dueTime: String? = null,
     val recurrence: Recurrence? = null,
+    /** dates a repeating task leaves out, each with a 1 (domain/OneDate.kt). A number map, because those merge key by key */
+    val skips: Map<String, JInt>? = null,
     val assetId: String? = null,
     /** days before the due date; 0 = on the day */
     val reminders: List<JInt> = emptyList(),

@@ -79,6 +79,8 @@ flowchart LR
   Never keep a second copy of the data. Never call Google Drive from a screen; `app.session` does that. For Google Calendar a screen uses `app.withCalendar { }`, which asks for the permission when it is missing.
 - `update` is immediate on screen. The file on the device follows within a moment, written beside the main thread (`StateStore.writeNow`): with years of data that takes longer than a frame. Whoever leaves
   the app, or notes down something that relies on the file, calls `finishWriting()` first. Google Drive follows a moment later. Offline edits are kept and sent later.
+- One date of a repeating task is skipped or moved with `domain/OneDate`. A date left out stands in `Task.skips`; a moved one becomes a task of its own that does not repeat. Step a task's dates with
+  `ScheduleRules.occurrences(task, ...)` or `stepRecurrence(date, rule, task.skips)`, never without the skips. Versions before this one show those dates still.
 - All dates are `'YYYY-MM-DD'` strings and times `'HH:mm'`. Use `domain/Dates`.
 - New ids: `Ids.uid()` (domain).
 - A form saves with `formEdit(opened, edited, live)` (`ui/add/AddParts.kt`), never the whole object it opened: only the fields changed in the
