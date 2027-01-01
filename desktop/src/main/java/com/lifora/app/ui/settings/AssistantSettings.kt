@@ -27,7 +27,6 @@ import com.lifora.app.assist.AssistError
 import com.lifora.app.assist.Assistant
 import com.lifora.app.assist.Assistants
 import com.lifora.app.assist.Did
-import com.lifora.app.assist.canUndo
 import com.lifora.app.domain.Dates
 import com.lifora.app.platform.openOutside
 import com.lifora.app.platform.platformContext
@@ -36,7 +35,9 @@ import com.lifora.app.ui.components.GhostButton
 import com.lifora.app.ui.components.GlassDialog
 import com.lifora.app.ui.components.PrimaryButton
 import com.lifora.app.ui.components.SecondaryButton
+import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
@@ -100,11 +101,14 @@ internal fun AssistantSettings() {
     SHead("What assistants may use")
     SCard {
         SwitchRow("Tasks and habits", may.tasks, { Assistants.allow(may.copy(tasks = it)) }, desc = "See, add, change and tick off, with your calendar and goals")
+        // what belongs to the first switch cannot be deleted without it
+        if (may.tasks) SwitchRow("Delete", may.delete, { Assistants.allow(may.copy(delete = it)) }, desc = "Tasks, habits, goals and plans. You are asked before more than ${Assistants.FEW} go, and can put everything back")
         SwitchRow("Add money entries", may.addMoney, { Assistants.allow(may.copy(addMoney = it)) }, desc = "Expenses, income and money received")
         SwitchRow("Read money", may.seeMoney, { Assistants.allow(may.copy(seeMoney = it)) }, desc = "Balances, entries, bills and debts, with renewals and things you own")
     }
-    SNote("They can never delete anything, or see hidden items, files, document numbers and settings. While Lifora is locked they see nothing.")
+    SNote("They can never delete for good or see hidden items, files, document numbers and settings. While Lifora is locked they see nothing.")
 
+    BinCards()
     if (linked || Assistants.log.isNotEmpty()) History()
     step?.let { s -> LastStep(s, apps.program.orEmpty()) { step = null } }
 }
@@ -118,20 +122,28 @@ private fun History() {
     val today = Assistants.day(System.currentTimeMillis())
     SCard {
         if (Assistants.log.isEmpty()) SBlock { Text("Nothing yet. Every look and every change will be listed here for 30 days.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted) }
-        val undo = Assistants.log.count { it.canUndo && Assistants.day(it.at) == today }
+        val can = Assistants.undoable(appState())
+        val undo = Assistants.log.count { it.id in can && Assistants.day(it.at) == today }
         if (undo > 1) SBlock { BtnRow { SecondaryButton("Undo all from today", { app.scope.launch { if (app.ask("Undo all $undo changes from today?", "What you changed yourself since then stays.", ok = "Undo all")) Assistants.undoToday() } }) } }
-        for (d in if (all) Assistants.log.toList() else Assistants.log.take(FEW)) key(d.id) { Line(d) }
+        for (d in if (all) Assistants.log.toList() else Assistants.log.take(FEW)) key(d.id) { Line(d, d.id in can) }
         if (Assistants.log.size > FEW) SBlock { BtnRow { SecondaryButton(if (all) "Show fewer" else "Show all ${Assistants.log.size}", { all = !all }) } }
     }
 }
 
 @Composable
-private fun Line(d: Did) {
+private fun Line(d: Did, can: Boolean) {
     val app = LocalApp.current
     val names = Assistants.words(d, app.state)
     val what = d.what.replaceFirstChar { it.lowercase() }
     SRow("${d.app?.label ?: d.who} $what", desc = listOfNotNull(names.ifEmpty { null }, time(d.at) + if (d.times > 1) ", ${d.times} times" else "", d.undone).joinToString("\n"),
-        control = if (d.canUndo) ({ GhostButton("Undo", { Assistants.undo(d.id) }) }) else null)
+        control = if (!can) null else if (d.gone > Assistants.FEW) ({ GhostButton("Rewind", { rewind(app, d) }) }) else ({ GhostButton("Undo", { Assistants.undo(d.id) }) }))
+}
+
+/** Back to just before a large delete: also what assistants did after it, which may build on it. */
+private fun rewind(app: AppController, d: Did) = app.scope.launch {
+    val n = Assistants.since(d, app.state).size
+    val more = if (n > 1) " The ${n - 1} ${if (n == 2) "change" else "changes"} assistants made after it ${if (n == 2) "is" else "are"} taken back too." else ""
+    if (app.ask("Rewind to before this?", "The ${d.gone} deleted items come back.$more What you changed yourself stays.", ok = "Rewind")) Assistants.rewind(d.id)
 }
 
 /** What is left to do in the other app. Lifora does not keep the [key]. [opened]: Lifora has opened the app already. */

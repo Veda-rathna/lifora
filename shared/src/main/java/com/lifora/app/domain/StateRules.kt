@@ -34,6 +34,7 @@ object StateRules {
         }
         if (added.isNotEmpty()) out = out.copy(renewals = out.renewals + added)
         if (out.lifeAreas.isEmpty() && out.settings.areasMapped != true) out = out.copy(lifeAreas = DEFAULT_AREAS)
-        return Areas.mapCategoriesToAreas(out)
+        // an older Lifora merges without knowing the bin
+        return Bin.settle(Areas.mapCategoriesToAreas(out))
     }
 }

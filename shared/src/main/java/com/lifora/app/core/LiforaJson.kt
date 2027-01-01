@@ -1,5 +1,6 @@
 package com.lifora.app.core
 
+import com.lifora.app.domain.Bin
 import com.lifora.app.model.State
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,3 +33,21 @@ fun normalizeNumbers(e: JsonElement): JsonElement = when (e) {
     }
 }
 fun JsonElement.toState(): State = LiforaJson.decodeFromJsonElement(State.serializer(), this)
+
+/** This laid over the JSON it came from, so that fields this version does not know are kept ([JsonOverlay]), also of what moved into the bin or out of it. */
+fun State.over(original: JsonObject): JsonObject = JsonOverlay.overlay(moved(original, this), toJson(), State.serializer().descriptor) as JsonObject
+
+/** [original] with each thing wherever [now] may have it: in its list and in its entry of the bin. */
+private fun moved(original: JsonObject, now: State): JsonObject {
+    val entries = (original["bin"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+    if (entries.isEmpty() && now.bin.isEmpty()) return original
+    val out = LinkedHashMap<String, JsonElement>(original)
+    // the one in the list last: of two it is the one that counts
+    val all = Bin.LISTS.associateWith { l -> JsonArray(entries.flatMap { (it[l] as? JsonArray).orEmpty() } + (original[l] as? JsonArray).orEmpty()) }
+    out.putAll(all)
+    out["bin"] = JsonArray(now.bin.map { b ->
+        val ids = Bin.ids(b)
+        JsonObject(entries.find { JsonOverlay.idOf(it) == b.id }.orEmpty() + ("id" to JsonPrimitive(b.id)) + all.mapValues { (_, l) -> JsonArray(l.filter { JsonOverlay.idOf(it) in ids }) })
+    })
+    return JsonObject(out)
+}
