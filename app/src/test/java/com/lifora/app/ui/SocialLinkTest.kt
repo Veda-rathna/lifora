@@ -151,6 +151,15 @@ class SocialLinkTest {
         assertTrue(shown("Use Lifora with Social Link")); assertFalse(shown("pretend")); assertTrue(shown("Never shared: hidden tasks"))
     }
 
+    @Test fun `the sample shows what Social Link brings`() {
+        Together.test = false
+        val a = start(State()); rule.runOnUiThread { a.store.update { com.lifora.app.domain.Guide.sample(it) } }
+        open("home")
+        rule.onAllNodes(hasText("From Social Link (sample)")).onFirst().performScrollTo()
+        assertTrue(shown("Dinner with friends")); assertTrue(shown("Selvi Prakash's birthday")); picture("10-sample-home")
+        press("Dinner with friends"); assertTrue(shown("Besant Nagar")); assertTrue(shown("Sample: this is how")); assertFalse(shown("Open in Social Link")); picture("10-sample-event")
+    }
+
     @Test fun `asked at the first start`() {
         page = "first"; start(State())
         assertTrue(shown("Do you use Social Link too?")); picture("8-first")

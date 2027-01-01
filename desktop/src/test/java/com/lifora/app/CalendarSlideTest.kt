@@ -66,7 +66,8 @@ class CalendarSlideTest {
 
     @Test fun listScrolledDownOffersToday() = calendar("agenda") { s ->
         assertFalse(s.shows("Today"))
-        repeat(12) { s.wheel(800, 500, 3f) }; s.settle(40); s.save("slide-7-list-down")
+        // past all of today; one notch moves a page less on a Mac
+        repeat(12) { s.wheel(800, 500, if (IS_MAC) 12f else 4.5f) }; s.settle(40); s.save("slide-7-list-down")
         assertTrue(s.shows("Today"))
         s.press("Today"); s.settle(10); s.save("slide-8-list-moving"); s.settle(90); s.save("slide-9-list-today")
         assertFalse(s.shows("Today"))

@@ -229,12 +229,12 @@ object Together {
      */
     fun build(all: State, link: TogetherLink, requests: List<SocialLink.Request>, basis: Long, now: Instant = Instant.now(), today: String = Dates.today()): JsonObject {
         val st = Hidden.without(all)
-        val sample = if (test) emptySet() else st.settings.sampleIds.orEmpty().toSet()
+        val sample = ofSample(st)
         fun make(notes: Boolean, last: Int) = JsonObject(envelope(link.id, MINE, "on", basis, now) + buildJsonObject {
             if (link.tasks) putJsonArray("tasks") { for (t in tasks(st, today)) if (t.id !in sample) add(task(t, st)) }
             if (link.money) putJsonArray("owed") { for (p in st.people.filter { it.id !in sample }) owed(p, st.settings.currency, notes, last)?.let { add(it) } }
             if (link.people) putJsonArray("names") {
-                for (n in names(st).filter { n -> sample.none { n.key == it || n.key.startsWith("trip:$it:") } }) add(buildJsonObject { put("key", n.key); put("name", n.name); put("from", n.from) })
+                for (n in real(st)) add(buildJsonObject { put("key", n.key); put("name", n.name); put("from", n.from) })
             }
             putJsonArray("requests") {
                 for (a in st.togetherAsks.filter { it.pair == link.id }.sortedWith(compareBy({ it.at }, { it.id })).take(MAX_ITEMS))
@@ -255,7 +255,7 @@ object Together {
 
     private fun stamp(now: Instant) = Instant.ofEpochSecond(now.epochSecond).toString()
 
-    private fun linked(t: Task) = t.people.orEmpty().filter { it.gone != true && it.id.isNotEmpty() && length(it.id) <= MAX_ID }.map { it.id }.distinct().take(MAX_IN_ITEM)
+    private fun linked(t: Task) = t.people.orEmpty().filter { it.gone != true && !SampleLink.owns(it.id) && it.id.isNotEmpty() && length(it.id) <= MAX_ID }.map { it.id }.distinct().take(MAX_IN_ITEM)
 
     /** The tasks Social Link may see: those with one of its people. [st] is already without what is hidden. */
     private fun tasks(st: State, today: String): List<Task> {
@@ -285,7 +285,7 @@ object Together {
         if (length(p.id) !in 1..MAX_ID || tidy(p.name).isEmpty() || !Regex("[A-Z]{3}").matches(currency)) return null
         val balance = amount(Ledger.personBalance(p)) ?: return null
         return buildJsonObject {
-            put("id", p.id); put("name", cut(p.name)); p.person?.let { put("person", it) }
+            put("id", p.id); put("name", cut(p.name)); tied(p.person)?.let { put("person", it) }
             put("balance", balance); put("currency", currency)
             p.dueDate?.takeIf(::isDate)?.let { put("due", it) }
             putJsonArray("last") {
@@ -313,12 +313,19 @@ object Together {
     /** Two names that are the same for a reader: capitals, accents and extra spaces do not count. Signs that belong to a script (Tamil, Arabic) do. */
     fun plain(name: String): String = Normalizer.normalize(name.lowercase(), Normalizer.Form.NFD).replace(Regex("[\\u0300-\\u036f]"), "").trim().replace(Regex("\\s+"), " ")
 
+    /** [names] without those of the sample data: made-up people are never tied to real ones. */
+    fun real(st: State): List<Name> = ofSample(st).let { sample -> names(st).filter { n -> sample.none { n.key == it || n.key.startsWith("trip:$it:") } } }
+    private fun ofSample(st: State) = if (test) emptySet() else st.settings.sampleIds.orEmpty().toSet()
+
+    /** The person of the real Social Link that an entry is tied to: one of the sample data counts as nobody. */
+    private fun tied(person: String?) = person?.takeIf { !SampleLink.owns(it) }
+
     /** Who is not matched yet. The same name in Money owed and on trips is one entry: it would otherwise never count as the only one. */
     fun names(st: State): List<Name> {
-        val out = st.people.filter { it.person == null }.map { Name(it.id, cut(it.name), "owed") }.toMutableList()
+        val out = st.people.filter { tied(it.person) == null }.map { Name(it.id, cut(it.name), "owed") }.toMutableList()
         val have = st.people.mapTo(HashSet()) { plain(it.name) }
         for (g in st.groups) if (g.archived != true) for (m in g.members) {
-            if (m.id == Ledger.ME || m.person != null || !have.add(plain(m.name))) continue
+            if (m.id == Ledger.ME || tied(m.person) != null || !have.add(plain(m.name))) continue
             out += Name(tripKey(g.id, m.id), cut(m.name), "trip")
         }
         return out.filter { it.name.isNotEmpty() && length(it.key) in 1..MAX_ID }
@@ -393,7 +400,7 @@ object Together {
             while (x !in file.known && seen.add(x)) x = file.joined[x] ?: return if (x in file.known) x else id
             return if (x in file.known) x else id
         }
-        fun ref(r: PersonRef): PersonRef = now(r.id).let { i -> r.copy(id = i, name = byId[i]?.name ?: r.name, gone = if (i in file.known) null else true) }
+        fun ref(r: PersonRef): PersonRef = if (SampleLink.owns(r.id)) r else now(r.id).let { i -> r.copy(id = i, name = byId[i]?.name ?: r.name, gone = if (i in file.known) null else true) }
         fun owner(id: String?): String? = id?.let(::now)?.takeIf { it in file.known }
         val out = st.copy(
             tasks = st.tasks.map { t -> if (t.people.isNullOrEmpty()) t else t.people.map(::ref).distinctBy { it.id }.let { if (it == t.people) t else t.copy(people = it) } },
@@ -451,15 +458,15 @@ object Together {
     /** Social Link's reminders and events with what was ticked here and is not answered yet. */
     fun shown(file: SocialLink, st: State): SocialLink {
         val asks = st.togetherAsks.filter { it.pair == file.pair }.sortedBy { it.at }.associateBy { it.of }
-        return if (asks.isEmpty()) file else file.copy(reminders = file.reminders?.map { r -> asks[r.id]?.let { r.copy(done = it.what == "tick", asked = true) } ?: r })
+        return if (asks.isEmpty()) file else file.copy(reminders = file.reminders?.map { r -> asks[r.id]?.let { r.copy(done = it.what == "tick", asked = file.pair != SampleLink.PAIR) } ?: r })
     }
 
     /** Ticks a reminder of Social Link, or takes the tick back. A tick it has not heard of yet simply goes away. */
     fun ask(st: State, r: SocialLink.Plan, done: Boolean, now: Instant = Instant.now(), id: String = Ids.uid()): State {
-        val link = link(st) ?: return st
-        val rest = st.togetherAsks.filter { !(it.pair == link.id && it.of == r.id) }
+        val pair = if (SampleLink.owns(r.id)) SampleLink.PAIR else (link(st) ?: return st).id
+        val rest = st.togetherAsks.filter { !(it.pair == pair && it.of == r.id) }
         if (rest.size < st.togetherAsks.size) return st.copy(togetherAsks = rest)
-        return st.copy(togetherAsks = rest + TogetherAsk(id, link.id, stamp(now), if (done) "tick" else "untick", r.id, r.date, cut(r.title)))
+        return st.copy(togetherAsks = rest + TogetherAsk(id, pair, stamp(now), if (done) "tick" else "untick", r.id, r.date, cut(r.title)))
     }
 
     /** Who has a birthday from [from] to [to], the first one first. Someone born on 29 February has it on 1 March in other years, as in Social Link. */

@@ -193,7 +193,8 @@ final class WalkTest: XCTestCase {
         start()
         tap("Add")
         tap("Chores", part: true)
-        tap("From template")
+        // under the sample people of Social Link, so further down
+        reach("From template")
         see("Tap one to add it to your tasks")
         picture("50-templates")
         tap("New template")
@@ -328,7 +329,7 @@ final class WalkTest: XCTestCase {
         tap("More"); tap("Habits")
         see("New habit")
         openTab("Home")
-        tap("Add"); tap("Chores", part: true); tap("From template")
+        tap("Add"); tap("Chores", part: true); reach("From template")
         see("Tap one to add it to your tasks")
         tap("New template")
         see("Template name")

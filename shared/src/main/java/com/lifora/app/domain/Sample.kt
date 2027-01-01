@@ -146,6 +146,10 @@ object Sample {
             tk("Renew trade licence", id = licenceId, areaId = "career", categoryId = "bills", priority = "high", dueDate = addDays(t, 10),
                 steps = listOf(TaskStep(uid(), "Collect old licence papers", true), TaskStep(uid(), "Fill in the renewal form", false), TaskStep(uid(), "Pay the fee", false)), doneWithSteps = true),
 
+            // with somebody, whom Social Link knows too
+            tk("Buy a gift for Priya", categoryId = "shopping", dueDate = addDays(t, 1)).copy(people = listOf(SampleLink.PRIYA)),
+            tk("Give Ravi his drill back", areaId = "home", priority = "low", dueDate = addDays(t, 3)).copy(people = listOf(SampleLink.RAVI)),
+
             // family, education, travel
             tk("Kids tuition pickup", areaId = "education", categoryId = "education", dueDate = t, dueTime = "17:30", durationMin = 30, recurrence = rec(1, "day", weekdays = wd), createdAt = old,
                 history = dailyHistory(t, 21, seed = 51, weekdays = wd)),
@@ -157,7 +161,7 @@ object Sample {
 
             // inbox and someday ideas
             tk("Look up a tile shop with a showroom", areaId = "home", priority = "low", inbox = true, createdAt = addDays(t, -1)),
-            tk("Ask Kumar about the scaffolding rental", priority = "low", inbox = true, createdAt = t),
+            tk("Ask Kumar about the scaffolding rental", priority = "low", inbox = true, createdAt = t).copy(people = listOf(SampleLink.KUMAR)),
             tk("Learn basic Japanese", areaId = "growth", priority = "low", someday = true, goalId = japan),
             tk("Start a terrace vegetable garden", areaId = "hobbies", priority = "low", someday = true),
 
@@ -288,11 +292,11 @@ object Sample {
 
         /* ---------- People who owe you, or you owe ---------- */
         val people = listOf(
-            MoneyPerson(id = uid(), name = "Kumar", dueDate = addDays(t, 10), note = "For his shop deposit", createdAt = addDays(t, -60),
+            MoneyPerson(id = uid(), name = "Kumar", person = SampleLink.KUMAR.id, dueDate = addDays(t, 10), note = "For his shop deposit", createdAt = addDays(t, -60),
                 entries = listOf(PersonEntry(uid(), addDays(t, -60), "lent", 10000.0), PersonEntry(uid(), addDays(t, -20), "repaid", 4000.0))),
-            MoneyPerson(id = uid(), name = "Ravi", note = "Paid my share at the hardware shop", createdAt = addDays(t, -7),
+            MoneyPerson(id = uid(), name = "Ravi", person = SampleLink.RAVI.id, note = "Paid my share at the hardware shop", createdAt = addDays(t, -7),
                 entries = listOf(PersonEntry(uid(), addDays(t, -7), "borrowed", 2000.0))),
-            MoneyPerson(id = uid(), name = "Selvi akka", createdAt = addDays(t, -40),
+            MoneyPerson(id = uid(), name = "Selvi akka", person = SampleLink.SELVI.id, createdAt = addDays(t, -40),
                 entries = listOf(PersonEntry(uid(), addDays(t, -40), "lent", 1500.0), PersonEntry(uid(), addDays(t, -15), "repaid", 1500.0))),
         )
 
@@ -302,7 +306,7 @@ object Sample {
         val ooty = addDays(t, -24)
         val groups = listOf(
             ExpenseGroup(id = uid(), name = "Ooty trip", categoryId = "entertainment", countMyShare = true, createdAt = ooty,
-                members = listOf(GroupMember(me, "You"), GroupMember(arun, "Arun"), GroupMember(priya, "Priya"), GroupMember(karthik, "Karthik")),
+                members = listOf(GroupMember(me, "You"), GroupMember(arun, "Arun", person = SampleLink.ARUN.id), GroupMember(priya, "Priya", person = SampleLink.PRIYA.id), GroupMember(karthik, "Karthik", person = SampleLink.KARTHIK.id)),
                 expenses = listOf(
                     GroupExpense(uid(), ooty, "Hotel, 2 nights", 9600.0, me, "expense", listOf(me, arun, priya, karthik)),
                     GroupExpense(uid(), ooty, "Fuel and toll", 3200.0, arun, "expense", listOf(me, arun, priya, karthik), categoryId = "transport"),
@@ -402,7 +406,7 @@ object Sample {
             trades = trades, accounts = accounts, netWorthSnaps = netWorthSnaps, renewals = renewals, savingsGoals = savingsGoals, goals = goals, bucket = bucket, topLists = topLists,
         ))
         val usual = ids(StateRules.emptyState()).toSet()
-        return all.copy(settings = all.settings.copy(sampleIds = ids(all).filter { it !in usual }))
+        return all.copy(settings = all.settings.copy(sampleIds = ids(all).filter { it !in usual }, sampleDay = t))
     }
 
     /** The ids of everything a person can add. */
@@ -425,7 +429,8 @@ object Sample {
         fun String?.left() = this?.takeIf { it !in gone }
         return s.copy(
             tasks = s.tasks.filter { it.id !in gone }.map { t ->
-                t.copy(accountId = t.accountId.left(), assetId = t.assetId.left(), goalId = t.goalId.left(), planId = t.planId.left(), blockedBy = t.blockedBy?.filter { it !in gone }?.ifEmpty { null })
+                t.copy(accountId = t.accountId.left(), assetId = t.assetId.left(), goalId = t.goalId.left(), planId = t.planId.left(), blockedBy = t.blockedBy?.filter { it !in gone }?.ifEmpty { null },
+                    people = t.people?.filter { !SampleLink.owns(it.id) }?.ifEmpty { null })
             },
             assets = s.assets.filter { it.id !in gone }, schedules = s.schedules.filter { it.id !in gone && it.assetId !in gone },
             subscriptions = s.subscriptions.filter { it.id !in gone }.map { it.copy(accountId = it.accountId.left()) },
@@ -435,14 +440,16 @@ object Sample {
             budgets = s.budgets.filter { it.id !in gone }, plans = s.plans.filter { it.id !in gone },
             habits = s.habits.filter { it.id !in gone }.map { it.copy(goalId = it.goalId.left()) }, focusSessions = s.focusSessions.filter { it.id !in gone },
             savingsGoals = s.savingsGoals.filter { it.id !in gone }.map { it.copy(accountId = it.accountId.left()) },
-            people = s.people.filter { it.id !in gone }, groups = s.groups.filter { it.id !in gone }, trades = s.trades.filter { it.id !in gone },
+            people = s.people.filter { it.id !in gone }.map { p -> p.copy(person = p.person?.takeIf { !SampleLink.owns(it) }) },
+            groups = s.groups.filter { it.id !in gone }.map { g -> g.copy(members = g.members.map { m -> m.copy(person = m.person?.takeIf { !SampleLink.owns(it) }) }) }, trades = s.trades.filter { it.id !in gone },
             reviews = s.reviews.filter { it.id !in gone }, renewals = s.renewals.filter { it.id !in gone && !warranty(it.id) }.map { it.copy(assetId = it.assetId.left()) },
             accounts = s.accounts.filter { it.id !in gone }, transfers = s.transfers.filter { it.id !in gone }, netWorthSnaps = s.netWorthSnaps.filter { it.id !in gone },
             goals = s.goals.filter { it.id !in gone }.map { it.copy(savingsGoalId = it.savingsGoalId.left()) },
             bucket = s.bucket.filter { it.id !in gone }.map { it.copy(goalId = it.goalId.left()) }, topLists = s.topLists.filter { it.id !in gone }, templates = s.templates.filter { it.id !in gone },
             notifications = s.notifications.filter { it.ref.id !in gone },
             bin = Bin.without(s.bin, gone),
-            settings = s.settings.copy(sampleIds = null),
+            settings = s.settings.copy(sampleIds = null, sampleDay = null),
+            togetherAsks = s.togetherAsks.filter { it.pair != SampleLink.PAIR },
         )
     }
 }

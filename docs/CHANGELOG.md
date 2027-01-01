@@ -6,6 +6,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [3.23.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.23.0) | The sample data shows what connecting Social Link brings: birthdays, a reminder, events and people on tasks |
 | [3.22.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.22.0) | Lifora together with the app Social Link: people, birthdays, tasks and money owed in both, through your own Google Drive |
 | [3.21.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.21.0) | Day types such as College day, with their own tasks and hours; numbers and a weekly score for each goal; what an AI assistant deleted can be put back |
 | [3.20.0](https://github.com/Veda-rathna/lifora/releases/tag/v3.20.0) | A bucket list and your own top lists on Goals; habits that come after each other; skip or move one date of a repeating task; events from your Lifora calendar in Google offered as tasks |
@@ -50,6 +51,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.21.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.21.0) | The sample data shows what connecting Social Link brings: birthdays, a reminder, events and people on tasks; a Mac is offered an update only when its file is there |
 | [1.20.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.20.0) | Lifora together with the app Social Link: people, birthdays, tasks and money owed in both, through your own Google Drive |
 | [1.19.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.19.0) | Day types such as College day, with their own tasks and hours; numbers and a weekly score for each goal; AI assistants can delete, if allowed, with a way back for everything, and fill the bucket list and top lists |
 | [1.18.0](https://github.com/Veda-rathna/lifora/releases/tag/computer-1.18.0) | A bucket list and your own top lists on Goals; habits that come after each other; skip or move one date of a repeating task; events from your Lifora calendar in Google offered as tasks |
@@ -76,6 +78,7 @@ Each app has its own version numbers. The newest is at the top of its list, and 
 
 | Version | Highlights |
 | :-- | :-- |
+| [1.18.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.18.0) | The sample data shows what connecting Social Link brings: birthdays, a reminder, events and people on tasks |
 | [1.17.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.17.0) | Lifora together with the app Social Link: people, birthdays, tasks and money owed in both, through your own Google Drive |
 | [1.16.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.16.0) | Day types such as College day, with their own tasks and hours; numbers and a weekly score for each goal; what an AI assistant deleted can be put back |
 | [1.15.0](https://github.com/Veda-rathna/lifora/releases/tag/iphone-1.15.0) | A bucket list and your own top lists on Goals; habits that come after each other; skip or move one date of a repeating task; events from your Lifora calendar in Google offered as tasks |
