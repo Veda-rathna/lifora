@@ -51,6 +51,9 @@ Check 'and the next one uses them' (@(Select-String $log -Pattern 'com\.lifora.*
 # "Update" inside Lifora: a program on this machine plays GitHub, offers the same setup as version 99.0.0, and the button beside the minimise button is pressed
 $env:LIFORA_UPDATE_FEED = 'http://127.0.0.1:8123'
 $feed = Start-Process python ".github/desktop/feed.py `"$setup`" Lifora-99.0.0-Windows.exe 8123" -PassThru -NoNewWindow
+# Lifora asks once, 4 seconds after it opens, and then only 10 minutes later: so this has to answer before it starts (Python can need a while)
+foreach ($n in 1..60) { try { (New-Object Net.Sockets.TcpClient).Connect('127.0.0.1', 8123); $answers = $true; break } catch { $answers = $false; Start-Sleep 1 } }
+Write-Host "what plays GitHub answers after $n tries: $answers"; if (-not $answers) { throw 'what plays GitHub does not answer' }
 # the setup empties this folder before it copies, so what lies in it tells whether it ran
 $mark = "$(Split-Path $new)\app\before.txt"; Set-Content $mark 'before'
 Start-Process $new

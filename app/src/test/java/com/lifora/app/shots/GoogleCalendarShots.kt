@@ -73,7 +73,7 @@ class GoogleCalendarShots {
         main { s.sync(); f(s) }
         for (d in Device.entries) Harness.shoot(d, name) {
             val app = remember { AppController(s, a.user, a.store, NavHostController(ctx), SnackbarHostState(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
-            CompositionLocalProvider(LocalApp provides app, LocalInlineSheets provides true) { Surface(Modifier.fillMaxSize(), color = Lc.bg) { SettingsScreen(page) } }
+            CompositionLocalProvider(LocalApp provides app, LocalInlineSheets provides true) { Surface(Modifier.fillMaxSize(), color = Lc.bg) { if (page == "tasks") com.lifora.app.ui.tasks.TasksScreen(null) else SettingsScreen(page) } }
         }
     }
 
@@ -88,4 +88,12 @@ class GoogleCalendarShots {
         s.sync()
     }
     @Test fun removing() = shoot("google_calendar_removing", data(3)) { s -> s.calendar!!.turnOn(true, false, "Asia/Kolkata"); cal.offline = true; s.calendar!!.remove() }
+    /** Two events of somebody else, one of which can only stay in Google. */
+    @Test fun offers() = shoot("google_calendar_offers", data(3), "tasks") { s ->
+        s.calendar!!.turnOn(true, false, "Asia/Kolkata")
+        fun put(id: String, title: String, more: String = "") { cal.calendars.values.single().events[id] = com.lifora.app.core.LiforaJson.parseToJsonElement(
+            """{"id":"$id","summary":"$title","status":"confirmed","start":{"dateTime":"2026-12-19T17:00:00+05:30"},"end":{"dateTime":"2026-12-19T18:00:00+05:30"}$more}""") as kotlinx.serialization.json.JsonObject }
+        put("d1", "Call Ravi about the slab"); put("d2", "Book the train tickets"); put("d3", "Site meeting", ""","recurrence":["RRULE:FREQ=WEEKLY;COUNT=4"]""")
+        s.calendar!!.retry()
+    }
 }

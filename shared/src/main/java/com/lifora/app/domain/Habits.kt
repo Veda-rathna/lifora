@@ -18,6 +18,45 @@ object Habits {
         return h.copy(log = log)
     }
 
+    /* ---------- habit stacking: a habit that comes after another one, or after a cue ---------- */
+
+    /** The habit [h] comes after, when it is among [all] and not archived. */
+    fun before(h: Habit, all: List<Habit>): Habit? = h.after?.let { id -> all.find { it.id == id && it.id != h.id && it.archived != true } }
+
+    /** "After Meditate", or the cue in the person's own words; null when it comes after nothing. */
+    fun stackText(h: Habit, all: List<Habit>): String? = before(h, all)?.let { "After ${it.name}" } ?: h.cue?.takeIf { it.isNotBlank() }
+
+    /** [all] with every habit right behind the one it comes after; the others keep their places. Two devices can make a circle together: none is lost then. */
+    fun stacked(all: List<Habit>): List<Habit> {
+        if (all.none { it.after != null }) return all
+        val out = LinkedHashMap<String, Habit>()
+        fun put(h: Habit) {
+            if (h.id in out) return
+            out[h.id] = h
+            for (x in all) if (before(x, all)?.id == h.id) put(x)
+        }
+        for (h in all) if (before(h, all) == null) put(h)
+        for (h in all) put(h)
+        return out.values.toList()
+    }
+
+    /** Everything that comes after the habit [id], the nearest first. */
+    private fun following(id: String, all: List<Habit>): List<Habit> {
+        val out = LinkedHashMap<String, Habit>()
+        fun add(of: String) { for (x in all) if (x.after == of && x.id != id && x.id !in out) { out[x.id] = x; add(x.id) } }
+        add(id)
+        return out.values.toList()
+    }
+
+    /** The habits the one with this [id] can come after: not itself, and none that already comes after it. */
+    fun canFollow(id: String, all: List<Habit>): List<Habit> {
+        val behind = following(id, all).mapTo(HashSet()) { it.id }
+        return all.filter { it.id != id && it.id !in behind && it.archived != true }
+    }
+
+    /** What to do on day [d] once the habit [id] is done: the next of its stack that is planned and still open. */
+    fun next(id: String, all: List<Habit>, d: String): Habit? = following(id, all).firstOrNull { it.archived != true && plannedOn(it, d) && !doneOn(it, d) }
+
     data class Streak(val current: Int, val best: Int)
 
     /**

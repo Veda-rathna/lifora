@@ -1,7 +1,7 @@
 # Google Calendar
 
-Settings, Google Calendar shows Lifora's plans in the person's Google Calendar and takes all of them away again with one button. It goes one way: Lifora is right, Google shows it.
-Nothing is read from the person's own calendars, and a change made to an event in Google does not come back to Lifora.
+Settings, Google Calendar shows Lifora's plans in the person's Google Calendar and takes all of them away again with one button. For those Lifora is right and Google shows it: a change made to one of these events in Google does not come back.
+Nothing is read from the person's own calendars. A new event that somebody else puts into the Lifora calendar is offered as a task (below).
 
 ## Why an accident stays small
 
@@ -34,6 +34,20 @@ An early version of the web app once wrote test tasks into its user's main calen
 - Done tasks leave Google Calendar. Overdue ones stay for 30 days.
 - The time zone is fixed when it is turned on; the page offers the device's own when they differ.
 
+## Events of somebody else: Claude Duet and the person
+
+Claude Duet has no way to Lifora itself: it cannot start the program on the computer that Claude's own app uses ([ASSISTANTS.md](ASSISTANTS.md)), and Lifora has no server.
+But it can use Google Calendar, so the Lifora calendar is the meeting place. Seen on 2027-01-01: Duet read the calendar and added an event to it.
+
+- `CalendarSync.offers` are the events in it without Lifora's marks; `domain/CalendarIn` reads them. They are not part of the data, and every look at Google renews them.
+- Tasks, To do, "From Google Calendar" shows them. **Nothing becomes a task before the person says so**: what is written there can come from anybody's words that an assistant read.
+- The task's id is made from the event and what it says, so two devices that take the same one make one task, and an event changed since is offered anew. When the task is saved in Drive and Lifora's own event is written, the other one is deleted, never before.
+- "Keep only in Google" is kept in `GoogleCalendar.left`, for all devices.
+- An event with guests, over several days, or with a repeat that Lifora would put on other days (an end, "first Monday", a moved day, another time zone) can only stay in Google. What is over is not offered.
+- Lifora looks every five minutes while open, and when "Look for new events now" is pressed in Settings.
+- Before the release with this, the privacy page (`privacy.html` on `gh-pages`) must say that Lifora reads what others put into its own calendar.
+- Not possible this way: ticking off, habits, goals, money, things without a date.
+
 ## Who reminds
 
 The same task must not ring twice, and it must never not ring at all. Google Calendar comes first:
@@ -64,5 +78,5 @@ It is asked for when the calendar is turned on, not at the first sign-in. On a c
 
 ## Tests
 
-`CalendarOutTest` (what is sent), `CalendarSyncTest` (whole devices against `FakeCalendar`: accidents, broken connections, two devices, removing, who reminds), `RemindersTest` (what is switched off), `GoogleCalendarTest` (the page by hand), `GoogleTest` on the computer (the permission).
+`CalendarOutTest` (what is sent), `CalendarInTest` (what is offered), `CalendarSyncTest` (whole devices against `FakeCalendar`: accidents, broken connections, two devices, removing, who reminds), `RemindersTest` (what is switched off), `GoogleCalendarTest` (the page by hand), `GoogleTest` on the computer (the permission).
 Real Google needs a real account.

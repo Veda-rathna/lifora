@@ -10,12 +10,14 @@ import com.lifora.app.domain.Habits
 import com.lifora.app.domain.Steps
 import com.lifora.app.domain.OneDate
 import com.lifora.app.domain.TaskFlow
+import com.lifora.app.domain.Wishes
 import com.lifora.app.model.Completion
 import com.lifora.app.model.Habit
 import com.lifora.app.model.SubStatus
 import com.lifora.app.model.Subscription
 import com.lifora.app.model.Task
 import com.lifora.app.model.TaskStatus
+import com.lifora.app.model.Wish
 import kotlinx.coroutines.launch
 
 /*
@@ -113,6 +115,26 @@ internal fun AppController.deleteTask(id: String) {
     delete("Task deleted", old.attachments) { st -> st.copy(tasks = Blocking.dropBlocker(st.tasks.filter { it.id != id }, id)) }
 }
 
+/** Ticks a wish of the bucket list, or takes the tick off. The goal it became, if any, is left as it is. */
+internal fun AppController.tickWish(id: String) {
+    val old = state.bucket.find { it.id == id } ?: return
+    fun put(w: Wish) = update { st -> st.copy(bucket = st.bucket.map { if (it.id == id) w else it }) }
+    if (!old.doneAt.isNullOrEmpty()) { put(Wishes.tick(old, false)); toast("Back on your bucket list") { put(old) } }
+    else finish(id) {
+        val cur = state.bucket.find { it.id == id } ?: return@finish
+        put(Wishes.tick(cur, true)); toast("Done. One off your bucket list.") { put(cur) }
+    }
+}
+
+/** Plans a wish for this year, or puts it back to someday. */
+internal fun AppController.planWish(id: String, now: Boolean) {
+    val old = state.bucket.find { it.id == id } ?: return
+    fun put(w: Wish) = update { st -> st.copy(bucket = st.bucket.map { if (it.id == id) w else it }) }
+    put(Wishes.plan(old, now)); toast(if (now) "Planned for this year" else "Moved to Someday") { put(old) }
+}
+
+internal fun AppController.deleteWish(id: String) = delete("Deleted from your bucket list", state.bucket.find { it.id == id }?.attachments) { st -> st.copy(bucket = st.bucket.filter { it.id != id }) }
+
 /** Puts a habit away, or takes it out again. */
 internal fun AppController.archiveHabit(h: Habit) {
     val was = h.archived == true
@@ -150,7 +172,9 @@ internal fun AppController.checkHabit(id: String, date: String = Dates.today(), 
         put(new)
         if (n <= Habits.countOn(old, date)) return
         val day = if (date == Dates.today()) "" else " on ${Dates.nice(date)}"
-        toast(if (Habits.doneOn(new, date)) "${old.name} done$day" else "${old.name}: $n of ${old.target}$day") { put(old) }
+        // the next one of its stack, only while the person is at it
+        val next = if (day.isEmpty()) Habits.next(id, seen.habits, date)?.let { ". Next: ${it.name}" } ?: "" else ""
+        toast(if (Habits.doneOn(new, date)) "${old.name} done$day$next" else "${old.name}: $n of ${old.target}$day") { put(old) }
     }
     if (leaves && Habits.doneOn(new, date)) finish(habitKey(id)) { save() } else save()
 }

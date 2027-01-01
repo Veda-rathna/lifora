@@ -73,6 +73,7 @@ import com.lifora.app.ui.components.SelectField
 import com.lifora.app.ui.components.parseHexColor
 import com.lifora.app.ui.shell.AppController
 import com.lifora.app.ui.shell.LocalApp
+import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.shell.archiveHabit
 import com.lifora.app.ui.shell.hideHabit
 import com.lifora.app.ui.shell.checkHabit
@@ -87,7 +88,7 @@ internal fun LazyListScope.habitsItems(
 ) {
     val columns = room.coerceAtMost(2)
     val ref = Dates.today()
-    val habits = state.habits.filter { (it.archived == true) == showArchived }
+    val habits = Habits.stacked(state.habits).filter { (it.archived == true) == showArchived }
     val todays = habits.filter { Habits.plannedOn(it, ref) }
     val doneCount = todays.count { Habits.doneOn(it, ref) }
     val week = (0 until 7).map { Dates.addDays(ref, it - 6) }
@@ -126,14 +127,16 @@ internal fun HabitRow(h: Habit, ref: String, week: List<String>, onEdit: (String
     val c = Habits.countOn(h, ref)
     val planned = Habits.plannedOn(h, ref)
     val done = Habits.doneOn(h, ref)
-    // two facts at most; the area is in the edit form
+    // the area and the note are in the edit form
+    val stack = Habits.stackText(h, appState().habits)
     val meta = listOfNotNull(
         if (planned) null else "Rest day",
+        stack,
         "${sk.current} day streak",
-        h.time?.takeIf { it.isNotEmpty() }?.let { CalendarRules.labelTime(ScheduleRules.toMin(it)) },
+        h.time?.takeIf { it.isNotEmpty() }?.let { CalendarRules.labelTime(ScheduleRules.toMin(it)).replace(' ', '\u00a0') },
     ).joinToString(" \u00b7 ")
     ListRow(
-        h.name, meta = meta, onClick = { onEdit(h.id) }, done = done,
+        h.name, meta = meta, onClick = { onEdit(h.id) }, metaLines = if (stack != null) 2 else 1, done = done,
         leading = { HabitCheck(h, c, done, planned || c > 0) { tap(app, h, ref) } },
         trailing = {
             MoreMenu("More actions for ${h.name}", listOf(

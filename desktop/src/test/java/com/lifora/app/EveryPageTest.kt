@@ -27,6 +27,7 @@ import com.lifora.app.ui.shell.WhatsNew
 import com.lifora.app.ui.theme.Appearance
 import com.lifora.app.ui.theme.Shade
 import com.lifora.app.ui.theme.contrast
+import com.lifora.app.ui.track.GOAL_TABS
 import com.lifora.app.ui.track.PROGRESS
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -42,6 +43,7 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     for ((id, _) in MONEY_VIEWS) if (id != "overview") add("money-$id" to { it.go(Tab.MONEY, id) })
     for (x in MONEY_INSIDE) add("money-${x.id}" to { it.go(Tab.MONEY, x.id) })
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
+    for ((id, _) in GOAL_TABS.drop(1)) add("goals-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
     for (p in SPage.shown) add("settings-${p.key}" to { it.go(Tab.SETTINGS, p.key) })
     add("settings-hidden" to { it.go(Tab.SETTINGS, SPage.LOCK.key); AppLock.hiddenAt = HiddenAt.SETTINGS })

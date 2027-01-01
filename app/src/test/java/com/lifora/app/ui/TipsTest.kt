@@ -6,8 +6,8 @@ import org.junit.Test
 class TipsTest {
     @Test
     fun entryCountMatchesWebTips() {
-        // The 29 of remember-app/src/tips.ts without the five of pages that are now part of another one, plus money-accounts (not on the web).
-        assertEquals(25, Tips.TIPS.size)
+        // The 29 of remember-app/src/tips.ts without the five of pages that are now part of another one, plus money-accounts, bucket and top-lists (not on the web).
+        assertEquals(27, Tips.TIPS.size)
     }
 
     @Test
