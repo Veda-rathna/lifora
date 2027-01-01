@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Checkbox
@@ -337,7 +338,8 @@ private fun HabitDetail(ev: CalEvent, hb: com.lifora.app.model.Habit, refDate: S
     }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DetailLine(Icons.Outlined.Schedule, "${Dates.nice(ev.date, true)} · ${CalLayout.wdName(ev.date)} · ${CalendarRules.labelTime(ev.start!!)} – ${CalendarRules.labelTime(ev.end!!)}", bold = true)
-            DetailLine(Icons.Outlined.Repeat, "Habit · $days")
+            DetailLine(Icons.Outlined.Repeat, listOfNotNull("Habit", days, Habits.stackText(hb, appState().habits)).joinToString(" · "))
+            if (!hb.note.isNullOrEmpty()) DetailLine(Icons.Outlined.Description, hb.note)
             if (target > 1) DetailLine(Icons.Outlined.Flag, "$c of $target${if (ev.date == refDate) " today" else ""}")
             if (done) com.lifora.app.ui.components.Pill("Done", color = Lc.ok, background = Lc.okBg) else StatusPill(ev.status)
             if (future) Text("You can check this in on the day.", style = MaterialTheme.typography.bodySmall, color = Lc.faint)

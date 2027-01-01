@@ -94,7 +94,7 @@ object Search {
         val moved = Accounts.moved(st)
         for (a in st.accounts) if (a.archived != true) add("account", a.id, a.name, "${if (a.liability) "Owed" else "Account"} · ${a.style(st).format(Accounts.balance(a, moved))}", "money", a.id, a.kind)
         for (g in st.goals) add("lifegoal", g.id, g.name, if (g.done == true) "Goal · done" else if (!g.targetDate.isNullOrEmpty()) "Goal · by ${Dates.nice(g.targetDate, true)}" else "Goal", "track", g.id, g.note ?: "")
-        for (h in st.habits) add("habit", h.id, h.name, "Habit", "track", h.id, "")
+        for (h in st.habits) add("habit", h.id, h.name, "Habit", "track", h.id, join(h.cue, h.note))
         for (g in st.savingsGoals) add("goal", g.id, g.name, "Savings goal", "money", g.id, "")
         for (p in st.people) {
             val b = Ledger.personBalance(p)

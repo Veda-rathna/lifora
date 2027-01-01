@@ -137,7 +137,9 @@ internal fun AppController.checkHabit(id: String, date: String = Dates.today(), 
         put(new)
         if (n <= Habits.countOn(old, date)) return
         val day = if (date == Dates.today()) "" else " on ${Dates.nice(date)}"
-        toast(if (Habits.doneOn(new, date)) "${old.name} done$day" else "${old.name}: $n of ${old.target}$day") { put(old) }
+        // the next one of its stack, only while the person is at it
+        val next = if (day.isEmpty()) Habits.next(id, seen.habits, date)?.let { ". Next: ${it.name}" } ?: "" else ""
+        toast(if (Habits.doneOn(new, date)) "${old.name} done$day$next" else "${old.name}: $n of ${old.target}$day") { put(old) }
     }
     if (leaves && Habits.doneOn(new, date)) finish(habitKey(id)) { save() } else save()
 }

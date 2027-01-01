@@ -116,6 +116,7 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             listOf(
                 "${add("Habits", "New habit").removeSuffix(".")}. You find Habits $more.",
                 "Name it, and choose the days. Start with one small habit.",
+                "Choose what it **Comes after**: something you already do, like waking up, or another habit. Habits tied together stand one after the other.",
                 "$press its circle each day you do it. The streak counts the days in a row.",
             ),
             "Forgot to tick yesterday? $press the letter of that day under the habit.",

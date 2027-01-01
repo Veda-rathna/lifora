@@ -362,6 +362,11 @@ Unused pages leave More, the computer's menu, the tabs of Money, its Overview an
 Opening one brings it back with an Undo (`AppController.bringBack`), and so does adding something that belongs to it (`Uses.woken`, in `AppController.update`). Settings > What you use has all the switches.
 A new page: give it a `Use` when many people will not need it, with the name of its `Place` or money page (`UsesTest`).
 
+## Habit stacking
+
+A habit can come after another one (`Habit.after`, an id) or after a cue in the person's words (`Habit.cue`), never both. Rules in `domain/Habits.kt`: `before`, `stackText`, `stacked`, `canFollow`, `next`.
+Deleting, hiding or archiving the first habit leaves the link as it is, so Undo brings it back; always ask `Habits.before` with the habits of `appState()`, never show `after` directly. Lists of habits go through `Habits.stacked`.
+
 ## One folder on a task
 
 A task shows an Area. Its Category (made for money) is asked only with an amount, or when it has one from before; the data is unchanged, and so are bills and expenses.
