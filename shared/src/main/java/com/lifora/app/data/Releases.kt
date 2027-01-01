@@ -16,6 +16,9 @@ class NewVersion(val version: String, val page: String, val file: ReleaseFile?, 
 /** One file of a release. [sha256] is its fingerprint: what was downloaded is only installed when it has the same one. */
 class ReleaseFile(val name: String, val url: String, val size: Long, val sha256: String)
 
+/** Thrown while the file for a device is chosen: this release gets it a little later (the files for Macs, docs/PUBLISH.md). Nothing is offered until then. */
+class FileComesLater : Exception()
+
 /** An update that did not go on. [message] is for the person; null when they stopped it themselves. */
 class UpdateStopped(message: String?) : Exception(message)
 
@@ -74,7 +77,7 @@ class Releases(private val base: String = HOME, private val client: OkHttpClient
         // a tag whose release is not out yet has none
         val r = LiforaJson.decodeFromString(Release.serializer(), get("$base/releases/tags/$prefix$v") ?: return null)
         if (r.draft || r.prerelease) return null
-        return NewVersion(v, r.page, file(r, pick))
+        return try { NewVersion(v, r.page, file(r, pick)) } catch (_: FileComesLater) { null }
     }
 
     /** Test versions are pre-releases with tags of their own (docs/UPDATES.md). One may leave this app out, then the one before it counts. */
@@ -85,7 +88,7 @@ class Releases(private val base: String = HOME, private val client: OkHttpClient
             left -= newest
             val r = get("$base/releases/tags/$newest")?.let { LiforaJson.decodeFromString(Release.serializer(), it) }
             val v = if (r == null || r.draft || !r.prerelease) null else r.assets.firstNotNullOfOrNull { Versions.ofTest(it.name, prefix) }
-            if (v != null) return if (Versions.newer(v, than)) NewVersion(v, r!!.page, file(r, pick), test = true) else null
+            if (v != null) return if (Versions.newer(v, than)) try { NewVersion(v, r!!.page, file(r, pick), test = true) } catch (_: FileComesLater) { null } else null
         }
         return null
     }

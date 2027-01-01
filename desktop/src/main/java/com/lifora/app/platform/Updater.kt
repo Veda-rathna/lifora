@@ -1,6 +1,7 @@
 package com.lifora.app.platform
 
 import com.lifora.app.data.Download
+import com.lifora.app.data.FileComesLater
 import com.lifora.app.data.NewVersion
 import com.lifora.app.data.Releases
 import com.lifora.app.data.UpdateStopped
@@ -41,7 +42,7 @@ object Updater {
             IS_MAC -> if (System.getProperty("os.arch") == "aarch64") "Mac-Apple-chip.dmg" else "Mac-Intel.dmg"
             else -> "Linux." + (kind ?: return null)
         }
-        return names.firstOrNull { it.endsWith(end) }
+        return names.firstOrNull { it.endsWith(end) } ?: if (IS_MAC) throw FileComesLater() else null
     }
 
     fun canInstall(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext, v: NewVersion): Boolean = v.file != null

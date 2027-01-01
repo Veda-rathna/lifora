@@ -91,6 +91,14 @@ class ReleasesTest {
         assertTrue(runCatching { look("3.15.0", tests = true) }.isFailure)
     }
 
+    @Test fun `nothing is offered while the file for this device is still to come`() {
+        tags("computer-", "computer-2.0.0"); release("computer-2.0.0", "", "Lifora-2.0.0-Windows.exe")
+        fun mac() = runBlocking { Releases(home).newer("computer-", "1.0.0") { n -> n.firstOrNull { it.endsWith("Mac-Intel.dmg") } ?: throw FileComesLater() } }
+        assertNull(mac())
+        release("computer-2.0.0", "", "Lifora-2.0.0-Windows.exe", "Lifora-2.0.0-Mac-Intel.dmg")
+        assertEquals("Lifora-2.0.0-Mac-Intel.dmg", mac()!!.file!!.name)
+    }
+
     @Test fun `a file without a fingerprint is never installed`() {
         tags("v", "v4.0.0")
         answers["/repo/releases/tags/v4.0.0"] = MockResponse().setBody("""{"html_url":"p","assets":[{"name":"a.apk","size":10,"digest":null,"browser_download_url":"u"}]}""")
