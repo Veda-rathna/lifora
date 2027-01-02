@@ -58,7 +58,7 @@ fun NotifySettings() {
     SHead("How early")
     SCard {
         if (!Edition.money) SRow("Tasks", desc = "Days before a task is due", controlWidth = CONTROL_W) { DaysBeforeField(s.taskReminders, { v -> set { it.copy(taskReminders = v) } }, description = "Remind me before tasks") }
-        SRow("Bills", desc = "Days before a bill is due", controlWidth = CONTROL_W) { DaysBeforeField(s.subReminders, { v -> set { it.copy(subReminders = v) } }, description = "Remind me before bills") }
+        if (Edition.money) SRow("Bills", desc = "Days before a bill is due", controlWidth = CONTROL_W) { DaysBeforeField(s.subReminders, { v -> set { it.copy(subReminders = v) } }, description = "Remind me before bills") }
         if (!Edition.money) SRow("Alert before timed tasks", desc = "Minutes before they start", controlWidth = CONTROL_W) {
             SStepper(s.leadMin ?: Reminders.LEAD_MIN, { v -> set { it.copy(leadMin = v) } }, min = 0, max = 240, step = 5, unit = "min")
         }
@@ -70,7 +70,7 @@ fun NotifySettings() {
         if (morning.isNotEmpty()) {
             SRow("Brief time", controlWidth = CONTROL_W) { TimeField(morning, { v -> if (v != null) set { it.copy(briefMorning = v) } }) }
         }
-        if (morning.isNotEmpty()) SwitchRow("Include money", s.briefMoney != false, { on -> set { it.copy(briefMoney = on) } }, desc = "Amounts in the morning brief")
+        if (morning.isNotEmpty() && Edition.money) SwitchRow("Include money", s.briefMoney != false, { on -> set { it.copy(briefMoney = on) } }, desc = "Amounts in the morning brief")
         SwitchRow("Evening nudge", evening.isNotEmpty(), { on -> set { it.copy(briefEvening = if (on) "20:30" else "") } }, desc = "What is still open today")
         if (evening.isNotEmpty()) SRow("Nudge time", controlWidth = CONTROL_W) {
             TimeField(evening, { v -> if (v != null) set { it.copy(briefEvening = v) } })

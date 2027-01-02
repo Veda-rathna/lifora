@@ -14,12 +14,7 @@ import com.lifora.app.ui.shell.appState
 internal fun UseSettings() {
     val app = LocalApp.current
     val s = appState().settings
-    if (Edition.money) SNote("What you switch off moves to \u201c$NOT_USED\u201d at the end of More and of the Overview. Nothing is deleted, the search still finds it, and opening it brings it back.")
-    else SNote("What you switch off moves to \u201c$NOT_USED\u201d at the end of ${if (IS_COMPUTER) "the menu" else "More"} and of Money\u2019s Overview. Nothing is deleted, the search still finds it, and opening it brings it back.")
-    for ((money, name) in listOf(false to (if (IS_COMPUTER) "In the menu" else "In More"), true to "In Money")) {
-        if (if (money) !Uses.used(s, Use.MONEY) else Edition.money) continue
-        if (!Edition.money) SHead(name)
-        SCard { for (u in Use.entries) if (u.inMoney == money) SwitchRow(u.label, Uses.used(s, u), { on -> app.update { it.copy(settings = Uses.set(it.settings, u, on)) } }, desc = u.about) }
-    }
-    SNote(if (Edition.money) "Expenses and Bills are always there." else "Tasks, Calendar and Progress are always there. Expenses and Bills are always in Money.")
+    SNote("What you switch off moves to \u201c$NOT_USED\u201d at the end of ${if (Edition.money) "More and of the Overview" else if (IS_COMPUTER) "the menu" else "More"}. Nothing is deleted, the search still finds it, and opening it brings it back.")
+    SCard { for (u in Use.offered) SwitchRow(u.label, Uses.used(s, u), { on -> app.update { it.copy(settings = Uses.set(it.settings, u, on)) } }, desc = u.about) }
+    SNote(if (Edition.money) "Expenses and Bills are always there." else "Tasks, Calendar and Progress are always there.")
 }

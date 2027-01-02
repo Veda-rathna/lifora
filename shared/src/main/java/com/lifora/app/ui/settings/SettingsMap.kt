@@ -30,9 +30,9 @@ import com.lifora.app.ui.together.SOCIAL_LINK as SOCIAL
 
 /** The groups on the first page of Settings, in their order. The guide and what one uses stand on top, their names say enough. */
 internal enum class SGroup(private val text: String?) {
-    START(null), DAY("Your day"), LOOK("Look and money"), LISTS("Your lists"), SAFE("Privacy and data"), HERE("This");
+    START(null), DAY("Your day"), LOOK("Look"), LISTS("Your lists"), SAFE("Privacy and data"), HERE("This");
 
-    val label get() = if (this == HERE) "This $DEVICE" else text
+    val label get() = if (this == HERE) "This $DEVICE" else if (this == LOOK && Edition.money) "Look and money" else text
 }
 
 /**
@@ -45,21 +45,21 @@ internal enum class SPage(val key: String, private val called: String, private v
     NOTIFY("notifications", "Reminders", "What Lifora tells you, and when", Icons.Outlined.Notifications, SGroup.DAY, "notifications alerts sound summaries"),
     PLANNING("planning", "Planning", "Hours, breaks and days off", Icons.Outlined.Schedule, SGroup.DAY, "work hours auto-plan schedule weekend"),
     GOOGLE_CALENDAR("google-calendar", "Google Calendar", "See your plans there too", Icons.Outlined.Event, SGroup.DAY, "sync connect gmail claude duet"),
-    SOCIAL_LINK(SOCIAL, "Social Link", "Share people, tasks and money", Icons.Outlined.Group, SGroup.DAY, "connect together birthdays friends contacts app"),
+    SOCIAL_LINK(SOCIAL, "Social Link", "Share people and tasks", Icons.Outlined.Group, SGroup.DAY, "connect together birthdays friends contacts app"),
     LOOK("look", "Themes and colours", "Light or dark, theme, colour", Icons.Outlined.Palette, SGroup.LOOK, "look theme color appearance glass flat lines night"),
-    CURRENCY("currency", "Money and currency", "How amounts are written", Icons.Outlined.Payments, SGroup.LOOK, "rupee dollar euro country exchange rate convert foreign"),
+    CURRENCY("currency", "Currency", "For the rough costs on your bucket list", Icons.Outlined.Payments, SGroup.LOOK, "rupee dollar euro country exchange rate convert foreign"),
     AREAS("areas", "Life areas", "Like health, family and career", Icons.Outlined.Spa, SGroup.LISTS, "balance work parts of life"),
-    CATEGORIES("categories", "Categories", "Like food, travel and bills", Icons.Outlined.Sell, SGroup.LISTS, "labels groups spending"),
+    CATEGORIES("categories", "Categories", "Like home, travel and health", Icons.Outlined.Sell, SGroup.LISTS, "labels groups"),
     TEMPLATES("templates", "Templates", "Tasks ready to use again", Icons.Outlined.ContentCopy, SGroup.LISTS, "copy checklist repeat"),
     LOCK("lock", "Lock and hidden", "Lock Lifora, see hidden items", Icons.Outlined.Lock, SGroup.SAFE, "privacy password security fingerprint face pin secret"),
-    BACKUP("backup", "Backup and export", "Save a copy, Excel and PDF", Icons.Outlined.Backup, SGroup.SAFE, "file import save data remove sample example"),
+    BACKUP("backup", "Backup and export", "Save a copy, Excel and PDF", Icons.Outlined.Backup, SGroup.SAFE, "file import save data remove sample example money"),
     ASSISTANTS("assistants", "AI assistants", "Use Lifora from Claude and others", Icons.Outlined.AutoAwesome, SGroup.HERE, "ai chatgpt gemini grok connect", computer = true),
     GENERAL("general", if (IS_COMPUTER) "Window and shortcuts" else "Widgets and voice", if (IS_COMPUTER) "Size, start and keyboard" else "Home screen, spoken language",
         if (IS_COMPUTER) Icons.Outlined.Computer else Icons.Outlined.PhoneAndroid, SGroup.HERE, "general"),
     ABOUT("about", "About and updates", "Version, what's new, privacy", Icons.Outlined.Info, SGroup.HERE, "general new version");
 
-    val label get() = called.named()
-    val about get() = (if (!Edition.money) does else when (this) { LOCK -> "Lock Lifora on this $DEVICE"; ABOUT -> "Version and privacy"; else -> does }).named()
+    val label get() = if (Edition.money && this == CURRENCY) "Money and currency" else called.named()
+    val about get() = (if (!Edition.money) does else when (this) { LOCK -> "Lock Lifora on this $DEVICE"; ABOUT -> "Version and privacy"; CURRENCY -> "How amounts are written"; CATEGORIES -> "Like food, travel and bills"; else -> does }).named()
 
     companion object {
         /** What is not about money. */
@@ -81,7 +81,7 @@ internal class Option(val page: SPage?, val label: String, val words: String = "
 internal val OPTIONS: List<Option> get() = if (Edition.money) EVERY_OPTION.filter { it.page !in SPage.entries - SPage.shown.toSet() && it.label !in LIFE_OPTIONS } else EVERY_OPTION
 
 /** Rows that are not in the app Money. */
-private val LIFE_OPTIONS = setOf("Google Drive", "Hidden tasks and habits", "Estimate values of your things", "Focus timer over other apps", ALWAYS_ON, NEWS, TEST_VERSIONS)
+private val LIFE_OPTIONS = setOf("Google Drive", "Hidden tasks and habits", "Focus timer over other apps", ALWAYS_ON, NEWS, TEST_VERSIONS)
 
 private val EVERY_OPTION: List<Option> get() = listOf(
     Option(null, "Your name", "account profile"),
@@ -90,7 +90,7 @@ private val EVERY_OPTION: List<Option> get() = listOf(
     Option(SPage.NOTIFY, "Morning brief", "daily summary time"),
     Option(SPage.NOTIFY, "Evening nudge", "daily summary time"),
     Option(SPage.NOTIFY, "Monthly review", "report summary"),
-    Option(SPage.NOTIFY, "What $APP reminds you of", "habits bills budgets renewals warranties tasks backups"),
+    Option(SPage.NOTIFY, "What $APP reminds you of", "habits renewals warranties tasks backups bills budgets"),
     Option(SPage.NOTIFY, "Quiet hours", "night silent sleep do not disturb no reminders"),
     Option(SPage.NOTIFY, "How early", "remind before days minutes tasks bills"),
     Option(SPage.PLANNING, "Day starts", "work hours morning"),
@@ -106,7 +106,6 @@ private val EVERY_OPTION: List<Option> get() = listOf(
     Option(SPage.LOOK, "Move tiles", "order drag arrange usual"),
     Option(SPage.LOOK, "Same on all my devices", "sync theme color tiles"),
     Option(SPage.CURRENCY, "How amounts look", "decimals sign symbol numbers comma"),
-    Option(SPage.CURRENCY, "Estimate values of your things", "asset vehicle depreciation net worth"),
     Option(SPage.AREAS, "Life area nudges", "quiet balance reminder"),
     Option(SPage.LOCK, "Lock $APP", "fingerprint face pin password"),
     Option(SPage.LOCK, "Hidden tasks and habits", "show private secret"),

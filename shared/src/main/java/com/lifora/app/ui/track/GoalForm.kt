@@ -52,37 +52,25 @@ import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 import kotlinx.coroutines.launch
 
-private const val NEW_SAVING = "__new"
-
 /** "New goal" / "Edit goal" (Goals.tsx GoalForm). [goal] is the goal to edit (null = new). [from]: the wish of the bucket list that becomes this new goal. */
 @Composable
 fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.money
     var g by remember { mutableStateOf(goal ?: Goal(id = Ids.uid(), name = from?.name.orEmpty(), note = from?.note, color = TRACK_COLORS[state.goals.size % TRACK_COLORS.size], createdAt = Dates.today())) }
-    var saving by remember { mutableStateOf(goal?.savingsGoalId ?: if ((from?.cost ?: 0.0) > 0) NEW_SAVING else "") }
-    var newTarget by remember { mutableStateOf(from?.cost) }
-    var more by remember { mutableStateOf(!g.areaId.isNullOrEmpty() || saving.isNotEmpty() || !g.note.isNullOrEmpty()) }
+    var more by remember { mutableStateOf(!g.areaId.isNullOrEmpty() || !g.note.isNullOrEmpty()) }
     var pick by remember { mutableStateOf<String?>(null) }
     // the number that is open: its id, or NEW
     var number by remember { mutableStateOf<String?>(null) }
     val live = if (goal != null) state.goals.find { it.id == goal.id } ?: goal else null
     val tasks = state.tasks.filter { it.goalId == g.id && it.status != TaskStatus.ARCHIVED }
     val habits = state.habits.filter { it.goalId == g.id && it.archived != true }
-    val freeSavings = state.savingsGoals.filter { s -> s.id == goal?.savingsGoalId || state.goals.none { it.savingsGoalId == s.id && it.id != g.id } }
 
     fun save() {
         if (g.name.trim().isEmpty()) return
-        var out = g.copy(name = g.name.trim(), note = g.note?.trim()?.ifEmpty { null }, savingsGoalId = if (saving.isNotEmpty() && saving != NEW_SAVING) saving else null)
+        val out = g.copy(name = g.name.trim(), note = g.note?.trim()?.ifEmpty { null })
         app.update { st ->
             var s = st
-            val nt = newTarget
-            if (saving == NEW_SAVING && nt != null && nt != 0.0) {
-                val sg = SavingsGoal(id = Ids.uid(), name = out.name, target = nt, targetDate = out.targetDate?.takeIf { it.isNotEmpty() }, color = out.color, deposits = emptyList(), createdAt = Dates.today())
-                s = s.copy(savingsGoals = s.savingsGoals + sg)
-                out = out.copy(savingsGoalId = sg.id)
-            }
             if (from != null) s = s.copy(bucket = s.bucket.map { if (it.id == from.id) it.copy(goalId = out.id) else it })
             val i = s.goals.indexOfFirst { it.id == out.id }
             s.copy(goals = if (i >= 0) s.goals.toMutableList().also { it[i] = com.lifora.app.ui.add.formEdit(goal, out, it[i]) } else s.goals + out)
@@ -118,7 +106,7 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
     }
     fun remove() {
         app.scope.launch {
-            if (!app.ask("Delete this goal?", "Its tasks, habits and savings goal are kept, just no longer linked.", ok = "Delete", danger = true)) return@launch
+            if (!app.ask("Delete this goal?", "Its tasks and habits are kept, just no longer linked.", ok = "Delete", danger = true)) return@launch
             app.delete("Goal deleted") { was ->
                 val st = Wishes.withoutGoal(was, g.id)
                 st.copy(
@@ -134,8 +122,8 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
     TSheet(if (goal != null) "Edit goal" else "New goal", onClose, footer = {
         val named = g.name.trim().isNotEmpty()
         FormFooter(
-            onClose, "Save", { save() }, named && (saving != NEW_SAVING || (newTarget ?: 0.0) > 0), if (goal != null) "Delete" else null, { remove() }, true, "Cancel",
-            if (named) "Add how much to save" else "Name the goal",
+            onClose, "Save", { save() }, named, if (goal != null) "Delete" else null, { remove() }, true, "Cancel",
+            "Name the goal",
         )
     }) {
         LTextField(g.name, { g = g.copy(name = it) }, label = "Goal", placeholder = "e.g. Japan 2027")
@@ -159,13 +147,8 @@ fun GoalForm(goal: Goal?, onClose: () -> Unit, from: Wish? = null) {
             Cap("${GoalNumbers.text(n.start)} to ${GoalNumbers.text(n.target, n)}")
         }
         SecondaryButton("Add a number", { number = NEW })
-        MoreDetails(more, { more = it }, sub = "Area, savings goal, note") {
+        MoreDetails(more, { more = it }, sub = "Area, note") {
             AreaSelectField(state, g.areaId, { g = g.copy(areaId = it) })
-            SelectField(
-                listOf("" to "None") + freeSavings.map { it.id to it.name } + (NEW_SAVING to "Create a new savings goal"), saving, { saving = it },
-                label = "Savings goal", placeholder = "None",
-            )
-            if (saving == NEW_SAVING) AmountField(newTarget, { newTarget = it }, label = "Amount to save", hint = "A savings goal with this name, colour and date is created", currency = cur)
             LTextField(g.note ?: "", { g = g.copy(note = it.ifEmpty { null }) }, label = "Note", singleLine = false, minLines = 2)
         }
         if (goal != null) {

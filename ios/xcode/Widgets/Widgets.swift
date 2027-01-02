@@ -7,8 +7,7 @@ struct LiforaWidgets: WidgetBundle {
         TodayWidget()
         HabitsWidget()
         ComingWidget()
-        BillsWidget()
-        MoneyWidget()
+        RenewalsWidget()
         MonthWidget()
         AddWidget()
         GlanceWidget()
@@ -16,7 +15,6 @@ struct LiforaWidgets: WidgetBundle {
         if #available(iOS 18.0, *) {
             AddControl()
             VoiceControl()
-            ExpenseControl()
             TaskControl()
             FocusControl()
             TodayControl()
@@ -72,44 +70,11 @@ struct ComingWidget: Widget {
     }
 }
 
-struct BillsWidget: Widget {
+/// Called "bills" since the time it had those too: another kind would take it away from the screens it is on.
+struct RenewalsWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "bills", provider: Days()) { e in day(e, link: "tab=money&focus=bills") { ListView(list: $0.bills) } }
-            .configurationDisplayName("Bills").description("Bills and renewals of the next 30 days.").supportedFamilies([.systemMedium, .systemLarge])
-    }
-}
-
-struct MoneyWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "money", provider: Days()) { e in day(e, link: "tab=money") { MoneyView(m: $0.money) } }
-            .configurationDisplayName("Money this month").description("Spent, earned and left.").supportedFamilies([.systemSmall, .systemMedium])
-    }
-}
-
-private struct MoneyView: View {
-    var m: Snapshot.Money
-    @Environment(\.widgetFamily) private var family
-    private func number(_ name: String, _ v: String, _ c: Color = Look.ink, big: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(.system(size: 12)).foregroundColor(Look.muted)
-            Text(v).font(.system(size: big ? 24 : 16, weight: .semibold)).foregroundColor(c).minimumScaleFactor(0.6).lineLimit(1).privacySensitive()
-        }
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Head(title: "This month", sub: "")
-            Spacer(minLength: 0)
-            HStack(alignment: .bottom, spacing: 18) {
-                number("Spent", m.spent, big: true)
-                if family == .systemMedium { number("Earned", m.income, Look.ok); number(m.over ? "Over" : "Left", m.left, m.over ? Look.bad : Look.ink) }
-            }
-            if let p = m.budgetPct, let t = m.budgetText {
-                GeometryReader { g in
-                    ZStack(alignment: .leading) { Capsule().fill(Look.line); Capsule().fill(p > 100 ? Look.bad : Look.ink).frame(width: g.size.width * min(Double(p) / 100, 1)) }
-                }.frame(height: 5)
-                Text(t).font(.system(size: 12)).foregroundColor(Look.muted).lineLimit(1).privacySensitive()
-            } else if family == .systemSmall { number(m.over ? "Over" : "Left", m.left, m.over ? Look.bad : Look.ink) }
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        StaticConfiguration(kind: "bills", provider: Days()) { e in day(e, link: "tab=assets&focus=renewals") { ListView(list: $0.renewals) } }
+            .configurationDisplayName("Renewals").description("What runs out or needs a service.").supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 
@@ -148,12 +113,12 @@ private struct MonthView: View {
 struct AddWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "add", provider: Days()) { _ in AddView().ground() }
-            .configurationDisplayName("Add").description("Add an expense or a task, or say it.").supportedFamilies([.systemMedium])
+            .configurationDisplayName("Add").description("Add a task, or say it.").supportedFamilies([.systemMedium])
     }
 }
 
 private struct AddView: View {
-    private let buttons = [("mic", "Say it", "action=quick&voice=1"), ("creditcard", "Expense", "action=expense"), ("checkmark.circle", "Task", "action=task"), ("plus", "More", "action=quick")]
+    private let buttons = [("mic", "Say it", "action=quick&voice=1"), ("checkmark.circle", "Task", "action=task"), ("plus", "More", "action=quick")]
     var body: some View {
         HStack(spacing: 10) {
             ForEach(buttons, id: \.1) { b in

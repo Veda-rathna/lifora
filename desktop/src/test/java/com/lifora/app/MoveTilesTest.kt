@@ -50,7 +50,7 @@ class MoveTilesTest {
         s.close()
     }
 
-    @Test fun anAccountMovesInItsGroupAndTheGroupByItsName() = Shot(1600, 1000).use { s ->
+    @Test fun anAccountMovesInItsGroupAndTheGroupByItsName() = inMoney { Shot(1600, 1000).use { s ->
         s.onUi { s.app.go(Tab.MONEY, "accounts") }; s.settle(); s.save("tiles-3-accounts")
         val two = com.lifora.app.domain.Accounts.receivable(s.app.state).take(2)
         s.take(two[1].name, two[0].name)
@@ -58,7 +58,7 @@ class MoveTilesTest {
         assertTrue("the group stayed", s.app.tiles["account-groups"].isEmpty())
         s.take("Cards and loans", "Cash and bank"); s.save("tiles-4-accounts-moved")
         assertEquals("Cards and loans", s.app.tiles["account-groups"].first())
-    }
+    } }
 
     @Test fun thePageScrollsAlong() = Shot(940, 620).use { s ->
         s.onUi { s.app.go(Tab.TRACK, "goals") }; s.settle()

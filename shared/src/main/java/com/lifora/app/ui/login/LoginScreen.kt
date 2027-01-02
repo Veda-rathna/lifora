@@ -107,7 +107,7 @@ fun LoginScreen(session: Session, problem: String? = null) {
             Bloom(72.dp)
             Text(if (com.lifora.app.domain.Together.test) "Lifora Test" else APP, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = Space.md).rise(1))
             // before anything is asked: what this is
-            Text(if (Edition.money) "What you earn, spend, save and owe in one place." else "Your tasks, bills, habits and money in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl).rise(2), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), color = Lc.quiet, textAlign = TextAlign.Center)
+            Text(if (Edition.money) "What you earn, spend, save and owe in one place." else "Your tasks, habits, goals and plans in one place.", Modifier.padding(top = Space.xs, bottom = Space.xxl).rise(2), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), color = Lc.quiet, textAlign = TextAlign.Center)
             // a panel only where there is room around it
             Box(Modifier.widthIn(max = 420.dp).fillMaxWidth()) { if (isWide()) GlassPanel { Box(Modifier.padding(Space.xl)) { choices() } } else choices() }
         }

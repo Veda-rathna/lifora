@@ -3,7 +3,7 @@ package com.lifora.app.domain
 import com.lifora.app.platform.MONEY_APP
 
 /**
- * Which of the two apps this is. Lifora has everything; "Money" is built from the same code and shows only what is about money (docs/MONEY_APP.md).
+ * Which of the two apps this is. Lifora is about life and shows nothing about money ([LifeOnly]); "Money" is built from the same code and shows only that (docs/MONEY_APP.md).
  * They are two apps on the phone, each with its own data, and neither can see the other's.
  */
 object Edition {

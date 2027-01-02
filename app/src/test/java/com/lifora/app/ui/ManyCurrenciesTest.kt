@@ -54,6 +54,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h2400dp-port-mdpi")
 class ManyCurrenciesTest {
+    @get:Rule(order = -1) val money = com.lifora.app.InMoney()
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 22) } }
     @After fun unpin() { Dates.clock = { LocalDate.now() } }

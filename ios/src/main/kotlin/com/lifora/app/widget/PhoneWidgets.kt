@@ -34,15 +34,13 @@ data class SnapRow(
 @Serializable
 data class SnapList(val title: String, val sub: String, val empty: String, val rows: List<SnapRow>)
 @Serializable
-data class SnapMoney(val spent: String, val income: String, val left: String, val over: Boolean, val budgetPct: Int?, val budgetText: String?)
-@Serializable
 data class SnapCell(val day: Int, val here: Boolean, val today: Boolean, val dots: List<String>, val link: String)
 @Serializable
 data class SnapMonth(val name: String, val year: String, val weeks: List<List<SnapCell>>)
 @Serializable
 data class SnapDay(
     val date: String, val done: Int, val total: Int, val next: String?, val nextAt: String?, val habitsDone: Int, val habitsTotal: Int,
-    val today: SnapList, val habits: SnapList, val coming: SnapList, val bills: SnapList, val money: SnapMoney, val month: SnapMonth,
+    val today: SnapList, val habits: SnapList, val coming: SnapList, val renewals: SnapList, val month: SnapMonth,
 )
 @Serializable
 data class Snapshot(val days: List<SnapDay>)
@@ -69,11 +67,10 @@ object PhoneWidgets {
 
     /** What the widgets say on [ref]. [nowMin]: minutes since midnight, 0 for a day to come. */
     fun day(st: State, ref: String, nowMin: Int): SnapDay {
-        val d = WidgetData.day(st, nowMin, ref); val h = WidgetData.habitDay(st, ref); val m = WidgetData.money(st, ref); val c = WidgetData.month(st, ref)
+        val d = WidgetData.day(st, nowMin, ref); val h = WidgetData.habitDay(st, ref); val c = WidgetData.month(st, ref)
         return SnapDay(
             ref, d.done, d.total, d.next, d.nextAt, h.done, h.total,
-            list(WidgetData.today(st, ref = ref)), list(WidgetData.habits(st, ref)), list(WidgetData.comingUp(st, nowMin, ref)), list(WidgetData.bills(st, ref = ref)),
-            SnapMoney(m.spent, m.income, m.left, m.over, m.budgetPct, m.budgetText),
+            list(WidgetData.today(st, ref = ref)), list(WidgetData.habits(st, ref)), list(WidgetData.comingUp(st, nowMin, ref)), list(WidgetData.renewals(st, ref = ref)),
             SnapMonth(c.month, c.year, c.weeks.map { w -> w.map { SnapCell(it.day, it.inMonth, it.today, it.dots, WidgetData.link("calendar", it.date)) } }),
         )
     }

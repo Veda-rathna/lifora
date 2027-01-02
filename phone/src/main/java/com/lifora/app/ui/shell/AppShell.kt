@@ -120,7 +120,7 @@ import androidx.compose.foundation.layout.Arrangement
 import com.lifora.app.ui.theme.Corners
 
 /**
- * The signed-in app: bottom bar on phones (Home, Calendar, Tasks, Money, More), a side rail on wider
+ * The signed-in app: bottom bar on phones (Home, Calendar, Tasks, More), a side rail on wider
  * screens and phones turned sideways. More opens the [Place]s.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -208,8 +208,7 @@ fun AppShell(session: Session, user: User, store: StateStore, startRoute: String
                 val saved = saveState(app)
                 ListRow(Place.SETTINGS.label, meta = saved.text, metaColor = if (saved.trouble) Lc.warn else androidx.compose.ui.graphics.Color.Unspecified, onClick = { open(Place.SETTINGS) }, leading = { Icon(Place.SETTINGS.icon, null, Modifier.size(24.dp), tint = Lc.ink) })
                 if (Edition.money) NotUsed(Uses.unused(s, inMoney = true).map { u -> NotUsedPage(u.label, u.about, moneyIcon(u.id)) { open(u.id) } })
-                else NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } } +
-                    (if (Uses.used(app.state.settings, Use.MONEY)) emptyList() else listOf(NotUsedPage(Use.MONEY.label, Use.MONEY.about, Tab.MONEY.icon) { moreOpen = false; app.go(Tab.MONEY) })))
+                else NotUsed(Place.unused(app.state.settings).map { p -> NotUsedPage(p.label, p.use!!.about, p.icon) { open(p) } })
             }
         }
 
@@ -235,7 +234,7 @@ private class BarItem(val label: String, val icon: ImageVector, val on: Boolean,
 private fun barItems(app: AppController, tab: Tab, onMore: () -> Unit): List<BarItem> {
     val s = appState().settings
     val main = if (Edition.money) MONEY_VIEWS.filter { (id, _) -> id in MONEY_BAR && Uses.money(id)?.let { Uses.used(s, it) } != false }.map { (id, name) -> BarItem(name, moneyIcon(id), tab == Tab.MONEY && app.moneyView == id) { app.go(Tab.MONEY, id) } }
-        else Tab.main(s).map { t -> BarItem(t.label, t.icon, tab == t) { app.go(t) } }
+        else Tab.MAIN.map { t -> BarItem(t.label, t.icon, tab == t) { app.go(t) } }
     return main + BarItem("More", Icons.Outlined.Menu, tab in Tab.MORE || tab == Tab.MONEY && main.none { it.on }, onMore)
 }
 

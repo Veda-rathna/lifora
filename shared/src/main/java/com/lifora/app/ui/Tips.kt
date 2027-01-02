@@ -20,19 +20,20 @@ object Tips {
         if (!Edition.money) return tip
         return when (key) {
             "money-bills" -> tip.copy(text = "Rent, loans, subscriptions and everything else you have to pay are listed here with their due dates.")
-            "notifications" -> tip.copy(example = "Home loan EMI is due tomorrow")
+            "search" -> tip.copy(text = "Try a shorter word, or type a sentence like 'Petrol 500' to add it.", example = "Petrol 500")
+            "notifications" -> tip.copy(text = "Reminders, bill alerts and your morning brief are kept here.", example = "Home loan EMI is due tomorrow")
             else -> tip.copy(text = tip.text.named())
         }
     }
 
     val TIPS: Map<String, Tip> = mapOf(
-        "home-today" to Tip(title = "Nothing due today", text = "Things due today show up here. Add a task or a bill and Lifora reminds you.", example = "Pay electricity bill on the 10th", icon = "check", actionLabel = "New task"),
+        "home-today" to Tip(title = "Nothing due today", text = "Things due today show up here. Add a task and Lifora reminds you.", example = "Call the bank on the 10th", icon = "check", actionLabel = "New task"),
         "calendar" to Tip(title = "Nothing in this view", text = "Tasks with a date and time appear on the calendar.", example = "Doctor appointment tomorrow 4:30pm", icon = "calendar", actionLabel = "New task"),
-        "tasks-active" to Tip(title = "No tasks yet", text = "Keep chores, bills and calls in one list, and get reminded before they are due.", example = "Pay rent 15k on 5th every month", icon = "tasks", actionLabel = "New task"),
+        "tasks-active" to Tip(title = "No tasks yet", text = "Keep chores, errands and calls in one list, and get reminded before they are due.", example = "Water the plants every Sunday", icon = "tasks", actionLabel = "New task"),
         "tasks-plans" to Tip(title = "No plans yet", text = "A plan is a schedule of many tasks, like a study or training plan. Ask ChatGPT or Claude for a CSV, then import it.", example = "A 30-day DSA practice plan", icon = "scroll", actionLabel = "Import schedule"),
         "track-habits" to Tip(title = "Build a habit", text = "Add something you want to do regularly. Tap it each day to keep your streak going.", example = "Gym 6am daily", icon = "repeat", actionLabel = "New habit"),
         "track-review" to Tip(title = "No reviews yet", text = "Once a week, look back at what you finished and plan the next week.", icon = "chart", actionLabel = "Add task"),
-        "track-goals" to Tip(title = "Set a goal", text = "A goal brings together the money you save, the steps to take and the habits that help.", example = "Japan 2027", icon = "target", actionLabel = "New goal"),
+        "track-goals" to Tip(title = "Set a goal", text = "A goal brings together the steps to take and the habits that help.", example = "Japan 2027", icon = "target", actionLabel = "New goal"),
         "bucket" to Tip(title = "Your bucket list", text = "Write down what you want to do one day, big or small. Tick it off when you have done it, or make it a goal when you are ready to start.", example = "See the northern lights", icon = "target", actionLabel = "Add to bucket list"),
         "top-lists" to Tip(title = "Your top 5 of anything", text = "Short lists in your own order: favourite books, places to visit, or what matters most this year.", example = "Books: 1. Ponniyin Selvan", icon = "scroll", actionLabel = "New list"),
         "assets" to Tip(title = "No assets yet", text = "Add your bike, car, AC or water purifier. Templates set up the usual service schedules for you.", example = "Splendor bike, oil change every 3,000 km", icon = "assets", actionLabel = "New asset"),
@@ -51,7 +52,7 @@ object Tips {
         "money-received" to Tip(title = "No received money yet", text = "Note money you got one time, from anyone, that does not repeat. It is kept apart from your regular income.", example = "Dad sent me 5,000", icon = "gift", actionLabel = "Add received money"),
         "money-expenses" to Tip(title = "No expenses in this period", text = "Write down what you spend, and see it by day and by category.", example = "Petrol 500", icon = "receipt", actionLabel = "Add expense"),
         "money-subscriptions" to Tip(title = "No subscriptions yet", text = "Keep streaming, mobile, broadband and gym payments in one place, with a reminder before each renewal.", example = "Mobile postpaid 399 a month", icon = "repeat", actionLabel = "New subscription"),
-        "notifications" to Tip(title = "No notifications", text = "Reminders, bill alerts and your morning brief are kept here.", example = "Bike insurance expires in 7 days", icon = "bell"),
-        "search" to Tip(title = "Nothing found", text = "Try a shorter word, or type a sentence like 'Petrol 500' to add it.", example = "Petrol 500", icon = "search"),
+        "notifications" to Tip(title = "No notifications", text = "Reminders and your morning brief are kept here.", example = "Bike insurance expires in 7 days", icon = "bell"),
+        "search" to Tip(title = "Nothing found", text = "Try a shorter word, or type a sentence like 'Call the bank tomorrow' to add it.", example = "Call the bank tomorrow", icon = "search"),
     )
 }

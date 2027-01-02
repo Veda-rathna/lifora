@@ -28,6 +28,10 @@ class GuideTextTest {
     @Test fun everyNameIsInTheComputerApp() = check(true, words("desktop"))
 
     @Test fun theExamplesBecomeWhatTheGuideSays() {
-        for (e in EXAMPLES) assertEquals(e.typed, e.kind, Quick.parseEntry(e.typed, "2026-12-26", Sample.sampleState()).kind)
+        fun kind(e: Example) = Quick.parseEntry(e.typed, "2026-12-26", Sample.sampleState()).kind
+        val (life, money) = EXAMPLES.partition { it.kind in Quick.LIFE }
+        assertTrue(life.isNotEmpty() && money.isNotEmpty())
+        for (e in life) assertEquals(e.typed, e.kind, kind(e))
+        com.lifora.app.inMoney { for (e in money) assertEquals(e.typed, e.kind, kind(e)) }
     }
 }

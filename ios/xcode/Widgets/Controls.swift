@@ -14,17 +14,12 @@ private func opens(_ link: String, _ kind: String, _ name: LocalizedStringResour
 
 @available(iOS 18.0, *)
 struct AddControl: ControlWidget {
-    var body: some ControlWidgetConfiguration { opens("action=quick", "add", "Add to Lifora", "Tasks, expenses, bills and more.", "plus") }
+    var body: some ControlWidgetConfiguration { opens("action=quick", "add", "Add to Lifora", "Tasks, habits and more.", "plus") }
 }
 
 @available(iOS 18.0, *)
 struct VoiceControl: ControlWidget {
     var body: some ControlWidgetConfiguration { opens("action=quick&voice=1", "voice", "Speak to Lifora", "Say it, and Lifora adds it.", "mic") }
-}
-
-@available(iOS 18.0, *)
-struct ExpenseControl: ControlWidget {
-    var body: some ControlWidgetConfiguration { opens("action=expense", "expense", "Add expense", "Write down what you spent.", "creditcard") }
 }
 
 @available(iOS 18.0, *)

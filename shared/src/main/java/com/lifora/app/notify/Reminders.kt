@@ -49,7 +49,7 @@ object Reminders {
         val label get() = if (this == TASKS && Edition.money) "Bills that come once" else called
 
         companion object {
-            val shown get() = if (Edition.money) listOf(TASKS, BILLS, BUDGETS, BACKUP) else entries
+            val shown get() = if (Edition.money) listOf(TASKS, BILLS, BUDGETS, BACKUP) else entries - setOf(BILLS, BUDGETS)
             fun of(kind: String) = when (kind) {
                 "task" -> TASKS
                 "maintenance", "warranty", "renewal" -> RENEWALS

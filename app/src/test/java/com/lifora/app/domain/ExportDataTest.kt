@@ -13,6 +13,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 class ExportDataTest {
+    @Before fun inMoney() { Edition.money = true }
+    @After fun inLifora() { Edition.money = false }
     private val saved = Dates.clock
     @Before fun pin() { Dates.clock = { LocalDate.of(2026, 12, 16) } }
     @After fun restore() { Dates.clock = saved }

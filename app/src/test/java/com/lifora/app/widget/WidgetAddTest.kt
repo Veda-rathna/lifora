@@ -50,14 +50,16 @@ class WidgetAddTest {
             return shadowOf(ctx).nextStartedActivity.let { "${it.component!!.className.substringAfterLast('.')} ${it.data!!.encodedQuery}" }
         }
         assertEquals("WidgetAddActivity action=quick", tap(WidgetKind.QUICK, R.id.w_field))
-        assertEquals("WidgetAddActivity action=expense", tap(WidgetKind.QUICK, R.id.w_expense))
-        assertEquals("WidgetAddActivity action=expense", tap(WidgetKind.MONEY, R.id.w_add))
-        assertEquals("WidgetAddActivity action=sub", tap(WidgetKind.BILLS, R.id.w_add))
         assertEquals("WidgetAddActivity action=task", tap(WidgetKind.TODAY, R.id.w_add))
-        assertEquals("MainActivity tab=money&focus=bills", tap(WidgetKind.BILLS, R.id.w_head))
+        assertEquals("the big button, which was for an expense", "WidgetAddActivity action=task", tap(WidgetKind.QUICK, R.id.w_expense))
+        com.lifora.app.inMoney {
+            assertEquals("WidgetAddActivity action=expense", tap(WidgetKind.MONEY, R.id.w_add))
+            assertEquals("WidgetAddActivity action=sub", tap(WidgetKind.BILLS, R.id.w_add))
+            assertEquals("MainActivity tab=money&focus=bills", tap(WidgetKind.BILLS, R.id.w_head))
+        }
     }
 
-    @Test fun `an expense is saved and the box closes, the app stays shut`() {
+    @Test fun `an expense is saved and the box closes, the app stays shut`(): Unit = com.lifora.app.inMoney {
         val store = signedIn()
         ActivityScenario.launch<WidgetAddActivity>(WidgetAddActivity.open(ctx, "action=expense")).use { s ->
             rule.onNode(hasText("Add expense")).assertExists()
@@ -72,7 +74,7 @@ class WidgetAddTest {
         assertEquals(null, generateSequence { shadowOf(ctx).nextStartedActivity }.firstOrNull { it.component?.className == MainActivity::class.java.name })
     }
 
-    @Test fun `the add menu leads to a form in the same box`() {
+    @Test fun `the add menu leads to a form in the same box`(): Unit = com.lifora.app.inMoney {
         val store = signedIn()
         ActivityScenario.launch<WidgetAddActivity>(WidgetAddActivity.open(ctx, "action=quick")).use { s ->
             rule.onAllNodes(isFocused() and hasSetTextAction()).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }

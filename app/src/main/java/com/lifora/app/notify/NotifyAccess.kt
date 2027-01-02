@@ -25,7 +25,7 @@ import com.lifora.app.ui.shell.LocalApp
 /** Wording shared by the Settings section, the first-run guide and screenshots (web: NotifySettings, lib/device.ts). */
 object NotifyTexts {
     const val EXPLAIN_TITLE = "Turn on alerts for this device?"
-    val EXPLAIN_BODY get() = "Reminders, the morning brief and bill alerts, even when $APP is closed. Your $DEVICE asks once next: choose Allow."
+    val EXPLAIN_BODY get() = (if (com.lifora.app.domain.Edition.money) "Reminders, the morning brief and bill alerts" else "Reminders and the morning brief") + ", even when $APP is closed. Your $DEVICE asks once next: choose Allow."
     val BLOCKED get() = "Notifications are blocked. Allow them for $APP in your $DEVICE's settings."
     const val HOW_TITLE = "Allow notifications"
     val HOW_BODY get() = "Open $APP's notification settings on your $DEVICE, turn notifications on, then come back and turn alerts on."

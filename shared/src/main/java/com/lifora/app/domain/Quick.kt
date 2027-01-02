@@ -183,19 +183,23 @@ object Quick {
     /** The kinds the app Money does not have. */
     val LIFE = setOf("task", "habit")
 
-    /** Reads [text]; [as] says what it is when the person chose that. In the app Money it is always about money. */
+    /** Reads [text]; [as] says what it is when the person chose that. In the app Money it is always about money, in Lifora never. */
     fun parseEntry(text: String, ref: String, st: State, `as`: String? = null): Parsed {
-        val p = read(text, ref, st, `as`)
-        return if (Edition.money && p.kind in LIFE) read(text, ref, st, "expense") else p
+        if (Edition.money) return readAny(text, ref, st, `as`).let { if (it.kind in LIFE) readAny(text, ref, st, "expense") else it }
+        // Lifora has no amounts: "Pay rent 15k" is a task called so
+        return read(text, ref, st, `as`?.takeIf { it in LIFE }, amounts = false).let { if (it.kind in LIFE) it else read(text, ref, st, "task", amounts = false) }
     }
 
-    private fun read(text: String, ref: String, st: State, `as`: String? = null): Parsed {
+    /** Every kind there is, whichever app this is. */
+    internal fun readAny(text: String, ref: String, st: State, `as`: String? = null) = read(text, ref, st, `as`, amounts = true)
+
+    private fun read(text: String, ref: String, st: State, `as`: String?, amounts: Boolean): Parsed {
         // "Title: a, b, c" is a task with steps
         val sm = TITLE_COLON.find(JsRegex.trim(text))
         if (sm != null) {
             val items = TRAIL_BANG.replace(sm.groupValues[2], "").split(",").map { JsRegex.trim(it) }.filter { it.isNotEmpty() }
             if (items.size >= 2) {
-                val r = read(sm.groupValues[1], ref, st, `as`)
+                val r = read(sm.groupValues[1], ref, st, `as`, amounts)
                 if (r is Parsed.TaskItem) return r.copy(steps = items)
             }
         }
@@ -270,7 +274,7 @@ object Quick {
         if (m != null) dom = num(m.groupValues[1])
         val yesterday = cut(re("""\s(yesterday)(?=\s)""", "i")) != null
 
-        val found = findAmount(s, st.settings.money)
+        val found = if (amounts) findAmount(s, st.settings.money) else null
         val amount: Double? = found?.amount
         if (found != null) s = " ${found.rest} "
 
@@ -399,7 +403,7 @@ object Quick {
         val t = " ${JsRegex.trim(text).lowercase()} "
         if (JsRegex.trim(t).length < 3) return false
         if (EMPTY_TAGS.containsMatchIn(t)) return false
-        if (findAmount(t, style) != null) return true
+        if (Edition.money && findAmount(t, style) != null) return true
         if (re("""\s(today|tonight|tomorrow|tmrw|yesterday|daily|weekly|monthly|yearly|weekdays?|weekends?|noon|midnight)\s""").containsMatchIn(t)) return true
         if (re("""\severy\s|\snext\s|\sin\s+\d+\s+(day|week)|\d\s*(am|pm)\s|\d:\d\d|\s\d{1,2}(st|nd|rd|th)\s""").containsMatchIn(t)) return true
         return re("""\s(${CalendarRules.DAY_WORD})\s""").containsMatchIn(t)

@@ -42,7 +42,8 @@ class TilesTest {
 
     @Test fun `every button is one the phone can list, and only the phone may use it`() {
         val listed = ctx.packageManager.queryIntentServices(Intent(TileService.ACTION_QS_TILE).setPackage(ctx.packageName), PackageManager.GET_META_DATA).map { it.serviceInfo }
-        assertEquals(TileKind.entries.map { it.service.name }.toSet(), listed.map { it.name }.toSet())
+        // the one for an expense is declared by the app Money alone
+        assertEquals((TileKind.entries - TileKind.EXPENSE).map { it.service.name }.toSet(), listed.map { it.name }.toSet())
         for (s in listed) {
             val k = TileKind.entries.first { it.service.name == s.name }
             assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", s.permission)

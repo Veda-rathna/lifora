@@ -72,7 +72,7 @@ private val HABIT_COLORS = listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#
 internal val RECEIVED_TYPES = listOf("onetime" to "One-time", "gift" to "Gift", "refund" to "Refund", "cashback" to "Cashback", "reimbursed" to "Reimbursed")
 
 /** What an entry can be, the most used first. */
-private val KINDS get() = listOf("task", "expense", "bill", "habit", "income", "received") - if (Edition.money) Quick.LIFE else emptySet()
+private val KINDS get() = if (Edition.money) listOf("expense", "bill", "income", "received") else listOf("task", "habit")
 
 private fun needsAmount(p: Parsed) = p is Parsed.Bill || p is Parsed.Expense || p is Parsed.Income || p is Parsed.Received
 
@@ -211,7 +211,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", compa
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             LTextField(
-                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "Pay rent 15k on 5th", description = "Type it", pill = true,
+                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = if (Edition.money) "Petrol 500" else "Call the bank tomorrow", description = "Type it", pill = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (parsed?.let(::quickValid) == true) save() }),
             )
             // once there is a sentence it has the full width

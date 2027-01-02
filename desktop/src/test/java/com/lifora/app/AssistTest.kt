@@ -93,8 +93,7 @@ class AssistTest {
             """{"tasks":[{"title":"x","area":"No such area"}]}""", """{"plan_name":"P","tasks":[{"title":"x"}]}""", """{"tasks":["x"]}""", """{"tasks":[${List(51) { """{"title":"x"}""" }.joinToString(",")}]}""")) wrong(sample, "add_tasks", s)
         wrong(sample, "change_tasks", """{"changes":[{"id":"$id","title":"y"},{"id":"nobody","title":"y"}]}""")
         wrong(sample, "finish_tasks", """{"ids":["$id"],"date":"${Dates.addDays(Dates.today(), 1)}"}""")
-        for (a in listOf("0", "-5", "\"abc\"", "1e400")) wrong(sample, "add_money_entries", """{"entries":[{"amount":$a}]}""")
-        wrong(sample, "add_money_entries", """{"entries":[{"amount":5,"date":"${Dates.addDays(Dates.today(), 1)}"}]}""")
+        for (a in listOf("-5", "\"abc\"", "1e400")) wrong(sample, "add_bucket_items", """{"items":[{"name":"x","rough_cost":$a}]}""")
     }
 
     @Test fun aTaskIsChangedAndFinished() {
@@ -115,6 +114,8 @@ class AssistTest {
         assertEquals(setOf(next), skipped.state.tasks.single().skips!!.keys); assertEquals(t, skipped.state.tasks.single().dueDate); assertTrue("left_out_dates" in skipped.text)
         val moved = run(st, "change_one_date", """{"id":"w","date":"$next","move_to":"$to","time":"11:00"}""").state
         assertEquals(to to "11:00", moved.tasks.first { it.id != "w" }.let { it.dueDate to it.dueTime }); assertEquals(t, moved.tasks.first { it.id == "w" }.dueDate)
+        val bill = st.copy(tasks = st.tasks.map { it.copy(amount = 4711.0) })
+        run(bill, "change_one_date", """{"id":"w","date":"$next","move_to":"$to"}""").let { r -> assertEquals("its amount from before goes along, unsaid", 4711.0, r.state.tasks.first { it.id != "w" }.amount!!, 0.0); assertFalse("4711" in r.text) }
         assertEquals("only the time", next to "10:00", run(st, "change_one_date", """{"id":"w","date":"$next","time":"10:00"}""").state.tasks.first { it.id != "w" }.let { it.dueDate to it.dueTime })
         for (a in listOf(""""date":"$next"""", """"date":"$next","skip":true,"move_to":"$to"""", """"date":"$to","skip":true""", """"skip":true""")) wrong(st, "change_one_date", """{"id":"w",$a}""")
         wrong(st.copy(tasks = st.tasks.map { it.copy(recurrence = null) }), "change_one_date", """{"id":"w","date":"$t","skip":true}""")
@@ -162,26 +163,25 @@ class AssistTest {
         wrong(st, "change_bucket_items", """{"changes":[{"id":"${swim.id}","name":"y"},{"id":"nobody","name":"y"}]}""")
     }
 
-    @Test fun roughCostsNeedTheMoneySwitches() {
+    @Test fun roughCostsNeedTheirSwitches() {
         val w = com.lifora.app.model.Wish("w", "Trek", cost = 4711.0); val st = State(bucket = listOf(w)); val no = Allowed()
         assertTrue("\"rough_cost\":4711" in run(st, "list_bucket_list").text); assertFalse("4711" in run(st, "list_bucket_list", may = no).text)
-        for ((tool, a) in listOf("add_bucket_items" to """{"items":[{"name":"x","rough_cost":5}]}""", "change_bucket_items" to """{"changes":[{"id":"w","rough_cost":5}]}""", "make_bucket_goal" to """{"id":"w","save_for_it":true}""")) wrong(st, tool, a, no).let { assertTrue(it, "not allowed" in it && "4711" !in it) }
+        for ((tool, a) in listOf("add_bucket_items" to """{"items":[{"name":"x","rough_cost":5}]}""", "change_bucket_items" to """{"changes":[{"id":"w","rough_cost":5}]}""")) wrong(st, tool, a, no).let { assertTrue(it, "not allowed" in it && "4711" !in it) }
         assertEquals(4711.0, run(st, "change_bucket_items", """{"changes":[{"id":"w","name":"Long trek"}]}""", no).state.bucket[0].cost!!, 0.0)
         // one that may write but not read cannot find it out by trying
         val blind = Allowed(addMoney = true)
         fun tried(n: Int) = run(st, "change_bucket_items", """{"changes":[{"id":"w","rough_cost":$n}]}""", blind)
         assertEquals(tried(5).text, tried(4711).text); assertEquals(tried(5).did, tried(4711).did)
-        assertFalse("4711" in run(st, "make_bucket_goal", """{"id":"w","save_for_it":true}""", blind).text)
+        assertFalse("4711" in run(st, "make_bucket_goal", """{"id":"w"}""", blind).text)
     }
 
     @Test fun aBucketListItemBecomesAGoal() {
         val st = State(bucket = listOf(com.lifora.app.model.Wish("w", "Trek", note = "Train first", cost = 500.0), com.lifora.app.model.Wish("d", "Done", doneAt = "2026-01-01"), com.lifora.app.model.Wish("f", "Free")))
         val day = Dates.addDays(Dates.today(), 90)
-        val made = run(st, "make_bucket_goal", """{"id":"w","target_date":"$day","save_for_it":true}""").state; val g = made.goals.single()
-        assertEquals(listOf("Trek", "Train first", day), listOf(g.name, g.note, g.targetDate)); assertEquals(g.id, made.bucket[0].goalId); assertEquals(500.0, made.savingsGoals.single { it.id == g.savingsGoalId }.target, 0.0)
-        assertTrue(run(st, "make_bucket_goal", """{"id":"w"}""", Allowed()).state.let { it.savingsGoals.isEmpty() && it.goals.size == 1 })
+        val made = run(st, "make_bucket_goal", """{"id":"w","target_date":"$day"}""").state; val g = made.goals.single()
+        assertEquals(listOf("Trek", "Train first", day), listOf(g.name, g.note, g.targetDate)); assertEquals(g.id, made.bucket[0].goalId)
         assertEquals("the goal is reached, so is the wish", Dates.today(), run(made, "save_goal", """{"id":"${g.id}","done":true}""").state.bucket[0].doneAt)
-        wrong(made, "make_bucket_goal", """{"id":"w"}"""); wrong(st, "make_bucket_goal", """{"id":"d"}"""); wrong(st, "make_bucket_goal", """{"id":"f","save_for_it":true}"""); wrong(st, "make_bucket_goal", """{"id":"nobody"}""")
+        wrong(made, "make_bucket_goal", """{"id":"w"}"""); wrong(st, "make_bucket_goal", """{"id":"d"}"""); wrong(st, "make_bucket_goal", """{"id":"f","save_for_it":true}""" /* there is nothing to save in Lifora any more */); wrong(st, "make_bucket_goal", """{"id":"nobody"}""")
         assertEquals("all of it is taken back", st to 0, Assistants.without(made, Assistants.changed(st.json(), made.json())))
     }
 
@@ -217,20 +217,15 @@ class AssistTest {
         wrong(st, "change_tasks", """{"changes":[{"id":"${t.id}","title":"x"}]}"""); wrong(st, "check_habits", """{"checks":[{"id":"${h.id}"}]}"""); wrong(st, "save_habit", """{"id":"${h.id}","name":"x"}""")
     }
 
-    @Test fun moneyIsOnlySaidWhenAllowed() {
+    @Test fun renewalsAndCostsAreOnlySaidWhenAllowed() {
         val st = sample.copy(renewals = listOf(com.lifora.app.model.Renewal("r", "Car insurance", expires = "2027-01-01", number = "POL-998877")))
         val no = Allowed(tasks = true)
         for (tool in AssistTools.ALL.filter { !it.changes && it.need.ok(no) }) run(st, tool.name, may = no).text.let { a -> for (w in listOf("amount", "balance", "\"cost", "rough_cost", "saved\":", "\"kind\":\"subscription", "\"kind\":\"renewal")) assertFalse("${tool.name} says $w", w in a) }
-        assertEquals(setOf("get_money", "list_money_entries", "list_renewals", "add_money_entries", "delete_items"), AssistTools.ALL.filter { !it.need.ok(no) }.map { it.name }.toSet())
+        assertEquals(setOf("list_renewals", "delete_items"), AssistTools.ALL.filter { !it.need.ok(no) }.map { it.name }.toSet())
         for (tool in AssistTools.ALL.filter { !it.changes }) assertFalse("the number of a policy is never said", "998877" in run(st, tool.name).text)
-        val acc = st.accounts.first().name
-        assertFalse("no names of accounts either", acc in wrong(st, "add_money_entries", """{"entries":[{"amount":5,"account":"Nope"}]}""", Allowed(true, true, false)))
-    }
-
-    @Test fun moneyIsAdded() {
-        val st = run(sample, "add_money_entries", """{"entries":[{"amount":120.5,"note":"Tea"},{"kind":"received","amount":500,"from":"Ravi"},{"kind":"income","amount":900,"note":"Extra work"}]}""").state
-        assertEquals(sample.manualExpenses.size + 1, st.manualExpenses.size); assertEquals(sample.received.size + 1, st.received.size)
-        assertEquals(120.5, st.manualExpenses.first { e -> sample.manualExpenses.none { it.id == e.id } }.amount, 0.0)
+        // what was in Lifora before money had its own app is not said either, even with every switch on
+        val acc = st.accounts.first().name; val sub = st.subscriptions.first().name
+        for (tool in AssistTools.ALL.filter { !it.changes }) run(st, tool.name).text.let { a -> assertFalse("${tool.name} names an account or a subscription", acc in a || sub in a) }
     }
 
     /* ---------- taking back ---------- */
@@ -302,7 +297,7 @@ class AssistTest {
 
         assertTrue("removed" in ask("get_overview", k = "wrong").first)
         assertFalse(ask("get_overview").second)
-        assertTrue("money is off at first", ask("get_money").second && ask("add_money_entries", """{"entries":[{"amount":5}]}""").second)
+        assertTrue("these are off at first", ask("list_renewals").second && ask("add_bucket_items", """{"items":[{"name":"x","rough_cost":5}]}""").second)
         assertFalse(ask("add_tasks", """{"tasks":[{"title":"From Claude"}]}""").second)
         assertTrue(s.onUi { s.app.state.tasks.any { it.title == "From Claude" } })
         s.onUi { s.app.go(Tab.SETTINGS, "assistants") }; s.settle(); s.save("assistants")

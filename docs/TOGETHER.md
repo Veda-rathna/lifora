@@ -1,6 +1,8 @@
 # Lifora and Social Link together
 
 Somebody who has both apps, and says yes in both, shares people, birthdays, tasks and money owed between them through two small files in their **own** Google Drive.
+
+> Money owed is no longer shared: it is in the app Money now ([MONEY_APP.md](MONEY_APP.md)), which has no connection with Social Link yet. What is said about it below is for when it has one.
 There is no server. Each app works alone as before. Until somebody connects, Lifora only offers it (Settings > Social Link, and a question at the first start): nothing is sent or read.
 
 "Lifora Test" is an app of its own for Android, iPhone and computers (`LAB` in `platform/Platform.kt`, `Together.test`). It works with the test version of Social Link only, and the normal apps only with each other:

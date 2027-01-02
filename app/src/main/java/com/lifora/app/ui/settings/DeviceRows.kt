@@ -29,7 +29,7 @@ internal val DEVICE_OPTIONS: List<Option> get() = listOf(
 internal fun DeviceRows() {
     var widgets by remember { mutableStateOf(false) }
     if (widgets) WidgetsSheet { widgets = false }
-    ActionRow("Home screen widgets", { widgets = true }, desc = if (Edition.money) "Spending, bills, budgets and more" else "Today, habits, bills and more")
+    ActionRow("Home screen widgets", { widgets = true }, desc = if (Edition.money) "Spending, bills, budgets and more" else "Today, habits, calendar and more")
     if (!Edition.money) FocusOverRow()
 }
 

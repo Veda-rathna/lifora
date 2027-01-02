@@ -38,6 +38,7 @@ internal class Example(val typed: String, val makes: String, val kind: String)
 internal val EXAMPLES = listOf(
     Example("Pay rent 15k on 5th every month", "A bill of 15,000, due on the 5th of every month", "bill"),
     Example("Petrol 500", "An expense of 500, today", "expense"),
+    Example("Water the plants every Sunday", "A habit for every Sunday", "habit"),
     Example("Gym 6am daily", "A habit for every day at 6 in the morning", "habit"),
     Example("Call the plumber tomorrow 4pm", "A task for tomorrow at 4 in the afternoon", "task"),
 )
@@ -46,7 +47,7 @@ internal val START = Lesson(
     "Start here: add your first thing", "You do not need to set anything up. Write what is on your mind, and Lifora sorts it.",
     listOf(
         "Open **Home** and find the box under the greeting.",
-        "Write one thing in your own words, with the day or the amount if there is one.",
+        "Write one thing in your own words, with the day and the time if there is one.",
         "Lifora shows what it understood. Correct what is wrong.",
         "Press **Save**. It now stands on the right page, and on **Home** when its day comes.",
     ),
@@ -88,32 +89,6 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             "Lifora can do it for you: open **Tasks**, then the three dots beside the search, then **Auto-plan**. It finds a free time for each task, and nothing changes until you agree.",
         ),
         Lesson(
-            "Write down what you spend", "A few seconds each time, and the end of the month holds no surprise.",
-            listOf(
-                if (computer) "Open **Money** and click **Add to Money** at the top, then **Expense**." else "Open **Money** and tap + at the top, then **Expense**.",
-                "Write the amount, choose a category such as food or transport, and save.",
-                "**Overview** shows what came in and what went out this month. Where it went is under **Expenses**.",
-            ),
-            "To see how much cash and bank money is left, add them under **Accounts** first. Then choose one in **Paid from** with each expense, and its balance follows.",
-        ),
-        Lesson(
-            "Never miss a bill", "Rent, EMI, school fees, mobile and everything else that comes back.",
-            listOf(
-                if (computer) "Open **Money**, then **Bills**, and click **New bill** at the top." else "Open **Money**, then **Bills**, and tap + at the top.",
-                "Write the name, the amount and the day it is due. Choose **Once** or **Repeats**. Netflix, a gym or mobile? Choose **Subscription** at the top.",
-                "Is it paid by itself? Turn **Autopay** on. If not, Lifora reminds you.",
-                "In the week a bill is due, a circle stands beside it. ${press} it when you have paid: the bill goes into your expenses and, if it repeats, moves to its next date.",
-            ),
-        ),
-        Lesson(
-            "Keep to a budget", "Lifora warns you while there is still something left.",
-            listOf(
-                if (computer) "Open **Money**, then **Budgets**, and click **New budget** at the top." else "Open **Money**, then **Budgets**, and tap + at the top.",
-                "Choose all spending or one category, and write your limit for the week or the month.",
-                "Go on writing down what you spend. The bar fills up, and you get a warning before the limit.",
-            ),
-        ),
-        Lesson(
             "Build a habit", "For what you want to do regularly, like walking, reading or drinking water.",
             listOf(
                 "${add("Habits", "New habit").removeSuffix(".")}. You find Habits $more.",
@@ -133,10 +108,10 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             ),
         ),
         Lesson(
-            "Reach something bigger", "A trip, an exam or a new bike: the steps, the habits and the money in one place.",
+            "Reach something bigger", "A trip, an exam or a new bike: the steps and the habits in one place.",
             listOf(
                 "${add("Goals", "New goal").removeSuffix(".")}. You find Goals $more.",
-                "Name it and choose the day you want to be there. If it costs money, open **More details** and choose a savings goal.",
+                "Name it and choose the day you want to be there.",
                 "Use **Link tasks** and **Link habits** to add what leads there.",
                 "Tick those off as usual. The ring of the goal fills by itself. Ticked one by mistake? Open **Steps done** on the goal and tap its tick.",
             ),
@@ -161,14 +136,14 @@ internal fun lessons(computer: Boolean): List<Lesson> {
             "Let Lifora remind you, and keep your data safe", "Do this once.",
             listOf(
                 "Open **Settings**, then **Reminders**, and turn on **Alerts on this device**.",
-                "Under **How early**, choose how many days before a task or a bill you want to know. Under **Quiet hours**, choose when Lifora stays silent.",
+                "Under **How early**, choose how many days before a task you want to know. Under **Quiet hours**, choose when Lifora stays silent.",
                 "In **Settings**, press **Connect Google Drive**. Your data is then safe if this device breaks, and the same on your phone and computer.",
             ),
         ),
         if (computer) Lesson(
             "Quicker ways", "When you know your way around.",
             listOf(
-                "Click **Add** in the menu at the left from any page, or **Search** to find any task, expense, habit or setting. The keys for them stand beside the names.",
+                "Click **Add** in the menu at the left from any page, or **Search** to find any task, habit or setting. The keys for them stand beside the names.",
                 "Open **Settings**, then **Window and shortcuts**, for all the keys and to start Lifora with the computer.",
                 "Open **Settings**, then **AI assistants**, to ask Claude, ChatGPT, Gemini or Grok Bot about your day.",
             ),
@@ -176,8 +151,8 @@ internal fun lessons(computer: Boolean): List<Lesson> {
         ) else Lesson(
             "Quicker ways", "When you know your way around.",
             listOf(
-                "Tap the microphone beside the box on Home and say it, in English or Tamil: \"Petrol 500 and milk 60\".",
-                "Tap the magnifying glass at the top to find any task, expense, habit or setting.",
+                "Tap the microphone beside the box on Home and say it, in English or Tamil: \"Call the plumber tomorrow at 4\".",
+                "Tap the magnifying glass at the top to find any task, habit or setting.",
                 "Open **Settings**, then **Widgets and voice**, to put Lifora on your home screen.",
             ),
             MISSING,
@@ -279,7 +254,7 @@ internal fun GuidePage() {
     Column(verticalArrangement = Arrangement.spacedBy(Space.lg)) {
         LessonCard(if (Edition.money) MONEY_START else START) {
             Text("For example, write:", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            for (e in EXAMPLES.filter { !Edition.money || it.kind !in Quick.LIFE }) Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (e in EXAMPLES.filter { Edition.money == (it.kind !in Quick.LIFE) }) Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("\u201c${e.typed}\u201d", style = MaterialTheme.typography.bodyLarge)
                 Text(e.makes, style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }

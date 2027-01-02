@@ -78,11 +78,11 @@ class TemplatesTest {
 
     @Test fun allTemplatesListsUserTemplatesFirstAndSkipsHiddenStarters() {
         var st = StateRules.emptyState().copy(templates = listOf(Templates.fromTask(task, "Mine")))
-        assertEquals(6, Templates.allTemplates(st).size)
+        assertEquals(5, Templates.allTemplates(st).size); assertEquals("a month of money is for Money", 6, com.lifora.app.inMoney { Templates.allTemplates(st).size })
         assertEquals("Mine", Templates.allTemplates(st)[0].name)
         st = st.copy(settings = st.settings.copy(hiddenStarters = listOf("starter-trip-packing")))
         val names = Templates.allTemplates(st).map { it.name }
-        assertEquals(5, names.size)
+        assertEquals(4, names.size)
         assertFalse(names.contains("Trip packing"))
     }
 
@@ -92,7 +92,7 @@ class TemplatesTest {
         assertEquals(listOf("Clothes", "Toys"), mine.steps)
         assertEquals(null, mine.starter)
         var st = Templates.save(StateRules.emptyState(), mine)
-        assertEquals(5, Templates.allTemplates(st).size)
+        assertEquals(4, Templates.allTemplates(st).size)
         assertEquals(mine, Templates.allTemplates(st).single { it.id == starter.id })
         assertTrue(Templates.missingStarters(st).isEmpty())
         st = Templates.save(st, mine.copy(steps = listOf("Toys")))
@@ -100,9 +100,9 @@ class TemplatesTest {
         assertEquals("1 step: Toys", Templates.summary(st.templates[0]))
         st = Templates.remove(st, starter.id)
         assertEquals(listOf(starter), Templates.missingStarters(st))
-        assertEquals(4, Templates.allTemplates(st).size)
+        assertEquals(3, Templates.allTemplates(st).size)
         st = Templates.restoreStarters(st)
-        assertEquals(Templates.STARTER_TEMPLATES, Templates.allTemplates(st))
+        assertEquals(Templates.STARTER_TEMPLATES.filter { it.id != "starter-new-month-money" }, Templates.allTemplates(st))
     }
 
     @Test fun aNewTemplateNeedsOnlyAName() {

@@ -105,7 +105,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
     var moreOpen by remember {
         mutableStateOf(
             !t.deadline.isNullOrEmpty() || t.waiting != null || !t.blockedBy.isNullOrEmpty() || !t.notes.isNullOrEmpty() || !t.steps.isNullOrEmpty() ||
-                !t.attachments.isNullOrEmpty() || (t.amount ?: 0.0) != 0.0,
+                !t.attachments.isNullOrEmpty(),
         )
     }
     var clash by remember { mutableStateOf<Pair<Task, String>?>(null) }
@@ -119,7 +119,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
         val dueDate = if (!t.dueTime.isNullOrEmpty() && t.dueDate.isNullOrEmpty()) today() else t.dueDate
         // editing to a later date counts as a push
         val pushed = if (task != null && !task.dueDate.isNullOrEmpty() && !dueDate.isNullOrEmpty() && dueDate > task.dueDate) TaskFlow.moveTask(task, dueDate, "edit").pushes else t.pushes
-        return t.copy(foreign = t.foreign?.takeIf { it.holds(t.amount) }, pushes = pushed, dueDate = dueDate, title = t.title.trim(), recurrence = r, skips = t.skips.takeIf { r != null }, planRepeat = if (t.planId != null) ScheduleRules.recurrenceToRepeat(r) else t.planRepeat)
+        return t.copy(pushes = pushed, dueDate = dueDate, title = t.title.trim(), recurrence = r, skips = t.skips.takeIf { r != null }, planRepeat = if (t.planId != null) ScheduleRules.recurrenceToRepeat(r) else t.planRepeat)
     }
 
     fun save(force: Task? = null) {
@@ -243,11 +243,8 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                 }
             }
             BlockersField(t, state.tasks, app.state.tasks.filter { b -> b.hidden == true && state.tasks.none { it.id == b.id } }.map { it.id }) { t = t.copy(blockedBy = it) }
-            MoneyField(Paid(t.amount ?: 0.0, t.foreign), { t = t.copy(amount = it.amount.takeIf { n -> n != 0.0 }, foreign = it.foreign) }, today(), label = "Bill amount (optional)", placeholder = "e.g. 1,200", coming = true) { t = t.copy(accountId = accountFor(state, t.accountId, it)) }
-            // a category says what money is for, so it comes with an amount; a task that has one from before can still be changed
-            if ((t.amount ?: 0.0) != 0.0 || !task?.categoryId.isNullOrEmpty()) CategoryField(state, t.categoryId, { t = t.copy(categoryId = it) })
-            if ((t.amount ?: 0.0) != 0.0) AccountField(state, t.accountId, { id -> t = t.copy(accountId = id); paidWith(app.session.rates, state, id, Paid(t.amount ?: 0.0, t.foreign), today())?.let { t = t.copy(amount = it.amount, foreign = it.foreign) } }, "Paid from", com.lifora.app.domain.Accounts.payable(state))
-            if ((t.amount ?: 0.0) != 0.0) ToggleRow("Autopay", t.autopay == true, { t = t.copy(autopay = if (it) true else null) }, sub = "Marked paid on the due date")
+            // it gives the task its colour; one from before can still be changed
+            if (!task?.categoryId.isNullOrEmpty()) CategoryField(state, t.categoryId, { t = t.copy(categoryId = it) })
             val spent = state.focusSessions.filter { it.taskId == t.id }.sumOf { it.minutes }
             val hasHistory = task != null && (task.history.isNotEmpty() || (task.pushes?.size ?: 0) > 0)
             if (spent > 0 || hasHistory) {
@@ -257,8 +254,7 @@ fun TaskForm(task: Task?, onClose: () -> Unit, prefill: Task? = null, presetAsse
                     for (p in task?.pushes.orEmpty()) Note(Pushes.describePush(p) { Dates.nice(it, true) })
                     for (c in task?.history.orEmpty()) Note(
                         "${if (c.skipped == true) "Skipped" else "Done"} ${Dates.nice(c.doneDate, true)} (due ${Dates.nice(c.dueDate, true)})" +
-                            (if ((c.cost ?: 0.0) != 0.0) " \u00B7 ${listOfNotNull(money(c.cost, s.money), com.lifora.app.domain.Foreigns.meta(c.foreign, c.cost)).joinToString(" \u00B7 ")}" else "") +
-                            (if ((c.missed ?: 0) != 0) " \u00B7 missed ${c.missed}" else "") + (if (!c.notes.isNullOrEmpty()) " \u00B7 ${c.notes}" else ""),
+                            (if ((c.missed ?: 0) != 0) " \u00B7 missed ${c.missed}" else "") + (if (!c.notes.isNullOrEmpty() && (com.lifora.app.domain.Edition.money || c.notes != "Autopay")) " \u00B7 ${c.notes}" else ""),
                     )
                 }
             }

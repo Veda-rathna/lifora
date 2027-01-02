@@ -266,14 +266,12 @@ private fun SideBar(app: AppController, tab: Tab, t: Float, rail: Dp, over: Size
             Spacer(Modifier.height(10.dp))
             val pages = rememberScrollState()
             Box(Modifier.weight(1f)) { Box(Modifier.matchParentSize().offset(x = 10.dp)) { ScrollBar(pages) }; Column(Modifier.fillMaxSize().verticalScroll(pages), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                for (x in Tab.main(state.settings)) SideItem(x.icon, x.label, t, start, on = tab == x) { pick { app.go(x) } }
+                for (x in Tab.MAIN) SideItem(x.icon, x.label, t, start, on = tab == x) { pick { app.go(x) } }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).height(1.dp).background(c.line))
                 for (p in Place.used(state.settings)) SideItem(p.icon, p.label, t, start, on = tab == p.tab && app.showing == p) { pick { app.open(p) } }
                 val rest = Place.unused(state.settings)
-                val money = Uses.used(state.settings, Use.MONEY)
                 var more by rememberSaveable { mutableStateOf(false) }
-                if (rest.isNotEmpty() || !money) SideItem(if (more) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, NOT_USED, t, start, quiet = true) { more = !more }
-                if (more && !money) SideItem(Tab.MONEY.icon, Tab.MONEY.label, t, start, quiet = true) { pick { app.go(Tab.MONEY) } }
+                if (rest.isNotEmpty()) SideItem(if (more) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, NOT_USED, t, start, quiet = true) { more = !more }
                 if (more) for (p in rest) SideItem(p.icon, p.label, t, start, on = tab == p.tab && app.showing == p, quiet = true) { pick { app.open(p) } }
             } }
             DriveLine(app, t, start) { pick { app.open(Place.SETTINGS) } }

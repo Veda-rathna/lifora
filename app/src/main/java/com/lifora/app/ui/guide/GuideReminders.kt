@@ -51,7 +51,7 @@ internal fun ColumnScope.GuideReminders(on: Boolean, onChange: (Boolean) -> Unit
     }
     fun openSettings() = ctx.startActivity(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     Heading("Get reminders")
-    Text("A nudge on this device before a bill, renewal or task is due.", style = MaterialTheme.typography.bodyLarge)
+    Text("A nudge on this device before a task or a renewal is due.", style = MaterialTheme.typography.bodyLarge)
     if (on) Text("Reminders are on for this device.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     else FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
         PrimaryButton("Turn on reminders", {

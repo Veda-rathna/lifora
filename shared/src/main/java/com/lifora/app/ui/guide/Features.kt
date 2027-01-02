@@ -109,7 +109,7 @@ private fun FeatureCard(u: Use, on: Boolean, modifier: Modifier, onChange: (Bool
 @Composable
 internal fun FeaturePreview(picked: Set<Use>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val always = if (Edition.money) MONEY_VIEWS.filter { Uses.money(it.first) == null }.map { (id, name) -> name to moneyIcon(id) } else listOf(Tab.HOME, Tab.CALENDAR, Tab.TASKS).map { it.label to it.icon }
-    val tiles = always + Use.offered.filter { it in picked && (!it.inMoney || Use.MONEY in picked) }.map { it.label to it.icon }
+    val tiles = always + Use.offered.filter { it in picked }.map { it.label to it.icon }
     val across = if (tight()) 2 else if (maxWidth < 520.dp) 3 else 5
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
         for ((r, row) in tiles.chunked(across).withIndex()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.md)) {

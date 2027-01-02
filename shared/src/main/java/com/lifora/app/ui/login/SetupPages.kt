@@ -98,7 +98,7 @@ fun SetupGate(store: StateStore, app: @Composable () -> Unit) {
     }
 }
 
-/** One question on each. [MONEY] is asked only of who uses Money, and data that was there before is asked for the look alone. */
+/** One question on each. [MONEY] is asked in the app Money, [FEATURES] in Lifora, and data that was there before is asked for the look alone. */
 internal enum class SetupStep(private val called: String, val about: String) {
     FEATURES("Choose your features", "Home, Calendar and Tasks are always there. Pick what else you need."),
     MONEY("What do you need in Money?", "Expenses and Bills are always there. Pick what else you need."),
@@ -110,8 +110,8 @@ internal enum class SetupStep(private val called: String, val about: String) {
     val title get() = called.named()
 
     companion object {
-        val shown get() = entries.filter { (it != SOCIAL || Together.on) && (!Edition.money || it != FEATURES && it != SOCIAL) }
-        fun of(new: Boolean, picked: Set<Use>) = if (!new) listOf(LOOK) else shown.filter { it != MONEY || Use.MONEY in picked }
+        val shown get() = entries.filter { (it != SOCIAL || Together.on) && (if (Edition.money) it != FEATURES && it != SOCIAL else it != MONEY) }
+        fun of(new: Boolean, picked: Set<Use>) = if (!new) listOf(LOOK) else shown
     }
 }
 
@@ -145,9 +145,9 @@ internal fun SetupPages(store: StateStore, at: SetupStep? = null) {
                 },
             ) { s -> Page(s, if (s == SetupStep.LOOK && brought) "This is the look you had before. Keep it or change it." else s.about) {
                 when (s) {
-                    SetupStep.FEATURES -> FeatureGrid(Use.entries.filter { !it.inMoney }, picked, 1, ::pick)
+                    SetupStep.FEATURES -> FeatureGrid(Use.offered, picked, 1, ::pick)
                     SetupStep.MONEY -> {
-                        FeatureGrid(Use.entries.filter { it.inMoney }, picked, 1, ::pick)
+                        FeatureGrid(Use.offered, picked, 1, ::pick)
                         val state by store.state.collectAsState()
                         Box(Modifier.rise(7)) { CurrencyBox(state.settings.money.currency) { code -> store.update { it.copy(settings = inCurrency(it.settings, code)) } } }
                     }

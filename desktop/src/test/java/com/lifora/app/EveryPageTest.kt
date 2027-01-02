@@ -22,6 +22,7 @@ import com.lifora.app.ui.shell.Tab
 import com.lifora.app.data.ReleaseNotes
 import com.lifora.app.ui.shell.UiPrefs
 import com.lifora.app.ui.login.Setup
+import com.lifora.app.domain.Edition
 import com.lifora.app.domain.Use
 import com.lifora.app.ui.login.SetupStep
 import com.lifora.app.ui.shell.WhatsNew
@@ -41,8 +42,14 @@ import java.time.LocalDate
 /** Every page, section, settings page, form and box of the computer app. It reads the app's own lists, so a new one is in here by itself. */
 internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildList {
     for ((name, go) in SHORTCUT_PAGES) add(name.lowercase() to go)
-    for ((id, _) in MONEY_VIEWS) if (id != "overview") add("money-$id" to { it.go(Tab.MONEY, id) })
-    for (x in MONEY_INSIDE) add("money-${x.id}" to { it.go(Tab.MONEY, x.id) })
+    if (Edition.money) {
+        for ((id, _) in MONEY_VIEWS) if (id != "overview") add("money-$id" to { it.go(Tab.MONEY, id) })
+        for (x in MONEY_INSIDE) add("money-${x.id}" to { it.go(Tab.MONEY, x.id) })
+        add("one-account" to { it.go(Tab.MONEY, it.state.accounts.first().id) })
+        add("one-group" to { it.go(Tab.MONEY, it.state.groups.first().id) })
+        for (k in AddKind.entries) add("add-" + k.name.lowercase() to { it.add = k })
+        return@buildList
+    }
     for ((id, _) in PROGRESS) if (id != "review") add("progress-$id" to { it.go(Tab.TRACK, id) })
     for ((id, _) in GOAL_TABS.drop(1)) add("goals-$id" to { it.go(Tab.TRACK, id) })
     add("notifications" to { it.go(Tab.NOTIFICATIONS) })
@@ -51,10 +58,8 @@ internal fun everyPlace(): List<Pair<String, (AppController) -> Unit>> = buildLi
     add("tasks-hidden" to { it.go(Tab.TASKS); AppLock.hiddenAt = HiddenAt.TASKS })
     add("habits-hidden" to { it.go(Tab.TRACK, "habits"); AppLock.hiddenAt = HiddenAt.HABITS })
     add("locked" to { AppLock.lock() })
-    // one asset, account and group opened from their lists
+    // one asset opened from its list
     add("one-asset" to { it.go(Tab.ASSETS, it.state.assets.first().id) })
-    add("one-account" to { it.go(Tab.MONEY, it.state.accounts.first().id) })
-    add("one-group" to { it.go(Tab.MONEY, it.state.groups.first().id) })
     // the bar at the side, the forms of the Add menu and the shell's own boxes
     add("bar" to { it.go(Tab.HOME) })
     for (k in AddKind.entries) add("add-" + k.name.lowercase() to { it.add = k })
@@ -75,6 +80,8 @@ class EveryPageTest {
     @After fun back() { noUpdate(); AppLock.open(); WhatsNew.open = emptyList(); Dates.clock = { LocalDate.now() }; Appearance.load(UiPrefs(null)) }
 
     @Test fun usualWindow() = check("usual", 1240, 820)
+    /** The pages of money, which are no longer in Lifora, as they will be when Money comes to the computer. */
+    @Test fun moneyPages() = inMoney { check("money", 1240, 820) }
     @Test fun smallWindow() = check("small", 720, 520)
     @Test fun lightPage() = check("light", 1240, 820) { Appearance.set(it.prefs, Shade.LIGHT) }
 
@@ -82,7 +89,7 @@ class EveryPageTest {
         val only = System.getenv("LIFORA_PAGES")?.split(",")?.filter { it.isNotBlank() }.orEmpty()
         val places = everyPlace().filter { (name, _) -> only.isEmpty() || only.any { name.contains(it, ignoreCase = true) } }
         assertTrue("no page is called $only", places.isNotEmpty())
-        if (only.isEmpty() || only.any { "first start".contains(it, ignoreCase = true) }) for ((name, step) in listOf<Pair<String, (Shot) -> Unit>>(
+        if (!Edition.money && (only.isEmpty() || only.any { "first start".contains(it, ignoreCase = true) })) for ((name, step) in listOf<Pair<String, (Shot) -> Unit>>(
             "first start" to {}, *SetupStep.shown.map { step -> "first start, ${step.name.lowercase()}" to { s: Shot -> s.onUi { Setup.keep(UiPrefs(s.ctx), step, Use.entries.toSet()); Setup.ask(); s.session.startOnPhone() } } }.toTypedArray(), "first start, an empty account" to { s -> s.onUi { Setup.asked(); s.session.startOnPhone() } },
         )) Shot(w, h, state = null).use { s ->
             try {

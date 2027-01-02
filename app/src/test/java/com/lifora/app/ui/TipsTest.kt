@@ -14,8 +14,8 @@ class TipsTest {
     fun homeTodayTipMatchesWeb() {
         val tip = Tips.of("home-today")
         assertEquals("Nothing due today", tip.title)
-        assertEquals("Things due today show up here. Add a task or a bill and Lifora reminds you.", tip.text)
-        assertEquals("Pay electricity bill on the 10th", tip.example)
+        assertEquals("Things due today show up here. Add a task and Lifora reminds you.", tip.text)
+        assertEquals("Call the bank on the 10th", tip.example)
         assertEquals("check", tip.icon)
         assertEquals("New task", tip.actionLabel)
     }
@@ -24,7 +24,7 @@ class TipsTest {
     fun searchTipKeepsEscapedQuotesAsPlainText() {
         val tip = Tips.of("search")
         assertEquals("Nothing found", tip.title)
-        assertEquals("Try a shorter word, or type a sentence like 'Petrol 500' to add it.", tip.text)
+        assertEquals("Try a shorter word, or type a sentence like 'Call the bank tomorrow' to add it.", tip.text)
         assertEquals(null, tip.actionLabel)
     }
 

@@ -7,6 +7,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.lifora.app.domain.Bills
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Edition
 import com.lifora.app.domain.Engine
 import com.lifora.app.domain.NetWorth
 import com.lifora.app.ui.shell.AppController
@@ -38,8 +39,9 @@ fun AppJobs(app: AppController) {
 object AppJobsRun {
     fun tick(app: AppController, ref: String = Dates.today(), zone: String = ZoneId.systemDefault().id) {
         if (app.state.settings.timezone != zone) app.update { it.copy(settings = it.settings.copy(timezone = zone)) }
-        val paid = Bills.processAutopay(app.state, ref)
-        if (paid.paid.isNotEmpty()) {
+        // what is saved about money in Lifora rests; the app Money catches up when it opens it
+        val paid = if (Edition.money) Bills.processAutopay(app.state, ref) else null
+        if (paid != null && paid.paid.isNotEmpty()) {
             // a hidden bill is paid without saying so
             val said = Bills.processAutopay(app.seen, ref).paid
             app.update { it.copy(subscriptions = paid.state.subscriptions, tasks = paid.state.tasks, manualExpenses = paid.state.manualExpenses) }
@@ -50,6 +52,7 @@ object AppJobsRun {
     }
 
     fun snapshotOnce(app: AppController, ref: String = Dates.today()) {
+        if (!Edition.money) return
         val snap = NetWorth.snapshotIfDue(app.state, ref) ?: return
         app.update { st -> if (st.netWorthSnaps.any { it.id == snap.id }) st else st.copy(netWorthSnaps = st.netWorthSnaps + snap) }
     }

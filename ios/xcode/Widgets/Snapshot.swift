@@ -20,7 +20,6 @@ struct Snapshot: Decodable {
         var link: String?
     }
     struct List: Decodable { var title: String; var sub: String; var empty: String; var rows: [Row] }
-    struct Money: Decodable { var spent: String; var income: String; var left: String; var over: Bool; var budgetPct: Int?; var budgetText: String? }
     struct Cell: Decodable { var day: Int; var here: Bool; var today: Bool; var dots: [String]; var link: String }
     struct Month: Decodable { var name: String; var year: String; var weeks: [[Cell]] }
     struct Day: Decodable {
@@ -34,8 +33,7 @@ struct Snapshot: Decodable {
         var today: List
         var habits: List
         var coming: List
-        var bills: List
-        var money: Money
+        var renewals: List
         var month: Month
     }
 
@@ -84,7 +82,7 @@ extension Snapshot {
     /// For the list the person chooses a widget from, before there is anything to show.
     static let example: Day = {
         let rows = [
-            Row(kind: "line", title: "Pay electricity bill", meta: "Today", amount: "\u{20B9}1,240"),
+            Row(kind: "line", title: "Pay electricity bill", meta: "Today"),
             Row(kind: "line", title: "Call the plumber", meta: "10:30 AM"),
             Row(kind: "line", title: "Buy vegetables", meta: "Today", done: true),
         ]
@@ -93,13 +91,12 @@ extension Snapshot {
             Row(kind: "habit", title: "Read", meta: "2 day streak", color: "#6aa3f8", week: [true, false, true, false, true, true, false]),
         ]
         let events = [Row(kind: "head", title: "Today"), Row(kind: "event", title: "Call the plumber", meta: "10:30 AM", color: "#6aa3f8"), Row(kind: "event", title: "Dinner with Asha", meta: "8 PM", color: "#e8b350")]
-        let bills = [Row(kind: "line", title: "Electricity", meta: "Today", amount: "\u{20B9}1,240", icon: "subscription"), Row(kind: "line", title: "Internet", meta: "Fri", amount: "\u{20B9}799", icon: "subscription")]
+        let renewals = [Row(kind: "line", title: "Bike insurance", meta: "Expires in 6 days", icon: "renewal"), Row(kind: "line", title: "Water filter service", meta: "Fri", icon: "maintenance")]
         let weeks = (0..<5).map { w in (0..<7).map { d -> Cell in let n = w * 7 + d; return Cell(day: n % 31 + 1, here: n < 31, today: n == 9, dots: n % 4 == 1 ? ["#6aa3f8"] : [], link: "tab=calendar") } }
         return Day(
             date: "", done: 1, total: 3, next: "Call the plumber", nextAt: "10:30 AM", habitsDone: 1, habitsTotal: 2,
             today: List(title: "Today", sub: "2 left", empty: "", rows: rows), habits: List(title: "Habits", sub: "1 of 2 done", empty: "", rows: habits),
-            coming: List(title: "Coming up", sub: "2 today", empty: "", rows: events), bills: List(title: "Bills", sub: "\u{20B9}2,039 in 30 days", empty: "", rows: bills),
-            money: Money(spent: "\u{20B9}18,400", income: "\u{20B9}45,000", left: "\u{20B9}26,600", over: false, budgetPct: 61, budgetText: "\u{20B9}420 a day left"),
+            coming: List(title: "Coming up", sub: "2 today", empty: "", rows: events), renewals: List(title: "Renewals", sub: "2 ahead", empty: "", rows: renewals),
             month: Month(name: "This month", year: "", weeks: weeks)
         )
     }()

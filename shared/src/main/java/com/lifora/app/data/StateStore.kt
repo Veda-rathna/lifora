@@ -66,8 +66,11 @@ class StateStore(
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
+    private val _all = MutableStateFlow(State())
+    /** [state] without money, which has an app of its own (domain/LifeOnly.kt): what the pages behind the lock show. Never save it. */
+    val all: StateFlow<State> = _all.asStateFlow()
     private val _seen = MutableStateFlow(State())
-    /** [state] without the hidden tasks and habits: what pages, reminders and widgets show. Never save it. */
+    /** [all] without the hidden tasks and habits: what pages, reminders and widgets show. Never save it. */
     val seen: StateFlow<State> = _seen.asStateFlow()
     private val _status = MutableStateFlow(if (remote == null) SyncStatus.PHONE else SyncStatus.LOADING)
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
@@ -158,12 +161,12 @@ class StateStore(
 
     private fun show() { set(decode(local)); _ready.value = true }
 
-    private fun set(st: State) { _state.value = st; _seen.value = com.lifora.app.domain.Hidden.without(st) }
+    private fun set(st: State) { _state.value = st; _all.value = com.lifora.app.domain.LifeOnly.without(st); _seen.value = com.lifora.app.domain.Hidden.without(_all.value) }
 
     /** Changes the data. [fn] gets the current State and returns the new one. */
     fun update(fn: (State) -> State) {
         if (unreadable) return
-        val next = fn(_state.value)
+        val next = com.lifora.app.domain.LifeOnly.keep(_state.value, fn(_state.value))
         if (next == _state.value) return
         put(doc.edited(next), next)
     }

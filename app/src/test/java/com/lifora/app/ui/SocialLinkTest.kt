@@ -101,11 +101,9 @@ class SocialLinkTest {
         press("Social Link")
         assertTrue(shown("Never shared: hidden tasks")); picture("1-off")
         press("Use a pretend Social Link")
-        wait("connecting") { shown("The same person?") }
-        assertEquals("nobody is tied before a yes", null, a.store.state.value.people[0].person); picture("2-on")
-        press("Match 2 people")
-        assertEquals(listOf("c_arun", null), a.store.state.value.people.map { it.person }); assertEquals("c_ravi", a.store.state.value.groups[0].members[1].person)
-        assertFalse(shown("The same person?"))
+        wait("connecting") { shown("Disconnect") }; picture("2-on")
+        // who owes what is in the app Money, so nobody of it is matched here
+        assertEquals(listOf(null, null), a.store.state.value.people.map { it.person }); assertFalse(shown("The same person?"))
 
         open("home")
         wait("Home") { shown("Call about the trip") }
@@ -132,7 +130,7 @@ class SocialLinkTest {
         press("Tick a shared task there")
         wait("the tick there") { a.store.state.value.tasks.first { it.id != "t" }.status == com.lifora.app.model.TaskStatus.DONE }
         press("Disconnect"); picture("7-leave")
-        press("Remove its people from my entries")
+        press("Remove its people from my tasks")
         press("Disconnect")
         wait("the end") { shown("Use Lifora with Social Link") }
         a.store.state.value.let { s -> assertTrue(s.together.isEmpty()); assertTrue(s.people.all { it.person == null }); assertTrue(s.tasks.all { it.people == null }); assertEquals(2, s.tasks.size) }
@@ -170,6 +168,6 @@ class SocialLinkTest {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         start(State(people = listOf(MoneyPerson("m", "Arun Kumar"))))
         press("Social Link"); picture("9-off-large")
-        press("Use a pretend Social Link"); wait("connecting") { shown("The same person?") }; picture("9-on-large")
+        press("Use a pretend Social Link"); wait("connecting") { shown("Disconnect") }; picture("9-on-large")
     }
 }

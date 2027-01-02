@@ -163,7 +163,7 @@ class ForeignsTest {
     }
 
     @Test fun `the file for Excel gets a column only when there is something to say`() {
-        fun columns(s: State) = ExportData.sheets(s).first { it.name == "Expenses" }.columns.map { it.key }
+        fun columns(s: State) = com.lifora.app.inMoney { ExportData.sheets(s) }.first { it.name == "Expenses" }.columns.map { it.key }
         assertTrue("paid" in columns(full())); assertFalse("paid" in columns(full().copy(manualExpenses = listOf(spent("e", ref, 5.0)))))
     }
 }

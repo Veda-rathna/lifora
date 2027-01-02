@@ -174,8 +174,10 @@ private fun SearchPanel(onClose: () -> Unit, initialQuery: String, wide: Boolean
                 item { Label("Go to") }
                 items(if (Edition.money) listOf(Place.SETTINGS) else Place.entries) { p -> RecentRow(p.icon, p.label) { onClose(); app.open(p) } }
                 item { RecentRow(Tab.NOTIFICATIONS.icon, Tab.NOTIFICATIONS.label) { onClose(); app.go(Tab.NOTIFICATIONS) } }
-                item { Label(if (Edition.money) "Pages" else "Money") }
-                item { Chips { for (p in Finder.money) Chip(p.label) { onClose(); p.open(app) } } }
+                if (Edition.money) {
+                    item { Label("Pages") }
+                    item { Chips { for (p in Finder.money) Chip(p.label) { onClose(); p.open(app) } } }
+                }
                 if (tags.isNotEmpty()) {
                     item { Label("Tags") }
                     item {
@@ -183,7 +185,7 @@ private fun SearchPanel(onClose: () -> Unit, initialQuery: String, wide: Boolean
                     }
                 }
             } else if (hits.isEmpty()) Text(
-                "Nothing found for \u201C$q\u201D. Try a shorter word, or type a sentence like 'Petrol 500' to add it.",
+                "Nothing found for \u201C$q\u201D. Try a shorter word, or type a sentence like '${if (Edition.money) "Petrol 500" else "Call the bank tomorrow"}' to add it.",
                 color = Lc.muted, modifier = Modifier.padding(Space.lg),
             ) else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = !wide), contentPadding = androidx.compose.foundation.layout.PaddingValues(6.dp)) {
                 items(hits.size) { i ->

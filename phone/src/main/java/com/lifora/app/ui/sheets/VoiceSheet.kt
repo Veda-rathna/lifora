@@ -1,5 +1,6 @@
 package com.lifora.app.ui.sheets
 
+import com.lifora.app.domain.Edition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,6 +61,8 @@ import com.lifora.app.ui.voice.SpeechHelp
 import com.lifora.app.ui.voice.rememberMic
 
 private val EXAMPLES_EN = listOf("Petrol 500 and milk 60", "Lent Kumar 2,000", "Withdrew 5,000 from the ATM", "Salary 45,000 credited")
+private val LIFE_EN = listOf("Call the plumber tomorrow at 4", "Gym at 6 every morning", "Water the plants every Sunday")
+private val LIFE_TA = listOf("நாளைக்கு டாக்டரை பார்க்கணும்", "நாளைக்கு கரண்ட் பில் கட்டணும்")
 private val EXAMPLES_TA = listOf("பெட்ரோல் 500, பால் 60", "குமாருக்கு 2000 கடன் கொடுத்தேன்", "சம்பளம் 45000 வந்தது")
 
 private fun iconOf(k: TalkKind) = when (k) {
@@ -131,8 +134,8 @@ fun VoiceSheet(money: Boolean, onClose: () -> Unit, startText: String = "", list
         }
     }) {
         if (lines.isEmpty()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Text("Say it in your own words, one or more at a time:", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            for (x in if (state.settings.voiceLang == "ta-IN") EXAMPLES_TA else EXAMPLES_EN) Text(x, style = MaterialTheme.typography.bodyLarge)
+            Text(if (Edition.money) "Say it in your own words, one or more at a time:" else "Say it in your own words:", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            for (x in if (state.settings.voiceLang == "ta-IN") (if (Edition.money) EXAMPLES_TA else LIFE_TA) else if (Edition.money) EXAMPLES_EN else LIFE_EN) Text(x, style = MaterialTheme.typography.bodyLarge)
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             for (l in lines) key(l.id) {
                 LineRow(l.heard, open == l.id, { mic.cancel(); if (live.any { it.id == l.id }) keep(); open = if (open == l.id) null else l.id }, { change(l.id, null) }, money, { change(l.id, it) }) {

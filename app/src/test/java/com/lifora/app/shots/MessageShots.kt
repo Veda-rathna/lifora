@@ -59,8 +59,8 @@ class MessageShots {
     @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun messageOnAPhone() = archive("message_phone")
     @Test @Config(sdk = [30], qualifiers = "w360dp-h800dp-port-xhdpi") fun messageOnAnOldPhone() = archive("message_old_phone")
     @Test @Config(sdk = [35], qualifiers = "w800dp-h1000dp-port-hdpi") fun messageOnATablet() = archive("message_tablet")
-    @Test @Config(sdk = [35], qualifiers = "w360dp-h2300dp-port-xhdpi") fun moneyInLateDecember() { open("money"); save("money_december") }
-    @Test @Config(sdk = [35], qualifiers = "w360dp-h2300dp-port-xhdpi", fontScale = 1.3f) fun moneyInLateDecemberLargeText() { open("money"); save("money_december_large") }
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h2300dp-port-xhdpi") fun moneyInLateDecember() = com.lifora.app.inMoney { open("money"); save("money_december") }
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h2300dp-port-xhdpi", fontScale = 1.3f) fun moneyInLateDecemberLargeText() = com.lifora.app.inMoney { open("money"); save("money_december_large") }
 
     /** Pictures of a movement, [step] ms apart. */
     private fun film(name: String, frames: Int, step: Long) { for (f in 0 until frames) { save("${name}_$f"); rule.mainClock.advanceTimeBy(step) } }
@@ -75,11 +75,11 @@ class MessageShots {
     @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun switchTabs() {
         open("home")
         rule.mainClock.autoAdvance = false
-        rule.onAllNodes(hasContentDescription("Money") and hasClickAction()).onLast().performClick()
+        rule.onAllNodes(hasContentDescription("Tasks") and hasClickAction()).onLast().performClick()
         film("switch", 14, 32)
     }
 
-    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun moneyScrolled() {
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun moneyScrolled() = com.lifora.app.inMoney {
         open("money")
         for (i in 0 until 4) { rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipe(center, center.copy(y = center.y - 200f), 400) }; rule.waitForIdle(); save("scrolled_$i") }
     }
@@ -100,12 +100,12 @@ class MessageShots {
 
     private fun tickOn(route: String, what: String, name: String, section: String? = null) {
         open(route)
-        if (section != null) { rule.onAllNodes(hasContentDescription("All money pages") and hasClickAction()).onFirst().performClick(); rule.waitForIdle(); rule.onAllNodes(hasText(section, substring = true) and hasClickAction()).onLast().performClick(); rule.waitForIdle() }
+        if (section != null) { rule.onAllNodes(hasContentDescription(section) and hasClickAction()).onLast().performClick(); rule.waitForIdle() }
         rule.mainClock.autoAdvance = false
         rule.onAllNodes(hasContentDescription(what, substring = true) and hasClickAction()).onFirst().performClick()
         rule.mainClock.advanceTimeBy(130); save("${name}_0"); rule.mainClock.advanceTimeBy(250); save("${name}_1"); rule.mainClock.advanceTimeBy(1200); save("${name}_2")
     }
-    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickABill() = tickOn("money", " paid", "tick_bill", "Bills")
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickABill() = com.lifora.app.inMoney { tickOn("money", " paid", "tick_bill", "Bills") }
     @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickAHabit() = tickOn("track", "Mark No sugar done", "tick_habit")
     @Test @Config(sdk = [35], qualifiers = "w360dp-h800dp-port-xhdpi") fun tickATask() = tickOn("tasks", "Mark ", "tick_task")
     /** The day summary is a window of its own: its message has to float inside it. */

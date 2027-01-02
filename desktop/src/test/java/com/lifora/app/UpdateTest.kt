@@ -30,7 +30,7 @@ class UpdateTest {
 
     @Test fun standsBesideMinimise() {
         for (kind in listOf(WindowFrame.Kind.WINDOWS, WindowFrame.Kind.LINUX, WindowFrame.Kind.MAC)) Shot(frame = WindowFrame(kind), scale = 2f).use { s ->
-            s.onUi { s.app.go(Tab.MONEY) }; s.settle(); s.save("update-${kind.name.lowercase()}")
+            s.onUi { s.app.go(Tab.TASKS) }; s.settle(); s.save("update-${kind.name.lowercase()}")
             val b = s.button().box
             assertTrue("$kind in the strip of the window: $b", b.top >= 0 && b.bottom <= s.frame.height.value)
             when (kind) {

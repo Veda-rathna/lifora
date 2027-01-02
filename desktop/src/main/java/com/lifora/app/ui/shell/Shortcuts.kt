@@ -50,13 +50,12 @@ class Shortcut(keys: String, val what: String, val key: Key, val group: KeyGroup
 
 /** The pages in the order of the side bar, for Ctrl+1 to Ctrl+9 and Ctrl+0. */
 val SHORTCUT_PAGES: List<Pair<String, (AppController) -> Unit>> =
-    Tab.PHONE_MAIN.map { t -> t.label to { a: AppController -> a.go(t) } } + Place.TILES.map { p -> p.label to { a: AppController -> a.open(p) } }
+    Tab.MAIN.map { t -> t.label to { a: AppController -> a.go(t) } } + Place.TILES.map { p -> p.label to { a: AppController -> a.open(p) } }
 private val DIGITS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine, Key.Zero)
 
 val SHORTCUTS: List<Shortcut> = listOf(
     Shortcut("Ctrl+N", "Add something", Key.N, KeyGroup.ADD, ctrl = true) { a, _ -> a.add = AddKind.MENU },
     Shortcut("Ctrl+T", "New task", Key.T, KeyGroup.ADD, ctrl = true) { a, _ -> a.add = AddKind.TASK },
-    Shortcut("Ctrl+E", "New expense", Key.E, KeyGroup.ADD, ctrl = true) { a, _ -> a.add = AddKind.EXPENSE },
     Shortcut("Ctrl+K", "Search everything", Key.K, KeyGroup.ADD, ctrl = true) { a, _ -> a.modal = ShellModal.Search },
     Shortcut("Ctrl+F", "Search everything", Key.F, KeyGroup.ADD, ctrl = true) { a, _ -> a.modal = ShellModal.Search },
     Shortcut("Ctrl+D", "Today at a glance", Key.D, KeyGroup.ADD, ctrl = true) { a, _ -> a.modal = ShellModal.Today },

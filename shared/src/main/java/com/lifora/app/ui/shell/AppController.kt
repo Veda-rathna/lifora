@@ -37,7 +37,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The main places. Home, Calendar, Tasks and Money are in the bar; the rest is reached through the [Place]s under More. */
+/** The main places. Home, Calendar and Tasks are in the bar, [MONEY] is all there is in the app Money; the rest is reached through the [Place]s under More. */
 enum class Tab(val route: String, val label: String) {
     HOME("home", "Home"), CALENDAR("calendar", "Calendar"), TASKS("tasks", "Tasks"), MONEY("money", "Money"),
     TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
@@ -47,9 +47,8 @@ enum class Tab(val route: String, val label: String) {
         val START get() = if (Edition.money) MONEY else HOME
         /** What the app Money does not have. */
         val LIFE = setOf(HOME, CALENDAR, TASKS, TRACK, ASSETS)
-        val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)
-        /** The tabs that are always in reach, without Money for who does not use it. */
-        fun main(s: com.lifora.app.model.Settings) = if (Uses.used(s, Use.MONEY)) PHONE_MAIN else PHONE_MAIN - MONEY
+        /** The tabs that are always in reach. */
+        val MAIN get() = if (Edition.money) listOf(MONEY) else listOf(HOME, CALENDAR, TASKS)
         val MORE = listOf(TRACK, ASSETS, SETTINGS)
         fun of(route: String?): Tab? = entries.firstOrNull { route?.substringBefore('?') == it.route }
     }
@@ -187,10 +186,11 @@ class AppController(
                 if (p != null) newTaskWith(listOf(com.lifora.app.model.PersonRef(p.id, p.name))) else add = AddKind.TASK
             }
             UrlActions.CONNECT -> if (com.lifora.app.domain.Together.on) { sharedFiles = r.files; go(Tab.SETTINGS, SOCIAL_LINK) }
-            "expense" -> add = AddKind.EXPENSE
-            "income" -> add = AddKind.INCOME
+            // Lifora itself has nothing about money: an old link or button then opens what can be added
+            "expense" -> add = if (Edition.money) AddKind.EXPENSE else AddKind.MENU
+            "income" -> add = if (Edition.money) AddKind.INCOME else AddKind.MENU
             "asset" -> add = if (Edition.money) AddKind.MONEY_MENU else AddKind.ASSET
-            "sub" -> add = AddKind.SUB
+            "sub" -> add = if (Edition.money) AddKind.SUB else AddKind.MENU
         }
         if (r.view == "today") modal = ShellModal.Today
     }
@@ -211,7 +211,7 @@ class AppController(
     fun bringBack(u: Use) {
         if (Uses.used(state.settings, u)) return
         update { it.copy(settings = Uses.set(it.settings, u, true)) }
-        toast(if (u == Use.MONEY) "Money is back" else "Back in ${if (u.inMoney) "Money" else if (IS_COMPUTER) "the menu" else "More"}: ${u.label}") { update { it.copy(settings = Uses.set(it.settings, u, false)) } }
+        toast("Back in ${if (u.inMoney) "More" else if (IS_COMPUTER) "the menu" else "More"}: ${u.label}") { update { it.copy(settings = Uses.set(it.settings, u, false)) } }
     }
 
     /** Deletes those of [files] that nothing uses any more. Call it once the change that let go of them is saved, never from an open form. */
@@ -226,8 +226,9 @@ class AppController(
     fun go(tab: Tab, focus: String? = null) {
         // a link, a notification or a widget may still name one of them: a bill that comes once is a task
         if (Edition.money && tab in Tab.LIFE) return go(Tab.MONEY, focus ?: "overview")
+        // the same the other way round: what was about money, such as an old reminder, opens Home
+        if (!Edition.money && tab == Tab.MONEY) return go(Tab.HOME)
         if (nav == null) return leave(tab, focus)
-        if (tab == Tab.MONEY) bringBack(Use.MONEY)
         Place.entries.find { it.tab == tab && it.focus == focus }?.use?.let(::bringBack)
         // never navigate to the tab that is open: NavHost then draws the page anew from nothing, which looks like it disappears and comes back
         if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.let { it["go"] = FocusSent.next(it["go"], focus) }; return }
@@ -360,6 +361,6 @@ val LocalShowHidden = staticCompositionLocalOf { false }
 @Composable
 fun appState(): State {
     val app = LocalApp.current
-    val s by (if (LocalShowHidden.current) app.store.state else app.store.seen).collectAsState()
+    val s by (if (LocalShowHidden.current) app.store.all else app.store.seen).collectAsState()
     return s
 }

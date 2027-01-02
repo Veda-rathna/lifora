@@ -124,6 +124,8 @@ object ExportData {
         val out = ArrayList<Sheet>()
         fun add(name: String, columns: List<SheetColumn>, rows: List<Map<String, Any?>>) {
             if (rows.isEmpty()) return
+            // Lifora has amounts only on the bucket list
+            if (!Edition.money) { out.add(Sheet(name, columns.filter { it.type != "money" || name == "Bucket list" }, rows)); return }
             // what was paid in another currency has a column only where there is some
             if (rows.any { it["paid"] != null }) out.add(Sheet(name, columns + col("paid", "In its own currency", "string", 18), rows)) else out.add(Sheet(name, columns, rows.map { it - "paid" }))
         }
@@ -221,6 +223,7 @@ object ExportData {
         add("Top lists", listOf(col("list", "List", "string", 24), col("rank", "Place", "number", 8), col("name", "What", "string", 32)),
             st.topLists.flatMap { l -> TopLists.ranked(l).map { x -> linkedMapOf("list" to l.name, "rank" to x.rank.toDouble(), "name" to x.name) } })
 
+        if (!Edition.money) return out
         val nwRows = NetWorth.monthlySeries(st, ref, 600).map { p ->
             val snap = st.netWorthSnaps.firstOrNull { it.id == p.month }
             val a = if (p.live == true || snap == null) NetWorth.netWorth(st, ref) else null

@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.LifeOnly
 import com.lifora.app.domain.MoneyOnly
 import com.lifora.app.domain.Edition
 import com.lifora.app.domain.APP
@@ -341,13 +342,14 @@ private fun BackupSection(onExport: (String) -> Unit) {
     val saveJson = com.lifora.app.ui.money.rememberExportSaver("application/json")
     val open = rememberFilePicker(listOf("application/json", "text/plain", "application/octet-stream")) { files -> files.firstOrNull()?.let { app.scope.launch { restore(app, it) } } }
 
-    SCard {
-        ActionRow("Download backup", {
+    fun download() {
             saveJson(BackupFile.name(Dates.today()), BackupFile.write(Together.withoutLink(app.store.rawJson())).toByteArray(Charsets.UTF_8)) { ok ->
                 // the dates move only once the file is really written; they drive the backup reminder
                 if (ok) { app.update { it.copy(settings = it.settings.copy(lastBackup = Dates.today(), lastExport = Dates.today())) }; app.toast("Backup saved") }
             }
-        },
+    }
+    SCard {
+        ActionRow("Download backup", ::download,
             desc = s.lastBackup?.takeIf { it.isNotEmpty() }?.let { "Last one: ${Dates.nice(it, true)}" } ?: "Everything in $APP, in one file")
         ActionRow("Restore from file", open, desc = "Brings back a backup you downloaded")
         SRow("Backup reminder", controlWidth = CONTROL_W) {
@@ -359,9 +361,10 @@ private fun BackupSection(onExport: (String) -> Unit) {
     }
     SHead("Export")
     SCard {
-        ActionRow("Download Excel", { onExport("excel") }, desc = "A spreadsheet of your money and lists")
-        ActionRow("Download PDF", { onExport("pdf") }, desc = "A report to read, print or send")
+        ActionRow("Download Excel", { onExport("excel") }, desc = if (Edition.money) "A spreadsheet of your money" else "A spreadsheet of your lists")
+        ActionRow("Download PDF", { onExport("pdf") }, desc = if (Edition.money) "A report to read, print or send" else "Your open tasks, to read, print or send")
     }
+    MoneyRecordsCard(::download)
     if (!IS_COMPUTER) BinCards()
     SHead("Start again")
     SCard {
@@ -375,7 +378,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
         }, desc = "Keeps everything you added yourself. Asks first")
         ActionRow("Erase all data", {
             app.scope.launch {
-                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in $APP is erased from this $DEVICE." else "Everything in $APP is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The $APP calendar in Google Calendar goes too.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
+                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in $APP is erased from this $DEVICE." else "Everything in $APP is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The $APP calendar in Google Calendar goes too.") + (if (Edition.money || LifeOnly.own(app.store.state.value) == 0) "" else " Your money records from before are erased too, if you did not save them for the app Money.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
                     app.session.erase()
                     app.focus.forget()
                     app.toast("All data erased")
@@ -394,7 +397,7 @@ private suspend fun restore(app: com.lifora.app.ui.shell.AppController, file: Pi
         app.ask(Ask("This file cannot be restored", e.message?.ifEmpty { null } ?: "This file is not a $APP backup.", ok = "OK", cancel = null))
         return
     }
-    val (data, left) = MoneyOnly.read(restored)
+    val (data, left) = if (Edition.money) MoneyOnly.read(restored) else restored to LifeOnly.about(restored)
     if (app.ask("Restore this backup?", "All current data is replaced with the data in the file." + left, ok = "Replace my data", danger = true)) {
         // the file's own fields are kept and nothing of the current data is mixed in
         app.store.replaceRaw(data)

@@ -11,14 +11,17 @@ import org.junit.Test
 class RoomTest {
     private val sample = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
     private val pages = listOf(
-        Triple(Tab.TRACK, "timer", "Last 14 days"), Triple(Tab.TRACK, "goals", "Steps done lately"), Triple(Tab.TRACK, "habits", "By weekday"), Triple(Tab.ASSETS, "assets", "Service due"), Triple(Tab.ASSETS, "renewals", "Cost by month"),
+        Triple(Tab.TRACK, "timer", "Last 14 days"), Triple(Tab.TRACK, "goals", "Steps done lately"), Triple(Tab.TRACK, "habits", "By weekday"), Triple(Tab.ASSETS, "assets", "Service due"),
+    )
+    private val money = listOf(
         Triple(Tab.MONEY, "bills", "Last payments"), Triple(Tab.MONEY, "subs", "Last payments"), Triple(Tab.MONEY, "income", "Income by month"), Triple(Tab.MONEY, "accounts", "Latest activity"),
         Triple(Tab.MONEY, "budgets", "All spending by month"), Triple(Tab.MONEY, "goals", "Saved in all"), Triple(Tab.MONEY, "owed", "To be settled by"), Triple(Tab.MONEY, "groups", "To settle up"),
     )
 
-    private fun shows(w: Int, state: State, save: String? = null): Map<String, Boolean> = Shot(w, 1800, .5f, state).use { s ->
+    private fun shows(w: Int, state: State, save: String? = null): Map<String, Boolean> = on(pages, w, state, save) + inMoney { on(money, w, state, save) }
+    private fun on(these: List<Triple<Tab, String, String>>, w: Int, state: State, save: String?): Map<String, Boolean> = Shot(w, 1800, .5f, state).use { s ->
         val look = Look(s)
-        pages.associate { (tab, f, title) -> s.onUi { s.app.go(tab, f) }; s.quick(16); if (save != null) s.save("room-$save-$tab-$f"); "$tab $f" to look.words().any { it.endsWith(" $title") || it.contains(" $title:") } }
+        these.associate { (tab, f, title) -> s.onUi { s.app.go(tab, f) }; s.quick(16); if (save != null) s.save("room-$save-$tab-$f"); "$tab $f" to look.words().any { it.endsWith(" $title") || it.contains(" $title:") } }
     }
 
     @Test fun wideWindowsHaveThem() = shows(1600, sample).forEach { (f, on) -> assertTrue(f, on) }

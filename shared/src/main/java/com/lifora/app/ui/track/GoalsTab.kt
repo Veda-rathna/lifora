@@ -108,15 +108,10 @@ internal fun dueText(g: Goal, daysLeft: Int?): String {
     }
 }
 
-/** Money, steps and habits of a goal in words: the card joins them, the edit form lists them with the monthly amount. */
+/** Steps and habits of a goal in words: the card joins them, the edit form lists them. */
 internal fun progressLines(state: State, goal: Goal, monthly: Boolean = true): List<String> {
     val p = Goals.goalProgress(state, goal, Dates.today())
-    val cur = state.settings.money
     return listOfNotNull(
-        p.money?.let { m ->
-            "${fmtMoney(m.saved, cur)} of ${fmtMoney(m.target, cur)}" +
-                if (monthly && m.perMonth != null && m.perMonth != 0.0) " \u00b7 ${fmtMoney(ceil(m.perMonth), cur)} a month to go" else ""
-        },
         p.steps?.let { "${it.done} of ${it.total} steps done" },
         p.habits?.let { "${Math.round(it.pct * 100)}% habits kept" + if (monthly) ", last 30 days" else "" },
     )

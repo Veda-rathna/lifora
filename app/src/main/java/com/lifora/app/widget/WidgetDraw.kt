@@ -117,7 +117,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
     /** Two lists side by side. */
     private fun board(left: ListModel, right: ListModel) = rv(R.layout.w_board).apply {
         list(left, WidgetData.tasksLink(o.tasks))
-        list(right, when (o.side) { "agenda" -> "tab=calendar"; "bills" -> "tab=money&focus=bills"; else -> "tab=track" }, second = true)
+        list(right, when (o.side) { "agenda" -> "tab=calendar"; else -> "tab=track" }, second = true)
         add("task")
         setViewVisibility(R.id.w_side, if (two) View.VISIBLE else View.GONE)
     }
@@ -267,7 +267,7 @@ internal class WidgetDraw(private val ctx: Context, private val kind: WidgetKind
         if (!tall) setViewVisibility(R.id.w_add, View.GONE)
         val per = ((box.w - 24) / 66).coerceAtLeast(2)
         val rows = ((box.h - if (tall) 68 else 16) / 80).coerceAtLeast(1)
-        val tiles = WidgetData.overview(st, minuteNow(), o.tiles, hide = o.hideMoney).take(per * rows)
+        val tiles = WidgetData.overview(st, minuteNow(), o.tiles).take(per * rows)
         removeAllViews(R.id.w_tiles)
         val lines = (tiles.size + per - 1) / per
         if (lines > 0) for (line in tiles.chunked((tiles.size + lines - 1) / lines)) {

@@ -144,7 +144,7 @@ private fun summaryOf(q: CalendarRules.QuickAdd, categories: List<com.lifora.app
    Calendar filters and the task panel (the "Tasks & calendars" sheet)
    ===================================================================== */
 
-private val FILTER_KINDS = listOf("task" to "Tasks", "habit" to "Habits", "subscription" to "Payments", "income" to "Income", "maintenance" to "Servicing", "warranty" to "Warranties", "day" to "Day types")
+private val FILTER_KINDS = listOf("task" to "Tasks", "habit" to "Habits", "maintenance" to "Servicing", "warranty" to "Warranties", "day" to "Day types")
 
 /** One box: what it shows or hides ([keys]). */
 private class CalFilter(val keys: List<String>, val label: String, val color: String)
@@ -153,7 +153,7 @@ private class CalFilter(val keys: List<String>, val label: String, val color: St
 @Composable
 internal fun CalFilters(hidden: List<String>, setHidden: (List<String>) -> Unit, showDone: Boolean, setShowDone: (Boolean) -> Unit, modifier: Modifier = Modifier, columns: Int? = null) {
     val state = appState()
-    val usedCats = state.categories.filter { c -> state.tasks.any { it.categoryId == c.id } || state.subscriptions.any { it.categoryId == c.id } }
+    val usedCats = state.categories.filter { c -> state.tasks.any { it.categoryId == c.id } }
     val usedAreas = Areas.visibleAreas(state).filter { a -> state.tasks.any { it.areaId == a.id } || state.habits.any { it.areaId == a.id } }
     fun toggle(keys: List<String>) = setHidden(if (keys.all { it in hidden }) hidden - keys.toSet() else hidden + (keys - hidden.toSet()))
     val kinds = (FILTER_KINDS + listOfNotNull(if (com.lifora.app.ui.together.socialLink() != null) com.lifora.app.ui.together.SOCIAL_KIND to "Social Link" else null)).map { (k, l) -> CalFilter(listOf("kind:$k"), l, CalendarRules.KIND_COLOR.getValue(k)) }
