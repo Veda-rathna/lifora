@@ -1,11 +1,14 @@
 package com.lifora.app.data
 
+import com.lifora.app.BuildConfig
 import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import android.accounts.Account
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
@@ -16,6 +19,7 @@ import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.security.MessageDigest
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -58,7 +62,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
         if (email != null) setAccount(Account(email, "com.google")) else setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT)
     }.build()
 
-    private suspend fun authorize(email: String?, calendar: Boolean = false) = try { client.authorize(request(email, calendar)).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
+    private suspend fun authorize(email: String?, calendar: Boolean = false) = try { client.authorize(request(email, calendar)).await() } catch (e: ApiException) { throw told(e) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
 
     override suspend fun begin(email: String?, calendar: Boolean): GoogleAccess.Step {
         val r = authorize(email, calendar)
@@ -67,7 +71,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
     }
 
     override fun finish(answer: Intent?): String =
-        try { checked(client.getAuthorizationResultFromIntent(answer)) } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: Exception) { throw e as? ApiError ?: unknown() }
+        try { checked(client.getAuthorizationResultFromIntent(answer)) } catch (e: ApiException) { throw told(e) } catch (e: Exception) { throw e as? ApiError ?: unknown() }
 
     override suspend fun token(email: String): String {
         val r = authorize(email)
@@ -90,7 +94,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
         }
     }.build()
     private suspend fun authorizeShared(email: String, files: List<String>) =
-        try { client.authorize(sharedRequest(email, files)).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
+        try { client.authorize(sharedRequest(email, files)).await() } catch (e: ApiException) { throw told(e) } catch (e: CancellationException) { throw e } catch (e: Exception) { throw unknown() }
 
     override suspend fun beginShared(email: String, files: List<String>): GoogleAccess.Step {
         val r = authorizeShared(email, files)
@@ -102,7 +106,7 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
         val r = client.getAuthorizationResultFromIntent(answer)
         sharedOf(r)
         r.tokenResponseParams?.getString("picked_file_ids").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
-    } catch (e: ApiException) { throw explain(e.statusCode, e.message) } catch (e: Exception) { throw e as? ApiError ?: unknown() }
+    } catch (e: ApiException) { throw told(e) } catch (e: Exception) { throw e as? ApiError ?: unknown() }
 
     override suspend fun sharedToken(email: String): String {
         val r = authorizeShared(email, emptyList())
@@ -123,6 +127,19 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
         return r.accessToken ?: throw ApiError.signIn()
     }
 
+    /** What to tell about [e]. A version for trying out also shows all that Google said, and how Google sees this app: that is what has to be in the Google Cloud project, letter by letter. */
+    private fun told(e: ApiException): ApiError {
+        val plain = explain(e.statusCode, e.message)
+        return if (BuildConfig.VERSION_NAME.endsWith("-test")) withDetails(plain, e, context.packageName, signature()) else plain
+    }
+
+    /** The SHA-1 of the key this app is signed with, as the Google Cloud Console writes it. */
+    private fun signature(): String = if (Build.VERSION.SDK_INT < 28) "unknown" else runCatching {
+        val p = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        val cert = p.signingInfo!!.apkContentsSigners.first().toByteArray()
+        MessageDigest.getInstance("SHA-1").digest(cert).joinToString(":") { "%02X".format(it) }
+    }.getOrDefault("unknown")
+
     companion object {
         /** Only Lifora's own hidden folder, none of the person's files. */
         const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
@@ -133,6 +150,15 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
 
         /** Anything Play services throws that is not one of its own errors (it is being updated, was stopped...): the app must go on without Drive. */
         private fun unknown() = ApiError(500, "Google did not answer as expected. Please try again.")
+
+        /** Code 16 can also mean that Google refused the account, so here it is never taken for a page the person closed. */
+        internal fun withDetails(plain: ApiError, e: ApiException, app: String, sha1: String) = ApiError(
+            if (plain.status == CANCELLED && e.statusCode != 12501) 500 else plain.status,
+            listOfNotNull(
+                plain.message + "\n", "What Google said: ${e.message?.trim()?.ifEmpty { null } ?: "nothing"}", "Code: ${e.statusCode} (${CommonStatusCodes.getStatusCodeString(e.statusCode)})",
+                e.cause?.let { "Cause: $it" }, "App: $app", "SHA-1: $sha1",
+            ).joinToString("\n"),
+        )
 
         /** Google Play services' error numbers in the person's words. */
         internal fun explain(code: Int, message: String?): ApiError = when {

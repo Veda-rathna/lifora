@@ -132,7 +132,11 @@ class AppController(
     fun connected(e: ApiError?) {
         val w = waitingForGoogle
         waitingForGoogle = null
-        if (w != null) w.complete(e) else toast(e?.message ?: "Google Drive connected")
+        // more than a line, from a version for trying out: it has to stay until it is read
+        val long = e?.message?.takeIf { '\n' in it }
+        if (w != null) w.complete(e)
+        else if (long != null) scope.launch { ask(Ask("Google Drive was not connected", long, cancel = null)) }
+        else toast(e?.message ?: "Google Drive connected")
     }
 
     /** Runs [what] with Google Calendar. When Lifora has no permission for it yet, Google's page asks first. Throws [ApiError]. */
