@@ -65,7 +65,7 @@ internal enum class SPage(val key: String, private val called: String, private v
         /** What is not about money. */
         private val LIFE = setOf(PLANNING, GOOGLE_CALENDAR, SOCIAL_LINK, AREAS, TEMPLATES, ASSISTANTS)
         /** Those this device has. */
-        val shown get() = entries.filter { (!Edition.money || it !in LIFE) && (IS_COMPUTER || !it.computer) && (it != SOCIAL_LINK || Together.on) && (it != ASSISTANTS || !Together.test) /* it would put the test version in the place of the real one there */ }
+        val shown get() = entries.filter { (!Edition.money || it !in LIFE) && (IS_COMPUTER || !it.computer) && (it != GOOGLE_CALENDAR || Edition.googleCalendar) && (it != SOCIAL_LINK || Together.on) && (it != ASSISTANTS || !Together.test) /* it would put the test version in the place of the real one there */ }
         /** A notification names a backup as "backup:2026-12"; a found option is "backup:Erase all data". */
         fun of(focus: String?) = shown.find { it.key == focus?.substringBefore(':') }
     }
@@ -78,7 +78,7 @@ internal class Option(val page: SPage?, val label: String, val words: String = "
  * The options by name, so somebody who does not know the page still finds them. Those of only one kind of device are in its DeviceRows.kt.
  * SettingsMapTest opens every one of them, so a renamed row cannot be forgotten here.
  */
-internal val OPTIONS: List<Option> get() = if (Edition.money) EVERY_OPTION.filter { it.page !in SPage.entries - SPage.shown.toSet() && it.label !in LIFE_OPTIONS } else EVERY_OPTION
+internal val OPTIONS: List<Option> get() = if (Edition.money) EVERY_OPTION.filter { it.page !in SPage.entries - SPage.shown.toSet() && it.label !in LIFE_OPTIONS } else EVERY_OPTION.filter { it.page != SPage.GOOGLE_CALENDAR || Edition.googleCalendar }
 
 /** Rows that are not in the app Money. */
 private val LIFE_OPTIONS = setOf("Hidden tasks and habits", "Focus timer over other apps", ALWAYS_ON, NEWS, TEST_VERSIONS)

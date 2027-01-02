@@ -378,7 +378,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
         }, desc = "Keeps everything you added yourself. Asks first")
         ActionRow("Erase all data", {
             app.scope.launch {
-                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in $APP is erased from this $DEVICE." else "Everything in $APP is erased, here, in your Google Drive and on your other devices.") + (if (Edition.money || app.state.googleCalendars.isEmpty()) "" else " The $APP calendar in Google Calendar goes too.") + (if (Edition.money || LifeOnly.own(app.store.state.value) == 0) "" else " Your money records from before are erased too, if you did not save them for the app Money.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
+                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in $APP is erased from this $DEVICE." else "Everything in $APP is erased, here, in your Google Drive and on your other devices.") + (if (!Edition.googleCalendar || app.state.googleCalendars.isEmpty()) "" else " The $APP calendar in Google Calendar goes too.") + (if (Edition.money || LifeOnly.own(app.store.state.value) == 0) "" else " Your money records from before are erased too, if you did not save them for the app Money.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
                     app.session.erase()
                     app.focus.forget()
                     app.toast("All data erased")
@@ -397,7 +397,7 @@ private suspend fun restore(app: com.lifora.app.ui.shell.AppController, file: Pi
         app.ask(Ask("This file cannot be restored", e.message?.ifEmpty { null } ?: "This file is not a $APP backup.", ok = "OK", cancel = null))
         return
     }
-    val (data, left) = if (Edition.money) MoneyOnly.read(restored) else restored to LifeOnly.about(restored)
+    val (data, left) = if (Edition.money) MoneyOnly.read(restored) else MoneyOnly.read(restored).first to LifeOnly.about(restored)
     if (app.ask("Restore this backup?", "All current data is replaced with the data in the file." + left, ok = "Replace my data", danger = true)) {
         // the file's own fields are kept and nothing of the current data is mixed in
         app.store.replaceRaw(data)

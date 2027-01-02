@@ -6,6 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.lifora.app.core.toJson
 import com.lifora.app.core.toState
 import com.lifora.app.domain.Edition
+import com.lifora.app.domain.StateRules
+import com.lifora.app.domain.Together
+import com.lifora.app.model.GoogleCalendar
 import com.lifora.app.model.ManualExpense
 import com.lifora.app.model.Task
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +40,7 @@ class TwoAppsInDriveTest {
         override suspend fun calendarToken(email: String) = "t"
         override suspend fun forget(token: String) {}
     }
-    @After fun stop() { Edition.money = false; drive.server.shutdown() }
+    @After fun stop() { Edition.money = false; Together.test = com.lifora.app.platform.LAB; drive.server.shutdown() }
 
     /** Runs [f] like the app does, on the main thread, and waits for it. */
     private fun <T> run(f: suspend () -> T): T {
@@ -78,11 +81,11 @@ class TwoAppsInDriveTest {
             assertTrue("Money starts empty beside the data of Lifora", s.data.tasks.isEmpty() && s.data.manualExpenses.isEmpty())
             s.store().update { it.copy(manualExpenses = listOf(expense("new", 40.0))) }
         }
-        assertEquals("nothing in the folder belongs to nobody", drive.files.size, ofLife.size + ofMoney.size)
     }
 
     @Test fun `each app finds its own data again and not the other's`() {
         startBoth()
+        assertEquals("nothing in the folder belongs to nobody", drive.files.size, ofLife.size + ofMoney.size)
         life { s -> assertEquals(listOf("Call the plumber"), s.data.tasks.map { it.title }); assertEquals("money records from before stay in Lifora's data", listOf("old"), s.data.manualExpenses.map { it.id }) }
         money { s -> assertEquals(listOf("new"), s.data.manualExpenses.map { it.id }); assertTrue(s.data.tasks.isEmpty()) }
     }
@@ -173,16 +176,46 @@ class TwoAppsInDriveTest {
         }
     }
 
-    /** "Lifora Test" stops beside data of the real Lifora. Money's data in the same folder is none of its business, and the other way round. */
-    @Test fun `the test version of Lifora gets along with Money`(): Unit = runBlocking {
-        val doc = JsonObject(mapOf("title" to JsonPrimitive("x")))
-        Edition.money = true; DriveCopy(drive.drive(), "m").write(doc, null, null)
-        Edition.money = false
-        val lab = DriveCopy(drive.drive(), "l", test = true)
-        assertEquals(Copy.Empty, lab.read(null))
-        lab.write(doc, null, null)
-        assertEquals("x", ((lab.read(null) as Copy.Doc).data["title"] as JsonPrimitive).content)
-        Edition.money = true
-        assertEquals(1, drive.drive().list(Drive.STATE).size)
+    /** All three in the one Google project: the real Lifora with everything a person has, and the two test apps. */
+    @Test fun `the test apps never touch the real Lifora, and it never sees them`() {
+        fun lab(f: (Session) -> Unit) { Together.test = true; try { life(f) } finally { Together.test = false } }
+        fun real() = kept(setOf("state", "file"))
+        // the test version first, in an empty folder: the real Lifora must not take its data for its own
+        lab { s -> val a = s.files.add("x.pdf", "application/pdf", byteArrayOf(9), "2026-12-18"); s.store().update { it.copy(tasks = listOf(Task(id = "try", title = "Only a try", attachments = listOf(a)))) } }
+        assertEquals(emptyList<Any>(), real())
+        life { s -> assertTrue("the real Lifora starts empty", s.data.tasks.isEmpty()) }
+        startBoth()
+        val before = real()
+        lab { s -> assertEquals(listOf("Only a try"), s.data.tasks.map { it.title }); s.store().update { it.copy(tasks = it.tasks + Task(id = "b", title = "Another")) } }
+        lab { s -> s.erase() }
+        lab { s -> assertTrue(s.data.tasks.isEmpty()) }
+        money { s -> s.erase() }
+        assertEquals("byte for byte as it was", before, real())
+        assertEquals("nothing of an unknown kind", drive.files.size, real().size + ofMoney.size + kept(setOf("test-state", "test-file")).size)
+        lab { s -> s.store().update { it.copy(tasks = listOf(Task(id = "c", title = "Later"))) } }
+        val test = kept(setOf("test-state", "test-file"))
+        life { s -> assertEquals(listOf("Call the plumber"), s.data.tasks.map { it.title }); s.erase() }
+        assertEquals(test, kept(setOf("test-state", "test-file")))
+    }
+
+    /** A backup of the real Lifora opened in the test version names the real calendar, and Google would let it in: the permission counts for the whole project. */
+    @Test fun `the test version leaves the calendar of the real Lifora alone`() {
+        val file = StateRules.emptyState().copy(tasks = listOf(Task(id = "t", title = "Mine")), googleCalendars = listOf(GoogleCalendar("cal", zone = "Asia/Kolkata")))
+        Together.test = true
+        try {
+            life { s ->
+                s.store().replaceRaw(com.lifora.app.domain.MoneyOnly.read(file.toJson()).first)
+                assertEquals(listOf("Mine"), s.data.tasks.map { it.title })
+                assertTrue(s.data.googleCalendars.isEmpty() && s.calendar == null && !s.usesCalendar)
+                // one that an earlier test version took over already
+                s.store().update { it.copy(googleCalendars = file.googleCalendars) }
+                assertTrue(s.calendar == null && !s.usesCalendar && CalendarSync.active(s.data) == null)
+            }
+            life { s ->
+                assertTrue("forgotten at the next start, so no backup carries it back", s.data.googleCalendars.isEmpty())
+                s.erase()
+            }
+        } finally { Together.test = false }
+        assertEquals("the real Lifora takes its file as it is", file.toJson(), com.lifora.app.domain.MoneyOnly.read(file.toJson()).first)
     }
 }

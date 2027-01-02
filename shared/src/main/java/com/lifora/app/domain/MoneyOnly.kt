@@ -13,9 +13,9 @@ import kotlinx.serialization.json.JsonObject
  * the tasks and the things themselves stay behind. What the things are worth is not taken.
  */
 object MoneyOnly {
-    /** A backup file as this app takes it, and a sentence about what is left out ("" when nothing is). Lifora takes every file as it is, and a file with nothing but money stays as it is here too. */
+    /** A backup file as this app takes it, and a sentence about what is left out ("" when nothing is). Lifora takes every file as it is (its test version without the calendar in Google, which is the real one's), and a file with nothing but money stays as it is here too. */
     fun read(raw: JsonObject): Pair<JsonObject, String> {
-        if (!Edition.money) return raw to ""
+        if (!Edition.money) return (if (Edition.googleCalendar || "googleCalendars" !in raw) raw else JsonObject(raw - "googleCalendars")) to ""
         val s = StateRules.normalize(raw.toState())
         // the calendar in Google that it names is Lifora's: Money would clear it out
         if (!hasLife(s)) return (if (s.googleCalendars.isEmpty()) raw else JsonObject(raw - "googleCalendars")) to ""

@@ -126,7 +126,7 @@ class Session(
     }
 
     /** Lifora has a calendar in Google: signing in again must ask for that permission as well. */
-    val usesCalendar: Boolean get() = !Edition.money && (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
+    val usesCalendar: Boolean get() = Edition.googleCalendar && (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
 
     /** Told when the person signed out (true) or erased everything (false), for what a device keeps beside the data. */
     var onGone: (signedOut: Boolean) -> Unit = {}
@@ -156,7 +156,7 @@ class Session(
     /** Changes reach Google Calendar a few seconds after the last edit, once they are saved in Drive; [sync] looks after the rest. */
     @OptIn(FlowPreview::class)
     private fun watchCalendar(s: StateStore, email: String) {
-        if (Edition.money) return // both apps may have the permission for the one calendar, and it is Lifora's
+        if (!Edition.googleCalendar) return
         val c = CalendarSync(s, openCalendar({ google.calendarToken(email) }, { google.forget(it) }), rings)
         calendar = c
         calendarWatch?.cancel()
@@ -173,6 +173,8 @@ class Session(
     }
 
     private fun opened(u: User, s: StateStore) {
+        // one that came with a backup of the real Lifora into an earlier test version: it must not leave this one again in a backup, perhaps with the wish to delete it
+        if (!Edition.googleCalendar && s.state.value.googleCalendars.isNotEmpty()) s.update { it.copy(googleCalendars = emptyList()) }
         _auth.value = Auth.SignedIn(u, s)
         if (together == null) watchTogether(s)
         // a new currency, or a payment whose day still needs its rate
@@ -264,7 +266,7 @@ class Session(
         val s = _auth.value as? Auth.SignedIn ?: return
         finishMove(s.user) // the old account must not bring anything back
         files.clear()
-        if (!Edition.money) s.store.update(CalendarSync::removeAll)
+        if (Edition.googleCalendar) s.store.update(CalendarSync::removeAll)
         s.store.update(Together::end)
         s.store.erase(fresh())
         onGone(false)

@@ -9,6 +9,12 @@ import com.lifora.app.platform.MONEY_APP
 object Edition {
     /** True in the app Money. Changed only by tests. */
     var money: Boolean = MONEY_APP
+
+    /**
+     * Whether this app may make a calendar in Google Calendar. Google gives that permission to all apps of one project together, and a backup file names the calendar the real Lifora made:
+     * Money and the test version would rewrite or delete it.
+     */
+    val googleCalendar get() = !money && !Together.test
 }
 
 /** What the app calls itself. Text that stands in a constant says "Lifora" and goes through [named] when it is shown. */

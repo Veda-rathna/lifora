@@ -41,7 +41,7 @@ with the debug key of the computer that builds it; an app on the phone is update
 - What autopay records has the same id on every phone (`Bills.autoId`), so two phones that do it before they have synced do not count a bill twice.
 
 ## Not there yet
-- Money is not registered in Lifora's real Google project; that is to be done before its release. For trying it out: [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md), "The two test apps".
+- Money has to be registered with Google for the key its release is signed with. What is saved in the test version is there in the released one too, when both use the same Google project. For trying it out: [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md), "The two test apps".
 - The connection with Life: steps and habits of a goal, renewals and things in the net worth, marking a bill of the other app.
 - Updates from inside the app, an icon of its own, a release, the computer and the iPhone.
 - Moving hidden bills and attached files over from Lifora.

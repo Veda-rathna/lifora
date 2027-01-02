@@ -1,6 +1,7 @@
 package com.lifora.app.data
 
 import com.lifora.app.domain.Edition
+import com.lifora.app.domain.Together
 import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import com.lifora.app.core.LiforaJson
@@ -117,10 +118,11 @@ class Drive(
     companion object {
         /** The label that says what a file is: [STATE] (all the data) or [FILE] (an attachment). */
         const val KIND = "t"
-        // The app Money has labels of its own. With Lifora's Google project both apps would share one hidden folder, and neither may ever read, merge or delete what the other saved.
-        val STATE get() = if (Edition.money) "money-state" else "state"
-        val FILE get() = if (Edition.money) "money-file" else "file"
-        val STATE_NAME get() = if (Edition.money) "money.json.gz" else "lifora.json.gz"
+        // Money and the test version "Lifora Test" have labels of their own. All apps of one Google project share one hidden folder, and none of them may ever read, merge or delete what
+        // another one saved. Lifora's own can never change: every version in use looks for exactly these.
+        val STATE get() = if (Edition.money) "money-state" else if (Together.test) "test-state" else "state"
+        val FILE get() = if (Edition.money) "money-file" else if (Together.test) "test-file" else "file"
+        val STATE_NAME get() = if (Edition.money) "money.json.gz" else if (Together.test) "lifora-test.json.gz" else "lifora.json.gz"
 
         private fun JsonObject.text(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
         private fun String.toMediaTypeSafe() = runCatching { toMediaType() }.getOrElse { "application/octet-stream".toMediaType() }

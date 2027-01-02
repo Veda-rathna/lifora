@@ -173,5 +173,8 @@ class MoneyAppTest {
         val theirs = listOf(com.lifora.app.data.Drive.STATE, com.lifora.app.data.Drive.FILE, com.lifora.app.data.Drive.STATE_NAME)
         assertEquals("people's data is saved under these", listOf("state", "file", "lifora.json.gz"), theirs)
         assertEquals(emptySet<String>(), mine.intersect(theirs.toSet()))
+        Together.test = true
+        val test = try { listOf(com.lifora.app.data.Drive.STATE, com.lifora.app.data.Drive.FILE, com.lifora.app.data.Drive.STATE_NAME) } finally { Together.test = false }
+        assertEquals("the test version neither", emptySet<String>(), test.intersect((mine + theirs).toSet()))
     }
 }
