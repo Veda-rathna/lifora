@@ -35,7 +35,7 @@ class LaunchIntentTest {
                 n++
             }
         }
-        assertEquals(6, n)
+        assertEquals(5, n)
     }
 
     @Test fun `the website's links are not the app's`() {

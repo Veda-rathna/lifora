@@ -81,15 +81,12 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    val cur = state.settings.money
     var modal by remember { mutableStateOf(initialModal) }
     BackHandler(onBack = onBack)
 
     val schedules = state.schedules.filter { it.assetId == asset.id }
     val tasks = state.tasks.filter { it.assetId == asset.id && it.status == TaskStatus.ACTIVE }
     val records = schedules.flatMap { s -> s.records.map { it to s.title } }.sortedByDescending { it.first.date }
-    val serviceCost = records.sumOf { it.first.cost ?: 0.0 }
-    val taskCost = state.tasks.filter { it.assetId == asset.id }.flatMap { it.history }.sumOf { it.cost ?: 0.0 }
     val rate = Engine.dailyUsage(asset, ref)?.takeIf { it != 0.0 }
     val lr = Engine.latestReading(asset)
     val unit = asset.meterUnit?.takeIf { it.isNotEmpty() }
@@ -132,10 +129,8 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                         if (rate != null) Fact("Average use", "${String.format(java.util.Locale.ROOT, "%.1f", rate)} ${asset.meterUnit ?: ""}/day")
                         if (!asset.purchaseDate.isNullOrEmpty()) {
                             Fact("Bought", Dates.nice(asset.purchaseDate, true))
-                            if ((asset.purchasePrice ?: 0.0) != 0.0) Fact("Price", fmtMoney(asset.purchasePrice, cur))
                         }
                         if (!asset.warrantyUntil.isNullOrEmpty()) Fact("Warranty", "${if (asset.warrantyUntil < ref) "Ended" else "Until"} ${Dates.nice(asset.warrantyUntil, true)}")
-                        Fact("Spent on upkeep", fmtMoney(serviceCost + taskCost, cur))
                     }
                     if (unit != null) SecondaryButton("Log reading", { modal = DetailModal.Reading }, Modifier.padding(top = Space.md))
                 }
@@ -181,7 +176,7 @@ internal fun AssetDetail(asset: Asset, onBack: () -> Unit, initialModal: DetailM
                 val more = listOfNotNull(r.provider, r.notes).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
                 ListRow(
                     title, meta = listOfNotNull(Dates.nice(r.date, true), r.reading?.let { "${fmtNum(it)}${if (unit != null) " $unit" else ""}" }).joinToString(" \u00b7 "),
-                    leading = { RowIcon(Icons.Outlined.Build) }, amount = r.cost?.let { fmtMoney(it, cur) },
+                    leading = { RowIcon(Icons.Outlined.Build) },
                     below = if (more.isEmpty()) null else ({ Text(more, style = MaterialTheme.typography.bodySmall, color = Lc.muted) }),
                 )
             }

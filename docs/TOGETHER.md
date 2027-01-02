@@ -1,6 +1,8 @@
 # Lifora and Social Link together
 
 Somebody who has both apps, and says yes in both, shares people, birthdays, tasks and money owed between them through two small files in their **own** Google Drive.
+
+> Money owed is no longer shared: it is in the app Money now ([MONEY_APP.md](MONEY_APP.md)), which has no connection with Social Link yet. What is said about it below is for when it has one.
 There is no server. Each app works alone as before. Until somebody connects, Lifora only offers it (Settings > Social Link, and a question at the first start): nothing is sent or read.
 
 "Lifora Test" is an app of its own for Android, iPhone and computers (`LAB` in `platform/Platform.kt`, `Together.test`). It works with the test version of Social Link only, and the normal apps only with each other:
@@ -35,7 +37,7 @@ The format is written down in the other repository and holds for both apps: `doc
 
 Backups leave the connection out (`Together.withoutLink`), so bringing one back never connects by itself.
 
-The lab build marks its own copy in Google Drive and refuses one without the mark (`data/DriveCopy.kt`), so it never touches the data of the real Lifora, even if it were signed in with the real app's Google project by mistake.
+The lab build saves in Google Drive under names of its own (`Drive.STATE`), so it never touches the data of the real Lifora in the same Google project, and the real one never sees what was only a try.
 
 ## "Lifora Test" on each device
 | | Made with | Its own |
@@ -51,7 +53,7 @@ The workflow "Lifora Test" (`.github/workflows/lab.yml`) makes all of them and s
 Settings > Social Link > **Use a pretend Social Link**. Made-up people appear, and "Play Social Link" below ticks a task, matches a name or ends it from the other side. Nothing leaves the device.
 
 ## One-time setup in Google Cloud, for the test with real accounts
-Make a **new project named "Lifora Test"**. Never use Lifora's real one.
+Lifora's real project will do ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md), "The two test apps"); then only the clients of step 3 are new, and `drive.file` if it is missing. Or make a new project for it:
 1. Switch on the Google Drive API (and the Google Picker API if Google asks for it).
 2. Audience: External, in testing, with the testers' Google accounts as test users. Data access: `.../auth/drive.appdata` and `.../auth/drive.file`.
 3. Clients: an Android client with the package `com.lifora.app.lab` and the SHA-1 of the key that signed the file you install (`apksigner verify --print-certs app-lab.apk`). What the workflow publishes is signed with the real Lifora's key: `CA:12:84:01:DE:13:DE:8C:5B:68:C2:01:44:5F:40:AD:1A:6D:94:AB`.

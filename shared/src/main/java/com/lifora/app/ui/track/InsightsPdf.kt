@@ -1,5 +1,6 @@
 package com.lifora.app.ui.track
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.page
 import com.lifora.app.platform.Typeface
 import com.lifora.app.platform.Paint
@@ -33,7 +34,7 @@ internal object InsightsPdf {
         var pageNo = 1
         var page = doc.page(w, h, 1)
         var y = m + 10
-        fun footer() { page.canvas.drawText("Lifora \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey); page.canvas.drawText("Page $pageNo", w - m - 36f, 820f, grey) }
+        fun footer() { page.canvas.drawText("$APP \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey); page.canvas.drawText("Page $pageNo", w - m - 36f, 820f, grey) }
         fun need(hh: Float) { if (y + hh > 790) { footer(); doc.finishPage(page); pageNo++; page = doc.page(w, h, pageNo); y = m + 10 } }
         fun fit(s: String, p: Paint, width: Float): String { var t = s; while (t.length > 1 && p.measureText(t) > width) t = t.dropLast(2); return if (t.length < s.length) t.trimEnd() + "\u2026" else t }
         fun text(s: String, x: Float, p: Paint = ink) = page.canvas.drawText(s, x, y, p)

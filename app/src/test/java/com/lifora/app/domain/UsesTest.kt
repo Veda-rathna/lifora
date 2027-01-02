@@ -15,17 +15,17 @@ import org.junit.Test
 
 class UsesTest {
     @Test fun whoWasNeverAskedSeesEverything() {
-        assertTrue(Use.entries.all { Uses.used(Settings(), it) })
+        assertTrue(Use.offered.all { Uses.used(Settings(), it) })
         assertEquals(Place.TILES, Place.used(Settings())); assertEquals(emptyList<Place>(), Place.unused(Settings()))
     }
 
     @Test fun onlyWhatWasPickedIsUsed() {
-        val s = Uses.pick(Settings(), setOf(Use.HABITS, Use.MONEY, Use.ACCOUNTS))
-        assertEquals(setOf(Use.HABITS, Use.MONEY, Use.ACCOUNTS), Use.entries.filter { Uses.used(s, it) }.toSet())
-        assertEquals(listOf(Place.HABITS, Place.PROGRESS), Place.used(s))
-        assertEquals(emptyList<String>(), Uses.pick(Settings(), Use.entries.toSet()).unused)
-        val on = Uses.set(s, Use.TRADING, true)
-        assertTrue(Uses.used(on, Use.TRADING)); assertEquals(s.unused!!.size, Uses.set(on, Use.TRADING, false).unused!!.size)
+        val s = Uses.pick(Settings(), setOf(Use.HABITS, Use.GOALS))
+        assertEquals(setOf(Use.HABITS, Use.GOALS), Use.entries.filter { Uses.used(s, it) }.toSet())
+        assertEquals(listOf(Place.HABITS, Place.GOALS, Place.PROGRESS), Place.used(s))
+        assertEquals(emptyList<String>(), Uses.pick(Settings(), Use.offered.toSet()).unused)
+        val on = Uses.set(s, Use.FOCUS, true)
+        assertTrue(Uses.used(on, Use.FOCUS)); assertEquals(s.unused!!.size, Uses.set(on, Use.FOCUS, false).unused!!.size)
     }
 
     @Test fun addingToAPageBringsItBack() {
@@ -51,14 +51,19 @@ class UsesTest {
         assertFalse(Uses.dated(State(tasks = listOf(t)))); assertTrue(Uses.dated(State(tasks = listOf(t.copy(dueDate = "2026-12-20")))))
     }
 
-    @Test fun `without Money none of its pages is used and each of them brings it back`() {
-        val s = Uses.set(Uses.pick(Settings(), Use.entries.toSet() - Use.TRADING), Use.MONEY, false)
-        assertTrue(Use.entries.none { it.inMoney && Uses.used(s, it) }); assertEquals(Tab.PHONE_MAIN - Tab.MONEY, Tab.main(s))
-        val back = Uses.set(s, Use.MONEY, true)
-        assertTrue("what was picked in it is picked again", Uses.used(back, Use.BUDGETS)); assertFalse(Uses.used(back, Use.TRADING))
-        assertTrue(Uses.used(Uses.set(s, Use.TRADING, true), Use.MONEY))
-        // an expense added by voice or by the search
-        val was = State(settings = s)
-        assertEquals(Tab.PHONE_MAIN, Tab.main(Uses.woken(was, was.copy(manualExpenses = Sample.sampleState().manualExpenses)).settings))
+    @Test fun `each app offers only its own pages`() {
+        assertTrue(Use.offered.none { it.inMoney || it == Use.MONEY }); assertFalse(Uses.used(Settings(), Use.MONEY))
+        assertEquals(listOf(Tab.HOME, Tab.CALENDAR, Tab.TASKS), Tab.MAIN)
+        // somebody who had put pages of Money away while they were in Lifora
+        val s = Settings(unused = listOf(Use.MONEY.id, Use.TRADING.id, Use.HABITS.id))
+        assertEquals(listOf(Use.HABITS), Uses.unused(s, inMoney = false)); assertEquals(emptyList<Use>(), Uses.unused(s, inMoney = true))
+        inMoney {
+            assertEquals(Use.entries.filter { it.inMoney }, Use.offered); assertEquals(listOf(Tab.MONEY), Tab.MAIN)
+            val m = Uses.pick(Settings(), setOf(Use.ACCOUNTS))
+            assertEquals(listOf(Use.ACCOUNTS), Use.offered.filter { Uses.used(m, it) }); assertTrue(Uses.used(m, Use.MONEY))
+            assertEquals(listOf(Use.TRADING, Use.ACCOUNTS).sorted(), Use.offered.filter { Uses.used(Uses.set(m, Use.TRADING, true), it) })
+        }
     }
+
+    private fun inMoney(f: () -> Unit) { Edition.money = true; try { f() } finally { Edition.money = false } }
 }

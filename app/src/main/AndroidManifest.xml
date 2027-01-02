@@ -91,9 +91,6 @@
         <service android:name=".tile.VoiceTile" android:exported="true" android:icon="@drawable/w_ic_mic" android:label="@string/t_voice" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
-        <service android:name=".tile.ExpenseTile" android:exported="true" android:icon="@drawable/w_ic_receipt" android:label="@string/t_expense" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
-        </service>
         <service android:name=".tile.TaskTile" android:exported="true" android:icon="@drawable/w_ic_task" android:label="@string/t_task" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
@@ -126,14 +123,6 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_habits" />
         </receiver>
-        <receiver android:name=".widget.MoneyWidget" android:exported="false" android:label="@string/w_money">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_money" />
-        </receiver>
-        <receiver android:name=".widget.BillsWidget" android:exported="false" android:label="@string/w_bills">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_bills" />
-        </receiver>
         <receiver android:name=".widget.AgendaWidget" android:exported="false" android:label="@string/w_agenda">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_agenda" />
@@ -162,21 +151,9 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_heat" />
         </receiver>
-        <receiver android:name=".widget.BudgetsWidget" android:exported="false" android:label="@string/w_budgets">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_budgets" />
-        </receiver>
-        <receiver android:name=".widget.SpendingWidget" android:exported="false" android:label="@string/w_spending">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_spending" />
-        </receiver>
         <receiver android:name=".widget.GoalsWidget" android:exported="false" android:label="@string/w_goals">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_goals" />
-        </receiver>
-        <receiver android:name=".widget.NetWorthWidget" android:exported="false" android:label="@string/w_networth">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_networth" />
         </receiver>
         <receiver android:name=".widget.RenewalsWidget" android:exported="false" android:label="@string/w_renewals">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
@@ -185,10 +162,6 @@
         <receiver android:name=".widget.FocusBarWidget" android:exported="false" android:label="@string/w_focusbar">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_focusbar" />
-        </receiver>
-        <receiver android:name=".widget.OwedWidget" android:exported="false" android:label="@string/w_owed">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_owed" />
         </receiver>
         <receiver android:name=".widget.ShortcutsWidget" android:exported="false" android:label="@string/w_shortcuts">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

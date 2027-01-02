@@ -83,7 +83,7 @@ fun TradingView() {
         .sortedByDescending { if (Ledger.isOpen(it)) it.entryDate else it.exitDate ?: it.entryDate }
     MoreColumn {
         if (trades.isEmpty()) {
-            val tip = Tips.TIPS.getValue("money-trading")
+            val tip = Tips.of("money-trading")
             EmptyState(tip.title, TRADING_TEXT, tip.example, tip.actionLabel, { adding = true }, tipIcon(tip.icon))
         } else {
             val stats = listOfNotNull(

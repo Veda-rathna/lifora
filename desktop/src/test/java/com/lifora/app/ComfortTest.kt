@@ -72,7 +72,7 @@ class ComfortTest {
     @Test fun light() = Shot(1240, 820).use { s ->
         val at = listOf(
             Tab.HOME to listOf(330 to 200, 330 to 420, 1000 to 200, 1000 to 480), Tab.TASKS to listOf(500 to 220, 900 to 330), Tab.CALENDAR to listOf(500 to 330, 1000 to 400),
-            Tab.MONEY to listOf(400 to 220, 400 to 500, 900 to 420),
+            Tab.ASSETS to listOf(400 to 220, 400 to 500, 900 to 420),
         )
         for ((tab, spots) in at) { s.onUi { s.app.go(tab) }; s.settle(); spots.forEachIndexed { i, (x, y) -> s.move(x, y); s.settle(20); s.save("comfort-light-${tab.route}$i") } }
         for ((name, x, y) in listOf(Triple("goals", 500, 140), Triple("timer", 900, 458), Triple("habits", 500, 250), Triple("insights", 500, 250))) {

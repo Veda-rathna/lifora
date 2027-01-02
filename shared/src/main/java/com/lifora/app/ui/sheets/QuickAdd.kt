@@ -1,5 +1,6 @@
 package com.lifora.app.ui.sheets
 
+import com.lifora.app.domain.Edition
 import com.lifora.app.platform.screen
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +72,7 @@ private val HABIT_COLORS = listOf("#6fd6ff", "#6be3b0", "#ffc15e", "#ff8fa3", "#
 internal val RECEIVED_TYPES = listOf("onetime" to "One-time", "gift" to "Gift", "refund" to "Refund", "cashback" to "Cashback", "reimbursed" to "Reimbursed")
 
 /** What an entry can be, the most used first. */
-private val KINDS = listOf("task", "expense", "bill", "habit", "income", "received")
+private val KINDS get() = if (Edition.money) listOf("expense", "bill", "income", "received") else listOf("task", "habit")
 
 private fun needsAmount(p: Parsed) = p is Parsed.Bill || p is Parsed.Expense || p is Parsed.Income || p is Parsed.Received
 
@@ -158,7 +159,7 @@ internal fun openFull(app: AppController, p: Parsed) {
     val day = Dates.today()
     when (p) {
         is Parsed.TaskItem -> { app.addPrefill = Task(id = "", title = p.title, dueDate = p.dueDate, dueTime = p.dueTime, recurrence = p.recurrence, categoryId = p.categoryId, priority = p.priority, goalId = p.goalId, amount = p.amount, areaId = p.areaId, steps = p.steps?.map { TaskStep(Ids.uid(), it, false) }, reminders = state.settings.taskReminders, createdAt = day); app.add = AddKind.TASK }
-        is Parsed.Bill -> { app.addPrefill = Task(id = "", title = p.title, dueDate = p.dueDate, recurrence = p.recurrence, categoryId = p.categoryId, priority = Priority.MEDIUM, goalId = p.goalId, amount = p.amount, notes = p.times?.let { "$it payments in all" }, reminders = state.settings.taskReminders, createdAt = day); app.add = if (p.recurrence?.weekdays == null) AddKind.BILL else AddKind.TASK }
+        is Parsed.Bill -> { app.addPrefill = Task(id = "", title = p.title, dueDate = p.dueDate, recurrence = p.recurrence, categoryId = p.categoryId, priority = Priority.MEDIUM, goalId = p.goalId, amount = p.amount, notes = p.times?.let { "$it payments in all" }, reminders = state.settings.taskReminders, createdAt = day); app.add = if (p.recurrence?.weekdays == null || Edition.money) AddKind.BILL else AddKind.TASK }
         is Parsed.Expense -> { app.addPrefill = ManualExpense("", p.date, p.amount, p.categoryId ?: "other", p.note.ifEmpty { null }); app.add = AddKind.EXPENSE }
         is Parsed.Income -> { app.addPrefill = IncomeSource(id = "", name = p.name, amount = p.amount, type = if (Regex("salary", RegexOption.IGNORE_CASE).containsMatchIn(p.name)) "salary" else "other"); app.add = AddKind.INCOME }
         is Parsed.Received -> { app.addPrefill = ReceivedMoney("", p.date, p.amount, p.type, p.from, p.note.ifEmpty { null }, day); app.add = AddKind.RECEIVED }
@@ -210,7 +211,7 @@ fun QuickAddPanel(modifier: Modifier = Modifier, initialText: String = "", compa
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             LTextField(
-                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = "Pay rent 15k on 5th", description = "Type it", pill = true,
+                text, { text = it; forced = null }, Modifier.weight(1f).focusRequester(focus), placeholder = if (Edition.money) "Petrol 500" else "Call the bank tomorrow", description = "Type it", pill = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (parsed?.let(::quickValid) == true) save() }),
             )
             // once there is a sentence it has the full width

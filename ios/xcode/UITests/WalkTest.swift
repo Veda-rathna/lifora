@@ -95,7 +95,7 @@ final class WalkTest: XCTestCase {
     }
 
     /// The first press after Lifora's first start sometimes gets lost on GitHub's Mac, which is still busy with the new app: then it is pressed again, as a person
-    /// would, and the log says so. Then come the pages of the first start, once on a new phone: the features, those of Money, the look, Social Link, and what was picked.
+    /// would, and the log says so. Then come the pages of the first start, once on a new phone: the features, the look, Social Link, and what was picked.
     private func useWithoutGoogle(file: StaticString = #filePath, line: UInt = #line) {
         let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
         for n in 1...3 {
@@ -107,7 +107,7 @@ final class WalkTest: XCTestCase {
     }
 
     private func firstPages(file: StaticString = #filePath, line: UInt = #line) {
-        let pages = ["Choose your features", "What do you need in Money?", "Make Lifora yours", "Do you use Social Link too?", "Your Lifora is ready"]
+        let pages = ["Choose your features", "Make Lifora yours", "Do you use Social Link too?", "Your Lifora is ready"]
         // Lifora goes on at the page where a test before was cut off
         let at = pages.firstIndex { title in app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch.exists } ?? 0
         for n in at..<(pages.count - 1) {
@@ -169,11 +169,9 @@ final class WalkTest: XCTestCase {
         // the name in the bottom bar goes after a moment
         Thread.sleep(forTimeInterval: 2)
         picture("03-home-still")
-        for (n, t) in ["Calendar", "Tasks", "Money"].enumerated() { openTab(t); picture("0\(n + 4)-\(t.lowercased())") }
+        for (n, t) in ["Calendar", "Tasks"].enumerated() { openTab(t); picture("0\(n + 4)-\(t.lowercased())") }
         app.swipeUp()
-        picture("07-money-down")
-        tap("Bills"); tap("Subscriptions only")
-        picture("14-subscriptions")
+        picture("07-tasks-down")
         tap("More")
         picture("08-more")
         tap("Settings")
@@ -193,7 +191,7 @@ final class WalkTest: XCTestCase {
         tap("Search everything")
         picture("10-search")
         // on a phone the keyboard comes when the field is tapped, not before
-        write("bill", into: "Search everything")
+        write("insurance", into: "Search everything")
         picture("11-search-typed")
         XCTAssertEqual(app.state, .runningForeground)
     }
@@ -353,8 +351,7 @@ final class WalkTest: XCTestCase {
     func testLessMotion() {
         XCTAssertTrue(UIAccessibility.isReduceMotionEnabled, "Reduce Motion is not on")
         start()
-        for t in ["Calendar", "Tasks", "Money"] { openTab(t) }
-        tap("Bills"); tap("Subscriptions only")
+        for t in ["Calendar", "Tasks"] { openTab(t) }
         app.swipeUp()
         openTab("Home")
         tap("More"); tap("Habits")
@@ -393,14 +390,14 @@ final class WalkTest: XCTestCase {
         if search.waitForExistence(timeout: 10) { search.tap(); search.typeText("Lifora") }
         Thread.sleep(forTimeInterval: 4)
         picture("73-controls-of-lifora")
-        press("Add expense")
+        press("New task")
         picture("74-control-added")
         // the first press ends the changing, the second is the button's own
         at(0.5, 0.95).tap()
         Thread.sleep(forTimeInterval: 3)
-        press("Add expense")
+        press("New task")
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), "the button did not open Lifora")
-        see("Add expense", wait: 30)
+        see("What needs doing?", wait: 30)
         picture("75-opened-by-control")
     }
 
@@ -411,12 +408,12 @@ final class WalkTest: XCTestCase {
         app.terminate()
         app.launch()
         see("Home", wait: 20)
-        app.open(URL(string: "lifora://open?tab=money")!)
+        app.open(URL(string: "lifora://open?tab=track")!)
         Thread.sleep(forTimeInterval: 2)
-        picture("20-link-money")
-        app.open(URL(string: "lifora://open?action=expense")!)
+        picture("20-link-habits")
+        app.open(URL(string: "lifora://open?action=task")!)
         Thread.sleep(forTimeInterval: 2)
-        picture("21-link-expense")
+        picture("21-link-task")
         XCTAssertEqual(app.state, .runningForeground)
     }
 }

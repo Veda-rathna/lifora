@@ -35,7 +35,7 @@ class NotifyAccess internal constructor(context: PlatformContext, private val to
     @Composable
     fun Host() {
         if (explaining) ExplainDialog(
-            "Turn on alerts for this device?", "Reminders, the morning brief and bill alerts, even when Lifora is closed. Your $DEVICE asks once next: choose Allow.", "Continue", "Not now",
+            "Turn on alerts for this device?", "Reminders and the morning brief, even when Lifora is closed. Your $DEVICE asks once next: choose Allow.", "Continue", "Not now",
             { explaining = false; PhoneNotes.ask { ok -> if (ok) enable() else toast("Notifications are blocked. Allow them for Lifora in your $DEVICE's settings.") } }, { explaining = false },
         )
         if (howToAllow) ExplainDialog(

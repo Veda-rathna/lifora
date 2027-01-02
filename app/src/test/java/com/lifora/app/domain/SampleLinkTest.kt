@@ -37,7 +37,7 @@ class SampleLinkTest {
         val own = Task(id = "own", title = "My own", createdAt = day, people = listOf(SampleLink.PRIYA))
         val s = Together.ask(st, SampleLink.of(st)!!.reminders!!.first(), true).let { it.copy(tasks = it.tasks + own, people = it.people + MoneyPerson("mine", "Somebody", person = SampleLink.RAVI.id), together = listOf(link)) }
         assertNull(SampleLink.of(s))
-        val said = Together.bytes(Together.build(s, link, emptyList(), 1)).decodeToString()
+        val said = com.lifora.app.inMoney { Together.bytes(Together.build(s, link, emptyList(), 1)).decodeToString() }
         assertFalse(said, "sample-" in said); assertFalse(said, "Priya" in said || "Kumar" in said || "My own" in said); assertTrue("one's own entry still goes, without the sample person", "Somebody" in said)
         assertEquals("and can still be matched", listOf("mine"), Together.real(s).map { it.key })
         val real = SocialLink("pair", "on", 1, "", listOf(SocialLink.Person("c1", "Ravi")), setOf("c1"))

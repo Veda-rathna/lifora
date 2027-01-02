@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.APP
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -24,16 +26,17 @@ internal fun LockSettings() {
     val app = LocalApp.current
     val unlock = rememberUnlock()
     SCard {
-        SwitchRow("Lock Lifora", AppLock.on, { on ->
+        SwitchRow("Lock $APP", AppLock.on, { on ->
             // turning it off is asked as well, or anybody who finds Lifora open could do it
-            app.scope.launch { if (unlock.prepare() && unlock.ask(if (on) "Lock Lifora" else "Turn off the lock")) AppLock.set(app.prefs, on) }
+            app.scope.launch { if (unlock.prepare() && unlock.ask(if (on) "Lock $APP" else "Turn off the lock")) AppLock.set(app.prefs, on) }
         }, desc = "Opens with $UNLOCK_WAYS")
         if (AppLock.on) SRow("Lock after", desc = LOCK_AFTER_WHAT, controlWidth = CONTROL_W) {
             SelectField(LOCK_AFTER, "${AppLock.after}", { AppLock.setAfter(app.prefs, it.toInt()) }, sheetTitle = "Lock after")
         }
         LockRows(unlock)
     }
-    SNote("For this $DEVICE only. " + (if (IS_COMPUTER) "Reminders" else "Reminders and widgets") + " still show what you did not hide.")
+    SNote("For this $DEVICE only. " + (if (IS_COMPUTER) "Reminders" else "Reminders and widgets") + " still show " + (if (Edition.money) "your amounts." else "what you did not hide."))
+    if (Edition.money) return
 
     SHead("Hidden tasks and habits")
     DisposableEffect(Unit) { onDispose { if (AppLock.hiddenAt == HiddenAt.SETTINGS) AppLock.hiddenAt = null } }

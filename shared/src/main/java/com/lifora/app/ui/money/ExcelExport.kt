@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.Edition
 import com.lifora.app.platform.rememberFileSave
 import com.lifora.app.domain.money
 import com.lifora.app.domain.MoneyStyle
@@ -189,6 +190,7 @@ internal fun ExcelDialog(initial: String = "all", onClose: () -> Unit) {
             }
         },
     ) {
+        if (!Edition.money) { Note("Your tasks, things, renewals, habits, goals and lists, each on a sheet of its own."); return@AddSheet }
         Note("Other sheets always include everything.")
         SelectField(RANGES, k, { k = it }, label = "Dates")
         if (k == "custom") Grid2(

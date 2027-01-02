@@ -68,10 +68,8 @@ internal fun TogetherSettings() {
 private fun Off(busy: Boolean, late: TogetherSync.Status?, go: (suspend () -> String?) -> Unit) {
     val app = LocalApp.current
     val sync = app.session.together ?: return
-    var people by rememberSaveable { mutableStateOf(true) }
     var tasks by rememberSaveable { mutableStateOf(true) }
-    var money by rememberSaveable { mutableStateOf(true) }
-    val share = TogetherSync.Share(people, tasks, money)
+    val share = TogetherSync.Share(people = true, tasks = tasks, money = false)
     val files = app.sharedFiles
     if (late != null) SCard {
         Said("The shared file is not empty yet", "Lifora stopped sharing, but what it shared last is still in its file in your Google Drive. It empties it as soon as it can.", true) {
@@ -83,7 +81,7 @@ private fun Off(busy: Boolean, late: TogetherSync.Status?, go: (suspend () -> St
     SCard {
         Said(
             "Use Lifora with Social Link",
-            if (files.isEmpty()) "See birthdays from Social Link here, and your tasks and money with people there. The two apps share two small files in a folder of your own Google Drive, which you can see there. There is no server."
+            if (files.isEmpty()) "See birthdays from Social Link here, and your tasks with people there. The two apps share two small files in a folder of your own Google Drive, which you can see there. There is no server."
             else "Go on only if you just started this in Social Link. Google asks which files Lifora may open: pick the two that Social Link made in your own Drive.",
             button = {
             PrimaryButton(if (busy) "Please wait" else if (files.isEmpty()) "Allow" else "Pick the two files", {
@@ -100,8 +98,8 @@ private fun Off(busy: Boolean, late: TogetherSync.Status?, go: (suspend () -> St
         )
     }
     SHead("What Lifora shares")
-    SCard { Shares(people, tasks, money, { people = it }, { tasks = it }, { money = it }) }
-    SNote("Never shared: hidden tasks, tasks without one of these people, notes about a person, accounts, budgets and everything else in Lifora.")
+    SCard { Shares(tasks) { tasks = it } }
+    SNote("Never shared: hidden tasks, tasks without one of these people, notes about a person and everything else in Lifora.")
     SNote("Social Link shares names, birthdays, reminders and events. Only Social Link reminds you of those; Lifora just shows them.")
     if (Together.test) {
         SHead("Try it first")
@@ -139,16 +137,14 @@ private fun On(link: TogetherLink, status: TogetherSync.Status, state: State, bu
             else SecondaryButton("Open Social Link", { app.openSocialLink("connect?files=${link.mine},${link.theirs}", web::openUri) })
         }))
     }
-    SamePeople(file, state)
     SHead("What Lifora shares")
     fun set(f: (TogetherLink) -> TogetherLink) = app.update { s -> s.copy(together = s.together.map { if (it.id == link.id) f(it) else it }) }
-    SCard { Shares(link.people, link.tasks, link.money, { v -> set { it.copy(people = v) } }, { v -> set { it.copy(tasks = v) } }, { v -> set { it.copy(money = v) } }) }
+    SCard { Shares(link.tasks) { v -> set { it.copy(tasks = v) } } }
     SNote("Hidden tasks, tasks without one of these people and notes about a person are never shared.")
     if (pretend) {
         SHead("Play Social Link")
         SCard {
             ActionRow("Tick a shared task there", { go { if (sync.play { tick() }) "Ticked there, done here" else "Add a task with one of its people first" } }, desc = "The first open task with a person")
-            ActionRow("Match a name there", { go { if (sync.play { match() }) "Matched there" else "No name is waiting" } }, desc = "The first name from Money owed or a trip")
             ActionRow("End it there", { go { sync.play { off(); true }; null } }, desc = "As if it was disconnected in Social Link")
         }
     }
@@ -157,33 +153,9 @@ private fun On(link: TogetherLink, status: TogetherSync.Status, state: State, bu
     if (leaving) Leave({ leaving = false }) { forget -> leaving = false; go { if (sync.disconnect(forget)) "Disconnected from Social Link" else null } }
 }
 
-/** Who has the same name here and there. Offered ticked; nothing is tied before the person says so. */
 @Composable
-private fun SamePeople(file: SocialLink?, state: State) {
-    val app = LocalApp.current
-    val people = file?.people ?: return
-    val same = remember(people, state.people, state.groups) { Together.real(state).let { all -> all.mapNotNull { n -> Together.exact(n.name, people, all.map { it.name })?.let { n to it } } } }
-    if (same.isEmpty()) return
-    var no by remember { mutableStateOf(emptySet<String>()) }
-    val yes = same.filter { it.first.key !in no }
-    SHead("The same person?")
-    SCard {
-        SBlock {
-            Column { for ((n, p) in same) CheckRow(n.name, n.key !in no, { on -> no = if (on) no - n.key else no + n.key }, sub = (if (n.from == "trip") "From a trip" else "From Money owed") + ", like ${p.name} in Social Link") }
-            BtnRow { PrimaryButton(if (yes.size == 1) "Match 1 person" else "Match ${yes.size} people", {
-                app.update { s -> yes.fold(s) { st, (n, p) -> Together.match(st, n.key, p.id) ?: st } }
-                app.toast(if (yes.size == 1) "Matched" else "${yes.size} people matched")
-            }, enabled = yes.isNotEmpty()) }
-        }
-    }
-    SNote("Match others when you edit a person in Money owed.")
-}
-
-@Composable
-private fun Shares(people: Boolean, tasks: Boolean, money: Boolean, onPeople: (Boolean) -> Unit, onTasks: (Boolean) -> Unit, onMoney: (Boolean) -> Unit) {
-    SwitchRow("People", people, onPeople, desc = "Names from Money owed and trips, to find the same person")
+private fun Shares(tasks: Boolean, onTasks: (Boolean) -> Unit) {
     SwitchRow("Tasks", tasks, onTasks, desc = "Only those with a person from Social Link")
-    SwitchRow("Money owed", money, onMoney, desc = "Names, what is open and the last five entries with their notes")
 }
 
 @Composable
@@ -199,8 +171,8 @@ private fun Said(title: String, text: String, trouble: Boolean = false, button: 
 private fun Leave(onClose: () -> Unit, onYes: (forget: Boolean) -> Unit) {
     var forget by remember { mutableStateOf(false) }
     FormSheet("Disconnect Social Link?", onClose, "Disconnect", { onYes(forget) }) {
-        Text("Birthdays, reminders and events from Social Link leave Lifora. Your own tasks and money stay. The folder stays in your Google Drive, without your data; you can delete it there.", style = MaterialTheme.typography.bodyMedium)
-        ToggleRow("Remove its people from my entries", forget, { forget = it }, sub = "From tasks, Money owed and trips. The entries stay.")
+        Text("Birthdays, reminders and events from Social Link leave Lifora. Your own tasks stay. The folder stays in your Google Drive, without your data; you can delete it there.", style = MaterialTheme.typography.bodyMedium)
+        ToggleRow("Remove its people from my tasks", forget, { forget = it }, sub = "The tasks stay.")
     }
 }
 

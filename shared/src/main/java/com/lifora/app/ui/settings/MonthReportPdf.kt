@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.page
 import com.lifora.app.platform.Typeface
 import com.lifora.app.platform.Paint
@@ -36,7 +37,7 @@ internal fun buildMonthReportPdf(st: State, month: String, ref: String = Dates.t
         var y = m
         fun footer() {
             grey.textSize = 8f
-            page.canvas.drawText("Lifora \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey)
+            page.canvas.drawText("$APP \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey)
             val t = "Page $pageNo of $total"
             page.canvas.drawText(t, right - grey.measureText(t), 820f, grey)
         }

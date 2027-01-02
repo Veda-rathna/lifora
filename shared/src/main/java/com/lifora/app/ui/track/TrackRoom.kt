@@ -125,13 +125,8 @@ private fun OpenGoalCard(goal: Goal, state: State, on: Boolean, onOpen: () -> Un
         }
         goal.note?.trim()?.takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = Space.md), style = MaterialTheme.typography.bodyMedium, color = Lc.muted, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         val habits = state.habits.filter { it.goalId == goal.id && it.archived != true }
-        if (p.money == null && p.steps == null && habits.isEmpty() && p.numbers == null) Cap("Nothing linked yet", Modifier.padding(top = Space.md))
+        if (p.steps == null && habits.isEmpty() && p.numbers == null) Cap("Nothing linked yet", Modifier.padding(top = Space.md))
         else Column(Modifier.padding(top = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            p.money?.let { m ->
-                Measure("Money", "${fmtMoney(m.saved, cur)} of ${fmtMoney(m.target, cur)}", m.pct, col)
-                val month = m.perMonth
-                if (month != null && month != 0.0) Cap("${fmtMoney(kotlin.math.ceil(month), cur)} a month to go")
-            }
             p.steps?.let { Measure("Steps", "${it.done} of ${it.total} done", it.pct, col) }
             for (h in habits) { val r = rate(h, ref); if (r.planned > 0) Measure(h.name, "${r.done} of ${r.planned} days", r.done.toDouble() / r.planned, col) }
             GoalNumberRows(goal, col)

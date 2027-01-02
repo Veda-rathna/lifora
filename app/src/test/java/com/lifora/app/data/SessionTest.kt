@@ -257,5 +257,11 @@ class SessionTest {
         assertEquals(PlayGoogleAccess.NOT_SET_UP, PlayGoogleAccess.explain(10, null).status)
         assertEquals(PlayGoogleAccess.NOT_SET_UP, PlayGoogleAccess.explain(8, "[28444] Developer console is not set up correctly.").status)
         assertEquals(ApiError.SIGN_IN, PlayGoogleAccess.explain(4, null).status)
+        // a version for trying out shows everything
+        fun all(code: Int, said: String?) = com.google.android.gms.common.api.ApiException(com.google.android.gms.common.api.Status(code, said)).let { PlayGoogleAccess.withDetails(PlayGoogleAccess.explain(code, it.message), it, "com.lifora.app.lab", "1C:31") }
+        val e = all(8, "[28405] Not allowed")
+        for (w in listOf("[28405] Not allowed", "Code: 8", "com.lifora.app.lab", "1C:31")) assertTrue(w, w in e.message!!)
+        assertEquals("a refused account is not a closed page", 500, all(16, "[16] Account reauth failed.").status)
+        assertEquals(PlayGoogleAccess.CANCELLED, all(12501, null).status)
     }
 }

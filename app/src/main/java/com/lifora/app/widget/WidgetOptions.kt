@@ -31,7 +31,7 @@ data class WidgetOptions(
     val hideDone: Boolean = false,
     val calHabits: Boolean = true,
     val hideMoney: Boolean = false,
-    val tiles: List<String> = listOf("today", "habits", "next", "money", "bill"),
+    val tiles: List<String> = listOf("today", "habits", "next", "inbox", "focus"),
     val buttons: List<String>? = null,
 ) {
     val scale: Float get() = when (text) { SMALL -> .9f; LARGE -> 1.18f; else -> 1f }
@@ -48,13 +48,13 @@ data class WidgetOptions(
         val LOOKS = listOf(GLASS to "Glass", SOLID to "Solid", CLEAR to "See-through")
         val SIZES = listOf(SMALL to "Small", NORMAL to "Normal", LARGE to "Large")
         val TASK_LISTS = WidgetData.TASK_LISTS
-        val SIDES = listOf("habits" to "Habits", "agenda" to "Coming up", "bills" to "Bills")
+        val SIDES = listOf("habits" to "Habits", "agenda" to "Coming up")
         val PERIODS = listOf("week" to "Week", "month" to "Month", "year" to "Year")
         val CHARTS = listOf("category" to "Categories", "day" to "Days", "month" to "Months")
         val STARTS = listOf("week" to "Monday to Sunday", "today" to "From today")
         val TILES = listOf(
-            "today" to "Done today", "habits" to "Habits", "next" to "Next plan", "money" to "Money left", "bill" to "Next bill",
-            "spent" to "Spent", "overdue" to "Overdue", "inbox" to "To sort", "focus" to "Focus time", "networth" to "Net worth",
+            "today" to "Done today", "habits" to "Habits", "next" to "Next plan",
+            "overdue" to "Overdue", "inbox" to "To sort", "focus" to "Focus time",
         )
     }
 }
@@ -63,10 +63,7 @@ data class WidgetOptions(
 enum class Shortcut(val key: String, val label: String, val link: String, @DrawableRes val icon: Int) {
     ADD("add", "Add", "action=quick", R.drawable.w_ic_add),
     VOICE("voice", "Say it", "action=quick&voice=1", R.drawable.w_ic_mic),
-    EXPENSE("expense", "Expense", "action=expense", R.drawable.w_ic_receipt),
     TASK("task", "Task", "action=task", R.drawable.w_ic_task),
-    INCOME("income", "Income", "action=income", R.drawable.w_ic_payments),
-    BILL("bill", "Bill", "action=sub", R.drawable.w_ic_repeat),
     ASSET("asset", "Asset", "action=asset", R.drawable.w_ic_asset),
     TODAY("today", "Today", "tab=home", R.drawable.w_ic_today),
     CALENDAR("calendar", "Calendar", "tab=calendar", R.drawable.w_ic_calendar),
@@ -74,7 +71,6 @@ enum class Shortcut(val key: String, val label: String, val link: String, @Drawa
     HABITS("habits", "Habits", "tab=track", R.drawable.w_ic_habits),
     GOALS("goals", "Goals", "tab=track&focus=goals", R.drawable.w_ic_flag),
     FOCUS("focus", "Focus", "tab=track&focus=timer", R.drawable.w_ic_timer),
-    MONEY("money", "Money", "tab=money", R.drawable.w_ic_wallet),
 }
 
 /** Keeps the options of each placed widget on this phone, by the number Android gave the widget. */

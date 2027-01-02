@@ -70,7 +70,6 @@ internal val UNIT_OPTIONS = listOf("day" to "days", "week" to "weeks", "month" t
 fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.money
     var r by remember {
         mutableStateOf(renewal ?: Renewal(id = Ids.uid(), title = "", kind = "insurance", assetId = presetAssetId, expires = "", reminders = listOf(30, 7, 1), every = 1, unit = "year", history = emptyList(), createdAt = Dates.today()))
     }
@@ -114,7 +113,6 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
             { SelectField(Renewals.RENEWAL_KIND_LIST.map { it to Renewals.RENEWAL_KINDS.getValue(it).label }, r.kind, { pickKind(it) }, label = "Kind") },
             { DateField(r.expires.ifEmpty { null }, { v -> if (v != null) r = r.copy(expires = v) }, label = "Expires on") },
         )
-        AmountField(r.cost, { r = r.copy(cost = it) }, label = "Cost", currency = cur)
         DaysBeforeField(r.reminders, { r = r.copy(reminders = it) }, label = "Remind me before")
         MoreDetails(more, { more = it }) {
             SelectField(listOf("" to "None") + state.assets.map { it.id to it.name }, r.assetId ?: "", { pickAsset(it) }, label = "Asset", placeholder = "None")
@@ -137,30 +135,21 @@ fun RenewalForm(renewal: Renewal?, onClose: () -> Unit, presetAssetId: String? =
 @Composable
 fun RenewDialog(renewal: Renewal, onClose: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.money
     var expires by remember { mutableStateOf(Renewals.nextExpiry(renewal) ?: "") }
     var date by remember { mutableStateOf(Dates.today()) }
-    var cost by remember { mutableStateOf(renewal.cost) }
     fun save() {
         if (expires.isEmpty()) return
-        val next = Renewals.renew(renewal, date, cost, expires)
+        val next = Renewals.renew(renewal, date, null, expires)
         val was = app.state
-        val paid = Ids.uid()
         app.update { st ->
             var d = st.copy(renewals = st.renewals.map { if (it.id == renewal.id) next else it })
-            val c = cost
-            if (c != null && c != 0.0) {
-                d = d.copy(manualExpenses = d.manualExpenses + ManualExpense(
-                    paid, date, c, if (renewal.kind == "insurance" || renewal.kind == "health") "insurance" else "bills", "Renewed: ${renewal.title}",
-                ))
-            }
             if (renewal.id.startsWith("warranty-")) d = d.copy(assets = d.assets.map { if (it.id == renewal.assetId) it.copy(warrantyUntil = expires) else it })
             d
         }
         app.toast("Renewed till ${Dates.nice(expires, true)}") {
             app.update { st ->
                 st.copy(
-                    renewals = st.renewals.map { if (it.id == renewal.id) renewal else it }, manualExpenses = st.manualExpenses.filter { it.id != paid },
+                    renewals = st.renewals.map { if (it.id == renewal.id) renewal else it },
                     assets = st.assets.map { x -> if (renewal.id == "warranty-${x.id}") x.copy(warrantyUntil = was.assets.find { it.id == x.id }?.warrantyUntil) else x },
                 )
             }
@@ -172,7 +161,6 @@ fun RenewDialog(renewal: Renewal, onClose: () -> Unit) {
         Grid2(
             { DateField(expires.ifEmpty { null }, { v -> if (v != null) expires = v }, label = "New expiry") },
             { DateField(date, { v -> if (v != null) date = v }, label = "Renewed on", max = Dates.today()) },
-            { AmountField(cost, { cost = it }, label = "Cost", hint = "Added to your expenses", currency = cur) },
         )
     }
 }
@@ -198,7 +186,6 @@ internal fun RenewalDialogs(ui: RenewalUi, presetAssetId: String? = null) {
 @Composable
 private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () -> Unit) {
     val app = LocalApp.current
-    val cur = appState().settings.money
     val ref = Dates.today()
     val rs = Engine.renewalStatus(r, ref)
     val kind = Renewals.RENEWAL_KINDS.getValue(r.kind)
@@ -208,7 +195,7 @@ private fun RenewalRow(r: Renewal, hl: Boolean, onRenew: () -> Unit, onEdit: () 
         val rel = if (n in 14..59) "in $n days" else if (n < 14) Dates.relative(r.expires, ref) else ""
         // "Expires in 6 days" / "Expired 9 days ago"; the full date, kind and provider are in the form
         "${if (n < 0) "Expired" else "Expires"} ${rel.ifEmpty { Dates.nice(r.expires, true) }}"
-    }.let { if ((r.cost ?: 0.0) != 0.0) "$it \u00b7 ${fmtMoney(r.cost, cur)}" else it }
+    }
     val req = remember { BringIntoViewRequester() }
     if (hl) LaunchedEffect(Unit) { req.bringIntoView() }
     ListRow(

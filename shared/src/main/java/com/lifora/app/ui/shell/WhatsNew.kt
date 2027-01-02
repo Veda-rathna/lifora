@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.APP
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +75,7 @@ internal fun title(n: VersionNews) = "${if (n.test) "Test version" else "Version
 
 @Composable
 internal fun WhatsNewSheet(news: List<VersionNews>, onAll: () -> Unit, onClose: () -> Unit) = GlassForm(
-    "What's new in Lifora", onClose, inline = LocalInlineSheets.current, subtitle = news.singleOrNull()?.let(::title) ?: "Since your last update", maxWidth = 480,
+    "What's new in $APP", onClose, inline = LocalInlineSheets.current, subtitle = news.singleOrNull()?.let(::title) ?: "Since your last update", maxWidth = 480,
     footer = { GhostButton("All versions", { onClose(); onAll() }); PrimaryButton("Got it", onClose) },
 ) {
     for (n in news) key(n.version) {

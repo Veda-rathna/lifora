@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.APP
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,5 +35,5 @@ internal fun News() {
     if (!older && all.size > FIRST) SecondaryButton("Show older versions", { older = true }, Modifier.padding(top = Space.lg))
     SHead("Every version with its files")
     // openUri throws where there is no browser
-    SCard { ActionRow("Open on GitHub", { runCatching { web.openUri(RELEASES) } }, desc = "Where Lifora is published") }
+    SCard { ActionRow("Open on GitHub", { runCatching { web.openUri(RELEASES) } }, desc = "Where $APP is published") }
 }

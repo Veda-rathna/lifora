@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.platformContext
 import com.lifora.app.platform.PlatformContext
 import androidx.compose.foundation.clickable
@@ -38,6 +39,7 @@ import com.lifora.app.data.guessCurrency
 import com.lifora.app.domain.Currencies
 import com.lifora.app.domain.Currency
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Edition
 import com.lifora.app.domain.Foreigns
 import com.lifora.app.core.StateMerge
 import com.lifora.app.ui.components.GhostButton
@@ -57,7 +59,7 @@ import com.lifora.app.ui.shell.appState
 import com.lifora.app.ui.theme.Lc
 import com.lifora.app.ui.theme.Space
 
-/** Settings > Money and currency: which one, and how its amounts are written. Used for every amount in the app, the widgets, reminders and exports. */
+/** Settings > Currency (in the app Money "Money and currency"): which one, and how its amounts are written. Used for every amount in the app, the widgets, reminders and exports. */
 @Composable
 internal fun CurrencySettings() {
     val app = LocalApp.current
@@ -73,11 +75,11 @@ internal fun CurrencySettings() {
     SCard {
         SBlock {
             Text(m.format(SAMPLE), style = MaterialTheme.typography.headlineMedium, color = Lc.ink)
-            Text("\u2212${m.format(2500.0)}  \u00b7  ${m.short(1_250_000.0)} on widgets", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            if (Edition.money) Text("\u2212${m.format(2500.0)}  \u00b7  ${m.short(1_250_000.0)} on widgets", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
         }
         ActionRow(c.name, { choosing = true }, desc = c.code.takeIf { it != c.name })
     }
-    SNote("All totals are in this currency. To add an amount in another one, press the sign in front of the amount.")
+    if (Edition.money) SNote("All totals are in this currency. To add an amount in another one, press the sign in front of the amount.")
     SNote("Rates come from central banks through frankfurter.dev. Your amounts are never sent.")
 
     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = Space.lg))
@@ -102,8 +104,6 @@ internal fun CurrencySettings() {
         }
         if (m != MoneyStyle(c)) SBlock { BtnRow { SecondaryButton("Use the usual style", { set(::usual) }) } }
     }
-    SHead("Net worth")
-    SCard { SwitchRow("Estimate values of your things", s.netWorthDepreciation != false, { on -> set { it.copy(netWorthDepreciation = on) } }, desc = "Things you own count for less as they get older") }
 }
 
 private const val SAMPLE = 123456.5
@@ -127,8 +127,8 @@ private fun ChangeCurrency(code: String, onClose: () -> Unit) {
     val r = rate
     val to = Currencies.of(code).name
     val body = if (r == null) "There is no exchange rate at the moment, so amounts cannot be converted. The numbers you entered would stay the same, with another sign."
-        else "Lifora can convert everything you entered at the latest rate, " + (if (r >= 1) "1 $was = ${MoneyStyle.of(code).format(Foreigns.turn(1.0, r, code))}" else "1 $code = ${MoneyStyle.of(was).format(Foreigns.turn(1.0, 1 / r, was))}") +
-            ". What you really paid stays beside each entry, and accounts stay in their own currency."
+        else "$APP can convert everything you entered at the latest rate, " + (if (r >= 1) "1 $was = ${MoneyStyle.of(code).format(Foreigns.turn(1.0, r, code))}" else "1 $code = ${MoneyStyle.of(was).format(Foreigns.turn(1.0, 1 / r, was))}") +
+            if (Edition.money) ". What you really paid stays beside each entry, and accounts stay in their own currency." else "."
     GlassDialog(onClose) { ChangeBody("Change to $to?", body, convert = if (r == null) null else ({
         val before = app.state
         app.update { Foreigns.settle(Foreigns.convert(it, code, r), Dates.today(), app.session.rates.last.value, app.session.rates::have) }

@@ -393,7 +393,7 @@ fun CalendarScreen(focus: String?, nowMin: Int? = nowMinOverride) {
             onGo = {
                 val k = ev.kind
                 detail = null
-                if (k == "habit") app.go(Tab.TRACK, ev.refId) else if (k == "subscription" || k == "income") app.go(Tab.MONEY, ev.refId)
+                if (k == "habit") app.go(Tab.TRACK, ev.refId)
                 else app.go(Tab.ASSETS, if (k == "maintenance") state.schedules.find { it.id == ev.refId }?.assetId else ev.refId)
             })
     }

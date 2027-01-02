@@ -1,5 +1,6 @@
 package com.lifora.app.ui.guide
 
+import com.lifora.app.domain.Edition
 import com.lifora.app.platform.platformContext
 import com.lifora.app.platform.screen
 import com.lifora.app.platform.IS_COMPUTER
@@ -55,7 +56,8 @@ import com.lifora.app.ui.theme.Space
 @Composable
 fun GuideHost() {
     val app = LocalApp.current
-    val state = appState()
+    // all of the data: somebody whose records are only about money has no empty account
+    val state by app.store.state.collectAsState()
     val ready by app.store.ready.collectAsState()
     var hidden by remember(app.user.id) { mutableStateOf(false) }
     if (ready && !hidden && Guide.shouldShowGuide(state)) GuideSheet(onClose = { hidden = true })
@@ -71,15 +73,12 @@ internal fun GuideSheet(onClose: () -> Unit) {
     GuideBox(onClose) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Heading("Choose your features")
-            Text("Home, Calendar and Tasks are always there. Pick what else you need. The rest waits under \u201c$NOT_USED\u201d.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
-            for ((money, name) in listOf(false to "Pages", true to "In Money")) if (!money || Use.MONEY in uses) {
-                CardTitle(name)
-                FeatureGrid(Use.entries.filter { it.inMoney == money }, uses) { u, on -> picked = if (on) picked + u.name else picked - u.name }
-                if (money) CurrencyField()
-            }
+            Text((if (Edition.money) "Expenses and Bills are always there." else "Home, Calendar and Tasks are always there.") + " Pick what else you need. The rest waits under \u201c$NOT_USED\u201d.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+            FeatureGrid(Use.offered, uses) { u, on -> picked = if (on) picked + u.name else picked - u.name }
+            if (Edition.money) CurrencyField()
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
-            SecondaryButton("Try with sample data", { app.update(Guide::sample); onClose() })
+            SecondaryButton("Try with sample data", { app.update { if (Guide.isEmptyAccount(it)) Guide.sample(it) else it }; onClose() })
             PrimaryButton("Start", { app.update { Guide.start(it, uses) }; onClose() })
         }
     }

@@ -97,14 +97,14 @@ class MenuTest {
 
     @Test fun liesOverASmallWindow() = Shot(760, 560, menu = false).use { s ->
         s.press("Open the menu"); s.save("menu-small-open"); assertTrue(s.onUi { SideMenu.shown })
-        s.press("Money"); assertFalse("a choice closes it", s.onUi { SideMenu.shown }); assertTrue(Look(s).button("Money").chosen)
+        s.press("Tasks"); assertFalse("a choice closes it", s.onUi { SideMenu.shown }); assertTrue(Look(s).button("Tasks").chosen)
         s.press("Open the menu"); assertTrue("Esc", s.onUi { s.back.back() }); s.settle(); assertFalse(s.onUi { SideMenu.shown })
         s.press("Open the menu"); s.click(600, 300); assertFalse("a click beside it closes it", s.onUi { SideMenu.shown })
     }
 
     @Test fun everySystem() {
         for (kind in WindowFrame.Kind.entries) Shot(frame = WindowFrame(kind), menu = false).use { s ->
-            s.onUi { s.app.go(Tab.MONEY) }; s.settle(); s.save("menu-${kind.name.lowercase()}-closed")
+            s.onUi { s.app.go(Tab.TASKS) }; s.settle(); s.save("menu-${kind.name.lowercase()}-closed")
             assertTrue(kind.name, Look(s).button("Open the menu").box.top >= s.frame.height.value)
             s.press("Open the menu"); s.save("menu-${kind.name.lowercase()}-open"); assertTrue(kind.name, s.onUi { SideMenu.shown })
         }
@@ -118,7 +118,7 @@ class MenuTest {
     }
 
     @Test fun theScrollBarFades() = Shot(1240, 600, state = Sample.sampleState().let { it.copy(settings = it.settings.copy(guideDone = true)) }).use { s ->
-        s.onUi { s.app.go(Tab.MONEY, "expenses") }; s.settle()
+        s.onUi { s.app.go(Tab.TASKS) }; s.settle()
         fun rest() { Thread.sleep(1100); s.settle(60); Thread.sleep(100); s.settle(40) }
         rest(); assertEquals("gone at rest", 0, s.bar("scroll-rest"))
         s.wheel(700, 400, 2f); assertTrue("there while moving", s.bar("scroll-moving") > 20)

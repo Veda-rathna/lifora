@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Money</string>
+    <string name="sc_income_short">Income</string>
+    <string name="sc_income_long">Add income</string>
+    <string name="sc_bill_short">Bill</string>
+    <string name="sc_bill_long">Add a bill</string>
+</resources>

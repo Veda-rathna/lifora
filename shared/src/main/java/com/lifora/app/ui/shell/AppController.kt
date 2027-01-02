@@ -1,5 +1,7 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.APP
 import com.lifora.app.domain.Use
 import com.lifora.app.domain.Uses
 import com.lifora.app.platform.DEVICE
@@ -35,15 +37,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The main places. Home, Calendar, Tasks and Money are in the bar; the rest is reached through the [Place]s under More. */
+/** The main places. Home, Calendar and Tasks are in the bar, [MONEY] is all there is in the app Money; the rest is reached through the [Place]s under More. */
 enum class Tab(val route: String, val label: String) {
     HOME("home", "Home"), CALENDAR("calendar", "Calendar"), TASKS("tasks", "Tasks"), MONEY("money", "Money"),
     TRACK("track", "Track"), ASSETS("assets", "Assets"), SETTINGS("settings", "Settings"), NOTIFICATIONS("notifications", "Notifications");
 
     companion object {
-        val PHONE_MAIN = listOf(HOME, CALENDAR, TASKS, MONEY)
-        /** The tabs that are always in reach, without Money for who does not use it. */
-        fun main(s: com.lifora.app.model.Settings) = if (Uses.used(s, Use.MONEY)) PHONE_MAIN else PHONE_MAIN - MONEY
+        /** The page the app opens with. */
+        val START get() = if (Edition.money) MONEY else HOME
+        /** What the app Money does not have. */
+        val LIFE = setOf(HOME, CALENDAR, TASKS, TRACK, ASSETS)
+        /** The tabs that are always in reach. */
+        val MAIN get() = if (Edition.money) listOf(MONEY) else listOf(HOME, CALENDAR, TASKS)
         val MORE = listOf(TRACK, ASSETS, SETTINGS)
         fun of(route: String?): Tab? = entries.firstOrNull { route?.substringBefore('?') == it.route }
     }
@@ -127,7 +132,11 @@ class AppController(
     fun connected(e: ApiError?) {
         val w = waitingForGoogle
         waitingForGoogle = null
-        if (w != null) w.complete(e) else toast(e?.message ?: "Google Drive connected")
+        // more than a line, from a version for trying out: it has to stay until it is read
+        val long = e?.message?.takeIf { '\n' in it }
+        if (w != null) w.complete(e)
+        else if (long != null) scope.launch { ask(Ask("Google Drive was not connected", long, cancel = null)) }
+        else toast(e?.message ?: "Google Drive connected")
     }
 
     /** Runs [what] with Google Calendar. When Lifora has no permission for it yet, Google's page asks first. Throws [ApiError]. */
@@ -139,14 +148,14 @@ class AppController(
         answer.await()?.let { throw it }
         val c = session.calendar ?: throw ApiError.signIn()
         // Google's page has a tick box for each permission
-        return try { what(c) } catch (e: ApiError) { throw if (e.status == ApiError.SIGN_IN) ApiError(403, "Lifora was not allowed to make its calendar. Try again and leave that box ticked.") else e }
+        return try { what(c) } catch (e: ApiError) { throw if (e.status == ApiError.SIGN_IN) ApiError(403, "$APP was not allowed to make its calendar. Try again and leave that box ticked.") else e }
     }
 
     /** Social Link made these two shared files and sent the person here to connect them (Settings, Social Link). */
     var sharedFiles by mutableStateOf<List<String>>(emptyList())
 
     /** Opens Google's page for the two files shared with Social Link, with the ids to pick or none when Lifora makes them; set by ShellHooks, which then calls [shared]. */
-    var askShared: (files: List<String>) -> Unit = { shared(Result.failure(ApiError(501, "This Lifora cannot be connected with Social Link."))) }
+    var askShared: (files: List<String>) -> Unit = { shared(Result.failure(ApiError(501, "This $APP cannot be connected with Social Link."))) }
     private var waitingForShared: CompletableDeferred<Result<List<String>>>? = null
     fun shared(answer: Result<List<String>>) { waitingForShared?.complete(answer); waitingForShared = null }
 
@@ -175,16 +184,17 @@ class AppController(
         r.tab?.let { name -> Tab.of(name)?.let { go(it, r.focus) } }
         when (r.action) {
             "quick" -> if (r.voice) modal = ShellModal.Voice() else add = AddKind.MENU
-            "task" -> {
+            "task" -> if (Edition.money) add = AddKind.BILL else {
                 // only a person Social Link really shares; anybody can write a link
                 val p = session.together?.file?.value?.people?.find { it.id == r.person }
                 if (p != null) newTaskWith(listOf(com.lifora.app.model.PersonRef(p.id, p.name))) else add = AddKind.TASK
             }
             UrlActions.CONNECT -> if (com.lifora.app.domain.Together.on) { sharedFiles = r.files; go(Tab.SETTINGS, SOCIAL_LINK) }
-            "expense" -> add = AddKind.EXPENSE
-            "income" -> add = AddKind.INCOME
-            "asset" -> add = AddKind.ASSET
-            "sub" -> add = AddKind.SUB
+            // Lifora itself has nothing about money: an old link or button then opens what can be added
+            "expense" -> add = if (Edition.money) AddKind.EXPENSE else AddKind.MENU
+            "income" -> add = if (Edition.money) AddKind.INCOME else AddKind.MENU
+            "asset" -> add = if (Edition.money) AddKind.MONEY_MENU else AddKind.ASSET
+            "sub" -> add = if (Edition.money) AddKind.SUB else AddKind.MENU
         }
         if (r.view == "today") modal = ShellModal.Today
     }
@@ -205,7 +215,7 @@ class AppController(
     fun bringBack(u: Use) {
         if (Uses.used(state.settings, u)) return
         update { it.copy(settings = Uses.set(it.settings, u, true)) }
-        toast(if (u == Use.MONEY) "Money is back" else "Back in ${if (u.inMoney) "Money" else if (IS_COMPUTER) "the menu" else "More"}: ${u.label}") { update { it.copy(settings = Uses.set(it.settings, u, false)) } }
+        toast("Back in ${if (u.inMoney) "More" else if (IS_COMPUTER) "the menu" else "More"}: ${u.label}") { update { it.copy(settings = Uses.set(it.settings, u, false)) } }
     }
 
     /** Deletes those of [files] that nothing uses any more. Call it once the change that let go of them is saved, never from an open form. */
@@ -218,14 +228,17 @@ class AppController(
 
     /** Goes to a tab, optionally to a section or item in it (`focus`, as in the web app's go(tab, focus)). Home clears the trail. The tab that is open stays as it is and only gets the new [focus]. */
     fun go(tab: Tab, focus: String? = null) {
+        // a link, a notification or a widget may still name one of them: a bill that comes once is a task
+        if (Edition.money && tab in Tab.LIFE) return go(Tab.MONEY, focus ?: "overview")
+        // the same the other way round: what was about money, such as an old reminder, opens Home
+        if (!Edition.money && tab == Tab.MONEY) return go(Tab.HOME)
         if (nav == null) return leave(tab, focus)
-        if (tab == Tab.MONEY) bringBack(Use.MONEY)
         Place.entries.find { it.tab == tab && it.focus == focus }?.use?.let(::bringBack)
         // never navigate to the tab that is open: NavHost then draws the page anew from nothing, which looks like it disappears and comes back
         if (openTab == tab) { nav.currentBackStackEntry?.savedStateHandle?.let { it["go"] = FocusSent.next(it["go"], focus) }; return }
         val route = if (focus != null) "${tab.route}?focus=${java.net.URLEncoder.encode(focus, "UTF-8").replace("+", "%20")}" else tab.route
         nav.navigate(route) {
-            if (tab == Tab.HOME) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
+            if (tab == Tab.START) popUpTo(nav.graph.findStartDestination().id) { inclusive = true }
         }
     }
 
@@ -233,7 +246,10 @@ class AppController(
     internal var showing by mutableStateOf<Place?>(null)
 
     /** The tab on screen, told by the shell. */
-    var tab by mutableStateOf(Tab.HOME)
+    var tab by mutableStateOf(Tab.START)
+
+    /** The page of Money on screen, told by MoneyScreen: the app Money has them in its bar. */
+    var moneyView by mutableStateOf("overview")
 
     /** The focus timer is in use and the person is not on its page: the small bar shows it ([FocusFloat], on a computer a window of its own). */
     val focusAway: Boolean get() = focus.active && !(tab == Tab.TRACK && showing == Place.FOCUS)
@@ -304,7 +320,7 @@ class AppController(
     var modal by mutableStateOf<ShellModal?>(null)
 
     fun signOut() = scope.launch {
-        if (!ask("Sign out?", "Lifora is removed from this $DEVICE. Everything stays in the Google Drive of ${user.email}; sign in again to get it back.", ok = "Sign out")) return@launch
+        if (!ask("Sign out?", "$APP is removed from this $DEVICE. Everything stays in the Google Drive of ${user.email}; sign in again to get it back.", ok = "Sign out")) return@launch
         if (session.signOut()) AppLock.clear(prefs) else {
             val ok = ask("Sign out and lose unsaved changes?", com.lifora.app.domain.Offline.lostChangesBody(store.pending.value), ok = "Sign out anyway", cancel = "Stay signed in", danger = true)
             if (ok) { session.signOut(force = true); AppLock.clear(prefs) }
@@ -349,6 +365,6 @@ val LocalShowHidden = staticCompositionLocalOf { false }
 @Composable
 fun appState(): State {
     val app = LocalApp.current
-    val s by (if (LocalShowHidden.current) app.store.state else app.store.seen).collectAsState()
+    val s by (if (LocalShowHidden.current) app.store.all else app.store.seen).collectAsState()
     return s
 }

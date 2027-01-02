@@ -1,6 +1,7 @@
 package com.lifora.app.core
 
 import com.lifora.app.domain.Bin
+import com.lifora.app.domain.Bills
 import com.lifora.app.domain.CalendarIn
 import com.lifora.app.model.State
 import kotlinx.serialization.KSerializer
@@ -164,6 +165,8 @@ object StateMerge {
                 mine == null || same(mine, was) -> x
                 // both took the same event over from Google Calendar: what one of them did with the task since wins over the other's untouched copy
                 was == null && id(x).startsWith(CalendarIn.TASK) && CalendarIn.untouched(mine) && !CalendarIn.untouched(x) -> x
+                // both recorded the same autopay: the one saved first knew the newest price, this device only had its older copy
+                was == null && id(x).startsWith(Bills.AUTO) -> x
                 // both devices changed it: combine field by field instead of losing one side
                 was != null && !same(was, x) && was is JsonObject && mine is JsonObject && x is JsonObject -> mergeItem(was, mine, x)
                 else -> mine

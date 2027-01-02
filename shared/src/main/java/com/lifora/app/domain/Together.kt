@@ -1,5 +1,6 @@
 package com.lifora.app.domain
 
+import com.lifora.app.platform.MONEY_APP
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.model.MoneyPerson
 import com.lifora.app.model.PersonEntryKind
@@ -62,8 +63,8 @@ data class SocialLink(
  * Until somebody connects, Lifora only shows where it can be done. "Lifora Test" ([test]) connects with the test version of Social Link only.
  */
 object Together {
-    /** Whether this Lifora can be connected with Social Link at all. False only in tests, which see what Lifora is without it. */
-    var on: Boolean = true
+    /** Whether this Lifora can be connected with Social Link at all. False in the app Money, and in tests that see what Lifora is without it. */
+    var on: Boolean = !MONEY_APP
     /** "Lifora Test": its files carry a mark, so that a test and a real connection never mix. */
     var test: Boolean = LAB
 
@@ -228,12 +229,14 @@ object Together {
      * [requests] are the ones now in Social Link's file: only those need an answer.
      */
     fun build(all: State, link: TogetherLink, requests: List<SocialLink.Request>, basis: Long, now: Instant = Instant.now(), today: String = Dates.today()): JsonObject {
-        val st = Hidden.without(all)
+        val st = Hidden.without(LifeOnly.without(all))
         val sample = ofSample(st)
+        // a tick that holds what was paid is not taken back from there
+        val paid = all.tasks.filter { t -> t.status == TaskStatus.DONE && (t.history.firstOrNull()?.cost ?: 0.0) != 0.0 }.map { it.id }.toSet()
         fun make(notes: Boolean, last: Int) = JsonObject(envelope(link.id, MINE, "on", basis, now) + buildJsonObject {
-            if (link.tasks) putJsonArray("tasks") { for (t in tasks(st, today)) if (t.id !in sample) add(task(t, st)) }
-            if (link.money) putJsonArray("owed") { for (p in st.people.filter { it.id !in sample }) owed(p, st.settings.currency, notes, last)?.let { add(it) } }
-            if (link.people) putJsonArray("names") {
+            if (link.tasks) putJsonArray("tasks") { for (t in tasks(st, today)) if (t.id !in sample) add(task(t, st, t.id in paid)) }
+            if (link.money && Edition.money) putJsonArray("owed") { for (p in st.people.filter { it.id !in sample }) owed(p, st.settings.currency, notes, last)?.let { add(it) } }
+            if (link.people && Edition.money) putJsonArray("names") {
                 for (n in real(st)) add(buildJsonObject { put("key", n.key); put("name", n.name); put("from", n.from) })
             }
             putJsonArray("requests") {
@@ -270,11 +273,11 @@ object Together {
         }.sortedBy { it.status != TaskStatus.ACTIVE }
     }
 
-    private fun task(t: Task, st: State) = buildJsonObject {
+    private fun task(t: Task, st: State, paid: Boolean) = buildJsonObject {
         put("id", t.id); put("title", cut(t.title))
         putJsonArray("people") { for (p in linked(t)) add(JsonPrimitive(p)) }
         t.dueDate?.takeIf(::isDate)?.let { d -> put("date", d); t.dueTime?.takeIf { TIME.matches(it) }?.let { put("time", it) } }
-        put("done", t.status == TaskStatus.DONE); put("tick", free(t, st))
+        put("done", t.status == TaskStatus.DONE); put("tick", !paid && free(t, st))
     }
 
     /** False when Lifora has to ask something before this can be ticked, or the tick taken back: what a bill cost and how it was paid, or that it waits for another task. */
@@ -429,7 +432,7 @@ object Together {
     private fun tick(st: State, link: TogetherLink, r: SocialLink.Request, now: Instant, zone: ZoneId): Done {
         if (!link.tasks) return Done(st, "off")
         val day = Dates.of(now.atZone(zone).toLocalDate())
-        val seen = Hidden.without(st)
+        val seen = Hidden.without(LifeOnly.without(st))
         // what is not in the file does not exist for Social Link; a hidden task is not even said to be there
         val t = tasks(seen, day).find { it.id == r.of } ?: return Done(st, "gone")
         val repeats = t.recurrence != null
@@ -447,10 +450,10 @@ object Together {
             if (if (repeats) r.date == t.dueDate.orEmpty() else !done) return Done(st)
             // it names the date that was ticked; a repeating task has moved on since
             if (repeats && last?.dueDate != r.date) return Done(st, "moved")
-            if ((last?.cost ?: 0.0) != 0.0) return Done(st, "ask")
+            if ((st.tasks.first { it.id == t.id }.history.find { it.id == last?.id }?.cost ?: 0.0) != 0.0) return Done(st, "ask")
             Engine.untick(t)
         }
-        return Done(st.copy(tasks = st.tasks.map { if (it.id == t.id) next else it }))
+        return Done(LifeOnly.keep(st, st.copy(tasks = st.tasks.map { if (it.id == t.id) next else it })))
     }
 
     // ---- what is shown ----

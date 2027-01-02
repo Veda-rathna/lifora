@@ -305,32 +305,16 @@ object WidgetData {
     }
 
     /** The chosen numbers of the overview, in the order they were chosen. */
-    fun overview(state: State, nowMin: Int, tiles: List<String>, ref: String = Dates.today(), hide: Boolean = false): List<Tile> {
+    fun overview(state: State, nowMin: Int, tiles: List<String>, ref: String = Dates.today()): List<Tile> {
         val st = settled(state, ref)
-        val cur = st.settings.money
-        val short = { n: Double -> if (hide) HIDDEN else shortMoney(n, cur) }
         return tiles.mapNotNull { key ->
             when (key) {
                 "today" -> day(st, nowMin, ref).let { Tile(key, if (it.total > 0) "${it.done}/${it.total}" else "0", "Today", "view=today", if (it.total > 0) it.done.toFloat() / it.total else 0f) }
                 "habits" -> habitDay(st, ref).let { Tile(key, if (it.total > 0) "${it.done}/${it.total}" else "0", "Habits", "tab=track", if (it.total > 0) it.done.toFloat() / it.total else 0f) }
                 "next" -> day(st, nowMin, ref).let { if (it.nextAt != null) Tile(key, it.nextAt, it.next.orEmpty(), "tab=calendar", icon = "calendar") else Tile(key, "None", "Next", "tab=calendar", icon = "calendar") }
-                "money", "spent" -> {
-                    val r = Finance.periodRange("month", ref)
-                    val out = Finance.spentIn(st, r).sumOf { it.amount }
-                    val left = Finance.incomeIn(st, r).sumOf { it.amount } - out
-                    if (key == "spent") Tile(key, short(out), "Spent", "tab=money&focus=report", icon = "receipt")
-                    else Tile(key, short(abs(left)), if (left < 0) "Over" else "Left", "tab=money", icon = "wallet", bad = left < 0)
-                }
-                "bill" -> {
-                    val b = Bills.bills(st).filter { !it.next.isNullOrEmpty() }.minByOrNull { it.next.orEmpty() }
-                    val on = b?.next
-                    if (b == null || on == null) Tile(key, "None", "Bills", "tab=money&focus=bills", icon = "subscription")
-                    else Tile(key, short(b.amount), if (on < ref) "Bill late" else if (on == ref) "Bill today" else "Bill ${Dates.short(on)}", "tab=money&focus=bills", icon = "subscription", bad = on < ref)
-                }
                 "overdue" -> day(st, nowMin, ref).overdue.let { Tile(key, "$it", "Overdue", "tab=home", icon = "alert", bad = it > 0) }
                 "inbox" -> Tile(key, "${Inbox.inboxCount(st.tasks)}", "To sort", "tab=tasks&focus=inbox", icon = "inbox")
                 "focus" -> Tile(key, minutes(Focus.focusToday(st.focusSessions, ref)), "Focus", "tab=track&focus=timer", icon = "timer")
-                "networth" -> NetWorth.netWorth(st, ref).total.let { Tile(key, short(it), "Net worth", "tab=money&focus=networth", icon = "trend", bad = it < 0) }
                 else -> null
             }
         }

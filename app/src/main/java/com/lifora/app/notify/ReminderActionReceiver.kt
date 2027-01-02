@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import com.lifora.app.domain.APP
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -36,7 +37,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 }
                 store.update { did.first }
                 undo[r.tag] = did.second.undo
-                Notifier.show(app, Notifier.channelFor(r.kind), r.tag, did.second.text, "Saved in Lifora", r.url, listOf(button(app, UNDO, "Undo", r)), silent = true, forMs = SHOWN_MS)
+                Notifier.show(app, Notifier.channelFor(r.kind), r.tag, did.second.text, "Saved in $APP", r.url, listOf(button(app, UNDO, "Undo", r)), silent = true, forMs = SHOWN_MS)
                 save(app, store)
             }
             UNDO -> {

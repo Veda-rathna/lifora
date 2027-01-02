@@ -90,8 +90,8 @@ const val HOME_TWO_COLUMNS_DP = 840
 private const val PHONE_DP = 600
 
 /**
- * The Home tab (Home.tsx): greeting, quick add, the Today shelf, a word when the week is too full, the month at a glance,
- * the budgets to watch and the goals. From 840dp wide the brief and the focus timer sit in a right panel.
+ * The Home tab (Home.tsx): greeting, quick add, the Today shelf, a word when the week is too full
+ * and the goals. From 840dp wide the brief and the focus timer sit in a right panel.
  */
 @Composable
 fun HomeScreen(focus: String?) {
@@ -120,7 +120,6 @@ private fun HomeBody() {
     val app = LocalApp.current
     val state = appState()
     val ref = Dates.today()
-    val cur = state.settings.money
     val width = screen().screenWidthDp
     val phone = width < PHONE_DP
 
@@ -129,11 +128,6 @@ private fun HomeBody() {
     val overdue = items.count { it.status == "overdue" }
     val week = items.count { it.date != null && it.date >= ref && it.date <= Dates.addDays(ref, 7) }
     val activeGoals = state.goals.filter { it.done != true }.map { it to Goals.goalProgress(state, it, ref) }
-    val month = Finance.periodRange("month", ref)
-    val inc = Finance.incomeIn(state, month).sumOf { it.amount }
-    val out = Finance.spentIn(state, month).sumOf { it.amount }
-    val overall = state.budgets.find { it.categoryId.isNullOrEmpty() && it.period == "month" }
-    val ob = overall?.let { Finance.budgetInfo(state, it, ref) }
     val hello = greeting(hourNow())
     val first = app.myName.split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() }
 
@@ -142,13 +136,11 @@ private fun HomeBody() {
     val todayList = attention.filter { it.status == "overdue" || it.status == "due" || it.date == ref }
         .sortedWith(compareBy({ it.status != "overdue" }, { (if (it.status == "overdue") it.date else byId[it.id]?.dueTime?.ifEmpty { null }) ?: "~" }))
     val habitsLeft = remember(state, ref) { Brief.dailyBrief(state, ref).habitsLeft }.mapNotNull { left -> state.habits.find { it.id == left.id } }
-    val watch = state.budgets.map { it to Finance.budgetInfo(state, it, ref) }.filter { it.second.state != "ok" || Finance.paceOver(it.second, ref) }.sortedByDescending { it.second.pct }.take(3)
     // a few minutes too many are not worth a row
     val tooFull = remember(state, ref) { Workload.workload(state, ref, 7, minuteNow()) }.let { it.plannedMin > 0 && it.overBy >= 15 }
     val social = socialLink()
     val fromSocial = remember(social, ref) { social?.let { homeItems(it, ref) }.orEmpty() }
     val inbox = Inbox.inboxCount(state.tasks)
-    val money = Uses.used(state.settings, Use.MONEY)
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         // greeting
@@ -185,24 +177,16 @@ private fun HomeBody() {
             }
         } }
 
+        com.lifora.app.ui.settings.MoneyMovedCard()
+
         val blocks = buildList<WallTile> {
             add("today" to today)
             if (social != null && fromSocial.isNotEmpty()) add("social-link" to { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { SocialHome(social, fromSocial, ref) } })
             if (tooFull) add("week" to { WorkloadMeter(Modifier.padding(top = Space.lg)) })
-
-            // this month at a glance
-            if (money) add("month" to { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) { StatStrip(inc, out, cur, if (ob != null && overall != null) Triple(ob.pct, if (ob.left >= 0) "${fmtMoney(Math.floor(ob.perDay + 0.5), cur)}/day left" else "Over budget", overall.id) else null) } })
         }
 
         // further sections
         val sections = buildList<WallTile> {
-            if (money && watch.isNotEmpty()) add("watch" to {
-                SectionHeader("Budgets to watch")
-                for ((b, info) in watch) ListRow(
-                    b.name, onClick = { app.go(Tab.MONEY, "budgets") },
-                    amount = if (info.left >= 0) "${fmtMoney(info.left, cur)} left" else "${fmtMoney(-info.left, cur)} over", amountColor = if (info.left < 0) Lc.bad else Color.Unspecified,
-                ) { ProgressBar(info.pct.toFloat(), color = if (info.state == "over") Lc.bad else Lc.accent, height = 6.dp, description = "${Math.round(info.pct * 100)}% of ${b.name} used") }
-            })
             if (activeGoals.isNotEmpty()) add("goals" to {
                 SectionHeader("Goals") { GhostButton("See all", { app.go(Tab.TRACK, "goals") }) }
                 for ((g, p) in activeGoals.take(3)) ListRow(
@@ -242,18 +226,4 @@ private fun <T> TodayRows(all: List<T>, phone: Boolean, name: String, id: (T) ->
         }
     }
     if (fold) SecondaryButton(if (open) "Show less" else "${all.size - TODAY_ROWS} more ${if (name == "habits") "habits" else "today"}", { open = !open }, Modifier.fillMaxWidth())
-}
-
-/** "This month": income, spent, left (or over) and the monthly budget. Tap opens Money. Hidden while there is nothing to show. */
-@Composable
-private fun StatStrip(inc: Double, out: Double, cur: MoneyStyle, budget: Triple<Double, String, String>?) {
-    val app = LocalApp.current
-    if (inc == 0.0 && out == 0.0) return
-    SectionHeader("This month")
-    StatPanel(listOfNotNull(
-        StatItem("Income", fmtMoney(inc, cur)),
-        StatItem("Spent", fmtMoney(out, cur)),
-        StatItem(if (inc - out >= 0) "Left" else "Overspent", fmtMoney(Math.abs(inc - out), cur), color = if (inc - out < 0) Lc.bad else Color.Unspecified),
-        budget?.let { StatItem("Budget used", "${Math.round(it.first * 100)}%", it.second, if (it.first > 1) Lc.bad else Color.Unspecified) },
-    ), Modifier.clip(Corners.Box).clickable(role = Role.Button, onClickLabel = "Open Money") { app.go(Tab.MONEY, budget?.third) })
 }

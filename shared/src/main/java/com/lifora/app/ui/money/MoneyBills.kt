@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money
 
+import com.lifora.app.domain.Edition
 import com.lifora.app.platform.BackHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -127,7 +128,7 @@ private fun BillRow(b: Bills.Bill, sub: Subscription?, state: State, ref: String
     val late = b.next != null && b.next < ref
     val trial = sub?.status == SubStatus.TRIAL
     val key = "pay:${b.id}"
-    val open = { if (b.kind == "sub") onEditSub(b.id) else if (!b.repeats) onEditOnce(b.id) else app.go(Tab.TASKS, b.id) }
+    val open = { if (b.kind == "sub") onEditSub(b.id) else if (!b.repeats || Edition.money) onEditOnce(b.id) else app.go(Tab.TASKS, b.id) }
     val time = b.next?.let { if (trial) "Trial ends ${Dates.nice(it)}" else dueText(it, ref, if (sub != null) "Renews" else "Due") }
     ListRow(
         b.name,

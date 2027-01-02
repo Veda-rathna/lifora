@@ -1,5 +1,6 @@
 package com.lifora.app.ui.guide
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.DEVICE
 import android.content.Context
 import android.Manifest
@@ -50,13 +51,13 @@ internal fun ColumnScope.GuideReminders(on: Boolean, onChange: (Boolean) -> Unit
     }
     fun openSettings() = ctx.startActivity(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     Heading("Get reminders")
-    Text("A nudge on this device before a bill, renewal or task is due.", style = MaterialTheme.typography.bodyLarge)
+    Text("A nudge on this device before a task or a renewal is due.", style = MaterialTheme.typography.bodyLarge)
     if (on) Text("Reminders are on for this device.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     else FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs), itemVerticalAlignment = Alignment.CenterVertically) {
         PrimaryButton("Turn on reminders", {
             if (Build.VERSION.SDK_INT >= 33 && !blocked) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else openSettings()
         }, icon = Icons.Outlined.Notifications)
-        if (blocked) Text("Blocked on this device. Allow notifications for Lifora in the $DEVICE settings.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
+        if (blocked) Text("Blocked on this device. Allow notifications for $APP in the $DEVICE settings.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     }
 }
 

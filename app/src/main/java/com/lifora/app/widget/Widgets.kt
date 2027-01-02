@@ -51,11 +51,11 @@ enum class WidgetKind(
     val opts: List<Opt> = emptyList(), val days: List<Int> = emptyList(), val usualDays: Int = 0, val shows: List<Pair<String, String>> = emptyList(),
     val usualButtons: List<String> = emptyList(), val maxButtons: Int = 0,
 ) {
-    OVERVIEW(OverviewWidget::class.java, WidgetGroup.DAY, "Overview", "Your day, habits, money and next bill in one row", "5 x 2", R.drawable.w_preview_overview, listOf(Opt.TILES, Opt.HIDE_MONEY)),
-    TODAY(TodayWidget::class.java, WidgetGroup.DAY, "Today", "Tick off what is due, or show another task list", "4 x 3", R.drawable.w_preview_today, listOf(Opt.TASKS, Opt.HIDE_MONEY)),
-    BOARD(BoardWidget::class.java, WidgetGroup.DAY, "Tasks and habits", "Two lists side by side", "5 x 3", R.drawable.w_preview_board, listOf(Opt.TASKS, Opt.SIDE, Opt.HIDE_MONEY)),
-    QUICK(QuickWidget::class.java, WidgetGroup.DAY, "Quick add", "Type or say it, or add an expense or task", "4 x 1", R.drawable.w_preview_quick, listOf(Opt.BUTTONS), usualButtons = listOf("voice", "expense", "task"), maxButtons = 3),
-    SHORTCUTS(ShortcutsWidget::class.java, WidgetGroup.DAY, "Shortcuts", "Buttons you choose yourself", "5 x 1", R.drawable.w_preview_shortcuts, listOf(Opt.BUTTONS), usualButtons = listOf("add", "voice", "task", "expense", "calendar"), maxButtons = 7),
+    OVERVIEW(OverviewWidget::class.java, WidgetGroup.DAY, "Overview", "Your day, habits, next plan and more in one row", "5 x 2", R.drawable.w_preview_overview, listOf(Opt.TILES)),
+    TODAY(TodayWidget::class.java, WidgetGroup.DAY, "Today", "Tick off what is due, or show another task list", "4 x 3", R.drawable.w_preview_today, listOf(Opt.TASKS)),
+    BOARD(BoardWidget::class.java, WidgetGroup.DAY, "Tasks and habits", "Two lists side by side", "5 x 3", R.drawable.w_preview_board, listOf(Opt.TASKS, Opt.SIDE)),
+    QUICK(QuickWidget::class.java, WidgetGroup.DAY, "Quick add", "Type or say it, or add a task", "4 x 1", R.drawable.w_preview_quick, listOf(Opt.BUTTONS), usualButtons = listOf("voice", "task", "calendar"), maxButtons = 3),
+    SHORTCUTS(ShortcutsWidget::class.java, WidgetGroup.DAY, "Shortcuts", "Buttons you choose yourself", "5 x 1", R.drawable.w_preview_shortcuts, listOf(Opt.BUTTONS), usualButtons = listOf("add", "voice", "task", "habits", "calendar"), maxButtons = 7),
     DAY(DayWidget::class.java, WidgetGroup.DAY, "My day", "How much is done and what is next", "2 x 2", R.drawable.w_preview_day, listOf(Opt.SHOW), shows = listOf("all" to "Tasks and plans", "habits" to "Habits")),
     AGENDA(AgendaWidget::class.java, WidgetGroup.PLAN, "Coming up", "What is ahead, day by day", "4 x 3", R.drawable.w_preview_agenda, listOf(Opt.DAYS, Opt.CAL_HABITS), listOf(3, 7, 14, 30), 14),
     DAYS(DaysWidget::class.java, WidgetGroup.PLAN, "This week", "Seven days with your plans under them", "5 x 3", R.drawable.w_preview_days, listOf(Opt.START, Opt.CAL_HABITS)),
@@ -63,7 +63,7 @@ enum class WidgetKind(
     MONTH(MonthWidget::class.java, WidgetGroup.PLAN, "Calendar", "This month at a glance", "4 x 4", R.drawable.w_preview_month, listOf(Opt.CAL_HABITS)),
     HABITS(HabitsWidget::class.java, WidgetGroup.TRACK, "Habits", "Check in, with the last 7 days", "4 x 3", R.drawable.w_preview_habits, listOf(Opt.WEEK_DOTS, Opt.HIDE_DONE)),
     HEAT(HeatWidget::class.java, WidgetGroup.TRACK, "Habit map", "Your check-ins, week by week", "5 x 2", R.drawable.w_preview_heat, listOf(Opt.HABIT)),
-    GOALS(GoalsWidget::class.java, WidgetGroup.TRACK, "Goals", "How far each goal has come", "4 x 2", R.drawable.w_preview_goals, listOf(Opt.SHOW, Opt.HIDE_MONEY), shows = listOf("all" to "All", "goals" to "Goals", "savings" to "Savings")),
+    GOALS(GoalsWidget::class.java, WidgetGroup.TRACK, "Goals", "How far each goal has come", "4 x 2", R.drawable.w_preview_goals),
     FOCUSBAR(FocusBarWidget::class.java, WidgetGroup.TRACK, "Focus bar", "The focus timer in one line", "5 x 1", R.drawable.w_preview_focusbar),
     FOCUS(FocusWidget::class.java, WidgetGroup.TRACK, "Focus", "Start or pause the timer", "2 x 2", R.drawable.w_preview_focus),
     MONEY(MoneyWidget::class.java, WidgetGroup.MONEY, "Money", "Spent, income and budget", "4 x 2", R.drawable.w_preview_money, listOf(Opt.PERIOD, Opt.HIDE_MONEY)),
@@ -72,9 +72,13 @@ enum class WidgetKind(
     BILLS(BillsWidget::class.java, WidgetGroup.MONEY, "Bills", "Bills and renewals ahead", "4 x 3", R.drawable.w_preview_bills, listOf(Opt.DAYS, Opt.HIDE_MONEY), listOf(7, 30, 90), 30),
     OWED(OwedWidget::class.java, WidgetGroup.MONEY, "Owed", "Who owes you and whom you owe", "4 x 2", R.drawable.w_preview_owed, listOf(Opt.SHOW, Opt.HIDE_MONEY), shows = listOf("all" to "Both", "me" to "Owed to you", "them" to "You owe")),
     NETWORTH(NetWorthWidget::class.java, WidgetGroup.MONEY, "Net worth", "What you own less what you owe, over time", "4 x 2", R.drawable.w_preview_networth, listOf(Opt.MONTHS, Opt.HIDE_MONEY)),
-    RENEWALS(RenewalsWidget::class.java, WidgetGroup.THINGS, "Renewals and upkeep", "What runs out or needs a service", "4 x 2", R.drawable.w_preview_renewals, listOf(Opt.SHOW, Opt.DAYS, Opt.HIDE_MONEY), listOf(30, 90, 365), 90, listOf("all" to "All", "renewals" to "Renewals", "upkeep" to "Upkeep"));
+    RENEWALS(RenewalsWidget::class.java, WidgetGroup.THINGS, "Renewals and upkeep", "What runs out or needs a service", "4 x 2", R.drawable.w_preview_renewals, listOf(Opt.SHOW, Opt.DAYS), listOf(30, 90, 365), 90, listOf("all" to "All", "renewals" to "Renewals", "upkeep" to "Upkeep"));
 
-    companion object { fun of(provider: String?): WidgetKind? = entries.find { it.provider.name == provider } }
+    companion object {
+        /** Those this app has. The manifests say the same: that of Money (app/src/money/AndroidManifest.xml) takes those of Lifora out and adds its own. */
+        val here get() = if (com.lifora.app.domain.Edition.money) entries.filter { it.group == WidgetGroup.MONEY } else entries.filter { it.group != WidgetGroup.MONEY }
+        fun of(provider: String?): WidgetKind? = entries.find { it.provider.name == provider }
+    }
 }
 
 /** What the widgets are drawn from: the data of the signed-in person and the focus timer. */
@@ -105,7 +109,7 @@ object Widgets {
     fun ids(ctx: Context, kind: WidgetKind): IntArray =
         runCatching { AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, kind.provider)) }.getOrNull() ?: IntArray(0)
 
-    fun any(ctx: Context) = WidgetKind.entries.any { ids(ctx, it).isNotEmpty() }
+    fun any(ctx: Context) = WidgetKind.here.any { ids(ctx, it).isNotEmpty() }
 
     fun refreshSoon(ctx: Context) { val app = ctx.applicationContext; scope.launch { refresh(app) } }
 
@@ -120,7 +124,7 @@ object Widgets {
     /** Draws every placed widget from the data as it is now. */
     suspend fun refresh(ctx: Context) = drawing.withLock {
         val app = ctx.applicationContext
-        val placed = WidgetKind.entries.associateWith { ids(app, it) }.filterValues { it.isNotEmpty() }
+        val placed = WidgetKind.here.associateWith { ids(app, it) }.filterValues { it.isNotEmpty() }
         if (placed.isEmpty()) return@withLock
         val mgr = AppWidgetManager.getInstance(app)
         val input = input(app)

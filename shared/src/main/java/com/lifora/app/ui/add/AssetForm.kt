@@ -50,7 +50,6 @@ private val METERS = listOf("" to "No meter", "km" to "Kilometres", "mi" to "Mil
 fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? = null) {
     val app = LocalApp.current
     val state = appState()
-    val cur = state.settings.money
     var a by remember { mutableStateOf(asset ?: Asset(id = Ids.uid(), name = "", type = "vehicle", categoryId = "vehicle", readings = emptyList(), createdAt = today(), meterUnit = "km")) }
     var tpl by remember { mutableStateOf("") }
     var start by remember { mutableStateOf<Double?>(null) }
@@ -58,7 +57,7 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
     // optional fields sit under "More details"; it starts open when editing an asset that has any of them filled in
     var more by remember {
         mutableStateOf(asset != null && (!asset.meterUnit.isNullOrEmpty() || !asset.make.isNullOrEmpty() || !asset.model.isNullOrEmpty() || !asset.identifier.isNullOrEmpty() ||
-            !asset.purchaseDate.isNullOrEmpty() || asset.purchasePrice != null || asset.currentValue != null || !asset.warrantyUntil.isNullOrEmpty() || asset.noDepreciation == true || !asset.notes.isNullOrEmpty()))
+            !asset.purchaseDate.isNullOrEmpty() || !asset.warrantyUntil.isNullOrEmpty() || !asset.notes.isNullOrEmpty()))
     }
 
     fun save() {
@@ -125,11 +124,8 @@ fun AssetForm(asset: Asset?, onClose: () -> Unit, onSaved: ((String) -> Unit)? =
                 { LTextField(a.model ?: "", { a = a.copy(model = it.ifEmpty { null }) }, label = "Model") },
                 { LTextField(a.identifier ?: "", { a = a.copy(identifier = it.ifEmpty { null }) }, label = "Registration / serial no.") },
                 { DateField(a.purchaseDate, { a = a.copy(purchaseDate = it) }, label = "Purchase date", optional = true) },
-                { AmountField(a.purchasePrice, { a = a.copy(purchasePrice = it) }, label = "Purchase price", currency = cur) },
-                { AmountField(a.currentValue, { v -> a = a.copy(currentValue = v, valueAsOf = if (v == null) null else today()) }, label = "Current value", hint = "Leave empty to estimate from the price you paid", currency = cur) },
                 { DateField(a.warrantyUntil, { a = a.copy(warrantyUntil = it) }, label = "Warranty ends", optional = true) },
             ))
-            ToggleRow("Don't reduce value over time", a.noDepreciation == true, { a = a.copy(noDepreciation = if (it) true else null) })
             LTextField(a.notes ?: "", { a = a.copy(notes = it.ifEmpty { null }) }, label = "Notes", singleLine = false, minLines = 2)
         }
     }

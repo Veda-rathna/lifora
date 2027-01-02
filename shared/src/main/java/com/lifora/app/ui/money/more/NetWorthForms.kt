@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.APP
 import com.lifora.app.domain.money
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
@@ -147,7 +148,7 @@ internal fun OlderFigure(onClose: () -> Unit) {
         val v = amt ?: return@AddSheet
         scope.launch {
             val have = state.netWorthSnaps.firstOrNull { it.id == id }
-            if (have != null && have.manual != true && !app.ask("Replace ${FULL_MONTHS[m - 1]} $y?", "Lifora saved a figure for that month on its own.", ok = "Replace")) return@launch
+            if (have != null && have.manual != true && !app.ask("Replace ${FULL_MONTHS[m - 1]} $y?", "$APP saved a figure for that month on its own.", ok = "Replace")) return@launch
             val snap = NetWorthSnap(id, "$id-01", v, Math.max(0.0, v), Math.max(0.0, -v), emptyMap(), true)
             app.update { st -> if (st.netWorthSnaps.any { it.id == id }) st.copy(netWorthSnaps = st.netWorthSnaps.map { if (it.id == id) snap else it }) else st.copy(netWorthSnaps = st.netWorthSnaps + snap) }
             app.toast("Figure saved"); onClose()

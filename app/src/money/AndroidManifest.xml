@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app Money: without the widgets and the Quick Settings buttons of what it does not have, and without what only they or the updates of Lifora need. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
+    <application>
+        <service android:name="com.lifora.app.tile.TaskTile" tools:node="remove" />
+        <service android:name="com.lifora.app.tile.FocusTile" tools:node="remove" />
+        <service android:name="com.lifora.app.tile.TodayTile" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.TodayWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.QuickWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.DayWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.FocusWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.HabitsWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.AgendaWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.MonthWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.OverviewWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.DaysWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.PlannerWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.BoardWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.HeatWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.GoalsWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.RenewalsWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.FocusBarWidget" tools:node="remove" />
+        <receiver android:name="com.lifora.app.widget.ShortcutsWidget" tools:node="remove" />
+        <!-- and with its own -->
+        <service android:name="com.lifora.app.tile.ExpenseTile" android:exported="true" android:icon="@drawable/w_ic_receipt" android:label="@string/t_expense" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <receiver android:name="com.lifora.app.widget.MoneyWidget" android:exported="false" android:label="@string/w_money">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_money" />
+        </receiver>
+        <receiver android:name="com.lifora.app.widget.BillsWidget" android:exported="false" android:label="@string/w_bills">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_bills" />
+        </receiver>
+        <receiver android:name="com.lifora.app.widget.BudgetsWidget" android:exported="false" android:label="@string/w_budgets">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_budgets" />
+        </receiver>
+        <receiver android:name="com.lifora.app.widget.SpendingWidget" android:exported="false" android:label="@string/w_spending">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_spending" />
+        </receiver>
+        <receiver android:name="com.lifora.app.widget.NetWorthWidget" android:exported="false" android:label="@string/w_networth">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_networth" />
+        </receiver>
+        <receiver android:name="com.lifora.app.widget.OwedWidget" android:exported="false" android:label="@string/w_owed">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_owed" />
+        </receiver>
+    </application>
+</manifest>

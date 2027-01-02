@@ -70,7 +70,7 @@ targets:
         NSSupportsLiveActivities: true
         NSFaceIDUsageDescription: Lifora opens with Face ID when you turn its lock on.
         NSMicrophoneUsageDescription: Lifora listens while you add things by voice.
-        NSSpeechRecognitionUsageDescription: Lifora turns what you say into tasks and money entries.
+        NSSpeechRecognitionUsageDescription: Lifora turns what you say into tasks and habits.
         ITSAppUsesNonExemptEncryption: false
     dependencies:
       - target: LiforaWidgets

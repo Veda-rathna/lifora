@@ -5,6 +5,7 @@ import com.lifora.app.domain.Wishes
 import com.lifora.app.ui.shell.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,7 +22,7 @@ class BucketTest {
         s.press("Save"); s.settle()
         val trek = s.app.state.bucket.first { it.name.startsWith("Trek") }
         val goal = s.app.state.goals.first { it.id == trek.goalId }
-        assertEquals(trek.name, goal.name); assertEquals("its cost is what to save", 150000.0, Goals.goalProgress(s.app.state, goal).money!!.target, 0.0)
+        assertEquals(trek.name, goal.name); assertNull("saving for it is for the app Money", Goals.goalProgress(s.app.state, goal).money); assertEquals(150000.0, trek.cost!!, 0.0)
         s.onUi { s.app.update { Wishes.withGoal(it, goal.id, true) } }; s.settle()
         assertTrue(Wishes.done(s.app.state).any { it.id == trek.id })
     }

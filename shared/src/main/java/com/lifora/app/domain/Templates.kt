@@ -54,7 +54,7 @@ object Templates {
     /** User templates, then the starters the user has not deleted. An edited starter is a user template with the starter's id. */
     fun allTemplates(st: State): List<TaskTemplate> {
         val gone = (st.settings.hiddenStarters ?: emptyList()).toSet() + st.templates.map { it.id }
-        return st.templates + STARTER_TEMPLATES.filter { it.id !in gone }
+        return st.templates + starters.filter { it.id !in gone }
     }
 
     fun blank(): TaskTemplate = TaskTemplate(id = Ids.uid(), name = "", title = "", createdAt = Dates.today())
@@ -78,7 +78,10 @@ object Templates {
     fun remove(st: State, id: String): State = hide(st.copy(templates = st.templates.filter { it.id != id }), id)
 
     /** Starters the person deleted (an edited one is not missing). */
-    fun missingStarters(st: State): List<TaskTemplate> = allTemplates(st).map { it.id }.toSet().let { shown -> STARTER_TEMPLATES.filter { it.id !in shown } }
+    /** The ready ones of this app: a new month of money is for Money. */
+    private val starters get() = STARTER_TEMPLATES.filter { Edition.money || it.id != "starter-new-month-money" }
+
+    fun missingStarters(st: State): List<TaskTemplate> = allTemplates(st).map { it.id }.toSet().let { shown -> starters.filter { it.id !in shown } }
 
     fun restoreStarters(st: State): State {
         val back = missingStarters(st).map { it.id }.toSet()

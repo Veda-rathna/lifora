@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import com.lifora.app.domain.Edition
 import com.lifora.app.domain.money
 import com.lifora.app.domain.Brief
 import com.lifora.app.domain.CalendarRules
@@ -35,7 +36,7 @@ import java.time.ZoneId
  */
 object Reminders {
     /** What the person can keep Lifora from reminding of ([com.lifora.app.model.Settings.quiet]); the briefs have switches of their own. */
-    enum class About(val label: String, val desc: String? = null) {
+    enum class About(private val called: String, val desc: String? = null) {
         TIMED("Tasks with a time", "Shortly before they start"),
         HABITS("Habits with a time"),
         TASKS("Due and overdue tasks", "Once, in the morning"),
@@ -44,7 +45,11 @@ object Reminders {
         BUDGETS("Budgets"),
         BACKUP("Backups");
 
+        /** In the app Money a task is a bill that comes once. */
+        val label get() = if (this == TASKS && Edition.money) "Bills that come once" else called
+
         companion object {
+            val shown get() = if (Edition.money) listOf(TASKS, BILLS, BUDGETS, BACKUP) else entries - setOf(BILLS, BUDGETS)
             fun of(kind: String) = when (kind) {
                 "task" -> TASKS
                 "maintenance", "warranty", "renewal" -> RENEWALS

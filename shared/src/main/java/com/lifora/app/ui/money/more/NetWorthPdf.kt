@@ -1,5 +1,6 @@
 package com.lifora.app.ui.money.more
 
+import com.lifora.app.domain.APP
 import com.lifora.app.platform.page
 import com.lifora.app.platform.Typeface
 import com.lifora.app.platform.Paint
@@ -29,7 +30,7 @@ internal fun buildNetWorthPdf(st: State, ref: String = Dates.today()): ByteArray
     var page = doc.page(w, h, pageNo)
     var y = m
     fun footer() {
-        page.canvas.drawText("Lifora \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey.apply { textSize = 8f })
+        page.canvas.drawText("$APP \u00b7 ${Dates.nice(ref, true)}", m, 820f, grey.apply { textSize = 8f })
         page.canvas.drawText("Page $pageNo", right - 36f, 820f, grey)
     }
     fun need(hh: Float) { if (y + hh > 790f) { footer(); doc.finishPage(page); pageNo++; page = doc.page(w, h, pageNo); y = m } }

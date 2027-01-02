@@ -8,10 +8,14 @@ import com.lifora.app.model.State
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 /** Money entries as people say them, in the exact words a phone writes down. */
 class MoneyTalkTest {
+    @Before fun inMoney() { Edition.money = true }
+    @After fun inLifora() { Edition.money = false }
     private val ref = "2026-12-23" // a Wednesday
     private val st = State(
         categories = StateRules.DEFAULT_CATEGORIES,
@@ -141,10 +145,13 @@ class MoneyTalkTest {
     )
 
     @Test fun plansStayPlans() {
-        check("pay rent 15k on 5th every month" to "other:bill", "remind me to pay 500 tomorrow" to "other:task")
-        assertEquals("other:task", said("call Ravi", money = false))
-        assertEquals("other:habit", said("gym 6am daily", money = false))
+        check("pay rent 15k on 5th every month" to "other:bill", "remind me to pay 500 tomorrow" to "other:expense")
         assertEquals("EXPENSE 500 Petrol | transport | c", said("petrol 500", money = false))
+    }
+
+    @Test fun inLiforaItIsNeverMoney() {
+        Edition.money = false
+        try { assertEquals(listOf("other:task", "other:habit", "other:task"), listOf("call Ravi", "gym 6am daily", "petrol 500").map { said(it, money = false) }) } finally { Edition.money = true }
     }
 
     @Test fun tamil() = check(

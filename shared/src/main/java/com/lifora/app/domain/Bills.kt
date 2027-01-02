@@ -119,6 +119,10 @@ object Bills {
     data class Paid(val name: String, val amount: Double, val date: String)
     data class AutopayResult(val state: State, val paid: List<Paid>)
 
+    /** The id of what autopay records for [item] on [due]. The same on every device: two phones that both do it before they have synced must not count the cost twice. */
+    const val AUTO = "auto:"
+    private fun autoId(item: String, due: String) = "$AUTO$item:$due"
+
     /** Records autopay bills and renewals whose date has come. Returns the new state and what was paid. */
     fun processAutopay(d: State, ref: String = Dates.today()): AutopayResult {
         val paid = mutableListOf<Paid>()
@@ -127,8 +131,12 @@ object Bills {
             var x = s
             var g = 0
             while (g < 60 && x.autopay == true && x.status == SubStatus.ACTIVE && x.nextRenewal <= ref) {
-                paid += Paid(x.name, x.amount, x.nextRenewal)
-                if (x.isExpense) { val (e, next) = spend(x, x.nextRenewal); spent = spent.plusOnce(e); x = next } else x = Engine.renewSub(x, x.nextRenewal)
+                val id = autoId(x.id, x.nextRenewal)
+                // recorded before, and the date was set back since: what was paid then stays as it is
+                val again = x.payments.takeIf { l -> l.any { it.id == id } }
+                if (again == null) paid += Paid(x.name, x.amount, x.nextRenewal)
+                if (x.isExpense) { val (e, next) = spend(x, x.nextRenewal); spent = spent.plusOnce(e); x = next }
+                else x = Engine.renewSub(x, x.nextRenewal, id).let { n -> if (again == null) n else n.copy(payments = again) }
                 g++
             }
             x
@@ -137,9 +145,10 @@ object Bills {
             var x = t
             var g = 0
             while (g < 60 && x.autopay == true && (x.amount ?: 0.0) != 0.0 && x.status == TaskStatus.ACTIVE && x.dueDate != null && x.dueDate!! <= ref) {
-                paid += Paid(x.title, x.amount!!, x.dueDate!!)
-                val cost = x.amount
-                x = Engine.completeTask(x, x.dueDate!!) { it.copy(cost = cost, notes = "Autopay") }
+                val cost = x.amount; val id = autoId(x.id, x.dueDate!!)
+                val again = x.history.takeIf { l -> l.any { it.id == id } }
+                if (again == null) paid += Paid(x.title, x.amount!!, x.dueDate!!)
+                x = Engine.completeTask(x, x.dueDate!!) { it.copy(id = id, cost = cost, notes = "Autopay") }.let { n -> if (again == null) n else n.copy(history = again) }
                 g++
             }
             x

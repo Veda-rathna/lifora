@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.APP
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -55,7 +56,7 @@ internal fun WidgetsSheet(onClose: () -> Unit) {
     // looked up again on return from the options page or the home screen
     var placed by remember { mutableStateOf(emptyList<Pair<WidgetKind, Int>>()) }
     LifecycleResumeEffect(Unit) {
-        placed = WidgetKind.entries.flatMap { k -> Widgets.ids(ctx, k).map { k to it } }
+        placed = WidgetKind.here.flatMap { k -> Widgets.ids(ctx, k).map { k to it } }
         onPauseOrDispose {}
     }
     SheetFrame("Home screen widgets", onClose, messages = true) {
@@ -65,12 +66,12 @@ internal fun WidgetsSheet(onClose: () -> Unit) {
         }
         Text(
             if (canPin) "Add one here, or touch and hold an empty place on your home screen and choose Widgets. Every widget can be made wider or taller."
-            else "Touch and hold an empty place on your home screen, choose Widgets, then Lifora. Every widget can be made wider or taller.",
+            else "Touch and hold an empty place on your home screen, choose Widgets, then $APP. Every widget can be made wider or taller.",
             style = MaterialTheme.typography.bodyMedium, color = Lc.muted,
         )
-        for (g in WidgetGroup.entries) {
+        for (g in WidgetGroup.entries.filter { g -> WidgetKind.here.any { it.group == g } }) {
             Text(g.label, Modifier.padding(top = Space.md).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            for (k in WidgetKind.entries.filter { it.group == g }) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            for (k in WidgetKind.here.filter { it.group == g }) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                     Column(Modifier.weight(1f)) {
                         Text(buildAnnotatedString { append(k.label); withStyle(SpanStyle(color = Lc.muted, fontWeight = FontWeight.Normal)) { append("  ${k.cells.replace(' ', '\u00a0')}") } }, style = MaterialTheme.typography.titleSmall)

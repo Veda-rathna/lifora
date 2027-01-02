@@ -36,7 +36,6 @@ internal fun FrameWindowScope.MacMenu(handle: ShellHandle, onClose: () -> Unit, 
     Menu("File") {
         entry("Add something", "Ctrl+N") { it.add = AddKind.MENU }
         entry("New task", "Ctrl+T") { it.add = AddKind.TASK }
-        entry("New expense", "Ctrl+E") { it.add = AddKind.EXPENSE }
         Separator()
         Item("Close window", shortcut = KeyShortcut(Key.W, meta = true), onClick = onClose)
     }

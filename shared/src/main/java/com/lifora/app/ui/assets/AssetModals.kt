@@ -125,14 +125,13 @@ fun RecordServiceModal(scheduleId: String, onClose: () -> Unit) {
     val unit = asset?.meterUnit?.takeIf { it.isNotEmpty() }
     var date by remember { mutableStateOf(Dates.today()) }
     var reading by remember { mutableStateOf(Engine.latestReading(asset)?.value) }
-    var cost by remember { mutableStateOf<Double?>(null) }
     var provider by remember { mutableStateOf(s.records.firstOrNull()?.provider ?: "") }
     var notes by remember { mutableStateOf("") }
     fun save() {
         val r = reading
         val was = app.state
         app.update { st ->
-            val rec = ServiceRecord(Ids.uid(), date, r, cost, provider.ifEmpty { null }, notes.ifEmpty { null })
+            val rec = ServiceRecord(Ids.uid(), date, r, null, provider.ifEmpty { null }, notes.ifEmpty { null })
             st.copy(
                 schedules = st.schedules.map { if (it.id == s.id) it.copy(records = listOf(rec) + it.records, snoozedUntil = null) else it },
                 assets = st.assets.map { a ->
@@ -155,7 +154,6 @@ fun RecordServiceModal(scheduleId: String, onClose: () -> Unit) {
         Grid2(
             { DateField(date, { v -> if (v != null) date = v }, label = "Date", max = Dates.today()) },
             if (unit != null) ({ MeterField(reading, { reading = it }, unit, "Reading") }) else null,
-            { AmountField(cost, { cost = it }, label = "Cost", currency = state.settings.money) },
             { LTextField(provider, { provider = it }, label = "Service provider", placeholder = "Garage or technician") },
         )
         LTextField(notes, { notes = it }, label = "Notes")

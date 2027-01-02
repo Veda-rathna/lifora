@@ -85,7 +85,9 @@ class TogetherTest {
             Task("old", "Done long ago", people = listOf(arun), status = "done", history = listOf(Completion("c", "2026-11-01", "2026-11-01"))), Task("arch", "Archived", people = listOf(arun), status = "archived"),
             Task("new", "Done", people = listOf(arun), status = "done", history = listOf(Completion("c", today, today))),
         ) { it.copy(people = listOf(MoneyPerson("m1", "Arun Kumar", note = "phone 12345", dueDate = "2027-01-10", person = "c_arun", entries = List(7) { n -> PersonEntry("e$n", "2026-12-1$n", "lent", 10.5, "cab") }), MoneyPerson("m2", "Ravi"))) }
-        val f = build(s)
+        // Lifora says nothing of money there, not even that it has some from before
+        build(s).let { l -> assertTrue("owed" !in l && "names" !in l); assertFalse("Ravi" in l.toString() || "50.0" in l.toString()); assertEquals("true", l.rows("tasks")[0].say("tick")) }
+        val f = com.lifora.app.inMoney { build(s) }
         assertEquals(listOf("t", "new"), f.rows("tasks").map { it.say("id") })
         assertEquals("""{"id":"t","title":"Bill","people":["c_arun"],"date":"2027-01-02","time":"18:30","done":false,"tick":false}""", f.rows("tasks")[0].toString())
         val o = f.rows("owed")[0]
@@ -108,7 +110,7 @@ class TogetherTest {
         val t = build(state(Task("t", "\uD83D\uDE00".repeat(300), people = listOf(arun)))).rows("tasks").single().say("title")!!
         assertEquals(400, t.length); assertEquals(t, t.encodeToByteArray().decodeToString())
         val s = state { it.copy(people = List(2000) { n -> MoneyPerson("m$n", "Name $n", entries = List(9) { e -> PersonEntry("$e", today, "lent", 1.0, "\u0B95".repeat(199)) }) }) }
-        assertTrue(Together.bytes(build(s)).size <= Together.MAX_BYTES); assertEquals(2000, build(s).rows("owed").size); assertFalse(Together.tooMuch(build(s)))
+        com.lifora.app.inMoney { assertTrue(Together.bytes(build(s)).size <= Together.MAX_BYTES); assertEquals(2000, build(s).rows("owed").size); assertFalse(Together.tooMuch(build(s))) }
     }
 
     @Test fun `who wrote it and when is no difference`() {
@@ -151,7 +153,9 @@ class TogetherTest {
         val weekly = Task("t", "Water", people = listOf(arun), dueDate = today, recurrence = Recurrence(every = 1, unit = "week"))
         assertEquals("moved", why(state(weekly), tick("t", "2026-12-25"))); assertEquals("moved", why(state(weekly), tick("t")))
         assertEquals("gone", why(state(), tick("t"))); assertEquals("gone", why(state(Task("t", "No one")), tick("t")))
-        assertEquals("ask", why(state(Task("t", "Bill", amount = 5.0, people = listOf(arun))), tick("t")))
+        val bill = state(Task("t", "Bill", amount = 5.0, people = listOf(arun)))
+        assertEquals("ask", com.lifora.app.inMoney { why(bill, tick("t")) })
+        take(bill, file(tick("t"))).state.tasks[0].let { assertEquals("in Lifora a bill is a task, and keeps its amount", "done" to 5.0, it.status to it.amount) }
         assertEquals("ask", why(state(Task("t", "Paid", people = listOf(arun), status = "done", history = listOf(Completion("c", today, today, cost = 5.0)))), tick("t", what = "untick")))
         assertEquals("off", why(state(weekly) { it.copy(together = listOf(link.copy(tasks = false))) }, tick("t", today)))
         assertEquals("unknown", why(state(weekly), tick("t", today, what = "delete")))

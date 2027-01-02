@@ -1,5 +1,7 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.ui.add.Note
+import com.lifora.app.domain.Edition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,15 +27,15 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ExcelModal(onClose: () -> Unit, initial: String = "all") = ExcelDialog(initial, onClose)
 
-/** The kinds of PdfModal: month report, task list, net worth. */
-private val KINDS = listOf("month" to "Month report", "tasks" to "Task list", "networth" to "Net worth")
+/** The kinds of PdfModal: month report, task list, net worth; in Lifora only the task list. */
+private val KINDS get() = if (Edition.money) listOf("month" to "Month report", "tasks" to "Task list", "networth" to "Net worth") else listOf("tasks" to "Task list")
 
 /**
  * "Download PDF report" (ExportModals.tsx PdfModal; Settings, Tasks menu with "tasks", Net worth with "networth").
  * Each report is made by its own builder: [buildMonthReportPdf], [buildTaskListPdf], [buildNetWorthPdf].
  */
 @Composable
-fun PdfModal(onClose: () -> Unit, initial: String = "month") {
+fun PdfModal(onClose: () -> Unit, initial: String = if (Edition.money) "month" else "tasks") {
     val app = LocalApp.current
     val state = appState()
     val now = Dates.today()
@@ -73,7 +75,7 @@ fun PdfModal(onClose: () -> Unit, initial: String = "month") {
             }
         },
     ) {
-        SelectField(KINDS, kind, { kind = it }, label = "Report")
+        if (KINDS.size == 1) Note("All your open tasks, with their dates.") else SelectField(KINDS, kind, { kind = it }, label = "Report")
         if (kind == "month") Grid2(
             { SelectField(FULL_MONTHS.mapIndexed { i, n -> (i + 1).toString() to n }, mon.toString(), { mon = it.toInt() }, label = "Month") },
             { SelectField((0 until 8).map { (thisYear - it).toString() }.map { it to it }, year.toString(), { year = it.toInt() }, label = "Year") },

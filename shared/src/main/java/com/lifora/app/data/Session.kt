@@ -1,5 +1,7 @@
 package com.lifora.app.data
 
+import com.lifora.app.domain.MoneyOnly
+import com.lifora.app.domain.Edition
 import com.lifora.app.domain.Guide
 import com.lifora.app.platform.deviceOnlyDir
 import com.lifora.app.platform.googleAccess
@@ -124,7 +126,7 @@ class Session(
     }
 
     /** Lifora has a calendar in Google: signing in again must ask for that permission as well. */
-    val usesCalendar: Boolean get() = (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
+    val usesCalendar: Boolean get() = Edition.googleCalendar && (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
 
     /** Told when the person signed out (true) or erased everything (false), for what a device keeps beside the data. */
     var onGone: (signedOut: Boolean) -> Unit = {}
@@ -154,6 +156,7 @@ class Session(
     /** Changes reach Google Calendar a few seconds after the last edit, once they are saved in Drive; [sync] looks after the rest. */
     @OptIn(FlowPreview::class)
     private fun watchCalendar(s: StateStore, email: String) {
+        if (!Edition.googleCalendar) return
         val c = CalendarSync(s, openCalendar({ google.calendarToken(email) }, { google.forget(it) }), rings)
         calendar = c
         calendarWatch?.cancel()
@@ -170,6 +173,8 @@ class Session(
     }
 
     private fun opened(u: User, s: StateStore) {
+        // one that came with a backup of the real Lifora into an earlier test version: it must not leave this one again in a backup, perhaps with the wish to delete it
+        if (!Edition.googleCalendar && s.state.value.googleCalendars.isNotEmpty()) s.update { it.copy(googleCalendars = emptyList()) }
         _auth.value = Auth.SignedIn(u, s)
         if (together == null) watchTogether(s)
         // a new currency, or a payment whose day still needs its rate
@@ -181,7 +186,7 @@ class Session(
     fun startOnPhone() { if (user == null) { val u = User(Ids.uid(), ""); save(u); open(u) } }
 
     /** A backup file on a new device: the data stays on this device with everything that was in the file ([raw] is checked already, BackupFile.readRaw). */
-    fun startFromBackup(raw: JsonObject) { if (user == null) { startOnPhone(); (_auth.value as? Auth.SignedIn)?.store?.replaceRaw(raw) } }
+    fun startFromBackup(raw: JsonObject) { if (user == null) { startOnPhone(); (_auth.value as? Auth.SignedIn)?.store?.replaceRaw(MoneyOnly.read(raw).first) } }
 
     /**
      * Connects the Google account [token] belongs to: signs in on a new phone, adds Google Drive to data that was only on this phone, or renews
@@ -231,7 +236,7 @@ class Session(
     /** The drive whose older files were made readable for every device; once per start is enough. */
     private var opened: Drive? = null
     private suspend fun openLabels(d: Drive) {
-        if (opened === d || Together.test) return // the test version has no files of old versions, and must not touch any it finds ([DriveCopy])
+        if (opened === d || Together.test || Edition.money) return // the test version has no files of old versions, and must not touch any it finds ([DriveCopy])
         try { d.openLabels(); opened = d } catch (_: ApiError) { /* offline, or not ours to read: the next sync tries again */ }
     }
 
@@ -261,7 +266,7 @@ class Session(
         val s = _auth.value as? Auth.SignedIn ?: return
         finishMove(s.user) // the old account must not bring anything back
         files.clear()
-        s.store.update(CalendarSync::removeAll)
+        if (Edition.googleCalendar) s.store.update(CalendarSync::removeAll)
         s.store.update(Together::end)
         s.store.erase(fresh())
         onGone(false)

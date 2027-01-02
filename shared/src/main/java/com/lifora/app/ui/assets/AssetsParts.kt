@@ -53,7 +53,7 @@ internal fun fmtNum(n: Double): String = InputsParse.groupAmount(n)
 /** The empty place for a tip key, with the page's add button. */
 @Composable
 internal fun AssetTip(key: String, icon: ImageVector, onAction: () -> Unit) {
-    val tip = Tips.TIPS.getValue(key)
+    val tip = Tips.of(key)
     EmptyState(tip.title, tip.text, tip.example, tip.actionLabel, onAction, icon)
 }
 

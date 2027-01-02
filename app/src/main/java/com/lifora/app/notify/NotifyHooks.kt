@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import com.lifora.app.domain.APP
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -72,7 +73,7 @@ fun NotifyHooks(app: AppController) {
 /** The question before Android's page. */
 @Composable
 internal fun FocusOverAsk(onOk: () -> Unit, onCancel: () -> Unit) = ExplainDialog(
-    "Keep the timer in sight?", "A small timer can stay on top of your other apps while it runs. Android asks for this on its own page: find Lifora there, allow \"Display over other apps\", then come back. " +
+    "Keep the timer in sight?", "A small timer can stay on top of your other apps while it runs. Android asks for this on its own page: find $APP there, allow \"Display over other apps\", then come back. " +
         "You can change it in Settings > Widgets and voice.",
     "Continue", "Not now", onOk, onCancel,
 )

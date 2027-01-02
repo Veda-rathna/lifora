@@ -111,7 +111,7 @@ class TogetherSyncTest {
         val n = shared.writes
         repeat(3) { a.step(); b.step() }
         assertEquals(n, shared.writes)
-        b.edit { it.copy(people = it.people + com.lifora.app.model.MoneyPerson("m", "Ravi")) }; b.step(); repeat(3) { a.step(); b.step() }
+        b.edit { it.copy(tasks = it.tasks + water.copy(id = "t2", title = "Feed the cat")) }; b.step(); repeat(3) { a.step(); b.step() }
         assertEquals("one change is one write", n + 1, shared.writes)
     }
 

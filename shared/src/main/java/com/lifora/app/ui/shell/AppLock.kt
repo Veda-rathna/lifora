@@ -1,5 +1,6 @@
 package com.lifora.app.ui.shell
 
+import com.lifora.app.domain.APP
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -160,7 +161,7 @@ internal fun LockPage(session: Session) {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
             Icon(LiforaLogo, null, Modifier.size(56.dp), tint = Lc.ink)
-            Text("Lifora is locked", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = Space.md, bottom = Space.xl).semantics { heading() })
+            Text("$APP is locked", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = Space.md, bottom = Space.xl).semantics { heading() })
             Column(Modifier.widthIn(max = 320.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.md)) { LockKeys(session) }
         }
         LockBar()

@@ -33,7 +33,7 @@ internal fun remindersAllowed(@Suppress("UNUSED_PARAMETER") ctx: PlatformContext
 internal fun ColumnScope.GuideReminders(on: Boolean, onChange: (Boolean) -> Unit) {
     LaunchedEffect(PhoneNotes.allowed) { onChange(PhoneNotes.allowed) }
     Heading("Get reminders")
-    Text("A nudge on this device before a bill, renewal or task is due.", style = MaterialTheme.typography.bodyLarge)
+    Text("A nudge on this device before a task or a renewal is due.", style = MaterialTheme.typography.bodyLarge)
     if (on) Text("Reminders are on for this device.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)
     else PrimaryButton("Turn on reminders", { if (PhoneNotes.denied) openSettings() else PhoneNotes.ask { } }, icon = Icons.Outlined.Notifications)
     if (!on && PhoneNotes.denied) Text("Blocked on this device. Allow notifications for Lifora in the $DEVICE settings.", style = MaterialTheme.typography.bodyMedium, color = Lc.muted)

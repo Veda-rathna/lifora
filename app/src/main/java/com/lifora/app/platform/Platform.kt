@@ -41,6 +41,9 @@ fun lessMotion(): Boolean = false
 val APP_VERSION: String get() = BuildConfig.VERSION_NAME
 /** "Lifora Test", an app of its own beside the real one (docs/TOGETHER.md). */
 const val LAB: Boolean = BuildConfig.LAB
+
+/** True in the app Money (domain/Edition.kt). */
+const val MONEY_APP: Boolean = BuildConfig.MONEY
 /** What links into this app begin with. */
 const val LINK_SCHEME: String = BuildConfig.LINK_SCHEME
 

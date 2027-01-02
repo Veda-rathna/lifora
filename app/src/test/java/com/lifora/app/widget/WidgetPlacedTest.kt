@@ -56,7 +56,8 @@ class WidgetPlacedTest {
     @Test fun `every widget is declared for the picker`() {
         val placed = AppWidgetManager.getInstance(ctx)
         val declared = ctx.packageManager.queryBroadcastReceivers(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setPackage(ctx.packageName), 0).map { it.activityInfo.name }.toSet()
-        assertNotNull(placed); assertEquals(WidgetKind.entries.map { it.provider.name }.toSet(), declared)
+        assertNotNull(placed); assertEquals(WidgetKind.here.map { it.provider.name }.toSet(), declared)
+        assertTrue("those of money are in the app Money", WidgetKind.MONEY !in WidgetKind.here && WidgetKind.MONEY in com.lifora.app.inMoney { WidgetKind.here })
     }
 
     @Test fun `a tap on a row opens the app, a tap on its tick does not`() {

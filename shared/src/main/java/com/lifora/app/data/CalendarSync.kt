@@ -3,6 +3,7 @@ package com.lifora.app.data
 import com.lifora.app.domain.CalendarIn
 import com.lifora.app.domain.CalendarOut
 import com.lifora.app.domain.Dates
+import com.lifora.app.domain.Edition
 import com.lifora.app.model.GoogleCalendar
 import com.lifora.app.model.State
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -195,7 +196,7 @@ class CalendarSync(private val store: StateStore, private val api: GoogleCalenda
         private const val LOOK_AGAIN_MS = 5 * 60_000L
 
         /** The calendar in use; the same one on every device. */
-        fun active(s: State): GoogleCalendar? = s.googleCalendars.filter { it.remove != true }.minByOrNull { it.id }
+        fun active(s: State): GoogleCalendar? = (if (Edition.googleCalendar) s.googleCalendars else emptyList()).filter { it.remove != true }.minByOrNull { it.id }
 
         fun removeAll(s: State): State = s.copy(googleCalendars = s.googleCalendars.map { it.keep(false).copy(remove = true) })
     }

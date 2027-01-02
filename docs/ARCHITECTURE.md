@@ -4,6 +4,8 @@ The Android app, and since 3.4.0 the computer app beside it ("Phone and computer
 data is on the phone and, when the person connects it, in their own Google Drive ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)). The web app is a
 separate product; the app began as a port of it, which is why names and rules below still point to its files.
 
+Lifora is about life and shows nothing about money. The app Money is built from the same code with a switch, `Edition.money`: [MONEY_APP.md](MONEY_APP.md). What is said below about bills, accounts, budgets and the other money pages is about Money. Text a person sees says `$APP`, not "Lifora".
+
 ## Layers
 
 | Package | What lives there |
@@ -112,7 +114,7 @@ flowchart LR
   (`SystemUnlock.kt`) and Lifora's own PIN (`Pin.kt`). The lock covers the pages; it does not encrypt the files.
 
 ## Together with Social Link
-Lifora can share people, tasks and money owed with the app Social Link, through two files in the person's own Google Drive: [TOGETHER.md](TOGETHER.md). `Together.test` is "Lifora Test", which never mixes with the real ones. Its days are added only where Home and the calendar are drawn, never in `CalendarRules.buildEvents`, which reminders, widgets and Google Calendar use.
+Lifora can share people and tasks with the app Social Link, through two files in the person's own Google Drive: [TOGETHER.md](TOGETHER.md). `Together.test` is "Lifora Test", which never mixes with the real ones. Its days are added only where Home and the calendar are drawn, never in `CalendarRules.buildEvents`, which reminders, widgets and Google Calendar use.
 
 ## AI assistants (computer)
 Claude, ChatGPT and Antigravity can use Lifora on the same computer once the person connects them (Settings > AI assistants). Off at first, nothing hidden, nothing while locked, and every change can be undone. What they delete (own switch, asks above three) goes into `State.bin`, which only the person empties: `domain/Bin.kt`. Rules and how to add an action: docs/ASSISTANTS.md.
@@ -354,7 +356,7 @@ How a sum splits (spending by category, income by source, what is owned) is a `D
 `ui/login/Setup.kt` and `SetupPages.kt`: every app calls `Setup.begin` once at its start, after `Appearance.load`. Only a new installation (nobody signed in, no look saved, no release notes read) goes this way:
 
 1. `LoginScreen`: what Lifora is, then Google Drive, only this device, or a backup file (`Session.startFromBackup`). `StartGate` lets it fade over what comes next.
-2. `SetupGate` lays `SetupPages` over the app until the last button is pressed, one question on each page (`SetupStep`): the features, those of Money with the currency (only when Money was picked), the look, and what was
+2. `SetupGate` lays `SetupPages` over the app until the last button is pressed, one question on each page (`SetupStep`): the features (in Money its pages and the currency), the look, and what was
    picked, with "Open Lifora" or the sample data. The open page and the picks are kept in `UiPrefs`, so a restart goes on where the person was.
 3. Data that was there before (Google Drive, a backup) is asked for the look alone, and the page starts with the look it brings. The choice made here never goes to the person's other devices: `Setup.finish` notes in
    the data what they never chose. Later choices are shared as usual (`SharedChoices`). The page has the `LookChoices` of Settings without own colours and background (`first`).
@@ -374,7 +376,7 @@ People who took the sample before that list existed do not see the row.
 
 `domain/Uses.kt`: `Use` lists the pages a person can do without, `settings.unused` the ones they said no to (null = never asked, everything shows; so nothing changed for who had Lifora before).
 Unused pages leave More, the computer's menu, the tabs of Money, its Overview and the Add menu, and stand under "Not used yet" (`NotUsed`) at the end of More and of the Overview. The search always has them.
-`Use.MONEY` is Money as a whole: without it the tab goes too (`Tab.main`), none of its pages counts as used, and switching one of them on brings Money back.
+`Use.offered` has those of this app. `Use.MONEY` stays only so that an earlier choice can be read.
 Opening one brings it back with an Undo (`AppController.bringBack`), and so does adding something that belongs to it (`Uses.woken`, in `AppController.update`). Settings > What you use has all the switches.
 A new page: give it a `Use` when many people will not need it, with the name of its `Place` or money page (`UsesTest`).
 
@@ -420,7 +422,7 @@ gradient (`Appearance.gradient`). `ui/theme/Looks.kt`.
 
 Nothing the web can do is left out, but it is reached in fewer steps. Never put a "More" inside a page that was opened from More.
 
-- The bar has Home, Calendar, Tasks, Money and More, on tablets too. More is a sheet of six tiles and Settings: `Place` (`ui/shell/Places.kt`).
+- The bar has Home, Calendar, Tasks and More (`Tab.MAIN`), on tablets too. More is a sheet of six tiles and Settings: `Place` (`ui/shell/Places.kt`).
   Each place is a page about one thing. Behind them are the old routes (`track`, `assets`) with a `focus`, so links, widgets and notifications
   keep working. `app.open(place)` starts a place afresh; `app.go(tab, focus)` is for links to one item.
 - Habits, Goals, Focus and Progress (Week review, Insights; the life balance is a heading on Insights) are the web's Track tab. Assets and Renewals are its Assets tab.
@@ -430,7 +432,7 @@ Nothing the web can do is left out, but it is reached in fewer steps. Never put 
 - Money's Overview is the map: this month in three numbers, what is due next, and one row for each page with a few words of what is on it. No chart and no list of another page there.
 - Tasks has three tabs: To do, Plans, Done. To do groups every open task once under headings (`Inbox.todo`): To sort, Overdue, Today, Next 7 days, Later, No date, and closed at the end
   Waiting and Someday; Archived is a closed heading on Done. A closed heading is `FoldHeader`: name, number, arrow. The data still calls "To sort" the inbox.
-- Home shows today, this month, budgets to watch and goals, and nothing that has a page of its own one tap away.
+- Home shows today, habits and goals, and nothing that has a page of its own one tap away.
 - The calendar on a phone has Day, 3 days, Month and List. The week is the folded month, the year opens from the date above it; tablets and computers show all six views.
 - On a phone the Focus page is the timer, what to focus on and two rows: Timer options, History and stats.
 - Settings is a list of pages in six groups (`SPage`, `SGroup` in `ui/settings/SettingsMap.kt`), one subject each, made for somebody who opens it for the first time: every page has

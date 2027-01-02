@@ -74,7 +74,9 @@ class ReadmeShots {
         val ahead = Math.floorMod(10 * 60 + 40 - (utc.hour * 60 + utc.minute), 1440).let { if (it > 14 * 60) it - 1440 else it }
         TimeZone.setDefault(TimeZone.getTimeZone("GMT%s%02d:%02d".format(if (ahead < 0) "-" else "+", abs(ahead) / 60, abs(ahead) % 60)))
     }
-    @After fun unpin() { Dates.clock = { LocalDate.now() }; nowMinOverride = null; TimeZone.setDefault(zone) }
+    @After fun unpin() { Dates.clock = { LocalDate.now() }; nowMinOverride = null; TimeZone.setDefault(zone); money.after() }
+    /** The pages of the app Money. */
+    private val money = com.lifora.app.InMoney()
 
     private val sample by lazy { Sample.sampleState() }
     private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
@@ -82,16 +84,22 @@ class ReadmeShots {
     private fun tap(m: SemanticsMatcher) { rule.onAllNodes(m).onFirst().performClick(); rule.waitForIdle() }
 
     private fun open(route: String, section: String? = null) {
+        if (route == "money") money.before()
         val store = Harness.store(sample)
         val session = Harness.session()
         Harness.online()
         rule.setContent { LiforaTheme { AppShell(session, Harness.user, store, startRoute = route) } }
         rule.waitForIdle()
         if (section == null) return
+        if (route == "money") {
+            val inBar = isTab and hasContentDescription(section)
+            if (rule.onAllNodes(inBar).fetchSemanticsNodes().isNotEmpty()) tap(inBar) else { tap(isTab and hasContentDescription("More")); tap(hasText(section) and hasClickAction() and hasAnyAncestor(isDialog())) }
+            rule.mainClock.advanceTimeBy(3000); rule.waitForIdle(); return
+        }
         val direct = isTab and hasText(section)
         if (rule.onAllNodes(direct).fetchSemanticsNodes().isNotEmpty()) tap(direct)
         else {
-            tap((hasContentDescription("More sections") or hasContentDescription("All money pages")) and hasClickAction())
+            tap(hasContentDescription("More sections") and hasClickAction())
             tap(hasText(section, substring = true) and hasClickAction() and hasAnyAncestor(isDialog()))
         }
         rule.mainClock.advanceTimeBy(3000) // the tab name in the bar folds away, sheets are gone
@@ -196,7 +204,7 @@ class ReadmeShots {
     @Test fun renewals() = place("renewals", "Renewals")
 
     @Test fun more() { openMore(); saveScreen("more") }
-    @Test fun moreInMoney() { open("money"); tap(hasContentDescription("All money pages") and hasClickAction()); saveScreen("more-money") }
+    @Test fun moreInMoney() { open("money"); tap(isTab and hasContentDescription("More")); saveScreen("more-money") }
     @Test @Config(qualifiers = "w320dp-h568dp-port-xhdpi", fontScale = 1.3f) fun moreLargeText() { openMore(); saveScreen("more-large-text") }
     @Test fun tasksDone() = page("tasks-done", "tasks", "Done")
     @Test @Config(qualifiers = "w360dp-h780dp-port-xhdpi") fun tasksSmallPhone() {

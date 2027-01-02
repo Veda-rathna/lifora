@@ -1,5 +1,6 @@
 package com.lifora.app.ui.sheets
 
+import com.lifora.app.domain.Edition
 import androidx.compose.runtime.Composable
 import com.lifora.app.ui.shell.LocalApp
 import com.lifora.app.ui.shell.ShellModal
@@ -14,7 +15,7 @@ fun ModalHost() {
     when (val m = app.modal) {
         null, ShellModal.Search -> {}
         ShellModal.Today -> TodaySheet(close)
-        is ShellModal.Voice -> VoiceSheet(m.money, close)
+        is ShellModal.Voice -> VoiceSheet(m.money || Edition.money, close)
         is ShellModal.Quick -> QuickSheet(m.text, close)
         is ShellModal.AutoPlan -> AutoPlanSheet(m.taskIds, m.days, close)
         is ShellModal.DayTypes -> DayTypesSheet(m.date, close)

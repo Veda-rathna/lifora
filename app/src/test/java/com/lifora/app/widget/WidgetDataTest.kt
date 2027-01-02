@@ -73,7 +73,7 @@ class WidgetDataTest {
         assertEquals("1 of 1 done", WidgetData.habits(store.state.value).sub)
     }
 
-    @Test fun `bills can be ticked when near and not on autopay`() {
+    @Test fun `bills can be ticked when near and not on autopay`() = com.lifora.app.inMoney {
         fun sub(id: String, next: String, auto: Boolean = false) = Subscription(id, id, 100.0, nextRenewal = next, autopay = auto)
         val store = Harness.store(StateRules.emptyState().copy(subscriptions = listOf(sub("near", "2026-12-20"), sub("far", "2027-01-10"), sub("auto", "2026-12-21", true), sub("beyond", "2027-03-01")),
             renewals = listOf(Renewal("r", "Licence", expires = "2026-12-25"))))
@@ -133,7 +133,7 @@ class WidgetDataTest {
         val o = WidgetOptions(hideMoney = true, tasks = "all", tiles = WidgetOptions.TILES.map { it.first })
         val said = StringBuilder()
         for (k in WidgetKind.entries) if (Opt.HIDE_MONEY in k.opts) said.append(WidgetViews.lists(k, WidgetInput(s, Focus.newTimer(s.settings)), o).values)
-        said.append(WidgetData.money(s, hide = true)).append(WidgetData.netWorth(s, hide = true).copy(line = emptyList())).append(WidgetData.overview(s, 0, o.tiles, hide = true))
+        said.append(WidgetData.money(s, hide = true)).append(WidgetData.netWorth(s, hide = true).copy(line = emptyList())).append(WidgetData.overview(s, 0, o.tiles))
         for (c in listOf("category", "day", "month")) said.append(WidgetData.spending(s, c, hide = true).let { it.total + it.sub + it.slices.map { x -> x.text } + it.bars.map { x -> x.text } })
         assertFalse(said.toString(), said.contains("\u20b9"))
     }

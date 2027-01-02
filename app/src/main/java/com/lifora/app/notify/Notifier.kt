@@ -1,5 +1,6 @@
 package com.lifora.app.notify
 
+import com.lifora.app.domain.APP
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -54,8 +55,8 @@ object Notifier {
     fun updated(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         // made only now: most people should not see a channel they never need. High, so it comes up over the screen Lifora has just left
-        nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "Updates of Lifora", NotificationManager.IMPORTANCE_HIGH).apply { description = "When a new version was installed"; setSound(null, null) })
-        show(context, CH_UPDATE, UPDATED, "Lifora was updated", "Version ${com.lifora.app.platform.APP_VERSION} is ready. Tap to open it.", "/")
+        nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "Updates of $APP", NotificationManager.IMPORTANCE_HIGH).apply { description = "When a new version was installed"; setSound(null, null) })
+        show(context, CH_UPDATE, UPDATED, "$APP was updated", "Version ${com.lifora.app.platform.APP_VERSION} is ready. Tap to open it.", "/")
     }
     const val UPDATED = "updated"
 
@@ -118,5 +119,5 @@ object Notifier {
 
     /** "Send test" in Settings: the test is shown on this phone, like every reminder. */
     fun showTest(context: Context) =
-        show(context, CH_REMINDERS, "test", "Lifora", "Notifications are working on this device.", "/?tab=notifications")
+        show(context, CH_REMINDERS, "test", "$APP", "Notifications are working on this device.", "/?tab=notifications")
 }

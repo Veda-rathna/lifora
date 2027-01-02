@@ -108,7 +108,7 @@ class PageFadeTest {
     @Test fun openTabStaysStill() {
         open("home")
         stays("home_again") { bar("Home").performClick() }
-        for (t in listOf("Calendar", "Tasks", "Money")) {
+        for (t in listOf("Calendar", "Tasks")) {
             fades(t.lowercase()) { bar(t).performClick() }
             stays("${t.lowercase()}_again") { bar(t).performClick() }
         }
@@ -139,7 +139,7 @@ class PageFadeTest {
 
     @Test fun settingsPagesFade() {
         open("settings")
-        for (p in listOf("Reminders", "Planning", "Life areas", "Categories", "Templates", "Money and currency", "Widgets and voice", "About and updates", "Backup and export")) {
+        for (p in listOf("Reminders", "Planning", "Life areas", "Categories", "Templates", "Currency", "Widgets and voice", "About and updates", "Backup and export")) {
             // the last ones lie under the tab bar until the page is scrolled
             rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performScrollTo(); rule.waitForIdle()
             fades("settings_$p") { rule.onAllNodes(hasText(p) and hasClickAction()).onLast().performClick() }
@@ -147,10 +147,10 @@ class PageFadeTest {
         }
     }
 
-    @Test fun sectionsFade() {
+    @Test fun sectionsFade() = com.lifora.app.inMoney {
         open("money")
-        fades("money_expenses") { button("Expenses").performClick() }
-        fades("money_bills") { button("Bills").performClick() }
+        fades("money_expenses") { bar("Expenses").performClick() }
+        fades("money_bills") { bar("Bills").performClick() }
     }
 
     @Test fun calendarViewsFade() {
@@ -182,10 +182,10 @@ class PageFadeTest {
         fades("asset_back") { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }
     }
 
-    @Test fun anAccountFades() {
+    @Test fun anAccountFades() = com.lifora.app.inMoney {
         val name = Sample.sampleState().accounts.first().name
         open("money")
-        button("All money pages").performClick(); rule.waitForIdle()
+        bar("More").performClick(); rule.waitForIdle()
         more("Accounts").performClick(); rule.waitForIdle()
         fades("account") { rule.onAllNodes(hasText(name, substring = true) and hasClickAction()).onFirst().performClick() }
     }

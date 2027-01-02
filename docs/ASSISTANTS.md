@@ -16,10 +16,10 @@ Settings > AI assistants lets Claude, ChatGPT, Gemini (through Google Antigravit
 There is no server of ours in it. What an assistant reads goes to the company that makes it.
 
 ## Rules
-- Off at first. Tasks and habits are allowed once it is on; deleting, adding money and reading money are three more switches, all off at first (`Allowed`, `Need`).
+- Off at first. Tasks and habits are allowed once it is on; deleting, writing rough costs and reading renewals with costs are three more switches, all off at first (`Allowed`, `Need`).
 - An assistant can do what is in `AssistTools.ALL` and nothing else. Only `delete_items` deletes, see below. Files, policy and document numbers, settings, the lock, backups and the Google account are never in an answer.
-- Tools look things up in `Call.seen` (without hidden things), so a hidden task has the same answer as one that never was. Lists of money leave its cost out; balances stay right.
-- An amount is never said without "Read money" nor written without "Add money entries". That is also so for the rough cost on the bucket list, and for the savings goal that `make_bucket_goal` can add. All else on the bucket list and in top lists belongs to "Tasks and habits".
+- Tools look things up in `Call.seen` (without hidden things), so a hidden task has the same answer as one that never was. They look at `LifeOnly.without`, so money that was in Lifora before does not exist for them either.
+- The rough cost on the bucket list, the only amount in Lifora, is never said without "Read renewals and costs" nor written without "Write rough costs". All else on the bucket list and in top lists belongs to "Tasks and habits".
 - `save_top_list` takes nothing out of a list: what was not named stays behind the rest. There is no tool that deletes from the bucket list or a top list.
 - While Lifora is locked every call gets "Lifora is locked" and nothing more.
 - A call is done whole or not at all: every value is checked first (`AssistError`).
@@ -28,7 +28,7 @@ There is no server of ours in it. What an assistant reads goes to the company th
 - Signing out removes the connections and the list; "Erase all data" clears the list.
 
 ## Deleting
-`delete_items` takes tasks, habits, goals and plans (a plan with its tasks), nothing else: no money, renewals or things owned. It cannot delete by accident:
+`delete_items` takes tasks, habits, goals and plans (a plan with its tasks), nothing else: no renewals or things owned. It cannot delete by accident:
 - Each item is named by its kind, its id **and** its exact name. One that does not fit, and nothing is deleted.
 - Three in an hour (`FEW`), of all assistants together, go without a question. More wait for the person, who sees the names. The yes is for exactly those things and for one time; it lasts ten minutes when the assistant was too early. "Allow" for many changes is no yes to a delete, and after a no nothing may be deleted for a minute, and none of those things without a question for an hour. No tool can answer the question.
 - What is deleted goes into the **bin** (`State.bin`, `domain/Bin.kt`) whole: a habit with its ticks, a task with its history and files, where it stood, and what was linked to it. It stays until the person puts it back or presses "Delete for good". There is no tool for either.

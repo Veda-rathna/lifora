@@ -1,5 +1,6 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.APP
 import com.lifora.app.core.LiforaJson
 import com.lifora.app.core.toJson
 import com.lifora.app.core.toState
@@ -17,7 +18,7 @@ class BackupError(message: String) : Exception(message)
 object BackupFile {
     private val pretty = Json { prettyPrint = true; prettyPrintIndent = "  " }
 
-    fun name(today: String) = "lifora-backup-$today.json"
+    fun name(today: String) = "${APP.lowercase()}-backup-$today.json"
 
     /** Like JSON.stringify(state, null, 2). */
     fun write(state: State): String = pretty.encodeToString(JsonElement.serializer(), state.toJson())
@@ -30,9 +31,9 @@ object BackupFile {
 
     /** Checks a backup and returns its JSON as it is (unknown fields kept), for [com.lifora.app.data.StateStore.replaceRaw]. */
     fun readRaw(text: String): JsonObject {
-        val root = try { LiforaJson.parseToJsonElement(text) } catch (e: Exception) { throw BackupError("This file is not a Lifora backup.") }
-        if (root !is JsonObject || root["tasks"] !is JsonArray || root["assets"] !is JsonArray || root["subscriptions"] !is JsonArray) throw BackupError("This file is not a Lifora backup.")
-        try { root.toState() } catch (e: Exception) { throw BackupError("This file is not a Lifora backup.") }
+        val root = try { LiforaJson.parseToJsonElement(text) } catch (e: Exception) { throw BackupError("This file is not a $APP backup.") }
+        if (root !is JsonObject || root["tasks"] !is JsonArray || root["assets"] !is JsonArray || root["subscriptions"] !is JsonArray) throw BackupError("This file is not a $APP backup.")
+        try { root.toState() } catch (e: Exception) { throw BackupError("This file is not a $APP backup.") }
         return root
     }
 }

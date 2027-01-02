@@ -48,6 +48,8 @@ fun lessMotion(): Boolean = UIAccessibilityIsReduceMotionEnabled()
 val APP_VERSION: String get() = info("CFBundleShortVersionString")
 /** "Lifora Test", an app of its own beside the real one. It tries out the connection with Social Link (docs/TOGETHER.md, .github/iphone/ipa.sh). */
 val LAB: Boolean get() = info("LiforaLab") == "1"
+/** The app Money is only on Android so far (domain/Edition.kt). */
+const val MONEY_APP: Boolean = false
 /** What links into this app begin with. */
 val LINK_SCHEME: String get() = info("LiforaScheme").ifEmpty { "lifora" }
 

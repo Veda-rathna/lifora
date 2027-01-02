@@ -7,14 +7,18 @@ import com.lifora.app.model.State
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 private const val REF = "2026-12-14" // a Monday
 
 class QuickTest {
+    @Before fun inMoney() { Edition.money = true }
+    @After fun inLifora() { Edition.money = false }
     private fun st(): State = StateRules.emptyState().copy(goals = listOf(Goal(id = "g1", name = "Fitness", color = "#fff", createdAt = REF), Goal(id = "g2", name = "Japan trip", color = "#fff", createdAt = REF)))
     private val S = st()
-    private fun p(t: String, `as`: String? = null): Parsed = Quick.parseEntry(t, REF, S, `as`)
+    private fun p(t: String, `as`: String? = null): Parsed = Quick.readAny(t, REF, S, `as`)
     private fun monthly(anchorDay: Int) = Recurrence(every = 1, unit = "month", anchor = "schedule", anchorDay = anchorDay)
 
     @Test fun rentEveryMonthOnThe5th() = assertEquals(Parsed.Bill(title = "Pay rent", amount = 15000.0, dueDate = "2027-01-05", recurrence = monthly(5), categoryId = "home"), p("Pay rent 15k on 5th every month"))
@@ -153,10 +157,22 @@ class QuickTest {
         val s = st().let { it.copy(manualExpenses = it.manualExpenses + listOf(
             ManualExpense(id = "e1", date = REF, amount = 90.0, categoryId = "health", note = "Pharma run"),
             ManualExpense(id = "e2", date = REF, amount = 90.0, categoryId = "health", note = "Pharma run"))) }
-        val r = Quick.parseEntry("Pharma 120", REF, s) as Parsed.Expense
+        val r = Quick.readAny("Pharma 120", REF, s) as Parsed.Expense
         assertEquals("health", r.categoryId)
     }
     @Test fun anEmptyBoxGivesAnEmptyTask() = assertEquals("", (p("") as Parsed.TaskItem).title)
+
+    /** The tests here read every kind; each app then keeps to its own. */
+    @Test fun eachAppHasItsOwnKinds() {
+        fun kind(t: String) = Quick.parseEntry(t, REF, st()).kind
+        assertEquals(listOf("expense", "bill", "expense"), listOf("Petrol 500", "Pay rent 15k on 5th every month", "Call the plumber tomorrow").map(::kind))
+        Edition.money = false
+        try {
+            assertEquals(listOf("task", "task", "task", "habit"), listOf("Petrol 500", "Pay rent 15k on 5th every month", "Call the plumber tomorrow", "Gym 6am daily").map(::kind))
+            assertNull("no amount in Lifora", (Quick.parseEntry("Electricity bill 1200", REF, st()) as Parsed.TaskItem).amount)
+            assertEquals(listOf(false, true), listOf("Petrol 500", "Call Ravi tomorrow").map { Quick.looksLikeEntry(it) })
+        } finally { Edition.money = true }
+    }
 
     // ---- helpers ----
     @Test fun findsAmounts() {
@@ -181,25 +197,25 @@ class QuickTest {
 
     // ---- areas tests (the 'quick @area' block of areas.test.ts) ----
     @Test fun atAreaSetsAreaIdOnATaskAndRemovesTheToken() {
-        val r = Quick.parseEntry("Book checkup @health tomorrow", REF, StateRules.emptyState())
+        val r = Quick.readAny("Book checkup @health tomorrow", REF, StateRules.emptyState())
         assertTrue(r is Parsed.TaskItem)
         r as Parsed.TaskItem
         assertEquals("health", r.areaId); assertEquals("Book checkup", r.title)
     }
     @Test fun atAreaMatchesTheStartOfANameCaseInsensitive() {
-        val r = Quick.parseEntry("Update CV @Car tomorrow", REF, StateRules.emptyState())
+        val r = Quick.readAny("Update CV @Car tomorrow", REF, StateRules.emptyState())
         if (r is Parsed.TaskItem) assertEquals("career", r.areaId)
     }
     @Test fun atAreaIgnoresUnknownWordsAndSetsItOnHabits() {
-        val r = Quick.parseEntry("Gym 6am daily @health", REF, StateRules.emptyState())
+        val r = Quick.readAny("Gym 6am daily @health", REF, StateRules.emptyState())
         assertTrue(r is Parsed.Habit)
         assertEquals("health", (r as Parsed.Habit).areaId)
-        val q = Quick.parseEntry("Call @zzz tomorrow", REF, StateRules.emptyState())
+        val q = Quick.readAny("Call @zzz tomorrow", REF, StateRules.emptyState())
         if (q is Parsed.TaskItem) assertNull(q.areaId)
     }
 
     // ---- received.test.ts: typing it in plain words ----
-    private fun q(t: String) = Quick.parseEntry(t, "2026-12-18", StateRules.emptyState())
+    private fun q(t: String) = Quick.readAny(t, "2026-12-18", StateRules.emptyState())
     private fun rcv(t: String): Parsed.Received = q(t) as Parsed.Received
 
     @Test fun dadSentMeMoneyIsOneTimeReceivedMoneyNotIncome() {
@@ -226,8 +242,8 @@ class QuickTest {
 
     // ---- steps.test.ts: quick add steps ----
     @Test fun readsTitleColonABC() {
-        val r = Quick.parseEntry("Pack for trip: passport, charger, tickets", "2026-12-14", StateRules.emptyState()) as Parsed.TaskItem
+        val r = Quick.readAny("Pack for trip: passport, charger, tickets", "2026-12-14", StateRules.emptyState()) as Parsed.TaskItem
         assertEquals("Pack for trip", r.title); assertEquals(listOf("passport", "charger", "tickets"), r.steps)
     }
-    @Test fun needsTwoOrMoreItems() = assertNull((Quick.parseEntry("Note: milk", "2026-12-14", StateRules.emptyState()) as Parsed.TaskItem).steps)
+    @Test fun needsTwoOrMoreItems() = assertNull((Quick.readAny("Note: milk", "2026-12-14", StateRules.emptyState()) as Parsed.TaskItem).steps)
 }

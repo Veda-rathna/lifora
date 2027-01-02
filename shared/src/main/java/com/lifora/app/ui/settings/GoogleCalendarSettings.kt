@@ -175,7 +175,7 @@ private fun Remind(cal: GoogleCalendar, set: ((GoogleCalendar) -> GoogleCalendar
     SCard {
         SwitchRow("Google Calendar reminds you", cal.remind, { v -> set { it.copy(remind = v) } }, desc = if (lead == 0) "When a task with a time starts" else "$lead min before a task with a time")
         if (cal.remind) SwitchRow("No second reminder from Lifora", here, { rings.here = it }, desc = if (here) "On this $DEVICE, Lifora leaves out what Google reminds you of" else "On this $DEVICE, Lifora reminds you too")
-        ActionRow("What Lifora reminds you of", { app.go(Tab.SETTINGS, SPage.NOTIFY.key) }, desc = "Habits, bills, budgets and more")
+        ActionRow("What Lifora reminds you of", { app.go(Tab.SETTINGS, SPage.NOTIFY.key) }, desc = "Habits, tasks, renewals and more")
     }
     if (cal.remind && here) SNote("Google Calendar must be signed in${app.user.email.ifEmpty { null }?.let { " as $it" }.orEmpty()} and allowed to notify you on this $DEVICE. Lifora still reminds you of habits, of things without a time, and of a task that has not reached Google yet.")
     else if (cal.remind && IS_COMPUTER) SNote("On a computer, Google Calendar reminds you only while it is open in the browser.")
@@ -184,7 +184,7 @@ private fun Remind(cal: GoogleCalendar, set: ((GoogleCalendar) -> GoogleCalendar
 @Composable
 private fun Choices(days: Boolean, bills: Boolean, onDays: (Boolean) -> Unit, onBills: (Boolean) -> Unit) {
     SwitchRow("Tasks without a time", days, onDays, desc = "Shown at the top of their day")
-    SwitchRow("Bills and renewals", bills, onBills, desc = "Services and warranties too, never amounts")
+    SwitchRow("Renewals", bills, onBills, desc = "Services and warranties too")
 }
 
 /** The first block of the card: what is going on, and the one button for it. */

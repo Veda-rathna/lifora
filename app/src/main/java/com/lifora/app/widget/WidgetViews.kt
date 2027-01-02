@@ -77,7 +77,7 @@ object WidgetViews {
             else -> return emptyMap()
         }
         if (kind != WidgetKind.BOARD) return mapOf(R.id.w_list to main)
-        val side = when (o.side) { "agenda" -> WidgetData.comingUp(st, minuteNow(), days = 7); "bills" -> bills(30); else -> WidgetData.habits(st) }
+        val side = when (o.side) { "agenda" -> WidgetData.comingUp(st, minuteNow(), days = 7); else -> WidgetData.habits(st) }
         return mapOf(R.id.w_list to main, R.id.w_list2 to side)
     }
 

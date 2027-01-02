@@ -65,18 +65,28 @@ class DaysBeforeFieldTest {
         assertEquals(emptyList<Int>(), days)
     }
 
-    @Test fun settingsKeepsWhatWasSaved() {
-        val state = Sample.sampleState().let { it.copy(settings = it.settings.copy(taskReminders = listOf(0), subReminders = listOf(10, 7, 1))) }
+    private fun reminders(): com.lifora.app.data.StateStore {
+        val state = Sample.sampleState().let { it.copy(settings = it.settings.copy(taskReminders = listOf(10, 7, 1), subReminders = listOf(10, 7, 1))) }
         val store = Harness.store(state)
         rule.setContent { LiforaTheme { AppShell(Harness.session(), Harness.user, store, startRoute = "settings") } }
         rule.waitForIdle()
         // on this small screen both stand behind the bar at the bottom at first, where a finger would not reach them
         rule.onNode(hasText("Reminders") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
-        rule.onNodeWithContentDescription("Remind me before tasks: On the day").assertExists()
-        rule.onNodeWithContentDescription("Remind me before bills: 10 days, 7 days, 1 day").performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
-        tap("7 days"); tap("OK")
+        return store
+    }
+    private fun without7(of: String) { rule.onNodeWithContentDescription("Remind me before $of: 10 days, 7 days, 1 day").performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle(); tap("7 days"); tap("OK") }
+
+    @Test fun settingsKeepsWhatWasSaved() {
+        val store = reminders(); without7("tasks")
+        assertEquals(listOf(10, 1), store.state.value.settings.taskReminders)
+        assertEquals("what was chosen for bills is kept", listOf(10, 7, 1), store.state.value.settings.subReminders)
+        rule.onNodeWithContentDescription("Remind me before bills", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun billsHaveTheirOwnInMoney() = com.lifora.app.inMoney {
+        val store = reminders(); without7("bills")
         assertEquals(listOf(10, 1), store.state.value.settings.subReminders)
-        assertEquals(listOf(0), store.state.value.settings.taskReminders)
+        assertEquals(listOf(10, 7, 1), store.state.value.settings.taskReminders)
     }
 
     private fun input(col: Col, start: String) {

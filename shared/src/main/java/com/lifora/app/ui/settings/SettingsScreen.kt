@@ -1,5 +1,9 @@
 package com.lifora.app.ui.settings
 
+import com.lifora.app.domain.LifeOnly
+import com.lifora.app.domain.MoneyOnly
+import com.lifora.app.domain.Edition
+import com.lifora.app.domain.APP
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -167,7 +171,7 @@ private fun SettingsBeside(page: SPage?, query: String, onQuery: (String) -> Uni
                 Column(Modifier.padding(end = Space.pageX).widthIn(max = 860.dp).fillMaxWidth().verticalScroll(scroll).padding(bottom = pad.calculateBottomPadding() + 32.dp)) {
                     // the names at the left do not say what a page is for, so the page does
                     Text(at?.label ?: "Account", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    Text(at?.about ?: "Your name, and where Lifora keeps your data", Modifier.padding(top = 2.dp, bottom = Space.md), style = MaterialTheme.typography.bodyMedium, color = Lc.quiet)
+                    Text(at?.about ?: "Your name, and where $APP keeps your data", Modifier.padding(top = 2.dp, bottom = Space.md), style = MaterialTheme.typography.bodyMedium, color = Lc.quiet)
                     // only the account: the list at the left already has every page
                     if (at == null) AccountCard() else SettingsPage(at)
                 }
@@ -196,7 +200,7 @@ private fun SettingsHome(open: (SPage) -> Unit) {
             Column(Modifier.weight(1f)) { cards(groups.drop(3)) }
         } else Column { cards(groups) }
     }
-    Text("Lifora $APP_VERSION", style = MaterialTheme.typography.bodySmall, color = Lc.quiet, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl))
+    Text("$APP $APP_VERSION", style = MaterialTheme.typography.bodySmall, color = Lc.quiet, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Space.xl))
 }
 
 private const val PRIVACY = "https://veda-rathna.github.io/lifora/privacy.html"
@@ -209,10 +213,11 @@ private fun AboutSettings() {
         // where Lifora looks for new versions itself, that row says which one this is
         if (Updater.on) UpdateRows() else SRow("Version", desc = APP_VERSION)
         // Google Play asks for this link inside the app; openUri throws where there is no browser
-        ActionRow("Privacy policy", { runCatching { web.openUri(PRIVACY) } }, desc = "What Lifora keeps, and where")
+        ActionRow("Privacy policy", { runCatching { web.openUri(PRIVACY) } }, desc = "What $APP keeps, and where")
         DeviceLastRows()
     }
-    News()
+    // the notes are about Lifora
+    if (!Edition.money) News()
 }
 
 @Composable
@@ -262,7 +267,7 @@ private fun AccountCard() {
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(name.ifEmpty { "Add your name" }, style = MaterialTheme.typography.titleMedium, color = Lc.ink)
-                Text(if (name.isEmpty()) "Lifora greets you with it on Home." else "Your name in Lifora", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                Text(if (name.isEmpty()) if (Edition.money) "What $APP calls you" else "$APP greets you with it on Home." else "Your name in $APP", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
             }
             Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp), tint = Lc.muted)
         }
@@ -270,7 +275,7 @@ private fun AccountCard() {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (status == SyncStatus.PHONE) {
                     CardTitle("On this $DEVICE only")
-                    Text("Connect Google Drive to keep a safe copy and use Lifora on another device.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    Text("Connect Google Drive to keep a safe copy and use $APP on another ${if (Edition.money) "phone" else "device"}.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 } else {
                     CardTitle("Google Drive")
                     Text(app.user.email, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -337,14 +342,15 @@ private fun BackupSection(onExport: (String) -> Unit) {
     val saveJson = com.lifora.app.ui.money.rememberExportSaver("application/json")
     val open = rememberFilePicker(listOf("application/json", "text/plain", "application/octet-stream")) { files -> files.firstOrNull()?.let { app.scope.launch { restore(app, it) } } }
 
-    SCard {
-        ActionRow("Download backup", {
+    fun download() {
             saveJson(BackupFile.name(Dates.today()), BackupFile.write(Together.withoutLink(app.store.rawJson())).toByteArray(Charsets.UTF_8)) { ok ->
                 // the dates move only once the file is really written; they drive the backup reminder
                 if (ok) { app.update { it.copy(settings = it.settings.copy(lastBackup = Dates.today(), lastExport = Dates.today())) }; app.toast("Backup saved") }
             }
-        },
-            desc = s.lastBackup?.takeIf { it.isNotEmpty() }?.let { "Last one: ${Dates.nice(it, true)}" } ?: "Everything in Lifora, in one file")
+    }
+    SCard {
+        ActionRow("Download backup", ::download,
+            desc = s.lastBackup?.takeIf { it.isNotEmpty() }?.let { "Last one: ${Dates.nice(it, true)}" } ?: "Everything in $APP, in one file")
         ActionRow("Restore from file", open, desc = "Brings back a backup you downloaded")
         SRow("Backup reminder", controlWidth = CONTROL_W) {
             SelectField(
@@ -355,9 +361,10 @@ private fun BackupSection(onExport: (String) -> Unit) {
     }
     SHead("Export")
     SCard {
-        ActionRow("Download Excel", { onExport("excel") }, desc = "A spreadsheet of your money and lists")
-        ActionRow("Download PDF", { onExport("pdf") }, desc = "A report to read, print or send")
+        ActionRow("Download Excel", { onExport("excel") }, desc = if (Edition.money) "A spreadsheet of your money" else "A spreadsheet of your lists")
+        ActionRow("Download PDF", { onExport("pdf") }, desc = if (Edition.money) "A report to read, print or send" else "Your open tasks, to read, print or send")
     }
+    MoneyRecordsCard(::download)
     if (!IS_COMPUTER) BinCards()
     SHead("Start again")
     SCard {
@@ -371,13 +378,13 @@ private fun BackupSection(onExport: (String) -> Unit) {
         }, desc = "Keeps everything you added yourself. Asks first")
         ActionRow("Erase all data", {
             app.scope.launch {
-                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in Lifora is erased from this $DEVICE." else "Everything in Lifora is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The Lifora calendar in Google Calendar goes too.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
+                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in $APP is erased from this $DEVICE." else "Everything in $APP is erased, here, in your Google Drive and on your other devices.") + (if (!Edition.googleCalendar || app.state.googleCalendars.isEmpty()) "" else " The $APP calendar in Google Calendar goes too.") + (if (Edition.money || LifeOnly.own(app.store.state.value) == 0) "" else " Your money records from before are erased too, if you did not save them for the app Money.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
                     app.session.erase()
                     app.focus.forget()
                     app.toast("All data erased")
                 }
             }
-        }, desc = "Deletes everything in Lifora. Asks first", danger = true)
+        }, desc = "Deletes everything in $APP. Asks first", danger = true)
     }
 }
 
@@ -387,12 +394,13 @@ private suspend fun restore(app: com.lifora.app.ui.shell.AppController, file: Pi
         val text = withContext(Dispatchers.IO) { runCatching { file.bytes().toString(Charsets.UTF_8) }.getOrNull() } ?: throw BackupError("The file could not be read.")
         BackupFile.readRaw(text)
     } catch (e: Exception) {
-        app.ask(Ask("This file cannot be restored", e.message?.ifEmpty { null } ?: "This file is not a Lifora backup.", ok = "OK", cancel = null))
+        app.ask(Ask("This file cannot be restored", e.message?.ifEmpty { null } ?: "This file is not a $APP backup.", ok = "OK", cancel = null))
         return
     }
-    if (app.ask("Restore this backup?", "All current data is replaced with the data in the file.", ok = "Replace my data", danger = true)) {
+    val (data, left) = if (Edition.money) MoneyOnly.read(restored) else MoneyOnly.read(restored).first to LifeOnly.about(restored)
+    if (app.ask("Restore this backup?", "All current data is replaced with the data in the file." + left, ok = "Replace my data", danger = true)) {
         // the file's own fields are kept and nothing of the current data is mixed in
-        app.store.replaceRaw(restored)
+        app.store.replaceRaw(data)
         app.toast("Backup restored")
     }
 }

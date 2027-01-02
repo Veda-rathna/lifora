@@ -23,7 +23,7 @@ internal fun DeviceRows() {
         "Home screen widgets", "Hold an empty place on your home screen, tap Edit, then Add Widget, and search for Lifora. The small ones also fit on the lock screen: hold it and tap Customize.",
         "Done", null, { widgets = false }, { widgets = false },
     )
-    ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, bills and more")
+    ActionRow("Home screen widgets", { widgets = true }, desc = "Today, habits, calendar and more")
 }
 
 /** The last row. An iPhone removes an app only from its home screen, so this says how. */

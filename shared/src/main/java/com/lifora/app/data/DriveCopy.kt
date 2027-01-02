@@ -26,8 +26,8 @@ import java.util.zip.GZIPOutputStream
  *
  * [device] is a random name for this phone, so it can recognise a save of its own whose answer never arrived.
  *
- * [test]: this is the version that tries out the connection with Social Link. It marks its copies and refuses to go on beside one without that mark: it was then
- * built with the Google project of the normal Lifora, and would change the person's real data (docs/TOGETHER.md).
+ * [test]: this is the version for trying things out. Its copies have names of their own ([Drive.STATE]), so it never sees those of the normal Lifora, also in the same Google project.
+ * As a second lock it marks them and refuses to go on beside one without that mark (docs/TOGETHER.md).
  */
 class DriveCopy(private val drive: Drive, private val device: String, private val test: Boolean = Together.test) : Remote {
     /** One saved copy. [key] is its name in the history: random for a save, made from the parents for a merge (two phones that merge the same pair get the same key). */

@@ -28,6 +28,8 @@ android {
         buildConfigField("boolean", "SELF_UPDATE", "false")
         // only the lab build is "Lifora Test" (docs/TOGETHER.md)
         buildConfigField("boolean", "LAB", "false")
+        // only the money build is the app Money (docs/MONEY_APP.md)
+        buildConfigField("boolean", "MONEY", "false")
         buildConfigField("String", "LINK_SCHEME", "\"lifora\"")
         manifestPlaceholders["linkScheme"] = "lifora"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -69,6 +71,19 @@ android {
             manifestPlaceholders["linkScheme"] = "lifora-test"
             matchingFallbacks += "release"
         }
+        // the app Money, from the same code: installs next to Lifora and has data of its own (docs/MONEY_APP.md)
+        create("money") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".money"
+            versionNameSuffix = "-test"
+            // it is not released yet: without the key of the releases it can still be installed for trying it out
+            if (keyProps.isEmpty) signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("boolean", "MONEY", "true")
+            buildConfigField("String", "LINK_SCHEME", "\"lifora-money\"")
+            manifestPlaceholders["linkScheme"] = "lifora-money"
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
@@ -99,6 +114,8 @@ android {
                 // draw like a phone does (blur and shaders), so the glass shows in screenshots
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 it.maxParallelForks = 2
+                // GitHub keeps only the log: without this it says where a test failed but not why
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             }
         }
     }

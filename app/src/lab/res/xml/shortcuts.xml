@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher shortcuts: the same six as the web manifest (public/manifest.webmanifest). Each opens a link MainActivity understands (domain/Launch). -->
+<!-- Launcher shortcuts: each opens a link MainActivity understands (domain/Launch). -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="expense" android:enabled="true" android:icon="@drawable/sc_receipt"
-        android:shortcutShortLabel="@string/sc_expense_short" android:shortcutLongLabel="@string/sc_expense_long">
-        <intent android:action="android.intent.action.VIEW" android:data="lifora-test://open?action=expense&amp;source=shortcut"
-            android:targetPackage="com.lifora.app.lab" android:targetClass="com.lifora.app.MainActivity" />
-    </shortcut>
     <shortcut android:shortcutId="task" android:enabled="true" android:icon="@drawable/sc_task"
         android:shortcutShortLabel="@string/sc_task_short" android:shortcutLongLabel="@string/sc_task_long">
         <intent android:action="android.intent.action.VIEW" android:data="lifora-test://open?action=task&amp;source=shortcut"

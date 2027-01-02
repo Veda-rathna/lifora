@@ -59,6 +59,9 @@ class GoogleCalendarTest {
         }
     }
 
+    /** The run is over and everything is saved: until then the page is drawn again and again, and what is about to be pressed can be replaced under the finger. */
+    private fun quiet(s: Session) = (s.auth.value as Session.Auth.SignedIn).store.let { it.pending.value == 0 && it.status.value == com.lifora.app.data.SyncStatus.SAVED } && s.calendar?.status?.value?.step == com.lifora.app.data.CalendarSync.Step.IDLE
+
     @Test fun `add, see it there, remove everything`() {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val s = Session(ctx, google, OldAccount(ctx, "http://127.0.0.1:9/"), { t, e -> cal.api(t, e) }) { t, e -> drive.drive(t, e) }
@@ -69,7 +72,7 @@ class GoogleCalendarTest {
         press("Google Calendar")
         assertTrue(shown("This also connects Google Drive")); assertTrue(shown("Task 1")); assertTrue(cal.calls.isEmpty())
         press("Add 3 events")
-        wait("adding") { cal.titles().size == 3 && shown("3 events there") }
+        wait("adding") { cal.titles().size == 3 && shown("3 events there") && quiet(s) }
         press("Remove everything from Google Calendar")
         assertTrue(shown("your other calendars are not touched")); assertEquals("only asked so far", 3, cal.titles().size)
         rule.onNode(hasText("Remove everything") and hasClickAction()).performClick()
@@ -85,12 +88,12 @@ class GoogleCalendarTest {
         a.store.update { st -> st.copy(tasks = listOf(Task("t", "Task", dueDate = Dates.today())), settings = Settings(guideDone = true)) }
         rule.setContent { LiforaTheme { AppShell(s, a.user, a.store, startRoute = "settings") } }
         press("Google Calendar"); press("Add 1 event")
-        wait("adding") { cal.titles().size == 1 && shown("1 event there") }
+        wait("adding") { cal.titles().size == 1 && shown("1 event there") && quiet(s) }
         val day = Dates.addDays(Dates.today(), 1)
         cal.calendars.values.single().events["duet1"] = com.lifora.app.core.LiforaJson.parseToJsonElement(
             """{"id":"duet1","summary":"Call Ravi","status":"confirmed","start":{"date":"$day"},"end":{"date":"${Dates.addDays(day, 1)}"}}""") as kotlinx.serialization.json.JsonObject
         kotlinx.coroutines.MainScope().launch { s.calendar!!.retry() }
-        wait("offering") { shown("1 new event to look at") }
+        wait("offering") { shown("1 new event to look at") && quiet(s) }
         press("1 new event to look at")
         wait("the page") { shown("From Google Calendar") && shown("Call Ravi") }
         assertEquals(1, a.store.state.value.tasks.size)

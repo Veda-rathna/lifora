@@ -154,10 +154,14 @@ class HomeWidgetShots {
             }
     }
 
-    private fun input(timer: Focus.Timer = idle) = WidgetInput(sample, timer)
+    private fun input(timer: Focus.Timer = idle) = WidgetInput(com.lifora.app.domain.LifeOnly.without(sample), timer)
 
     @Test fun usual() { for ((k, s) in sizes) draw("home-widgets/${k.name.lowercase()}", k, s.first, s.second, input()) }
-    @Test fun previews() { for ((k, s) in sizes) draw("home-widgets/preview/${k.name.lowercase()}", k, s.first, s.second, input(), wallpaper = false) }
+    /** Each one as the app that has it draws it. */
+    @Test fun previews() {
+        fun one(k: WidgetKind, s: Pair<Int, Int>) = draw("home-widgets/preview/${k.name.lowercase()}", k, s.first, s.second, input(), wallpaper = false)
+        for ((k, s) in sizes) if (k in WidgetKind.here) one(k, s) else com.lifora.app.inMoney { one(k, s) }
+    }
 
     /** The smallest size each can be made, on a narrow phone. */
     @Test fun small() {

@@ -114,7 +114,7 @@ object Balance {
 
     /** L3: the one most neglected area that still has open items. */
     fun nudgeArea(st: State, ref: String = Dates.today()): NudgeArea? {
-        if (st.settings.areaNudge == false) return null
+        if (st.settings.areaNudge == false || Edition.money) return null
         val cands = areaBalance(st, ref).filter { it.neglected && hasOpenItems(st, it.id) }
         if (cands.isEmpty()) return null
         // longest quiet first; areas never touched rank above all

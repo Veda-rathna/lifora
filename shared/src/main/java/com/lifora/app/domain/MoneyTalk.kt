@@ -53,6 +53,7 @@ object MoneyTalk {
 
     /** Reads [text]. [money]: said on a money page, so words without an amount are an entry that is not finished yet, not a task. */
     fun read(text: String, ref: String, st: State, money: Boolean = true): List<Heard> {
+        if (!Edition.money) return if (text.isBlank()) emptyList() else listOf(other(text.trim(), ref, st))
         val style = st.settings.money
         val s = Spoken.clean(text, style)
         if (s.isBlank()) return emptyList()
@@ -489,7 +490,7 @@ object MoneyTalk {
     }
 
     /** Words worth listening for, for phones that can be told (Android 13+): your accounts, people and goals first. */
-    fun hints(st: State): List<String> =
+    fun hints(st: State): List<String> = if (!Edition.money) (st.goals.map { it.name } + st.habits.map { it.name } + listOf("tomorrow", "remind me", "every day", "appointment")).filter { it.isNotBlank() }.distinct().take(80) else
         (Accounts.live(st).map { it.name } + st.people.map { it.name } + st.savingsGoals.map { it.name } +
             listOf("petrol", "diesel", "groceries", "vegetables", "milk", "tea", "recharge", "electricity", "medicine", "auto", "Swiggy", "Zomato", "rupees", "lakh", "thousand", "lent", "borrowed", "paid back", "withdrew", "transferred", "GPay", "PhonePe", "UPI", "ATM", "credited", "salary"))
             .filter { it.isNotBlank() }.distinct().take(80)

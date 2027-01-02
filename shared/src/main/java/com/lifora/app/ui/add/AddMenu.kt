@@ -86,14 +86,14 @@ private val SUB = AddItem(AddKind.SUB, "Subscription", "Streaming, mobile, gym",
 
 /** What is added most often first. No more than eight: a kind of one of them is a choice inside its form ([MoneyKinds.kt]). */
 internal val ITEMS = listOf(
-    AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox), EXPENSE, BILL, INCOME,
+    AddItem(AddKind.TASK, "Task", "Chores, calls, errands", Icons.Outlined.CheckBox),
     AddItem(AddKind.HABIT, "Habit", "Walking, reading, water", Icons.Outlined.CheckCircle, Use.HABITS),
     AddItem(AddKind.GOAL, "Goal", "What you work towards", Icons.Outlined.Flag, Use.GOALS),
     AddItem(AddKind.RENEWAL, "Renewal", "Insurance, licence, passport", Icons.Outlined.Autorenew, Use.RENEWALS),
     AddItem(AddKind.ASSET, "Asset", "Bike, car, AC, purifier", Icons.Outlined.Inventory2, Use.ASSETS),
 )
 
-/** The Money overview's "+": what moves money, each one tap away. */
+/** The same in the app Money: what moves money, each one tap away. */
 internal val MONEY_ITEMS = listOf(
     EXPENSE, BILL, INCOME,
     AddItem(AddKind.TRANSFER, "Transfer", "Between your own accounts", Icons.Outlined.SwapHoriz, Use.ACCOUNTS),
@@ -101,9 +101,12 @@ internal val MONEY_ITEMS = listOf(
     AddItem(AddKind.ACCOUNT, "Account", "Wallet, bank or card", Icons.Outlined.AccountBalance, Use.ACCOUNTS),
 )
 
-/** Not in the menu, but found by the search: they stand inside Bill, Income, New task, Tasks and Goals. */
+/** Not in the menu, but found by the search: they stand inside Bill and Income. */
+internal val MONEY_INSIDE_ITEMS = listOf(RECEIVED, SUB)
+
+/** The same in Lifora: they stand inside New task, Tasks and Goals. */
 internal val INSIDE = listOf(
-    RECEIVED, SUB, AddItem(AddKind.TEMPLATE, "From template", "Month-end bills, packing", Icons.Outlined.ContentCopy),
+    AddItem(AddKind.TEMPLATE, "From template", "Packing, cleaning, a checklist", Icons.Outlined.ContentCopy),
     AddItem(AddKind.IMPORT, "Import schedule", "CSV or Excel study plan", Icons.Outlined.UploadFile),
     AddItem(AddKind.WISH, "Bucket list item", "What you want to do one day", Icons.Outlined.Flag, Use.GOALS),
     AddItem(AddKind.TOP_LIST, "Top list", "Top 5 books, places, priorities", Icons.Outlined.FormatListNumbered, Use.GOALS),
@@ -135,7 +138,7 @@ internal fun AddMenuBody(onPick: (AddKind) -> Unit, onQuick: (String) -> Unit, o
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = Space.sm)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = Space.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 LTextField(
-                    text, { text = it }, Modifier.weight(1f).typeAtOnce(), placeholder = if (money) "Petrol 500" else "Pay rent 15k on 5th", description = "Type it", pill = true,
+                    text, { text = it }, Modifier.weight(1f).typeAtOnce(), placeholder = if (money) "Petrol 500" else "Call the bank tomorrow", description = "Type it", pill = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
                 if (text.isNotBlank()) GlassIconButton(Icons.Outlined.ArrowUpward, "Add", { submit() }, primary = true) else VoiceButton(money, onOpen = onClose)

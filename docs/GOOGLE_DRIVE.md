@@ -20,6 +20,15 @@ and works without Google.
 
 No key or client ID goes into the Android app: Google recognises it by package name and signature.
 
+### The two test apps, Life and Money
+"Lifora Test" and Money may be tried out in this same project. Only step 4 is new, twice, type **Android**:
+- Package names `com.lifora.app.lab` and `com.lifora.app.money`.
+- SHA-1: that of the key the file was signed with (`apksigner verify --print-certs app.apk`). What GitHub builds of "Lifora Test" has the Lifora upload key; a file signed with another key needs that key's SHA-1.
+
+All apps of a project share **one hidden folder** and one permission. What keeps them apart there is only the names of their files (`Drive.STATE`, `FILE`, `STATE_NAME`): `state` for Lifora, `test-state` for
+"Lifora Test", `money-state` for Money. `TwoAppsInDriveTest` has all three in one folder. Use no build of "Lifora Test" from before these names: in an empty folder it saves under Lifora's own.
+The two test apps never make a calendar in Google (`Edition.googleCalendar`). Removing the access on Google's own page, or "delete hidden app data" there, hits the real Lifora too.
+
 ### For Windows, Linux and Mac
 
 The computer app needs a client of its own **in the same project** as the Android one. A second project would have its own hidden folder, and the computer would not see the phone's data.
@@ -39,12 +48,10 @@ Google says itself that the "secret" of a desktop program is not secret, since i
 Also a client of its own in the same project: type **iOS**, bundle ID `com.lifora.app`. Where its client ID goes: [IPHONE.md](IPHONE.md).
 
 ### Notes
-- The test version "Lifora Test" gets a Google project of its own, never this one: [TOGETHER.md](TOGETHER.md).
-
 - **Testing or published:** while the project is in "Testing", only the test users can connect, and Google asks them to sign in again every 7 days. "Publish app" on
   the Audience page ends that. `drive.appdata` is not a sensitive scope, but Google may ask for a home page and a privacy policy first.
 - **Google Play:** Play signs the app with its own key. Add a second Android client with the SHA-1 from Play Console, App integrity.
-- **Debug and "Lifora Test" builds** have another signature or package name, so they need clients of their own to connect.
+- **Debug and "Lifora Test" builds** have another signature or package name, so they need clients of their own to connect. A debug build saves under the names of the real Lifora: never connect one to an account with real data.
 
 ## How saving works (`data/`)
 
