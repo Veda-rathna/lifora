@@ -162,7 +162,7 @@ private fun On(link: TogetherLink, status: TogetherSync.Status, state: State, bu
 private fun SamePeople(file: SocialLink?, state: State) {
     val app = LocalApp.current
     val people = file?.people ?: return
-    val same = remember(people, state.people, state.groups) { Together.names(state).let { all -> all.mapNotNull { n -> Together.exact(n.name, people, all.map { it.name })?.let { n to it } } } }
+    val same = remember(people, state.people, state.groups) { Together.real(state).let { all -> all.mapNotNull { n -> Together.exact(n.name, people, all.map { it.name })?.let { n to it } } } }
     if (same.isEmpty()) return
     var no by remember { mutableStateOf(emptySet<String>()) }
     val yes = same.filter { it.first.key !in no }

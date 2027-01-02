@@ -1363,3 +1363,4 @@ Also: the service worker (`sw/sw.js`, Background Sync tag `remember-push`) does 
 - Task form: People. Money owed: "In Social Link" when adding or editing a person.
 - Home: "From Social Link" (due reminders with a tick, today's events, birthdays of the next seven days). Calendar: the same days in every view, in search and as a kind to hide; a sheet with Open in Social Link, Done or Reopen, Add a task.
 - Links: `action=connect&files=`, `action=task&person=`.
+- Sample data: made-up people from Social Link on three tasks, in Money owed and on the trip; "From Social Link (sample)" on Home, and its days in the calendar. Gone with "Remove sample data".

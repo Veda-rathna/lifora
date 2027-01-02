@@ -392,6 +392,8 @@ object AccountKind { val ALL = listOf("bank", "cash", "fd", "ppf", "gold", "loan
     val areas: List<String>? = null,
     /** The ids of what "Try with sample data" added, so it can be taken away without touching the person's own entries (domain/Sample.kt). */
     val sampleIds: List<String>? = null,
+    /** the day the sample data was filled in: what Social Link shares in it counts from there (domain/SampleLink.kt) */
+    val sampleDay: String? = null,
     val voiceLang: String? = null,
     val briefMoney: Boolean? = null,
     val lastExport: String? = null,

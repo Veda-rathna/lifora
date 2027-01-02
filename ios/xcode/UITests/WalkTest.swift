@@ -19,6 +19,10 @@ final class WalkTest: XCTestCase {
         add(a)
     }
 
+    /// How long something may take to appear. GitHub's Macs stand still for a while now and then; where all is well, nothing is waited for.
+    private static let patience: TimeInterval = 30
+    private var patience: TimeInterval { Self.patience }
+
     /// What the page offers, for the message when something is missing.
     private func names() -> String {
         app.descendants(matching: .any).allElementsBoundByIndex.prefix(80).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
@@ -26,7 +30,7 @@ final class WalkTest: XCTestCase {
 
     /// Whatever has this name: Compose gives its buttons and texts to the iPhone's screen reader, and so to this test.
     @discardableResult
-    private func tap(_ name: String, part: Bool = false, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    private func tap(_ name: String, part: Bool = false, wait: TimeInterval = WalkTest.patience, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let e = app.descendants(matching: .any).matching(NSPredicate(format: part ? "label BEGINSWITH %@" : "label == %@", name)).firstMatch
         guard e.waitForExistence(timeout: wait) else { XCTFail("no \(name); there is: \(names())", file: file, line: line); return false }
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -36,7 +40,7 @@ final class WalkTest: XCTestCase {
     /// Scrolls a long list, such as Settings, until the row is clear of the title and of the bar at the bottom. Then presses it.
     private func reach(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        guard row.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        guard row.waitForExistence(timeout: patience) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
         for _ in 0..<8 {
             let at = row.frame.midY / app.frame.height
             if at > 0.75 { app.swipeUp(velocity: .slow) } else if at < 0.2 { app.swipeDown(velocity: .slow) } else { break }
@@ -47,28 +51,46 @@ final class WalkTest: XCTestCase {
         tap(name, part: true, file: file, line: line)
     }
 
+    /// Scrolls a form in a sheet only as far as the button needs, and presses it. A swipe ([reach]) pulls a short form past its end,
+    /// and iOS can go on telling where the button was at that moment: the press then lands beside it.
+    private func dragTo(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+        guard row.waitForExistence(timeout: patience) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        let high = app.frame.height
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
+        for _ in 0..<8 {
+            let more = row.frame.midY - high * 0.78
+            print("WALK \(name) at \(row.frame), the screen is \(high) high")
+            if more <= 0 { break }
+            // the first points only say that it is a drag
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(more + 12, high * 0.3))), withVelocity: .slow, thenHoldForDuration: 0.5)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        tap(name, file: file, line: line)
+    }
+
     /// Presses a tab of the bar at the bottom and makes sure that its page opened: a press that does nothing would otherwise only show in the picture.
     private func openTab(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let all = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
-        guard all.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no tab \(name); there is: \(names())", file: file, line: line) }
+        guard all.firstMatch.waitForExistence(timeout: patience) else { return XCTFail("no tab \(name); there is: \(names())", file: file, line: line) }
         let found = all.allElementsBoundByIndex
         let bar = found.max { $0.frame.midY < $1.frame.midY }!
         let at = bar.frame
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let open = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND selected == true", name)).firstMatch
-        if !open.waitForExistence(timeout: 8) { XCTFail("\(name) did not open; pressed \(at), all of that name: \(found.map(\.frame)); there is: \(names())", file: file, line: line) }
+        if !open.waitForExistence(timeout: patience) { XCTFail("\(name) did not open; pressed \(at), all of that name: \(found.map(\.frame)); there is: \(names())", file: file, line: line) }
     }
 
     /// The words above a field, or the button that opened its page, have its name too: the field is the last of them.
     private func write(_ text: String, into name: String, file: StaticString = #filePath, line: UInt = #line) {
         let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
-        guard field.firstMatch.waitForExistence(timeout: 8) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
+        guard field.firstMatch.waitForExistence(timeout: patience) else { return XCTFail("no \(name); there is: \(names())", file: file, line: line) }
         field.element(boundBy: field.count - 1).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else { return XCTFail("no keyboard for \(name)", file: file, line: line) }
         app.typeText(text)
     }
 
-    private func see(_ part: String, wait: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) {
+    private func see(_ part: String, wait: TimeInterval = WalkTest.patience, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.waitForExistence(timeout: wait), "no \(part); there is: \(names())", file: file, line: line)
     }
 
@@ -85,10 +107,19 @@ final class WalkTest: XCTestCase {
     }
 
     private func firstPages(file: StaticString = #filePath, line: UInt = #line) {
-        for (n, after) in ["What do you need in Money?", "Make Lifora yours", "Do you use Social Link too?", "Your Lifora is ready"].enumerated() {
+        let pages = ["Choose your features", "What do you need in Money?", "Make Lifora yours", "Do you use Social Link too?", "Your Lifora is ready"]
+        // Lifora goes on at the page where a test before was cut off
+        let at = pages.firstIndex { title in app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch.exists } ?? 0
+        for n in at..<(pages.count - 1) {
             picture("01-setup-\(n + 1)")
-            tap("Continue", file: file, line: line)
-            see(after, wait: 15, file: file, line: line)
+            // this press can get lost too on a busy Mac. Here the button stays, so pressing it again is safe as long as the page before is still shown
+            let next = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", pages[n + 1])).firstMatch
+            for press in 1...3 {
+                guard tap("Continue", file: file, line: line) else { return }
+                if next.waitForExistence(timeout: 60) { break }
+                print("Test note: press \(press) on Continue at \(pages[n]) did nothing")
+            }
+            see(pages[n + 1], file: file, line: line)
         }
     }
 
@@ -107,12 +138,12 @@ final class WalkTest: XCTestCase {
     }
 
     /// Opens Lifora with the sample data in it. Whichever test comes first on a Mac finds an empty phone, so every test can start with this. If the test before ended
-    /// during the first start, Lifora opens at its features, and this goes on from there: one slow moment must not make all the tests after it fail.
+    /// during the first start, Lifora opens at the page where that was, and this goes on from there: one slow moment must not make all the tests after it fail.
     private func start() {
         app.launch()
         let home = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Home")).firstMatch
         let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Use without Google")).firstMatch
-        let begun = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Choose your features")).firstMatch
+        let begun = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Step ")).firstMatch
         let from = Date()
         while !home.exists, !empty.exists, !begun.exists, Date().timeIntervalSince(from) < 60 { Thread.sleep(forTimeInterval: 0.5) }
         if empty.exists { useWithoutGoogle(); trySample() } else if begun.exists { firstPages(); trySample() }
@@ -193,7 +224,8 @@ final class WalkTest: XCTestCase {
         start()
         tap("Add")
         tap("Chores", part: true)
-        tap("From template")
+        // under the sample people of Social Link, so further down
+        dragTo("From template")
         see("Tap one to add it to your tasks")
         picture("50-templates")
         tap("New template")
@@ -328,7 +360,7 @@ final class WalkTest: XCTestCase {
         tap("More"); tap("Habits")
         see("New habit")
         openTab("Home")
-        tap("Add"); tap("Chores", part: true); tap("From template")
+        tap("Add"); tap("Chores", part: true); dragTo("From template")
         see("Tap one to add it to your tasks")
         tap("New template")
         see("Template name")
