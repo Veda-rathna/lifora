@@ -114,6 +114,8 @@ android {
                 // draw like a phone does (blur and shaders), so the glass shows in screenshots
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 it.maxParallelForks = 2
+                // GitHub keeps only the log: without this it says where a test failed but not why
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             }
         }
     }
