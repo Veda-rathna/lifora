@@ -275,7 +275,7 @@ private fun AccountCard() {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (status == SyncStatus.PHONE) {
                     CardTitle("On this $DEVICE only")
-                    Text(if (!Edition.google) "Keeping it in Google Drive comes later. Until then, save a copy now and then under Backup and export." else "Connect Google Drive to keep a safe copy and use $APP on another device.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
+                    Text("Connect Google Drive to keep a safe copy and use $APP on another ${if (Edition.money) "phone" else "device"}.", style = MaterialTheme.typography.bodySmall, color = Lc.muted)
                 } else {
                     CardTitle("Google Drive")
                     Text(app.user.email, style = MaterialTheme.typography.bodySmall, color = Lc.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -291,7 +291,7 @@ private fun AccountCard() {
                     Text(text, style = MaterialTheme.typography.bodySmall, color = if (status == SyncStatus.ERROR || status == SyncStatus.SIGN_IN) Lc.warn else Lc.muted)
                 }
             }
-            if (Edition.google) BtnRow {
+            BtnRow {
                 when (status) {
                     SyncStatus.PHONE -> PrimaryButton(connecting ?: "Connect Google Drive", { app.connectDrive() }, enabled = connecting == null)
                     SyncStatus.SIGN_IN -> PrimaryButton(connecting ?: "Sign in again", { app.connectDrive() }, enabled = connecting == null)
@@ -378,7 +378,7 @@ private fun BackupSection(onExport: (String) -> Unit) {
         }, desc = "Keeps everything you added yourself. Asks first")
         ActionRow("Erase all data", {
             app.scope.launch {
-                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in $APP is erased from this $DEVICE." else "Everything in $APP is erased, here, in your Google Drive and on your other devices.") + (if (app.state.googleCalendars.isEmpty()) "" else " The $APP calendar in Google Calendar goes too.") + (if (Edition.money || LifeOnly.own(app.store.state.value) == 0) "" else " Your money records from before are erased too, if you did not save them for the app Money.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
+                if (app.ask("Erase all data?", (if (app.user.email.isEmpty()) "Everything in $APP is erased from this $DEVICE." else "Everything in $APP is erased, here, in your Google Drive and on your other devices.") + (if (Edition.money || app.state.googleCalendars.isEmpty()) "" else " The $APP calendar in Google Calendar goes too.") + (if (Edition.money || LifeOnly.own(app.store.state.value) == 0) "" else " Your money records from before are erased too, if you did not save them for the app Money.") + " This cannot be undone. Download a backup first if you may need it.", ok = "Erase everything", danger = true)) {
                     app.session.erase()
                     app.focus.forget()
                     app.toast("All data erased")

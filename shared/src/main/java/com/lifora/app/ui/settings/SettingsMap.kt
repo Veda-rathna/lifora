@@ -81,7 +81,7 @@ internal class Option(val page: SPage?, val label: String, val words: String = "
 internal val OPTIONS: List<Option> get() = if (Edition.money) EVERY_OPTION.filter { it.page !in SPage.entries - SPage.shown.toSet() && it.label !in LIFE_OPTIONS } else EVERY_OPTION
 
 /** Rows that are not in the app Money. */
-private val LIFE_OPTIONS = setOf("Google Drive", "Hidden tasks and habits", "Focus timer over other apps", ALWAYS_ON, NEWS, TEST_VERSIONS)
+private val LIFE_OPTIONS = setOf("Hidden tasks and habits", "Focus timer over other apps", ALWAYS_ON, NEWS, TEST_VERSIONS)
 
 private val EVERY_OPTION: List<Option> get() = listOf(
     Option(null, "Your name", "account profile"),

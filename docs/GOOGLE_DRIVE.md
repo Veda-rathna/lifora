@@ -20,6 +20,13 @@ and works without Google.
 
 No key or client ID goes into the Android app: Google recognises it by package name and signature.
 
+### The two test apps, Life and Money
+"Lifora Test" and Money are tried out in a project of their own, "Lifora Test", never in the one above. Same steps, with two Android clients:
+- Package names `com.lifora.app.lab` and `com.lifora.app.money`.
+- SHA-1: that of the key the file was signed with (`apksigner verify --print-certs app.apk`). What GitHub builds of "Lifora Test" has the Lifora upload key; a file signed with another key needs clients with that key's SHA-1.
+
+One project is enough for both: [MONEY_APP.md](MONEY_APP.md), "Its data". When Money is released, it gets an Android client in the real project, with its final package name and the upload key.
+
 ### For Windows, Linux and Mac
 
 The computer app needs a client of its own **in the same project** as the Android one. A second project would have its own hidden folder, and the computer would not see the phone's data.

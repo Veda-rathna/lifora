@@ -29,13 +29,19 @@ with the debug key of the computer that builds it; an app on the phone is update
 - A new page of Lifora that is not about money has to be kept out: `Tab.LIFE`, `SettingsMap`, `Quick.LIFE`, `Use`, `WidgetKind.here`, `Finder`.
 
 ## Its data
-- It is on the phone only, apart from Lifora's. Neither app can read the other's.
+- It is on the phone and, when connected, in the person's Google Drive, apart from Lifora's. Neither app shows the other's.
 - A backup file of Lifora can be opened. `MoneyOnly` takes its money: bills, subscriptions, expenses, income, budgets, accounts, goals, money owed, groups and trades.
   What tasks and services cost becomes expenses, so that every total and balance stays the same. What things are worth is left out of the net worth, in its past months too. Hidden bills stay in the file; their past costs come along without a name.
-- Names in Google Drive are its own already (`money-state`, `money-file`, `money.json.gz`), so the two can never overwrite each other.
+- Drive works as in Lifora ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)). Google gives all apps of one project **one hidden folder**, so the two lie side by side there. Money has names of its own
+  (`money-state`, `money-file`, `money.json.gz`), and each app lists, merges, clears away and erases only its own. Never change these names. `TwoAppsInDriveTest` has both apps in one folder.
+- Money that somebody kept in Lifora does not come over by signing in. It comes with the file from "Save them for Money".
+- Signing out of one leaves the other signed in. Taking the permission away on Google's own page ends it for both, and "delete hidden app data" there deletes the data of both. Before the release it has to be decided
+  whether Money gets a Google project of its own instead: moving later leaves the data behind.
+- Google Calendar is Lifora's alone: Money never makes a `CalendarSync` and drops the calendar from a file it opens.
+- What autopay records has the same id on every phone (`Bills.autoId`), so two phones that do it before they have synced do not count a bill twice.
 
 ## Not there yet
-- Google Drive and sign-in: the app has to be registered with Google first. `Edition.google` is the switch.
+- Money is not registered in Lifora's real Google project; that is to be done before its release. For trying it out: [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md), "The two test apps".
 - The connection with Life: steps and habits of a goal, renewals and things in the net worth, marking a bill of the other app.
 - Updates from inside the app, an icon of its own, a release, the computer and the iPhone.
 - Moving hidden bills and attached files over from Lifora.

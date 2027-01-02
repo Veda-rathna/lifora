@@ -215,7 +215,7 @@ internal fun moneyLessons() = listOf(
         "Be reminded, and keep your data safe", "Do this once.",
         listOf(
             "Open **Settings**, then **Reminders**, and turn on **Alerts on this device**.",
-            "Your data is on this phone only. Open **Settings**, then **Backup and export**, and press **Download backup** now and then.",
+            "In **Settings**, press **Connect Google Drive**. Your data is then safe if this phone breaks, and the same on your other phones.",
         ),
         MISSING,
     ),

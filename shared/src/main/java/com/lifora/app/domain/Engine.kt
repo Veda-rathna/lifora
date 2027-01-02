@@ -252,15 +252,15 @@ object Engine {
     /** Whether [date] is still within the time a repeating expense runs. */
     fun runsOn(s: Subscription, date: String): Boolean = s.ends.isNullOrEmpty() || date <= s.ends
 
-    /** Mark a subscription renewed on [on]: next renewal date, a payment record. Returns the changed subscription. */
-    fun renewSub(s: Subscription, on: String = Dates.today()): Subscription {
+    /** Mark a subscription renewed on [on]: next renewal date, a payment record with the id [id]. Returns the changed subscription. */
+    fun renewSub(s: Subscription, on: String = Dates.today(), id: String = uid()): Subscription {
         val next = Dates.addInterval(s.nextRenewal, s.cycleEvery, s.cycleUnit, s.anchorDay)
         return s.copy(
             status = SubStatus.ACTIVE,
             trialEnds = null,
             nextRenewal = next,
             snoozedUntil = null,
-            payments = listOf(Payment(uid(), on, s.amount, s.accountId, Foreigns.again(s.foreign, s.amount))) + s.payments,
+            payments = listOf(Payment(id, on, s.amount, s.accountId, Foreigns.again(s.foreign, s.amount))) + s.payments,
         )
     }
 

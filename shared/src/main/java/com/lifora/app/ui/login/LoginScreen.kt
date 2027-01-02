@@ -73,19 +73,10 @@ fun LoginScreen(session: Session, problem: String? = null) {
         }
     }
     val choices: @Composable () -> Unit = {
-        if (!Edition.google) Column(Modifier.fillMaxWidth().rise(3), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
-            PrimaryButton("Start", { session.startOnPhone() }, Modifier.fillMaxWidth())
-            Text("Your data stays on this $DEVICE only. Keeping it in Google Drive comes later.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
-            Column(Modifier.fillMaxWidth().rise(6), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text("Have a backup file? One from Lifora works too: only the money in it is taken, and Lifora itself is not changed.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
-                error?.let { Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = Lc.bad, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
-                GhostButton("Open backup file", { error = null; pick() }, Modifier.fillMaxWidth())
-            }
-        } else Column(Modifier.fillMaxWidth().rise(3), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+        Column(Modifier.fillMaxWidth().rise(3), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
             Text("Keep your data in your Google Drive", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(
-                "Only this app can open it. Sign in with the same Google account on another device and everything is there.",
+                "Only this app can open it. Sign in with the same Google account on another ${if (Edition.money) "phone" else "device"} and everything is there.",
                 style = MaterialTheme.typography.bodyMedium, color = Lc.muted,
             )
             error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Lc.bad, style = MaterialTheme.typography.bodyMedium) }
@@ -96,7 +87,8 @@ fun LoginScreen(session: Session, problem: String? = null) {
             Text("Without Google, your data stays on this $DEVICE only. You can connect later in Settings.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
             Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.line))
             Column(Modifier.fillMaxWidth().rise(6), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text("Used Lifora before? Continue with Google and your data comes back, or open a backup file you saved.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
+                Text(if (Edition.money) "Used Money before? Continue with Google and your data comes back, or open a backup file. One from Lifora works too: only the money in it is taken, and Lifora itself is not changed."
+                    else "Used Lifora before? Continue with Google and your data comes back, or open a backup file you saved.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Lc.muted, textAlign = TextAlign.Center)
                 GhostButton("Open backup file", { error = null; pick() }, Modifier.fillMaxWidth(), enabled = !google.busy)
             }
         }

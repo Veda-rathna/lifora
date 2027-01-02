@@ -126,7 +126,7 @@ class Session(
     }
 
     /** Lifora has a calendar in Google: signing in again must ask for that permission as well. */
-    val usesCalendar: Boolean get() = (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
+    val usesCalendar: Boolean get() = !Edition.money && (_auth.value as? Auth.SignedIn)?.store?.state?.value?.googleCalendars?.isNotEmpty() == true
 
     /** Told when the person signed out (true) or erased everything (false), for what a device keeps beside the data. */
     var onGone: (signedOut: Boolean) -> Unit = {}
@@ -156,6 +156,7 @@ class Session(
     /** Changes reach Google Calendar a few seconds after the last edit, once they are saved in Drive; [sync] looks after the rest. */
     @OptIn(FlowPreview::class)
     private fun watchCalendar(s: StateStore, email: String) {
+        if (Edition.money) return // both apps may have the permission for the one calendar, and it is Lifora's
         val c = CalendarSync(s, openCalendar({ google.calendarToken(email) }, { google.forget(it) }), rings)
         calendar = c
         calendarWatch?.cancel()
@@ -263,7 +264,7 @@ class Session(
         val s = _auth.value as? Auth.SignedIn ?: return
         finishMove(s.user) // the old account must not bring anything back
         files.clear()
-        s.store.update(CalendarSync::removeAll)
+        if (!Edition.money) s.store.update(CalendarSync::removeAll)
         s.store.update(Together::end)
         s.store.erase(fresh())
         onGone(false)

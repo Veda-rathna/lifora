@@ -94,9 +94,9 @@ class MoneyAppTest {
 
     private lateinit var store: com.lifora.app.data.StateStore
     private fun link(r: LaunchRequest) { rule.runOnUiThread { rule.activity.launchInbox!!.post(r) }; rule.waitForIdle() }
-    private fun start(sample: Boolean = true) {
+    private fun start(sample: Boolean = true, connected: Boolean = false) {
         val state = if (sample) MoneyOnly.of(Sample.sampleState().let { it.copy(tasks = it.tasks + Task("once", "School fees", amount = 4500.0, dueDate = "2026-12-20")) }) else StateRules.emptyState().let { it.copy(settings = it.settings.copy(guideDone = true)) }
-        store = Harness.store(state, phoneOnly = true); val session = Harness.session()
+        store = Harness.store(state, synced = connected, phoneOnly = !connected); val session = Harness.session()
         rule.setContent { LiforaTheme { AppShell(session, Harness.user, store) } }
         rule.waitForIdle()
     }
@@ -151,9 +151,19 @@ class MoneyAppTest {
         var at by androidx.compose.runtime.mutableStateOf<SetupStep?>(null)
         rule.setContent { LiforaTheme { androidx.compose.runtime.key(at) { if (at == null) LoginScreen(session) else SetupPages(new, at) } } }
         look("start")
-        assertTrue("Google cannot be used yet", words().none { "Continue with Google" in it })
+        assertTrue("it can be kept in Google Drive", words().any { it == "Continue with Google" })
         found.clear() // a backup of Lifora is named here
         for (s in SetupStep.shown) { rule.runOnUiThread { at = s }; look("start-${s.name.lowercase()}") }
+        assertEquals("words of Lifora", "", found.joinToString("\n"))
+    }
+
+    @Test fun `connected to Google Drive it says so, and the questions are about Money`() {
+        start(connected = true)
+        link(LaunchRequest(tab = "settings"))
+        assertTrue(words().any { it == "Google Drive" } && words().any { it == Harness.user.email })
+        look("settings-connected")
+        click(hasText("Sign out")); look("sign-out")
+        assertTrue(words().any { "Everything stays in the Google Drive of" in it })
         assertEquals("words of Lifora", "", found.joinToString("\n"))
     }
 

@@ -70,7 +70,7 @@ class FakeDrive {
                 path == "/drive/v3/about" -> json("""{"user":{"displayName":"Asha Menon","emailAddress":"$email"}}""")
                 id.isEmpty() -> {
                     check(u.queryParameter("spaces") == "appDataFolder")
-                    val kind = Regex("value='(\\w+)'").find(u.queryParameter("q")!!)!!.groupValues[1]
+                    val kind = Regex("value='([\\w-]+)'").find(u.queryParameter("q")!!)!!.groupValues[1]
                     // small pages, so paging is used too
                     val all = files.values.filter { f -> val (mine, open) = f.seenBy(client(r)); (mine["t"] == kind || open["t"] == kind || ("name = '" + f.name + "'") in u.queryParameter("q")!!) && f.id != hidden }
                     val from = u.queryParameter("pageToken")?.toInt() ?: 0

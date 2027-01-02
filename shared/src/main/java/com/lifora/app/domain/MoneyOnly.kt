@@ -13,11 +13,12 @@ import kotlinx.serialization.json.JsonObject
  * the tasks and the things themselves stay behind. What the things are worth is not taken.
  */
 object MoneyOnly {
-    /** A backup file as this app takes it, and a sentence about what is left out ("" when nothing is). Lifora and a file of Money itself are taken as they are. */
+    /** A backup file as this app takes it, and a sentence about what is left out ("" when nothing is). Lifora takes every file as it is, and a file with nothing but money stays as it is here too. */
     fun read(raw: JsonObject): Pair<JsonObject, String> {
         if (!Edition.money) return raw to ""
         val s = StateRules.normalize(raw.toState())
-        if (!hasLife(s)) return raw to ""
+        // the calendar in Google that it names is Lifora's: Money would clear it out
+        if (!hasLife(s)) return (if (s.googleCalendars.isEmpty()) raw else JsonObject(raw - "googleCalendars")) to ""
         val hidden = s.tasks.count { it.hidden == true && isBill(it) && it.status == "active" }
         return of(s).toJson() to " This is a file of Lifora, so only its money is taken. Tasks, habits, assets and the rest stay in the file, and so does what your things are worth." +
             if (hidden == 0) "" else " Hidden bills are not taken either, only what they cost so far."
